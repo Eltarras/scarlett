@@ -44,8 +44,17 @@ namespace Scarlett.Surfaces
             _layout = layout;
         }
 
-        /// <summary>Settings' view while Settings is the top panel (with a page of its own open or not), otherwise null.</summary>
-        public SettingsView? Active => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
+        /// <summary>Settings while it is open: the top panel (with a page of its own open or not) or its own window; otherwise null.</summary>
+        public ISettingsView? Active => Window ?? (ISettingsView?)InPanel;
+
+        /// <summary>Full screen's Settings, while it is the top panel.</summary>
+        public SettingsView? InPanel => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
+
+        /// <summary>Settings' own window while it is open, beside Scarlett's window (WindowMode).</summary>
+        public ISettingsWindow? Window { get; set; }
+
+        /// <summary>Every category as the sidebar lists them, with its rows built afresh: for Settings' own window.</summary>
+        internal IReadOnlyList<SettingsView.Category> Categories() => Build(hub: false);
 
         /// <summary>
         /// Calls <paramref name="closed"/> once when the Settings open now closes (its panel leaves the screen, whatever
@@ -53,6 +62,16 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void WhenClosed(Action closed)
         {
+            if (Window is { } window)
+            {
+                void Gone()
+                {
+                    window.WindowClosed -= Gone;
+                    closed();
+                }
+                window.WindowClosed += Gone;
+                return;
+            }
             if (Active == null) return;
             var panel = _panels[^1];
             void Once()
@@ -117,7 +136,7 @@ namespace Scarlett.Surfaces
                 {
                     if (Active != settings || settings.ActivePage != panel) return;
                     settings.Back();
-                    _host.FocusShell();
+                    if (Window == null) _host.FocusShell();
                 };
                 settings.Push(panel, name, detail, wide);
             }
@@ -128,7 +147,7 @@ namespace Scarlett.Surfaces
         public void SetLayout(bool hub)
         {
             SaveLayout(hub);
-            if (Active is not { } old || old.IsHub == hub) return;
+            if (InPanel is not { } old || old.IsHub == hub) return;
             // After the press that asked for it has finished with the old view.
             old.DispatcherQueue.TryEnqueue(() =>
             {
@@ -146,7 +165,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void GoTo(SettingsView.Position place)
         {
-            if (Active is not { } old) return;
+            if (Window is { } window) { window.GoTo(place); return; }
+            if (InPanel is not { } old) return;
             // After the press that asked for it has finished with the old view.
             old.DispatcherQueue.TryEnqueue(() =>
             {

@@ -42,18 +42,18 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("YourNameDescription"),
                     Value = () => d.ProfileName ?? Environment.UserName,
                     Invoke = () => _textEntry.Edit(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Saved(nameof(d.ProfileName)); }) },
-                new() { Label = L10n.Get("EpicGamesAccount"), Glyph = "", OpensPage = true,
+                new() { Label = L10n.Get("EpicGamesAccount"), InFullScreen = true, Glyph = "", OpensPage = true,
                     Detail = L10n.Get("EpicGamesAccountDescription"),
                     Value = () => _signIn.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => _signIn.OpenEpicSignIn(null) },
                 .. EpicChat.Offered ? new[] { EpicChatRow() } : [],
-                new() { Label = L10n.Get("SteamAccount"), Glyph = "", OpensPage = true,
+                new() { Label = L10n.Get("SteamAccount"), InFullScreen = true, Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamAccountDescription"),
                     Value = () => L10n.Get(d.LinkedSteamId == null ? "NotLinked" : SteamExpired ? "SignInExpired" : "Linked"),
                     Note = () => SteamExpired ? L10n.Get("SteamSignInExpiredDetail") : null,
                     ExtraLabel = () => SteamExpired ? L10n.Get("SignInAgain") : null, ExtraAction = _signIn.OpenSteamSignIn,
                     Invoke = _signIn.OpenSteamSignIn },
                 .. SteamChat.Offered ? new[] { SteamChatRow() } : [],
-                new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
+                new() { Label = L10n.Get("XboxFriends"), InFullScreen = true, Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn")
                         : L10n.Get(XboxFriends.SignInUnreadable ? "Checking" : "NotSignedIn"),
@@ -73,7 +73,7 @@ namespace Scarlett.Surfaces
             var d = SettingsStore.Data;
             return new()
             {
-                Label = L10n.Get("SteamChatExperimental"), Glyph = "\uE8BD", OpensPage = true, Indent = true,
+                Label = L10n.Get("SteamChatExperimental"), InFullScreen = true, Glyph = "\uE8BD", OpensPage = true, Indent = true,
                 Detail = L10n.Get("SteamChatDescription"),
                 Value = () => L10n.Get(SteamChat.TurnedOn ? "On" : "Off"),
                 Blocked = () => SteamChat.Account == null ? L10n.Get("SteamChatNeedsAccount") : null,
@@ -102,7 +102,7 @@ namespace Scarlett.Surfaces
             string? account = EpicChat.Account;
             return new()
             {
-                Label = L10n.Get("EpicChatExperimental"), Glyph = "\uE8BD", OpensPage = true, Indent = true,
+                Label = L10n.Get("EpicChatExperimental"), InFullScreen = true, Glyph = "\uE8BD", OpensPage = true, Indent = true,
                 Detail = L10n.Get("EpicChatDescription"),
                 Value = () => L10n.Get(EpicChat.TurnedOn ? "On" : "Off"),
                 // On, it can be turned off whatever became of the sign-in.

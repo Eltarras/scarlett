@@ -48,7 +48,7 @@ namespace Scarlett.Models
             {
                 OtherHandheld,
                 new DeviceProfile(DesktopId, "Living-room PC", "Full-screen on a TV with a controller",
-                    NameKey: "LivingRoomPC", DetailKey: "FullScreenOnATVWithController"),
+                    NameKey: "DesktopOrLivingRoomPC", DetailKey: "FullScreenOnATVWithController"),
             }).ToArray();
 
         internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current)

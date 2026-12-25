@@ -37,6 +37,7 @@ namespace Scarlett
         private void InitWindowMode()
         {
             WindowMode.Switch = SwitchToWindow;
+            WindowMode.OpenSettings = OpenSettingsWindow;
             Content.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnWindowKey), true);
             XboxMode.Changed += () =>
             {
@@ -102,7 +103,7 @@ namespace Scarlett
             if (Content is Controls.InterfaceScaleHost host) host.Plain = true;
             if (_windowPage == null)
             {
-                _windowPage = new WindowPage(_session, tab => SwitchToFullScreen(tab), OpenFullScreen);
+                _windowPage = new WindowPage(_session, tab => SwitchToFullScreen(tab), OpenFullScreen, () => ((Surfaces.IShellHost)ShellPageControl).OpenStorageToFreeSpace());
                 RootGrid.Children.Add(_windowPage);
             }
             _ownPresenterSwitch++;
@@ -180,6 +181,7 @@ namespace Scarlett
         private void LeaveWindow()
         {
             StopWindowPad();
+            CloseSettingsWindow();
             if (_windowPage is { } page)
             {
                 page.Close();
@@ -208,9 +210,13 @@ namespace Scarlett
             DwmSetWindowAttribute(_hwnd, DwmCornerPreference, ref corners, sizeof(int));
             DwmSetWindowAttribute(_hwnd, DwmBorderColor, ref border, sizeof(int));
             DwmSetWindowAttribute(_hwnd, DwmTransitionsForceDisabled, ref still, sizeof(int));
-            var bar = AppWindow.TitleBar;
-            bar.ExtendsContentIntoTitleBar = window;
-            if (!window) return;
+            AppWindow.TitleBar.ExtendsContentIntoTitleBar = window;
+            if (window) ColourTitleBar(AppWindow.TitleBar);
+        }
+
+        /// <summary>Windows' own three buttons, in the theme's colours over the page.</summary>
+        private static void ColourTitleBar(AppWindowTitleBar bar)
+        {
             bar.PreferredHeightOption = TitleBarHeightOption.Tall;
             bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = Colors.Transparent;
             bar.ButtonForegroundColor = bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = Palette.Text;

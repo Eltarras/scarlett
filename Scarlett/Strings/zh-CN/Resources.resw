@@ -12487,4 +12487,32 @@ X / Y · X / Y
     <value>没有正在下载的内容。</value>
     <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
   </data>
+  <data name="WindowFindSetting" xml:space="preserve">
+    <value>查找设置</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowNoSettings" xml:space="preserve">
+    <value>未找到设置。请换个词试试。</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowOpenFullScreen" xml:space="preserve">
+    <value>在全屏中打开</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowPageFullScreen" xml:space="preserve">
+    <value>此页面在全屏中打开。</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtons" xml:space="preserve">
+    <value>控制器按键</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtonsDetail" xml:space="preserve">
+    <value>选择每个按键的功能。</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="DesktopOrLivingRoomPC" xml:space="preserve">
+    <value>台式机或客厅 PC</value>
+    <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
+  </data>
 </root>

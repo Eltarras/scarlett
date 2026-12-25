@@ -12295,4 +12295,32 @@ Menu · M    Exibir · V</value>
     <value>Nada sendo baixado.</value>
     <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
   </data>
+  <data name="WindowFindSetting" xml:space="preserve">
+    <value>Encontrar uma configuração</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowNoSettings" xml:space="preserve">
+    <value>Nenhuma configuração encontrada. Tente outra palavra.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowOpenFullScreen" xml:space="preserve">
+    <value>Abrir em tela cheia</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowPageFullScreen" xml:space="preserve">
+    <value>Esta página abre em tela cheia.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtons" xml:space="preserve">
+    <value>Botões do controle</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtonsDetail" xml:space="preserve">
+    <value>Escolha o que cada botão faz.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="DesktopOrLivingRoomPC" xml:space="preserve">
+    <value>PC de mesa ou de sala</value>
+    <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
+  </data>
 </root>

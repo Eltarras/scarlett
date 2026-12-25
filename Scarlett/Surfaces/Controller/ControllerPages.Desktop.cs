@@ -172,7 +172,7 @@ namespace Scarlett.Surfaces
         /// <summary>"Edit the Desktop map": the controller picture on the Desktop map, as a page in Settings.</summary>
         private PadRow DesktopMapRow() => new()
         {
-            Label = L10n.Get("DesktopEditMap"), OpensPage = true,
+            Label = L10n.Get("DesktopEditMap"), InFullScreen = true, OpensPage = true,
             PreviewDetail = L10n.Get("DesktopMapDescription"),
             Value = () => L10n.Format("0Changed", ControllerMap.DesktopChangeCount()),
             Invoke = () =>

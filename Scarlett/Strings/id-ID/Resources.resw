@@ -12189,4 +12189,32 @@
     <value>Tidak ada yang sedang diunduh.</value>
     <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
   </data>
+  <data name="WindowFindSetting" xml:space="preserve">
+    <value>Cari setelan</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowNoSettings" xml:space="preserve">
+    <value>Setelan tidak ditemukan. Coba kata lain.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowOpenFullScreen" xml:space="preserve">
+    <value>Buka di layar penuh</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowPageFullScreen" xml:space="preserve">
+    <value>Halaman ini terbuka di layar penuh.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtons" xml:space="preserve">
+    <value>Tombol kontroler</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="WindowControllerButtonsDetail" xml:space="preserve">
+    <value>Pilih fungsi setiap tombol.</value>
+    <comment>Scarlett's Settings window on the desktop (WindowSettingsPage)</comment>
+  </data>
+  <data name="DesktopOrLivingRoomPC" xml:space="preserve">
+    <value>PC Desktop atau Ruang Tamu</value>
+    <comment>Settings → System → Device profile: a PC at a desk or a TV, not a handheld</comment>
+  </data>
 </root>

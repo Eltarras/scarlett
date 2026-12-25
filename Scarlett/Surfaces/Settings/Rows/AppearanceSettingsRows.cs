@@ -61,7 +61,7 @@ namespace Scarlett.Surfaces
                     Choose = i => Appearance.Choose(highlight: highlights[i]) },
                 // The background is read as screens are built, so a choice builds the shell again: a choice list, so that
                 // stepping through it doesn't build it for every one on the way.
-                new() { Label = L10n.Get("BackgroundColor"), Glyph = "", Detail = L10n.Get("BackgroundColorDescription"),
+                new() { Label = L10n.Get("BackgroundColor"), InFullScreen = true, Glyph = "", Detail = L10n.Get("BackgroundColorDescription"),
                     Options = backgrounds.Select(ColorChoices.Name).ToArray(), ChoiceList = true,
                     Selected = () => ColorChoices.IndexOf(backgrounds, Appearance.Background, BackgroundChoice.Scarlett),
                     Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight, Appearance.Background),
@@ -151,7 +151,7 @@ namespace Scarlett.Surfaces
         private PadRow[] MotionRows() =>
         [
             PadRow.Section(L10n.Get("Motion")),
-            new() { Label = L10n.Get("ReduceMotion"), Glyph = "\uE776", Detail = L10n.Get("ReduceMotionDescription"),
+            new() { Label = L10n.Get("ReduceMotion"), InFullScreen = true, Glyph = "\uE776", Detail = L10n.Get("ReduceMotionDescription"),
                 Options = new[] { L10n.Get("Off"), L10n.Get("On") }, ChoiceList = true,
                 Selected = () => SettingsStore.Data.ReduceMotion ? 1 : 0,
                 Choose = i => ChooseReduceMotion(i == 1) },

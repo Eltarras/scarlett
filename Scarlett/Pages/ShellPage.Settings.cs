@@ -20,8 +20,8 @@ namespace Scarlett.Pages
 {
     public sealed partial class ShellPage : ISettingsHost
     {
-        /// <summary>Settings' view while Settings is the top panel, otherwise null.</summary>
-        private SettingsView? ActiveSettings => _settings.Active;
+        /// <summary>Settings while it is open, as the top panel or in its own window; otherwise null.</summary>
+        private ISettingsView? ActiveSettings => _settings.Active;
         /// <summary>The Sleep rows, told when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SleepSettingsRows? _sleepSettings;
         /// <summary>The Performance rows, told when Settings opens and closes (made by <see cref="RegisterSettingsCategories"/>).</summary>
@@ -323,17 +323,18 @@ namespace Scarlett.Pages
         /// <summary>Open Settings at <paramref name="start"/> (a category, possibly entered), or at the top.</summary>
         private async void OpenSettingsAt(SettingsView.Position? start)
         {
+            if (WindowMode.Active)
+            {
+                WindowMode.OpenSettings?.Invoke(start);
+                return;
+            }
             if (ActiveSettings != null) return;
             _sleepSettings?.SettingsOpened();
 
             var panel = _settings.Create(start);
-            // Storage measures game folders only while Settings is open.
-            panel.Closed += StorageService.CancelPending;
             // Control apps that start or stop while Settings is open show in the Performance control row.
             _performanceSettings?.SettingsOpened();
-            panel.Closed += () => _performanceSettings?.SettingsClosed();
-            // The Desktop map is only ever chosen in Settings: leaving Settings goes back to the map underneath.
-            panel.Closed += () => ControllerMap.EditingDesktop = false;
+            panel.Closed += SettingsClosed;
             Push(panel);
             Focus(FocusState.Programmatic);
 
@@ -346,6 +347,71 @@ namespace Scarlett.Pages
             }
             catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
             await _signIn.CheckEpicSignInAsync(panel);
+        }
+
+        private void SettingsClosed()
+        {
+            // Storage measures game folders only while Settings is open.
+            StorageService.CancelPending();
+            _performanceSettings?.SettingsClosed();
+            // The Desktop map is only ever chosen in Settings: leaving Settings goes back to the map underneath.
+            ControllerMap.EditingDesktop = false;
+        }
+
+        // ── Settings in its own window (WindowSettingsPage) ─────────────────
+
+        /// <summary>
+        /// Settings opened in its own window: its rows and pages go there while it is open, and what follows an opened
+        /// Settings starts, as <see cref="OpenSettingsAt"/> does. Returns Settings, whose categories the window draws.
+        /// </summary>
+        internal SettingsSurface HandSettingsTo(ISettingsWindow window)
+        {
+            _sleepSettings?.SettingsOpened();
+            if (!ControllerMap.EditingDesktop) ControllerMap.Edit(null); // as full screen's Settings starts (ControllerSettingsRows)
+            _settings.Window = window;
+            _performanceSettings?.SettingsOpened();
+            window.WindowClosed += () =>
+            {
+                if (_settings.Window == window) _settings.Window = null;
+                SettingsClosed();
+            };
+            Follow();
+            return _settings;
+
+            async void Follow()
+            {
+                try
+                {
+                    if (_systemSettings is { } system && await system.FindStartupTaskAsync() && _settings.Window == window) window.Rebuild();
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
+                await _signIn.CheckEpicSignInAsync(null);
+            }
+        }
+
+        /// <summary>
+        /// From Settings' own window: Settings in full screen at <paramref name="start"/>, then the rows of
+        /// <paramref name="way"/> pressed one after the other (each on the page the one before opened), then
+        /// <paramref name="row"/> there, focused or (<paramref name="press"/>) pressed too.
+        /// </summary>
+        internal void ShowSettingsThere(SettingsView.Position start, IReadOnlyList<string> way, string? row, bool press)
+        {
+            OpenSettingsAt(start);
+            foreach (string label in way)
+                if (!Go(label, open: true)) return; // not read yet (networks, devices): the page it is on shows
+            if (row != null) Go(row, press);
+
+            bool Go(string label, bool open)
+            {
+                if (ActiveSettings?.ActivePage is not { } shown) return false;
+                var list = shown.List;
+                int at = list.Items.ToList().FindIndex(r => r.Label == label && !r.Header);
+                if (at < 0) return false;
+                list.Select(at);
+                // Never a switch or a choice: pressing one changes it.
+                if (open && list.Current is { Invoke: not null, IsSwitch: false, IsPicker: false } on && on.Label == label) list.Handle(PadButton.A);
+                return ActiveSettings?.ActivePage != shown;
+            }
         }
     }
 }

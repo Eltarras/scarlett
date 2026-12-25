@@ -19,5 +19,8 @@ namespace Scarlett.Services
 
         /// <summary>Goes to the window, from full screen's own screens; false when something in the way keeps full screen. Set by MainWindow.</summary>
         internal static System.Func<bool>? Switch { get; set; }
+
+        /// <summary>Settings in its own window, at a place or at the top, while Scarlett is in its window. Set by MainWindow.</summary>
+        internal static System.Action<Controls.SettingsView.Position?>? OpenSettings { get; set; }
     }
 }

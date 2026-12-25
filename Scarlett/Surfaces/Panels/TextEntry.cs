@@ -48,6 +48,11 @@ namespace Scarlett.Surfaces
 
         private void Open(string title, string hint, string? current, Func<string?, Task<bool>> save, bool multiline)
         {
+            if (_settings.Window is { } window)
+            {
+                window.Type(title, hint, current, save, multiline);
+                return;
+            }
             bool saving = false, closed = false;
             var box = new TextBox
             {

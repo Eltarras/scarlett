@@ -122,6 +122,7 @@
     <Compile Include="../Scarlett/Services/DiscordPipe.cs" Link="Services/DiscordPipe.cs" />
     <Compile Include="../Scarlett/Services/DesktopModeRules.cs" Link="Services/DesktopModeRules.cs" />
     <Compile Include="../Scarlett/Services/WindowModeRules.cs" Link="Services/WindowModeRules.cs" />
+    <Compile Include="../Scarlett/Surfaces/Settings/WindowSettingsRules.cs" Link="Surfaces/Settings/WindowSettingsRules.cs" />
     <Compile Include="../Scarlett/Surfaces/WindowLibrary.cs" Link="Surfaces/WindowLibrary.cs" />
     <Compile Include="../Scarlett/Surfaces/WindowSections.cs" Link="Surfaces/WindowSections.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
