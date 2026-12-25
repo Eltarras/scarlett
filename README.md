@@ -351,6 +351,7 @@ From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
 - a Steam account per game
+- profiles for the people who share the device (new after 0.2.9)
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
 - the Xbox button opening Quick access on a living-room PC

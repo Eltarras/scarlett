@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Windows.Storage;
 
 namespace Scarlett.Services.Library
 {
@@ -17,8 +16,10 @@ namespace Scarlett.Services.Library
     /// </summary>
     public static class LibraryService
     {
-        private static readonly string CachePath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "library.json");
-        private static readonly string PlayedPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "played.json");
+        // Both are the profile's own: the cached games carry when they were last played.
+        private const string CacheName = "library.json";
+        private static readonly string CachePath = ProfileStore.FileOf(CacheName);
+        private static readonly string PlayedPath = ProfileStore.FileOf("played.json");
 
         private static List<Game> _games = new();
         private static Dictionary<string, long> _played = new(); // our own launch times, key → unix seconds
@@ -183,9 +184,18 @@ namespace Scarlett.Services.Library
             try
             {
                 _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
-                _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
+                _games = ReadCache(CachePath) ?? new();
+                if (_games.Count == 0 && !ProfileStore.IsMain && ReadCache(ProfileStore.MainFileOf(CacheName)) is { } shared)
+                {
+                    // A profile's first start: the games are the same for everyone, when they were last played isn't.
+                    ProfileRules.TakeOwnTimes(shared, _played, steam: null, before: new Dictionary<string, long>());
+                    _games = shared;
+                }
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
+                // With several profiles the time saved with the game may be another person's: only this one's own record counts.
+                if (ProfileStore.Several)
+                    ProfileRules.TakeOwnTimes(ManualLibrary.Entries.Concat(EmulatedLibrary.Entries), _played, steam: null, before: new Dictionary<string, long>());
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
                     if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
                 Interlocked.Increment(ref _generation);
@@ -195,6 +205,19 @@ namespace Scarlett.Services.Library
             {
                 DebugLogger.Log($"[Library] cache load failed: {ex.Message}");
             }
+        }
+
+        private static List<Game>? ReadCache(string path) =>
+            SafeFile.Read(path, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame));
+
+        /// <summary>
+        /// Before a second profile is added: when the games here were last played goes into the first one's own record
+        /// (<see cref="ProfileRules.KeepTimes"/>). UI thread.
+        /// </summary>
+        internal static void KeepOwnTimes()
+        {
+            ProfileRules.KeepTimes(Games.Concat(Apps), _played);
+            Save();
         }
 
         /// <summary>Re-scan the stores. While a scan runs, another follows it (<see cref="ScanTurns"/>): it may have passed what changed.</summary>
@@ -212,8 +235,16 @@ namespace Scarlett.Services.Library
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
                 ApplyLearnedPrograms(scanned);
-                foreach (var g in scanned)
-                    if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
+                if (ProfileStore.Several)
+                {
+                    var steam = await Task.Run(PlayStats.SteamLastPlayed);
+                    var before = new Dictionary<string, long>();
+                    foreach (var g in _games) before[g.Key] = g.LastPlayed;
+                    ProfileRules.TakeOwnTimes(scanned, _played, steam, before);
+                }
+                else
+                    foreach (var g in scanned)
+                        if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
                 bool changed = !LibraryCatalog.SameScan(_games, scanned);
                 _games = scanned;

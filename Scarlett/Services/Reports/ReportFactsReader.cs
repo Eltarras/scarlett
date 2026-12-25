@@ -38,6 +38,7 @@ namespace Scarlett.Services.Reports
             yield return new(Safe(() => Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\'))), "<user>");
             yield return new(Safe(() => Environment.MachineName), "<pc>");
             yield return new(SettingsStore.Data.ProfileName, "<name>");
+            foreach (var profile in ProfileRules.All(SettingsStore.Data)) yield return new(profile.Name, "<name>");
             yield return new(Safe(() => Library.XboxFriends.Gamertag), "<name>");
         }
 

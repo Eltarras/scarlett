@@ -306,6 +306,7 @@ namespace Scarlett.Pages
             _tour.Finished += _addGame.OnWelcomeTourFinished;
             _tour.Pressed += OnPad;
             _signIn = new SignInPanels(this, _settings, _libraryFeed, _friendsFeed, Root);
+            _profilePanels = new ProfilePanels(this, _settings, _textEntry, ApplyProfileName);
             // The control switch: ≡ Options' power limits, Settings → Performance and the checks below start it.
             _controlSwitchFlow = new ControlSwitchFlow(this, _settings, _controlSwitch, _gameMenu, _gamePage, _tour);
             // ≡ Options and what its rows open; Settings → Storage uninstalls through it. Its rows are registered below.
@@ -468,6 +469,7 @@ namespace Scarlett.Pages
             if (first)
             {
                 LibraryService.LoadCache();
+                _ = ProfileStore.DeleteRemovedAsync();
                 PowerService.Start(DispatcherQueue);
                 // Through the session: a rebuilt page answers for the menu, never the one Lossless Scaling met first.
                 LosslessScaling.Start(DispatcherQueue, () => session.GameMenuOverGame?.Invoke() == true);
@@ -563,6 +565,14 @@ namespace Scarlett.Pages
             var user = SettingsStore.Data.ProfileName ?? Environment.UserName;
             UserText.Text = user;
             AvatarText.Text = user.Length > 0 ? user[..1].ToUpperInvariant() : "?";
+        }
+
+        private void Profile_Tapped(object sender, TappedRoutedEventArgs e) => OpenProfiles();
+
+        /// <summary>The profiles, from the name at the top of Home. Nothing where they aren't offered: it is only the name then.</summary>
+        private void OpenProfiles()
+        {
+            if (ProfileStore.Offered) _profilePanels.Open();
         }
 
         /// <summary>The dot on Settings while a new version or a newer driver is out (unless update messages are off).</summary>

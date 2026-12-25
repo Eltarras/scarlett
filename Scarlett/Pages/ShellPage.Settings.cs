@@ -109,7 +109,7 @@ namespace Scarlett.Pages
             new LibrarySettingsRows(context, _libraryFeed).Register();
             _storageSettings = new StorageSettingsRows(context, _gameOptions);
             _storageSettings.Register();
-            new AccountsSettingsRows(context, _textEntry, _signIn).Register();
+            new AccountsSettingsRows(context, _textEntry, _signIn, _profilePanels).Register();
             _systemSettings = new SystemSettingsRows(context, _livingRoom);
             _systemSettings.Register();
             new StickLightingSettingsRows(context).Register();

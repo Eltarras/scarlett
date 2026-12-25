@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
@@ -12,6 +13,16 @@ namespace Scarlett.Controls
 {
     internal static class AccountSignIn
     {
+        /// <summary>
+        /// Starts a browser for Steam where this profile's sign-ins are kept (<see cref="ProfileStore.BrowserFolder"/>): the
+        /// first profile's in the browser's usual place, any other's in a folder of its own.
+        /// </summary>
+        internal static async Task StartSteamAsync(WebView2 web)
+        {
+            if (ProfileStore.BrowserFolder is not string folder) await web.EnsureCoreWebView2Async();
+            else await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateWithOptionsAsync(null, folder, null));
+        }
+
         internal static WebView2 SteamBrowser(Action<string?> completed)
         {
             var callback = SteamSignIn.CreateReturnUri();
@@ -39,8 +50,24 @@ namespace Scarlett.Controls
                 catch (Exception ex) { DebugLogger.Log($"[Steam] account link failed: {ex.GetType().Name}"); }
                 if (!token.IsCancellationRequested) completed(steamId);
             };
-            web.Source = SteamSignIn.AuthorizeUri(callback);
+            if (ProfileStore.BrowserFolder == null) web.Source = SteamSignIn.AuthorizeUri(callback);
+            else _ = OpenAsync();
             return web;
+
+            async Task OpenAsync()
+            {
+                try
+                {
+                    await StartSteamAsync(web);
+                    if (!token.IsCancellationRequested) web.Source = SteamSignIn.AuthorizeUri(callback);
+                }
+                // Never opened in the usual place instead: the sign-in would then be another person's.
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Steam] the sign-in page didn't open: {ex.GetType().Name}");
+                    if (!lifetime.IsCancellationRequested) completed(null);
+                }
+            }
         }
 
         /// <summary>

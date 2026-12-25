@@ -43,7 +43,9 @@ namespace Scarlett.Pages
             foreach (var region in plan.Regions)
                 if (region.Id != null && region.Name != null && _shellParts.TryGetValue(region.Name, out var element)) _frameParts[region.Id] = element;
             // Where a region is on screen is asked only for a spatial move, which only a frame that says "spatial" makes.
-            var frame = FocusGraph.FromPlan(plan, showing: id => !_frameParts.TryGetValue(id, out var element) || element.Visibility == Visibility.Visible,
+            // The name at the top of Home is a button only where there are profiles to pick from or add.
+            var frame = FocusGraph.FromPlan(plan, showing: id => !_frameParts.TryGetValue(id, out var element)
+                    || (element.Visibility == Visibility.Visible && (element != HeaderProfile || ProfileStore.Offered)),
                 bounds: id => _frameParts.TryGetValue(id, out var element) ? LayoutBounds.Of(element) : null);
             if (_focus == null) _focus = new FocusManager(frame);
             else _focus.Reframe(frame);
@@ -129,7 +131,7 @@ namespace Scarlett.Pages
         {
             var at = _focus.Cursor;
             foreach (var (id, element) in _frameParts)
-                if (element is Border button) button.BorderBrush = at.InFrame && at.Region == id ? RingBrush : NoRing;
+                if ((element == HeaderProfile ? ProfileRing : element as Border) is { } button) button.BorderBrush = at.InFrame && at.Region == id ? RingBrush : NoRing;
         }
 
         /// <summary>
@@ -166,6 +168,7 @@ namespace Scarlett.Pages
                     if (_focus.Start is { } start) CursorTo(start);
                     if (target == DownloadIndicator) ShowDownloads();
                     else if (target == HeaderSettings) OpenSettings();
+                    else if (target == HeaderProfile) OpenProfiles();
                     else OpenHomeMenu(MenuTab.System); // the header's power button
                 }
                 else Leave(b);
@@ -202,7 +205,7 @@ namespace Scarlett.Pages
         private void KeepHeaderPlace(bool downloadsWasShowing)
         {
             var at = _focus.Cursor;
-            if (!at.InFrame) return;
+            if (!at.InFrame || _frameParts.GetValueOrDefault(at.Region) == HeaderProfile) return; // at the other end: nothing moved beside it
             var buttons = HeaderButtons;
             int place = 0, count = 0;
             for (int i = 0; i < buttons.Length; i++)

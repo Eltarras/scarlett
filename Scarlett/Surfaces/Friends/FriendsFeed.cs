@@ -20,8 +20,8 @@ namespace Scarlett.Surfaces
     {
         private static readonly TimeSpan ActivityWindow = TimeSpan.FromHours(24);
         private static readonly TimeSpan RecentWindow = TimeSpan.FromDays(30);
-        private static readonly string PlayedFile = Path.Combine(ApplicationData.Current.LocalFolder.Path, "friends-played.json");
-        private static readonly string SeenFile = Path.Combine(ApplicationData.Current.LocalFolder.Path, "friends-seen.json");
+        private static readonly string PlayedFile = ProfileStore.FileOf("friends-played.json");
+        private static readonly string SeenFile = ProfileStore.FileOf("friends-seen.json");
 
         private readonly Func<Task> _loadSteamSession;
         private List<Person> _people = new();
@@ -127,7 +127,7 @@ namespace Scarlett.Surfaces
             try
             {
                 LoadHistory();
-                string? user = SettingsStore.Data.LinkedSteamId ?? SteamCommunity.LocalUserId();
+                string? user = SettingsStore.Data.LinkedSteamId ?? SteamCommunity.PlayerId();
                 _steamAnswered = false;
                 var steamTask = user == null ? Task.FromResult<(IReadOnlyList<SteamCommunity.Friend>?, bool)>((null, false)) : SafeAsync(SteamFriendsAsync(user), "Steam");
                 var epicTask = SafeAsync(EpicFriends.FriendsAsync(), "Epic");

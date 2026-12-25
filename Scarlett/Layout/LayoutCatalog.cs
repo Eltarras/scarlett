@@ -122,6 +122,12 @@ namespace Scarlett.Layout
         /// puts it until then. A layout that places it is told so, and nothing demands it.
         /// </summary>
         public bool Later { get; init; }
+
+        /// <summary>
+        /// Takes the cursor only where the layout gives it an ID: a part that was only shown before, so the themes written
+        /// then stay as they were, with nothing to say about it.
+        /// </summary>
+        public bool CursorWithId { get; init; }
     }
 
     /// <summary>What a layout for one surface may refer to: its feeds, its actions and its parts.</summary>
@@ -672,13 +678,13 @@ namespace Scarlett.Layout
         public static readonly IReadOnlyDictionary<string, SurfaceSpec> Surfaces = new[]
         {
             // The frame around every tab. It has no view model yet, so no feeds or actions; its header buttons are its
-            // regions, and so is the content, where the showing tab's own regions are (a move into it lands in the tab,
+            // regions, the profile among them where a layout gives it an ID, and so is the content, where the showing tab's own regions are (a move into it lands in the tab,
             // and a move a tab doesn't name goes on from it). The backdrop holds the plain backdrop, the ambient wash and
             // Home's hero art, which sits behind every tab; the content holds the tabs' views. The tab strip, the battery, the clock and the hints are the smart
             // primitives "tabStrip", "statusArea", "clock" and "hints", which are the shell's own for now. The overlays
             // and the toast stay where Scarlett puts them until their own steps.
             Surface("shell", Array.Empty<string>(), Array.Empty<ActionSpec>(),
-                Part("shell.backdrop"), Part("shell.content", cursor: true), Part("shell.profile"), Part("shell.downloads", cursor: true),
+                Part("shell.backdrop"), Part("shell.content", cursor: true), Part("shell.profile", cursor: true) with { CursorWithId = true }, Part("shell.downloads", cursor: true),
                 Part("shell.settings", cursor: true), Part("shell.power", cursor: true), Later("shell.overlays"), Later("shell.toast")),
 
             Surface("home",

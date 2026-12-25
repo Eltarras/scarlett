@@ -12403,4 +12403,88 @@ X / Y · X / Y
     <value>Windows 未接受此更改。</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
+  <data name="Profiles" xml:space="preserve">
+    <value>个人档案</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title and the Settings row</comment>
+  </data>
+  <data name="ProfilesDescription" xml:space="preserve">
+    <value>每个人都有自己的名称、Steam 登录、隐藏的游戏、最近玩过的游戏和游戏时间。其他设置和已安装的游戏由所有人共用。</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under the title</comment>
+  </data>
+  <data name="AddProfile" xml:space="preserve">
+    <value>添加个人档案</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="AddProfileDescription" xml:space="preserve">
+    <value>供在此设备上玩游戏的其他人使用</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Add a profile</comment>
+  </data>
+  <data name="EditProfiles" xml:space="preserve">
+    <value>编辑个人档案</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="EditProfilesDescription" xml:space="preserve">
+    <value>更改名称或 Steam 账户，或移除个人档案</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Edit profiles</comment>
+  </data>
+  <data name="NewProfileName" xml:space="preserve">
+    <value>新个人档案的名称</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title of the page a new profile’s name is typed on</comment>
+  </data>
+  <data name="ProfileNameLabel" xml:space="preserve">
+    <value>名称</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s name</comment>
+  </data>
+  <data name="ProfileSteamAccountDescription" xml:space="preserve">
+    <value>切换到此个人档案时 Steam 登录的账户</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeft" xml:space="preserve">
+    <value>让 Steam 保持不变</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the choice of no Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeftDescription" xml:space="preserve">
+    <value>不会切换 Steam 账户，也不显示其游戏时间和成就</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Leave Steam as it is</comment>
+  </data>
+  <data name="ProfileSteamForgotten0" xml:space="preserve">
+    <value>Steam 不再记住 {0} 的账户。请在“编辑个人档案”中选择其他账户。</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the profile can’t be switched to. {0} is its name. The path is Edit profiles, SteamAccount</comment>
+  </data>
+  <data name="RemoveProfile" xml:space="preserve">
+    <value>移除此个人档案</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="RemoveProfile0Question" xml:space="preserve">
+    <value>移除 {0}？其在 Scarlett 中的隐藏游戏、最近玩过的游戏、游戏时间和 Steam 登录都会被删除。已安装的游戏会保留。</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="Profile0Removed" xml:space="preserve">
+    <value>已移除 {0}</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="FirstProfileStays" xml:space="preserve">
+    <value>第一个个人档案无法移除</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the first profile can’t be removed</comment>
+  </data>
+  <data name="SwitchProfileToRemove" xml:space="preserve">
+    <value>使用中：请先切换到其他个人档案</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the profile in use can’t be removed</comment>
+  </data>
+  <data name="SwitchToProfile0Question" xml:space="preserve">
+    <value>切换到 {0}？Scarlett 将重新启动。</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="SwitchProfile" xml:space="preserve">
+    <value>切换</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the answer to Switch to {0}?</comment>
+  </data>
+  <data name="SwitchingToProfile0" xml:space="preserve">
+    <value>正在切换到 {0}…</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="ProfileKeptGameStarting" xml:space="preserve">
+    <value>有游戏正在启动，因此未切换个人档案。请稍后再试。</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: a game was started while Steam changed accounts</comment>
+  </data>
 </root>

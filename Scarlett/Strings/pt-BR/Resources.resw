@@ -12211,4 +12211,88 @@ Menu · M    Exibir · V</value>
     <value>O Windows não aceitou a mudança.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
+  <data name="Profiles" xml:space="preserve">
+    <value>Perfis</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title and the Settings row</comment>
+  </data>
+  <data name="ProfilesDescription" xml:space="preserve">
+    <value>Cada pessoa tem o próprio nome, login do Steam, jogos ocultos, jogados recentemente e tempo de jogo. As outras configurações e os jogos instalados são compartilhados.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under the title</comment>
+  </data>
+  <data name="AddProfile" xml:space="preserve">
+    <value>Adicionar um perfil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="AddProfileDescription" xml:space="preserve">
+    <value>Para outra pessoa que joga neste dispositivo</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Add a profile</comment>
+  </data>
+  <data name="EditProfiles" xml:space="preserve">
+    <value>Editar perfis</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="EditProfilesDescription" xml:space="preserve">
+    <value>Mude um nome ou uma conta Steam, ou remova um perfil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Edit profiles</comment>
+  </data>
+  <data name="NewProfileName" xml:space="preserve">
+    <value>Nome do novo perfil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title of the page a new profile’s name is typed on</comment>
+  </data>
+  <data name="ProfileNameLabel" xml:space="preserve">
+    <value>Nome</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s name</comment>
+  </data>
+  <data name="ProfileSteamAccountDescription" xml:space="preserve">
+    <value>A conta em que o Steam entra quando você troca para este perfil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeft" xml:space="preserve">
+    <value>Deixar o Steam como está</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the choice of no Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeftDescription" xml:space="preserve">
+    <value>O Steam não troca de conta, e o tempo de jogo e as conquistas dele não são mostrados</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Leave Steam as it is</comment>
+  </data>
+  <data name="ProfileSteamForgotten0" xml:space="preserve">
+    <value>O Steam não lembra mais a conta de {0}. Escolha outra em Editar perfis.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the profile can’t be switched to. {0} is its name. The path is Edit profiles, SteamAccount</comment>
+  </data>
+  <data name="RemoveProfile" xml:space="preserve">
+    <value>Remover este perfil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="RemoveProfile0Question" xml:space="preserve">
+    <value>Remover {0}? Os jogos ocultos, os jogados recentemente, o tempo de jogo e o login do Steam desse perfil no Scarlett são apagados. Os jogos instalados ficam.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="Profile0Removed" xml:space="preserve">
+    <value>{0} removido</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="FirstProfileStays" xml:space="preserve">
+    <value>O primeiro perfil não pode ser removido</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the first profile can’t be removed</comment>
+  </data>
+  <data name="SwitchProfileToRemove" xml:space="preserve">
+    <value>Em uso: troque antes para outro perfil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the profile in use can’t be removed</comment>
+  </data>
+  <data name="SwitchToProfile0Question" xml:space="preserve">
+    <value>Trocar para {0}? O Scarlett reinicia.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="SwitchProfile" xml:space="preserve">
+    <value>Trocar</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the answer to Switch to {0}?</comment>
+  </data>
+  <data name="SwitchingToProfile0" xml:space="preserve">
+    <value>Trocando para {0}…</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="ProfileKeptGameStarting" xml:space="preserve">
+    <value>Um jogo está iniciando, então o perfil não foi trocado. Tente de novo daqui a pouco.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: a game was started while Steam changed accounts</comment>
+  </data>
 </root>

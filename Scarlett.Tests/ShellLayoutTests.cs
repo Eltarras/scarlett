@@ -137,19 +137,21 @@ namespace Scarlett.Tests
         {
             var plan = DefaultShell();
             // The regions are the content, where the showing tab is, and the header's buttons, left to right.
-            Assert.Equal(new[] { "content", "downloads", "settings", "power" }, plan.Regions.Select(r => r.Id));
-            Assert.Equal(new[] { ShellLayout.Content, ShellLayout.Downloads, ShellLayout.Settings, ShellLayout.Power }, plan.Regions.Select(r => r.Name));
+            Assert.Equal(new[] { "content", "profile", "downloads", "settings", "power" }, plan.Regions.Select(r => r.Id));
+            Assert.Equal(new[] { ShellLayout.Content, ShellLayout.Profile, ShellLayout.Downloads, ShellLayout.Settings, ShellLayout.Power }, plan.Regions.Select(r => r.Name));
             var moves = plan.Regions.ToDictionary(r => r.Id!, r => r.Moves);
             // Left and Right step between the buttons showing; Downloads shows only while something downloads, and from
-            // Settings Left goes nowhere while it is hidden.
+            // Settings Left goes past it while it is hidden, to the name, a button while profiles are offered.
+            Assert.Equal(new[] { "downloads", "settings" }, HomeLayoutTests.Targets(moves["profile"]["right"]));
+            Assert.Equal(new[] { "profile" }, HomeLayoutTests.Targets(moves["downloads"]["left"]));
             Assert.Equal(new[] { "settings" }, HomeLayoutTests.Targets(moves["downloads"]["right"]));
-            Assert.Equal(new[] { "downloads" }, HomeLayoutTests.Targets(moves["settings"]["left"]));
+            Assert.Equal(new[] { "downloads", "profile" }, HomeLayoutTests.Targets(moves["settings"]["left"]));
             Assert.Equal(new[] { "power" }, HomeLayoutTests.Targets(moves["settings"]["right"]));
             Assert.Equal(new[] { "settings" }, HomeLayoutTests.Targets(moves["power"]["left"]));
-            Assert.False(moves["downloads"].ContainsKey("left"));
+            Assert.False(moves["profile"].ContainsKey("left"));
             Assert.False(moves["power"].ContainsKey("right"));
             // Down and B from each button go into the showing tab; Up goes nowhere.
-            foreach (var button in new[] { "downloads", "settings", "power" })
+            foreach (var button in new[] { "profile", "downloads", "settings", "power" })
             {
                 Assert.Equal(new[] { "content" }, HomeLayoutTests.Targets(moves[button]["down"]));
                 Assert.Equal(new[] { "content" }, HomeLayoutTests.Targets(moves[button]["back"]));

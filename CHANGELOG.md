@@ -5,6 +5,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+### Experimental channel
+
+- **Profiles for the people who share a device.** Press the name at the top of Home (left of Settings with a controller,
+  or a tap), or open **Settings → Accounts → Profiles**, to add someone and to switch. Each profile has its own name,
+  Steam account, linked Steam sign-in with its friends and messages, hidden games, recently played and time played. Power,
+  controller, display, sleep and theme settings are shared, and so are the installed games. What you have now becomes the
+  first profile, with nothing lost. Switching signs Steam in to that person's account first (saved in Steam with Remember
+  me), then starts Scarlett again; games that are running or in Quick Resume stay, except a Steam game when Steam has to
+  change accounts, and Scarlett asks before closing that. Removing a profile deletes what Scarlett kept for it, its Steam
+  sign-in included. Epic, GOG and Xbox accounts are still shared, with their friends and Epic's time played, and there is
+  no PIN: anyone can switch to any profile. Built without a Windows device at hand: not tried on one yet, nor with two
+  Steam accounts. Requested by JuJoAr on Discord.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:

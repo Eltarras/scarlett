@@ -362,6 +362,12 @@ namespace Scarlett.Services.Library
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return _localUser; }
         }
 
+        /// <summary>
+        /// Who plays here, for their friends and games: the account last used on this PC, or with several profiles the one
+        /// this profile has (null without one: the account last used may be another person's).
+        /// </summary>
+        public static string? PlayerId() => ProfileStore.Several ? ProfileStore.SteamId : LocalUserId();
+
         /// <summary>Reads what the account exposes on its public Steam Community friends page.</summary>
         public static async Task<IReadOnlyList<Friend>?> FriendsAsync(string userId)
         {

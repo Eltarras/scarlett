@@ -58,6 +58,17 @@ namespace Scarlett.Services
             else ui.TryEnqueue(() => Changed?.Invoke());
         }
 
+        /// <summary>
+        /// Hands the settings over to another profile (<see cref="ProfileRules.Switch"/>) and saves them. Nobody is told, as
+        /// Scarlett starts again right after: the pages open now are still the one's who leaves. UI thread.
+        /// </summary>
+        internal static bool SwitchProfile(string id)
+        {
+            if (!ProfileRules.Switch(Data, id)) return false;
+            Write(Data);
+            return true;
+        }
+
         // One save at a time: game presets save from their own worker while the UI thread may save too, and the newer
         // settings must be the ones handed over last. The file itself is written off this thread (SafeFile).
         private static readonly object WriteGate = new();

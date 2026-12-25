@@ -12105,4 +12105,88 @@
     <value>Windows tidak menerima perubahan itu.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
+  <data name="Profiles" xml:space="preserve">
+    <value>Profil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title and the Settings row</comment>
+  </data>
+  <data name="ProfilesDescription" xml:space="preserve">
+    <value>Setiap orang punya nama, akun Steam yang ditautkan, game tersembunyi, game yang baru dimainkan, dan waktu bermain sendiri. Pengaturan lain dan game yang terpasang dipakai bersama.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under the title</comment>
+  </data>
+  <data name="AddProfile" xml:space="preserve">
+    <value>Tambahkan profil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="AddProfileDescription" xml:space="preserve">
+    <value>Untuk orang lain yang bermain di perangkat ini</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Add a profile</comment>
+  </data>
+  <data name="EditProfiles" xml:space="preserve">
+    <value>Edit profil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="EditProfilesDescription" xml:space="preserve">
+    <value>Ubah nama atau akun Steam, atau hapus profil</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Edit profiles</comment>
+  </data>
+  <data name="NewProfileName" xml:space="preserve">
+    <value>Nama profil baru</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title of the page a new profile’s name is typed on</comment>
+  </data>
+  <data name="ProfileNameLabel" xml:space="preserve">
+    <value>Nama</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s name</comment>
+  </data>
+  <data name="ProfileSteamAccountDescription" xml:space="preserve">
+    <value>Akun yang dipakai Steam untuk masuk saat Anda beralih ke profil ini</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeft" xml:space="preserve">
+    <value>Biarkan Steam apa adanya</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the choice of no Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeftDescription" xml:space="preserve">
+    <value>Akun Steam tidak diganti, dan waktu bermain serta pencapaiannya tidak ditampilkan</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Leave Steam as it is</comment>
+  </data>
+  <data name="ProfileSteamForgotten0" xml:space="preserve">
+    <value>Steam tidak lagi mengingat akun {0}. Pilih yang lain di Edit profil.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the profile can’t be switched to. {0} is its name. The path is Edit profiles, SteamAccount</comment>
+  </data>
+  <data name="RemoveProfile" xml:space="preserve">
+    <value>Hapus profil ini</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="RemoveProfile0Question" xml:space="preserve">
+    <value>Hapus {0}? Game tersembunyi, game yang baru dimainkan, waktu bermain, dan akun Steam yang ditautkan di Scarlett akan dihapus. Game yang terpasang tetap ada.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="Profile0Removed" xml:space="preserve">
+    <value>{0} dihapus</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="FirstProfileStays" xml:space="preserve">
+    <value>Profil pertama tidak dapat dihapus</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the first profile can’t be removed</comment>
+  </data>
+  <data name="SwitchProfileToRemove" xml:space="preserve">
+    <value>Sedang digunakan: beralihlah ke profil lain dulu</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the profile in use can’t be removed</comment>
+  </data>
+  <data name="SwitchToProfile0Question" xml:space="preserve">
+    <value>Beralih ke {0}? Scarlett akan dimulai ulang.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="SwitchProfile" xml:space="preserve">
+    <value>Beralih</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the answer to Switch to {0}?</comment>
+  </data>
+  <data name="SwitchingToProfile0" xml:space="preserve">
+    <value>Beralih ke {0}…</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="ProfileKeptGameStarting" xml:space="preserve">
+    <value>Sebuah game sedang dimulai, jadi profil tidak diganti. Coba lagi sebentar lagi.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: a game was started while Steam changed accounts</comment>
+  </data>
 </root>

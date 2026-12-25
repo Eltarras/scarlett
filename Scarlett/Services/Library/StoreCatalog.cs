@@ -186,14 +186,14 @@ namespace Scarlett.Services.Library
         /// (<see cref="SteamLastLibrary"/>). Games Steam keeps art for on this PC and installed games are always added.
         /// Names come from that list, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
         /// </summary>
-        public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-owned", force, async () =>
+        public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached(ProfileStore.CacheName("steam-owned"), force, async () =>
         {
             var steam = GameSources.SteamPath();
             if (steam == null) return new List<StoreItem>();
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
 
-            if ((SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId) is string user)
+            if ((SteamCommunity.PlayerId() ?? SettingsStore.Data.LinkedSteamId) is string user)
             {
                 var list = SteamLastLibrary.Settle(CacheDir, user, await SteamCommunity.OwnedGamesAsync(user), DateTimeOffset.UtcNow);
                 foreach (var (id, name) in list.Games) owned[id] = name;
@@ -203,7 +203,8 @@ namespace Scarlett.Services.Library
             }
 
             var cache = Path.Combine(steam, "appcache", "librarycache");
-            if (Directory.Exists(cache))
+            // Art Steam keeps for every account on this PC: with several profiles it says nothing about whose a game is.
+            if (!ProfileStore.Several && Directory.Exists(cache))
                 foreach (var dir in Directory.EnumerateDirectories(cache))
                 {
                     var id = Path.GetFileName(dir);

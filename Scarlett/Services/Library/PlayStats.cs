@@ -9,7 +9,6 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Windows.Storage;
 
 namespace Scarlett.Services.Library
 {
@@ -29,8 +28,8 @@ namespace Scarlett.Services.Library
     /// </summary>
     internal static partial class PlayStats
     {
-        private static readonly string OwnPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "playtime.json");
-        private static readonly string LauncherPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "playtime-launchers.json");
+        private static readonly string OwnPath = ProfileStore.FileOf("playtime.json");
+        private static readonly string LauncherPath = ProfileStore.FileOf("playtime-launchers.json");
 
         /// <summary>Seconds Scarlett timed that no launcher counts, by game key.</summary>
         private static Dictionary<string, long> _own = Load(OwnPath);
@@ -80,12 +79,15 @@ namespace Scarlett.Services.Library
             _ => null,
         };
 
+        /// <summary>Steam's totals are this profile's. Not for one of several without a Steam account of its own: Scarlett times those games.</summary>
+        private static bool SteamCounts => !ProfileStore.Several || ProfileStore.SteamAccountId != null;
+
         /// <summary>Whether the launcher records this session itself (so Scarlett mustn't add it again).</summary>
         private static bool LauncherCounts(Game g, bool viaLegendary) => g.Source switch
         {
-            GameSource.Steam => true,
+            GameSource.Steam => SteamCounts,
             GameSource.Epic => !viaLegendary,
-            GameSource.Manual => ArtworkService.SteamShortcutAppId(g.LaunchTarget) != null,
+            GameSource.Manual => SteamCounts && ArtworkService.SteamShortcutAppId(g.LaunchTarget) != null,
             _ => false,
         };
 
@@ -113,11 +115,17 @@ namespace Scarlett.Services.Library
         private static bool ReadSteamPlaytime(Dictionary<string, long> into)
         {
             if (SteamConfig() is not string config) return false;
-            var apps = VdfNode.Parse(File.ReadAllText(config)).Child("UserLocalConfigStore")?.Child("Software")?.Child("Valve")?.Child("Steam")?.Child("apps");
-            if (apps == null) return false;
+            if (SteamLocalConfig.Apps(File.ReadAllText(config)) is not { } apps) return false;
             foreach (var (id, app) in apps.Children)
                 if (long.TryParse(app.Get("Playtime"), out var minutes) && minutes > 0) into["steam:" + id] = minutes * 60;
             return true;
+        }
+
+        /// <summary>When this profile's Steam account last played each app, or null when Steam's file can't be read now (or it has no account).</summary>
+        internal static Dictionary<string, long>? SteamLastPlayed()
+        {
+            try { return SteamConfig() is string config && File.Exists(config) ? SteamLocalConfig.LastPlayed(File.ReadAllText(config)) : null; }
+            catch (Exception ex) { DebugLogger.Log($"[Playtime] Steam's last played: {ex.GetType().Name}"); return null; }
         }
 
         private static async Task<bool> ReadEpicPlaytimeAsync(Dictionary<string, long> into)
@@ -516,7 +524,10 @@ namespace Scarlett.Services.Library
 
         // ── Steam account files ────────────────────────────────────────
 
-        /// <summary>The signed-in Steam account's folder number (userdata\&lt;n&gt;): the one whose config changed last.</summary>
+        /// <summary>
+        /// The Steam account's folder number (userdata\&lt;n&gt;): the one whose config changed last, or with several profiles
+        /// this one's own (none without an account: another person's numbers aren't theirs).
+        /// </summary>
         private static string? SteamAccount() => SteamConfig() is string c ? new DirectoryInfo(c).Parent?.Parent?.Name : null;
 
         private static string? SteamConfig()
@@ -524,6 +535,8 @@ namespace Scarlett.Services.Library
             if (GameSources.SteamPath() is not string steam) return null;
             var userdata = Path.Combine(steam, "userdata");
             if (!Directory.Exists(userdata)) return null;
+            if (ProfileStore.Several)
+                return ProfileStore.SteamAccountId is uint own && SteamLocalConfig.PathFor(steam, own) is var mine && File.Exists(mine) ? mine : null;
             return Directory.EnumerateDirectories(userdata)
                 .Select(d => Path.Combine(d, "config", "localconfig.vdf"))
                 .Where(File.Exists)

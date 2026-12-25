@@ -327,13 +327,17 @@
             </Grid>
 
             <!-- ── Header ──────────────────────────────────────────────── -->
-            <!-- shell.profile: the avatar and the name -->
-            <StackPanel x:Name="HeaderProfile" Orientation="Horizontal" Spacing="10">
+            <!-- shell.profile: the avatar and the name; with profiles offered, a button. Its ring hangs outside them without
+                 taking room, so they are where they always were. -->
+            <Grid x:Name="HeaderProfile" Background="Transparent" Tapped="Profile_Tapped">
+            <Border x:Name="ProfileRing" Margin="-8,-5,-14,-5" CornerRadius="{x:Bind t:Shape.PillCorner(44)}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent"/>
+            <StackPanel Orientation="Horizontal" Spacing="10">
                 <Border Width="34" Height="34" CornerRadius="{x:Bind t:Shape.PillCorner(34)}" BorderBrush="{StaticResource GlyphStroke}" BorderThickness="1.5">
                     <TextBlock x:Name="AvatarText" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.Body}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock x:Name="UserText" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" VerticalAlignment="Center"/>
             </StackPanel>
+            </Grid>
             <!-- tabStrip: LB, the tabs' icons and RB -->
             <StackPanel x:Name="HeaderTabs" Orientation="Horizontal" Spacing="22">
                 <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock x:Name="TabLb" Text="LB" Style="{StaticResource GlyphText}"/></Border>

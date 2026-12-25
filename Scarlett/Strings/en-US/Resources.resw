@@ -12478,4 +12478,88 @@
     <value>Armoury Crate is switched off, so Scarlett has the buttons. To switch it on, choose Scarlett under Settings → Performance → Performance control, then Armoury Crate again.</value>
     <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
   </data>
+  <data name="Profiles" xml:space="preserve">
+    <value>Profiles</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title and the Settings row</comment>
+  </data>
+  <data name="ProfilesDescription" xml:space="preserve">
+    <value>Each person has their own name, Steam sign-in, hidden games, recently played and time played. The other settings and the installed games are shared.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under the title</comment>
+  </data>
+  <data name="AddProfile" xml:space="preserve">
+    <value>Add a profile</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="AddProfileDescription" xml:space="preserve">
+    <value>For someone else who plays on this device</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Add a profile</comment>
+  </data>
+  <data name="EditProfiles" xml:space="preserve">
+    <value>Edit profiles</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="EditProfilesDescription" xml:space="preserve">
+    <value>Change a name or a Steam account, or remove a profile</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Edit profiles</comment>
+  </data>
+  <data name="NewProfileName" xml:space="preserve">
+    <value>Name of the new profile</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the title of the page a new profile’s name is typed on</comment>
+  </data>
+  <data name="ProfileNameLabel" xml:space="preserve">
+    <value>Name</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s name</comment>
+  </data>
+  <data name="ProfileSteamAccountDescription" xml:space="preserve">
+    <value>The account Steam signs in to when you switch to this profile</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: one profile’s Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeft" xml:space="preserve">
+    <value>Leave Steam as it is</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the choice of no Steam account</comment>
+  </data>
+  <data name="ProfileSteamLeftDescription" xml:space="preserve">
+    <value>Steam isn’t switched, and its time played and achievements aren’t shown</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: under Leave Steam as it is</comment>
+  </data>
+  <data name="ProfileSteamForgotten0" xml:space="preserve">
+    <value>Steam no longer remembers {0}’s account. Pick another under Edit profiles.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the profile can’t be switched to. {0} is its name. The path is Edit profiles, SteamAccount</comment>
+  </data>
+  <data name="RemoveProfile" xml:space="preserve">
+    <value>Remove this profile</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts</comment>
+  </data>
+  <data name="RemoveProfile0Question" xml:space="preserve">
+    <value>Remove {0}? Their hidden games, recently played, time played and Steam sign-in in Scarlett are deleted. Installed games stay.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="Profile0Removed" xml:space="preserve">
+    <value>{0} removed</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="FirstProfileStays" xml:space="preserve">
+    <value>The first profile can’t be removed</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the first profile can’t be removed</comment>
+  </data>
+  <data name="SwitchProfileToRemove" xml:space="preserve">
+    <value>In use: switch to another profile first</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: why the profile in use can’t be removed</comment>
+  </data>
+  <data name="SwitchToProfile0Question" xml:space="preserve">
+    <value>Switch to {0}? Scarlett starts again.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="SwitchProfile" xml:space="preserve">
+    <value>Switch</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: the answer to Switch to {0}?</comment>
+  </data>
+  <data name="SwitchingToProfile0" xml:space="preserve">
+    <value>Switching to {0}…</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts. {0} is the profile’s name</comment>
+  </data>
+  <data name="ProfileKeptGameStarting" xml:space="preserve">
+    <value>A game is starting, so the profile wasn’t switched. Try again in a moment.</value>
+    <comment>ProfilePanels.cs — the profiles, from the name at the top of Home and Settings → Accounts: a game was started while Steam changed accounts</comment>
+  </data>
 </root>

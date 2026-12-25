@@ -243,6 +243,10 @@ namespace Scarlett.Models
         public bool Clock24h { get; set; }
         /// <summary>Name shown at the top of Home. Null = the Windows account name.</summary>
         public string? ProfileName { get; set; }
+        /// <summary>The people who play here, when there are several (Services.ProfileRules). Null: only the one Scarlett always had.</summary>
+        public PlayerProfiles? Profiles { get; set; }
+        /// <summary>Profiles removed whose files (their Steam sign-in among them) are still to delete (ProfileStore.DeleteRemovedAsync).</summary>
+        public List<string>? RemovedProfiles { get; set; }
         /// <summary>Names you gave games (by game key), kept across library refreshes.</summary>
         public Dictionary<string, string> GameNames { get; set; } = new();
         /// <summary>Extra command-line arguments entered in Scarlett, keyed by game.</summary>

@@ -96,6 +96,11 @@ namespace Scarlett.Services
         /// written, also not as Scarlett takes control or a power plan changes. What was chosen stays in Windows.
         /// </summary>
         WindowsPower,
+        /// <summary>
+        /// Profiles for the people who share the device: the name at the top of Home and Settings → Accounts → Profiles. Off,
+        /// none can be added; with several already there, switching and removing stay, so nobody is stuck in one.
+        /// </summary>
+        Profiles,
     }
 
     internal static partial class ExperimentalFeatures

@@ -116,9 +116,9 @@ namespace Scarlett.Tests
         }
 
         /// <summary>The cursor with Scarlett Default's frame (Downloads showing or not) and <paramref name="screen"/> showing.</summary>
-        internal static FocusManager Cursor(FocusGraph screen, bool downloads = false)
+        internal static FocusManager Cursor(FocusGraph screen, bool downloads = false, bool profiles = false)
         {
-            var focus = new FocusManager(FocusGraph.FromPlan(DefaultShell(), showing: id => id != "downloads" || downloads));
+            var focus = new FocusManager(FocusGraph.FromPlan(DefaultShell(), showing: id => id switch { "downloads" => downloads, "profile" => profiles, _ => true }));
             focus.Show(screen);
             return focus;
         }
@@ -226,12 +226,15 @@ namespace Scarlett.Tests
         // ── The header ───────────────────────────────────────────────────────
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void TheHeaderStepsAlongItsShowingButtonsAndGoesDownIntoTheTab(bool downloads)
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        public void TheHeaderStepsAlongItsShowingButtonsAndGoesDownIntoTheTab(bool downloads, bool profiles)
         {
-            var focus = Cursor(ScreenRegions.Plain, downloads);
+            var focus = Cursor(ScreenRegions.Plain, downloads, profiles);
             var buttons = downloads ? new[] { "downloads", "settings", "power" } : new[] { "settings", "power" };
+            if (profiles) buttons = buttons.Prepend("profile").ToArray(); // the name at the left end
             for (int i = 0; i < buttons.Length; i++)
             {
                 var from = OnHeader(buttons[i]);

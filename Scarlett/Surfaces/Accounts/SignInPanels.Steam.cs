@@ -83,7 +83,7 @@ namespace Scarlett.Surfaces
             try
             {
                 _root.Children.Add(web);
-                await web.EnsureCoreWebView2Async();
+                await AccountSignIn.StartSteamAsync(web);
                 if (renew) (chatToken, signedIn) = await RenewSteamSignInAsync(web.CoreWebView2);
                 var cookies = await web.CoreWebView2.CookieManager.GetCookiesAsync("https://steamcommunity.com");
                 SteamCommunity.UseSession(cookies.Select(c => new System.Net.Cookie(c.Name, c.Value, c.Path, c.Domain) { Secure = c.IsSecure, HttpOnly = c.IsHttpOnly }));

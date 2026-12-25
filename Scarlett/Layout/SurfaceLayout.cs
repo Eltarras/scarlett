@@ -235,11 +235,11 @@ namespace Scarlett.Layout
         /// <summary>A smart primitive the screen supplies its own element for, by its node type.</summary>
         public static PlanNode Supplied(string type, PlanPlacement? placement = null) => new(type, At) { Placement = placement ?? PlanPlacement.None };
 
-        /// <summary><paramref name="node"/> as a region with the ID <paramref name="id"/> and these moves, each to one target.</summary>
+        /// <summary><paramref name="node"/> as a region with the ID <paramref name="id"/> and these moves; one named twice goes to the first of its targets showing.</summary>
         public static PlanNode Region(PlanNode node, string id, params (string Move, string To)[] moves)
         {
             var named = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal);
-            foreach (var (move, to) in moves) named[move] = new[] { new MoveTarget(to) };
+            foreach (var (move, to) in moves) named[move] = [.. named.GetValueOrDefault(move, []), new MoveTarget(to)];
             return node with { Id = id, Path = $"{At} {id}", TakesCursor = true, Moves = named };
         }
 

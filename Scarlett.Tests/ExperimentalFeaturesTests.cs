@@ -41,6 +41,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.MouseWheelSecondary,
                 ExperimentalFeature.EnhancedSleepOtherPcs,
                 ExperimentalFeature.WindowsPower,
+                ExperimentalFeature.Profiles, // new since 0.2.9
             }, ExperimentalFeatures.All);
         }
 

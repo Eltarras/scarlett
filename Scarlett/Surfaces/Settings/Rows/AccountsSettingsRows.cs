@@ -19,10 +19,14 @@ namespace Scarlett.Surfaces
         /// <summary>The store sign-ins and Store setup, and whether an Epic account is signed in.</summary>
         private readonly SignInPanels _signIn;
 
-        public AccountsSettingsRows(SettingsRowsContext context, TextEntry textEntry, SignInPanels signIn) : base(context)
+        /// <summary>The people who share the device: the same picker the name at the top of Home opens.</summary>
+        private readonly ProfilePanels _profiles;
+
+        public AccountsSettingsRows(SettingsRowsContext context, TextEntry textEntry, SignInPanels signIn, ProfilePanels profiles) : base(context)
         {
             _textEntry = textEntry;
             _signIn = signIn;
+            _profiles = profiles;
         }
 
         public override void Register()
@@ -42,6 +46,7 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("YourNameDescription"),
                     Value = () => d.ProfileName ?? Environment.UserName,
                     Invoke = () => _textEntry.Edit(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Saved(nameof(d.ProfileName)); }) },
+                .. ProfileStore.Offered ? new[] { ProfilesRow() } : [],
                 new() { Label = L10n.Get("EpicGamesAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("EpicGamesAccountDescription"),
                     Value = () => _signIn.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => _signIn.OpenEpicSignIn(null) },
@@ -65,6 +70,19 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
             ];
+        }
+
+        /// <summary>The profiles (accounts): here too, since a theme's layout may leave the name at the top out of the cursor's way.</summary>
+        private PadRow ProfilesRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("Profiles"), Glyph = "\uE716", OpensPage = true,
+                Detail = L10n.Get("ProfilesDescription"),
+                Value = () => d.ProfileName ?? Environment.UserName,
+                Invoke = _profiles.Open,
+            };
         }
 
         /// <summary>Steam messages on the Friends page: off until the player has read what that means (accounts).</summary>

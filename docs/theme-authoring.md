@@ -881,7 +881,7 @@ actions.
 | --- | --- | --- |
 | `shell.backdrop` | the plain backdrop, the ambient wash and Home's hero art behind every tab | no |
 | `shell.content` | where the showing tab's view goes. A move into it lands in the tab; a move a tab doesn't name goes on from it | yes |
-| `shell.profile` | the avatar and the name | no |
+| `shell.profile` | the avatar and the name. A button that opens the profiles while they are offered: give it an ID, and a move to it, for the controller to reach it. Without an ID it is only shown (and can be tapped) | with an ID |
 | `shell.downloads` | the Downloads button (shown while something downloads) | yes |
 | `shell.settings` | the Settings button | yes |
 | `shell.power` | the power button | yes |

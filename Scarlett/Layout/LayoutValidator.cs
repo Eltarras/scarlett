@@ -1062,7 +1062,7 @@ namespace Scarlett.Layout
         {
             if (!LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec)) return false;
             if (spec.Kind == NodeKind.Part)
-                return node.Name != null && surface.Parts.TryGetValue(node.Name, out var part) && part.TakesCursor;
+                return node.Name != null && surface.Parts.TryGetValue(node.Name, out var part) && part.TakesCursor && (node.Id != null || !part.CursorWithId);
             return spec.TakesCursor;
         }
 

@@ -90,6 +90,8 @@ namespace Scarlett.Pages
 
         /// <summary>The store sign-ins and Store setup, which Settings → Accounts and getting a store game reach.</summary>
         private readonly SignInPanels _signIn;
+        /// <summary>The profiles: the name at the top of Home and Settings → Accounts open it.</summary>
+        private readonly ProfilePanels _profilePanels;
 
         /// <summary>
         /// What Scarlett's screens and (from phase 6) plugins contribute: the tabs, the Settings categories, the rows of

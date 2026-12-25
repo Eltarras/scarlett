@@ -98,8 +98,8 @@ namespace Scarlett.Layout
         /// shell looks and works as it does with it: the backdrop and the content filling the screen; the header 72 high
         /// at the top with 40 of padding at each side, holding the profile at the left, the tab strip in the middle and
         /// the right-hand group (14 apart, the clock 6 in from the settings button) at the right, each centred down it;
-        /// and the hints 48 high at the bottom right with 40 of padding at each side. Its regions (the content and the
-        /// header's three buttons), their moves and the start are the layout's too. The tests hold it to the layout.
+        /// and the hints 48 high at the bottom right with 40 of padding at each side. Its regions (the content, the
+        /// profile and the header's three buttons), their moves and the start are the layout's too. The tests hold it to the layout.
         /// </summary>
         public static LayoutPlan LastResort()
         {
@@ -118,7 +118,8 @@ namespace Scarlett.Layout
                         Padding = new PlanThickness(40, 0, 40, 0),
                         Children = new[]
                         {
-                            Part(Profile, new PlanPlacement { AlignX = PlanAlignX.Left, AlignY = PlanAlignY.Center }),
+                            Region(Part(Profile, new PlanPlacement { AlignX = PlanAlignX.Left, AlignY = PlanAlignY.Center }), "profile",
+                                ("right", "downloads"), ("right", "settings"), ("down", "content"), ("back", "content")),
                             Supplied(Tabs, new PlanPlacement { AlignX = PlanAlignX.Center, AlignY = PlanAlignY.Center }),
                             new PlanNode("stack", at)
                             {
@@ -128,10 +129,10 @@ namespace Scarlett.Layout
                                 Placement = new PlanPlacement { AlignX = PlanAlignX.Right, AlignY = PlanAlignY.Center },
                                 Children = new[]
                                 {
-                                    Region(Part(Downloads), "downloads", ("right", "settings"), ("down", "content"), ("back", "content")),
+                                    Region(Part(Downloads), "downloads", ("left", "profile"), ("right", "settings"), ("down", "content"), ("back", "content")),
                                     Supplied(Status, centreDown),
                                     Supplied(Clock, centreDown with { Margin = new PlanThickness(0, 0, 6, 0) }),
-                                    Region(Part(Settings), "settings", ("left", "downloads"), ("right", "power"), ("down", "content"), ("back", "content")),
+                                    Region(Part(Settings), "settings", ("left", "downloads"), ("left", "profile"), ("right", "power"), ("down", "content"), ("back", "content")),
                                     Region(Part(Power), "power", ("left", "settings"), ("down", "content"), ("back", "content")),
                                 },
                             },

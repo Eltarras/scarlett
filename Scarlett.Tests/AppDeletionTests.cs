@@ -210,6 +210,8 @@ namespace Scarlett.Tests
             ["Scarlett/Services/ClipRecorder.cs"] = new[] { "Directory.Delete(dir, recursive: true)" },
             // A Steam game's own folder: SteamGameFolderTests.
             ["Scarlett/Services/Downloads/SteamGameFolder.cs"] = new[] { "root.Delete(recursive: true)" },
+            // A removed profile's own folder: ProfileRulesTests.
+            ["Scarlett/Services/ProfileRules.cs"] = new[] { "Directory.Delete(folder, recursive: true)" },
             // The installer's own temporary folder, made by that run. Read only, no test.
             ["Installer/Setup.cs"] = new[] { "Directory.Delete(_work, true)" },
         };
