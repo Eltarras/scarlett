@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** `ringSpeed` or `scrollSpeed` at 0 closed it
+  as it started, and `tileSpeed` at 0 gave an error on every move along Home. 0 now means no animation.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
