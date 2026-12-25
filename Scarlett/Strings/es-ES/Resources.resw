@@ -762,13 +762,13 @@
   <data name="Emulated" xml:space="preserve"><value>Emulados</value></data>
   <data name="AddEmulatedGames" xml:space="preserve"><value>Añadir juegos emulados</value></data>
   <data name="AddEmulatedGames2" xml:space="preserve"><value>Añadir juegos emulados…</value></data>
-  <data name="AddEmulatedGames2Description" xml:space="preserve"><value>Juegos encontrados en este dispositivo para EmuDeck, RetroArch, Dolphin y otros emuladores</value></data>
+  <data name="AddEmulatedGames2Description" xml:space="preserve"><value>Juegos encontrados en este dispositivo para EmuDeck, RetroBat, RetroArch, Dolphin y otros emuladores</value></data>
   <data name="ChooseAPlatform" xml:space="preserve"><value>Elige una plataforma</value></data>
   <data name="LookingForEmulatedGames" xml:space="preserve"><value>Buscando emuladores y sus juegos…</value></data>
   <data name="EmulatedSearchFailed" xml:space="preserve"><value>No se pudo terminar la búsqueda. Busca de nuevo</value></data>
   <data name="NoEmulatorsFound" xml:space="preserve"><value>No se encontraron emuladores</value></data>
   <data name="NoEmulatedGamesFound" xml:space="preserve"><value>No se encontraron juegos para tus emuladores</value></data>
-  <data name="EmulatedSearchPlaces" xml:space="preserve"><value>Scarlett busca en las carpetas de ROM de EmuDeck, las listas de reproducción de RetroArch y las carpetas de juegos configuradas en Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx y xemu.</value></data>
+  <data name="EmulatedSearchPlaces" xml:space="preserve"><value>Scarlett busca en las carpetas de ROM de EmuDeck y RetroBat, las listas de reproducción de RetroArch y las carpetas de juegos configuradas en Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx y xemu.</value></data>
   <data name="AddAllEmulatedGames" xml:space="preserve"><value>Añadir los {0} juegos</value></data>
   <data name="AddAllEmulatedGamesDescription" xml:space="preserve"><value>Todos los juegos encontrados que tienen un emulador que los inicie</value></data>
   <data name="Platforms" xml:space="preserve"><value>Plataformas</value></data>
