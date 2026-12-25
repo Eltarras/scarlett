@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Add a whole folder of games at once.** Library → Add a game → **Scan a folder for games**: open the folder your
+  games are in with the controller, choose Scan this folder, and Scarlett lists the games in it and its subfolders.
+  Add all takes every one, or A adds one and stays in the list for the next. Each game folder is one game, named after
+  the folder and started with the program that looks most like the game; uninstallers, redistributables and crash
+  reporters are left out, and games already in the library, from a store or added by hand, say so. If it picked the
+  wrong program, ≡ Options → Change program sets another. Not tried on a handheld yet. Requested by KI FUSEDGHOST on
+  Discord.
+
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it

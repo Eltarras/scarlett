@@ -12486,4 +12486,36 @@
     <value>Armoury Crate is switched off, so Scarlett has the buttons. To switch it on, choose Scarlett under Settings → Performance → Performance control, then Armoury Crate again.</value>
     <comment>ControllerPages.Owner.cs — why Armoury Crate can't be chosen while its services are switched off. The path is Settings, Performance, PerformanceControl</comment>
   </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>Scan a folder for games</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>Finds the games in a folder and its subfolders, to add all at once or one by one</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>Open the folder your games are in, then choose Scan this folder</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>Scan this folder</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>Looking for games…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>No games found in this folder</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>Scarlett looks for programs in this folder and up to four folders below it.</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>Added {0} games to your library</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
 </root>

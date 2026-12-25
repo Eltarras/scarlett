@@ -12395,4 +12395,36 @@ X / Y · X / Y
     <value>لم يطبّق Windows التغيير.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>البحث عن ألعاب في مجلد</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>يعثر على الألعاب في مجلد ومجلداته الفرعية، لإضافتها دفعة واحدة أو واحدة تلو الأخرى</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>افتح المجلد الذي توجد فيه ألعابك، ثم اختر "البحث في هذا المجلد"</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>البحث في هذا المجلد</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>جارٍ البحث عن الألعاب…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>لم يتم العثور على ألعاب في هذا المجلد</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>يبحث Scarlett عن البرامج في هذا المجلد وحتى أربعة مستويات من المجلدات تحته.</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>الألعاب المضافة إلى مكتبتك: {0}</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
 </root>
