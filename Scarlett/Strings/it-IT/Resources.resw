@@ -7226,6 +7226,22 @@ Menu · M    View · V</value>
   <data name="XboxButtonLightDescription" xml:space="preserve">
     <value>La luce nel tasto Xbox. Scarlett la riaccende dopo l'avvio o la riattivazione dell'handheld.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Luci diverse con la batteria</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Dai alla batteria le sue luci. Scarlett cambia quando colleghi o scolleghi l'alimentatore.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Luci per</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>Le luci qui sotto sono per questa fonte di alimentazione. Si vedono mentre il dispositivo la usa.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
   </data>  
 <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>Lasciata com'è finché non modifichi qualcosa qui</value>
@@ -10304,6 +10320,14 @@ Menu · M    View · V</value>
   <data name="ArrangeTabsDescription" xml:space="preserve">
     <value>Metti le schede di Quick access nell'ordine che preferisci e nascondi quelle che non usi. Il menu completo segue lo stesso ordine.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Apri sull'ultima scheda</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access si apre sull'ultima scheda che hai usato, invece che sulla scheda Gioco.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
   </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Sempre visibile.</value>

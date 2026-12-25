@@ -1747,6 +1747,22 @@
   <data name="StickLightingDescription" xml:space="preserve"><value>Los anillos de luz alrededor de los sticks.</value></data>
   <data name="XboxButtonLight" xml:space="preserve"><value>Luz del botón Xbox</value></data>
   <data name="XboxButtonLightDescription" xml:space="preserve"><value>La luz del botón Xbox. Scarlett la vuelve a encender cuando el portátil se inicia o se despierta.</value></data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Luces distintas con batería</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Dale a la batería sus propias luces. Scarlett cambia al enchufar o desenchufar el cargador.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Luces para</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>Las luces de abajo son para esta fuente de energía. Se ven mientras el dispositivo la usa.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve"><value>Se queda como está hasta que cambies algo aquí</value></data>
   <data name="StickLightingNeedsControl0" xml:space="preserve"><value>Definido por {0}. Necesita el control de rendimiento de Scarlett</value></data>
   <data name="StickLightingAppRunning0" xml:space="preserve"><value>Definido por {0}, que se ejecuta junto a Scarlett</value></data>
@@ -4226,6 +4242,14 @@
   <data name="ArrangeTabsDescription" xml:space="preserve">
     <value>Pon las pestañas de Quick access en el orden que prefieras y oculta las que no uses. El menú completo sigue el mismo orden.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Abrir en la última pestaña</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access se abre en la última pestaña que usaste, en lugar de la pestaña Juego.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
   </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Siempre visible.</value>

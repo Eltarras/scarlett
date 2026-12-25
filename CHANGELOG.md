@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Different lights on battery.** With **Settings → System → Lights → Different lights on battery** on, the stick lights,
+  and the Xbox button's on the ROG Xbox Ally X20, have one set for plugged in and one for battery, such as everything lit on the
+  charger and only the Xbox button on battery. Scarlett switches as the charger goes in or out. **Lights for** picks
+  which set the rows change; Command Center's stick lighting changes the one showing. Off by default. Not tried on a handheld yet. Suggested
+  by KingMonke90 on Discord.
+- **Quick access can open on the last tab you used.** Turn on **Settings → In game → Open on the last tab**, and Quick
+  access opens where you left it, over a game and on Home, instead of on the Game tab. After Scarlett restarts it opens on the
+  Game tab once. The full in-game menu still opens on the Game tab. Off by default, as A resumes the game right away
+  on the Game tab. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it

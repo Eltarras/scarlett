@@ -466,6 +466,7 @@ namespace Scarlett.Services
         /// <summary>
         /// A change to the stick lighting, as the Settings rows make it (StickLightingSettingsRows): from what is shown
         /// (the defaults before the first change), saved, then written. Refused, like the rows, while another app has the lights.
+        /// With different lights on battery, the ones for the power source now: what is on the sticks.
         /// </summary>
         private static string? SetLighting(JsonObject c)
         {
@@ -474,7 +475,8 @@ namespace Scarlett.Services
                 return held.InControl ? $"The stick lighting is set by {held.Name}: it needs Scarlett performance control"
                                       : $"The stick lighting is set by {held.Name}, which is running beside Scarlett";
             var d = SettingsStore.Data;
-            var next = (d.StickLighting ?? new StickLighting()).Copy();
+            bool battery = AllyLighting.OnBattery;
+            var next = (LightsBySource.Rings(d, battery) ?? new StickLighting()).Copy();
             if ((bool?)c["on"] is bool on) next.On = on;
             if ((int?)c["brightness"] is int level) next.Brightness = Math.Clamp(level, 1, StickLightingReports.MaxLevel);
             if ((string?)c["colour"] is string colour)
@@ -485,7 +487,7 @@ namespace Scarlett.Services
                     d.LastCustomStickColour = normalized;
             }
             if ((string?)c["effect"] is string effect) next.Effect = StickLightingReports.Effects[StickLightingReports.EffectIndex(effect)].Id;
-            d.StickLighting = next;
+            LightsBySource.SetRings(d, battery, next);
             SettingsStore.Save();
             AllyLighting.Changed();
             return null;
@@ -495,7 +497,7 @@ namespace Scarlett.Services
         private static JsonObject? Lighting()
         {
             if (Handheld.Current.Lighting?.Supported != true) return null;
-            var saved = SettingsStore.Data.StickLighting;
+            var saved = LightsBySource.Rings(SettingsStore.Data, AllyLighting.OnBattery);
             var l = saved ?? new StickLighting();
             var held = AllyLighting.HeldBy();
             return new JsonObject
