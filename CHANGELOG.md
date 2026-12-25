@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Living-room PC: Scarlett no longer opens again when you go to the desktop.** On a PC that starts in Xbox mode,
+  Windows holds startup apps back until you first switch to the desktop. With Start Scarlett at sign-in on, that
+  opened Scarlett full screen just after you had left it, or brought it back to the front. That late start is now
+  ignored once Scarlett has run since you signed in; signing in to the desktop still opens Scarlett. Not tried on a PC
+  yet. Reported by KI FUSEDGHOST on Discord.
+
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
