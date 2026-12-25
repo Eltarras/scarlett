@@ -23,6 +23,9 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Padding" Value="12,0"/>
         </Style>
+        <Style x:Key="WindowCover" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
     </UserControl.Resources>
 
     <Grid Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
@@ -147,21 +150,19 @@
                 <!-- The shelves of the Store or Game Pass, and the games of the picked one (WindowPage.Store.cs). -->
                 <controls:WrapRow x:Name="Shelves" Grid.Row="1" Margin="20,0,20,8" Visibility="Collapsed" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Once"/>
                 <ComboBox x:Name="ShelfPick" Grid.Row="1" Margin="20,0,20,8" Visibility="Collapsed" SelectionChanged="OnShelfPick"/>
-                <GridView x:Name="StoreGames" Grid.Row="2" Padding="20,4,20,12" SelectionMode="Single" Visibility="Collapsed" ContainerContentChanging="OnStoreTile"
+                <GridView x:Name="StoreGames" ItemContainerStyle="{StaticResource WindowCover}" SizeChanged="OnCoversRoom" Grid.Row="2" Padding="20,4,20,12" SelectionMode="Single" Visibility="Collapsed" ContainerContentChanging="OnStoreTile"
                           SelectionChanged="OnStorePicked" ContextRequested="OnStoreContext" DoubleTapped="OnStoreOpen" KeyDown="OnStoreKey">
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="pages:WindowStoreGame">
-                            <StackPanel Width="132" Spacing="2" Padding="4">
-                                <Border Width="124" Height="186" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}" Margin="0,0,0,4">
-                                    <Grid>
-                                        <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        <Border Visibility="{x:Bind MarkShown, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2"
-                                                CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.Accent)}">
-                                            <TextBlock Text="{x:Bind Mark, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
-                                                       Foreground="{x:Bind t:Palette.Paint(t:Palette.TextOnAccent)}"/>
-                                        </Border>
-                                    </Grid>
-                                </Border>
+                            <StackPanel Spacing="2" Padding="4">
+                                <controls:CoverSlot CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}" Margin="0,0,0,4">
+                                    <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Visibility="{x:Bind MarkShown, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2"
+                                            CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.Accent)}">
+                                        <TextBlock Text="{x:Bind Mark, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
+                                                   Foreground="{x:Bind t:Palette.Paint(t:Palette.TextOnAccent)}"/>
+                                    </Border>
+                                </controls:CoverSlot>
                                 <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="{x:Bind Before, Mode=OneWay}" Visibility="{x:Bind BeforeShown, Mode=OneWay}" TextDecorations="Strikethrough"
@@ -205,20 +206,18 @@
                     </ListView.ItemTemplate>
                 </ListView>
 
-                <GridView x:Name="GamesCovers" Grid.Row="2" Padding="20,4,20,12" SelectionMode="Single" Visibility="Collapsed"
+                <GridView x:Name="GamesCovers" ItemContainerStyle="{StaticResource WindowCover}" SizeChanged="OnCoversRoom" Grid.Row="2" Padding="20,4,20,12" SelectionMode="Single" Visibility="Collapsed"
                           ContainerContentChanging="OnCoverTile" SelectionChanged="OnPicked" ContextRequested="OnContext" DoubleTapped="OnOpen" KeyDown="OnGamesKey">
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="pages:WindowGame">
-                            <StackPanel Width="132" Spacing="6" Padding="4" Opacity="{x:Bind Opacity}">
-                                <Border Width="124" Height="186" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
-                                    <Grid>
-                                        <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        <Border Visibility="{x:Bind Marked}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2"
-                                                CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
-                                            <TextBlock Text="{x:Bind State}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}"/>
-                                        </Border>
-                                    </Grid>
-                                </Border>
+                            <StackPanel Spacing="6" Padding="4" Opacity="{x:Bind Opacity}">
+                                <controls:CoverSlot CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
+                                    <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Visibility="{x:Bind Marked}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2"
+                                            CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+                                        <TextBlock Text="{x:Bind State}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}"/>
+                                    </Border>
+                                </controls:CoverSlot>
                                 <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.Caption}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </DataTemplate>
