@@ -34,22 +34,24 @@ namespace Scarlett.Surfaces
                 HostEvents.SettingChanged(nameof(ScarlettSettingsData.FanCurve));
                 panel.List.RefreshValues(); // the other speeds make way for the one stepped
             }
-            var rows = new List<PadRow>(curve.Temperatures.Select((temperature, i) => new PadRow
+            var rows = new List<PadRow>();
+            // Said once, over the speeds: it is true of all of them.
+            if (!curve.InUse) rows.Add(PadRow.Section(L10n.Get("FanCurveUnused")));
+            rows.AddRange(curve.Temperatures.Select((temperature, i) => new PadRow
             {
                 Label = $"{temperature} °C", Glyph = "\uE9CA", Stepper = true,
                 Value = () => $"{curve.Speeds[i]}%",
-                Note = () => FanCurveNote(curve) ?? (curve.Lowest[i] > 0 && curve.Speeds[i] == curve.Lowest[i] ? L10n.Get("FanCurveLowest") : null),
+                Note = () => curve.Refused ? L10n.Get("FanCurveNotTaken")
+                    : curve.Lowest[i] > 0 && curve.Speeds[i] == curve.Lowest[i] ? L10n.Get("FanCurveLowest") : null,
                 Fraction = () => curve.Speeds[i] / 100.0,
                 Adjust = dir => { curve.Step(i, dir); Changed(); },
-            }))
+            }));
+            rows.Add(new PadRow
             {
-                new()
-                {
-                    Label = L10n.Get("ResetToDefault"), Glyph = "\uE777",
-                    Dimmed = () => !curve.Changed,
-                    Invoke = () => { curve.Reset(); Changed(); },
-                },
-            };
+                Label = L10n.Get("ResetToDefault"), Glyph = "\uE777",
+                Dimmed = () => !curve.Changed,
+                Invoke = () => { curve.Reset(); Changed(); },
+            });
             panel.List.SetRows(rows);
             Settings.OpenPage(panel, L10n.Get("FanCurve"), L10n.Get("FanCurveDescription"));
         }
