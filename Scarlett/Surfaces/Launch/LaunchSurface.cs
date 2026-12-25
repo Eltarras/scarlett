@@ -123,7 +123,10 @@ namespace Scarlett.Surfaces
         /// intermediate launchers) with real stages until the game's own window is ready, then hand over.
         /// Windows dialogs are relayed here; custom launcher windows that wait for input are shown on top.
         /// </summary>
-        public async void Launch()
+        public void Launch() => Launch(null);
+
+        /// <param name="picked">The version of a Steam game the player picked (<see cref="AskVersion"/>); null: not asked yet.</param>
+        private async void Launch(SteamVersion? picked)
         {
             var g = _gamePage.LaunchGame;
             if (g == null || _launching) return;
@@ -144,6 +147,14 @@ namespace Scarlett.Surfaces
             if (SteamAccountSwitch.SwitchForOrNull(g) is { } account && SteamAccountSwitch.GameInTheWay(g) is { } inTheWay)
             {
                 AskToCloseForAccount(g, account, inTheWay);
+                return;
+            }
+            // A Steam game in more than one version: Steam would ask which in a window behind the loading screen.
+            var versions = SteamVersionChoice.Question(g);
+            var version = picked ?? SteamVersionChoice.Always(g, versions);
+            if (version == null && versions.Asks)
+            {
+                AskVersion(g, versions.Choices);
                 return;
             }
             _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
@@ -197,12 +208,13 @@ namespace Scarlett.Surfaces
                 var launchedAt = DateTime.UtcNow;
                 // Started now (a resume never comes here): a preset's Battery life counts its play time from this moment.
                 GamePresets.Launching(g);
+                var windowsBefore = LaunchMonitor.WindowsNow();
                 int? started = await LibraryService.LaunchAsync(g, step =>
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = _model.Stage;
-                }, reason => Volatile.Write(ref refusedAs, (int)reason));
-                monitor = new LaunchMonitor(g, started, launchedAt);
+                }, reason => Volatile.Write(ref refusedAs, (int)reason), version);
+                monitor = new LaunchMonitor(g, started, launchedAt) { AsksForVersion = versions.SteamAsks, WindowsBefore = windowsBefore };
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
@@ -488,6 +500,39 @@ namespace Scarlett.Surfaces
                 }
                 if (_gamePage.LaunchGame?.Key == g.Key) Launch();
             });
+        }
+
+        /// <summary>
+        /// "Which version do you want to play?": the one picked starts, and is kept with "Always use this" on. B goes back to
+        /// the game's page.
+        /// </summary>
+        private void AskVersion(Game g, IReadOnlyList<SteamVersion> versions)
+        {
+            bool always = false;
+            var p = new PadPanel(PanelSide.Right, g.Name, L10n.Get("WhichVersionDoYouWantToPlay"), 440);
+            var rows = versions.Select(v => new PadRow
+            {
+                Label = v.Label,
+                Glyph = "\uE768",
+                Invoke = () =>
+                {
+                    if (always) SteamVersionChoice.Choose(g, v);
+                    _host.CloseAllPanels();
+                    if (_gamePage.LaunchGame?.Key == g.Key) Launch(v);
+                },
+            }).ToList();
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("AlwaysUseThisVersion"),
+                Detail = L10n.Get("AlwaysUseThisVersionDescription"),
+                Glyph = "\uE718",
+                IsOn = () => always,
+                Adjust = _ => always = !always,
+            });
+            p.List.SetRows(rows, 0);
+            p.List.HoldTaps();
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
         }
 
         private void KeepLoadingWindowOnTop(IntPtr hwnd)

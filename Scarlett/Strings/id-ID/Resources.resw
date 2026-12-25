@@ -3369,6 +3369,48 @@
     <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Kurva Kipas</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>Seberapa cepat kipas berputar di setiap suhu. Perangkat mengikutinya sendiri, di setiap game.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Dipakai saat Mode Kipas adalah Kustom</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>Perangkat tidak menerima kurva ini. Kontrol kipas bawaannya aktif</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>Batas terendah di sini, agar perangkat tetap dingin</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>Tidak dipakai. Mode Kipas: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Pakai kurva ini</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Batas terendah</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Sekarang {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Suhu</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Kecepatan kipas</value>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya. Kustom: kipas mengikuti kurva Anda.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>Otomatis</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -4264,6 +4306,22 @@
   <data name="XboxButtonLightDescription" xml:space="preserve">
     <value>Lampu di dalam tombol Xbox. Scarlett mengaktifkannya kembali setelah perangkat dinyalakan atau bangun dari tidur.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Lampu berbeda saat memakai baterai</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Beri baterai lampunya sendiri. Scarlett beralih saat pengisi daya dipasang atau dicabut.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Lampu untuk</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>Lampu di bawah ini untuk sumber daya ini. Lampu menyala seperti ini selama perangkat memakainya.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
   </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>Tetap seperti semula hingga Anda mengubah pengaturannya di sini</value>
@@ -6899,7 +6957,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>Game yang ditemukan di perangkat ini untuk EmuDeck, RetroArch, Dolphin, dan emulator lainnya</value>
+    <value>Game yang ditemukan di perangkat ini untuk EmuDeck, RetroBat, RetroArch, Dolphin, dan emulator lainnya</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -6923,7 +6981,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>Scarlett mencari di folder ROM EmuDeck, daftar putar RetroArch, serta folder game yang diatur di Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx, dan xemu.</value>
+    <value>Scarlett mencari di folder ROM EmuDeck dan RetroBat, daftar putar RetroArch, serta folder game yang diatur di Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx, dan xemu.</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">
@@ -9949,6 +10007,14 @@
     <value>Susun tab Quick access sesuai urutan yang anda suka, dan sembunyikan yang tidak anda pakai. Menu penuh mengikuti urutan yang sama.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
   </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Buka di tab terakhir</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access terbuka di tab yang terakhir Anda pakai, bukan di tab Game.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
+  </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Selalu ditampilkan.</value>
     <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
@@ -12232,5 +12298,65 @@
   <data name="Xbox0DidntWakeUp" xml:space="preserve">
     <value>{0} tidak bangun. Anda mungkin perlu menyalakannya sendiri.</value>
     <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>Pindai folder untuk mencari game</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>Menemukan game di sebuah folder dan subfoldernya, untuk ditambahkan sekaligus atau satu per satu</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>Buka folder tempat game Anda berada, lalu pilih Pindai folder ini</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>Pindai folder ini</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>Mencari game…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>Tidak ada game yang ditemukan di folder ini</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>Scarlett mencari program di folder ini dan hingga empat tingkat folder di bawahnya.</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>{0} game ditambahkan ke pustaka Anda</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>Versi mana yang ingin Anda mainkan?</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>Selalu jalankan versi yang saya pilih</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
+    <value>Ubah nanti di ≡ Opsi → Versi</value>
+    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>Versi</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>Game ini memiliki lebih dari satu versi. Pilih versi yang dijalankan.</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>Tanyakan setiap kali</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
+    <value>{0} mungkin menanyakan versi {1} mana yang ingin dimainkan. Scarlett tidak dapat membacanya dari sini: tampilkan untuk menjawab.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
   </data>
 </root>

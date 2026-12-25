@@ -29,6 +29,38 @@ namespace Scarlett.Services
         }
     }
 
+    /// <summary>
+    /// Tells a question a store client opens while a game starts (which version, "play anyway?", a cloud save conflict) from
+    /// the windows it opens anyway: the loading screen says "Steam needs you" for the first within seconds, where the others
+    /// are only offered on its hint line.
+    /// </summary>
+    internal static class LauncherQuestion
+    {
+        /// <summary>
+        /// A question is asked in a window that leaves room around it; a client's main window and its store pages fill the
+        /// screen from top to bottom. Its width says less: at a high display scale a question is nearly as wide as the screen.
+        /// </summary>
+        private const double WidestPart = 0.9, TallestPart = 0.7;
+
+        /// <param name="title">The window's title.</param>
+        /// <param name="owner">The client's name.</param>
+        /// <param name="up">How long the window has been up.</param>
+        /// <param name="sinceTheLaunch">It opened during this launch.</param>
+        /// <param name="clientWasRunning">The client was there before the launch: one that starts opens windows of its own.</param>
+        /// <param name="expected">The client is known to ask something for this game, so its progress window may be the one that asks.</param>
+        public static bool Is(string title, string owner, int width, int height, int screenWidth, int screenHeight, TimeSpan up,
+            bool sinceTheLaunch, bool clientWasRunning, bool expected)
+        {
+            if (!sinceTheLaunch || up <= LauncherWindows.Settled) return false;
+            if (width >= screenWidth * WidestPart || height >= screenHeight * TallestPart) return false;
+            title = title.Trim();
+            // No title: a menu or a tooltip. The client's own name: its main window, or its updater.
+            if (title.Length == 0 || title.Equals(owner, StringComparison.OrdinalIgnoreCase)) return false;
+            // "Launching...": Steam's progress window, open at every start.
+            return expected || (clientWasRunning && !title.EndsWith("...", StringComparison.Ordinal) && !title.EndsWith('…'));
+        }
+    }
+
     /// <summary>What is in front while a game starts, as far as <see cref="LauncherSwitch"/> needs to know.</summary>
     internal enum LaunchFront
     {

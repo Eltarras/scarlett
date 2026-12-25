@@ -26,6 +26,34 @@ namespace Scarlett.Services.Devices
         string? UnsupportedReasonKey { get; }
         /// <summary>The resource key of the line under the row that says what the choices do on this device.</summary>
         string DescriptionKey => "FanModeDescription";
+        /// <summary>The player's own fan curve, where the device takes one, or null.</summary>
+        IFanCurve? Curve => null;
+    }
+
+    /// <summary>The player's own fan curve: a speed in percent at each of a few temperatures, followed while it is the fan mode chosen.</summary>
+    internal interface IFanCurve
+    {
+        /// <summary>The temperatures a speed is set for, in °C, coolest first.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Temperatures { get; }
+        /// <summary>The lowest speed that can be set at each temperature.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Lowest { get; }
+        /// <summary>The speeds now: the player's, or the device's own until one is changed.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Speeds { get; }
+        /// <summary>The player has changed a speed.</summary>
+        bool Changed { get; }
+        /// <summary>The curve is the fan mode chosen.</summary>
+        bool InUse { get; }
+        /// <summary>The device didn't take the curve as it is, and runs its fans by itself.</summary>
+        bool Refused { get; }
+        /// <summary>The speed at one temperature a step up or down. Saved, and written once the steps stop.</summary>
+        void Step(int index, int dir);
+        /// <summary>
+        /// The speed at one temperature set, starting from the speeds <paramref name="from"/> (those before a drag began).
+        /// Saved and written as a step is. False when that is the curve already.
+        /// </summary>
+        bool Set(System.Collections.Generic.IReadOnlyList<int> from, int index, int speed);
+        /// <summary>Back to the device's own.</summary>
+        void Reset();
     }
 
     /// <summary>

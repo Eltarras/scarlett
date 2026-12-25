@@ -214,7 +214,8 @@ Milliseconds, before scaling.
 ### `measures`
 
 Plain numbers. Most are pixels; the speeds are per second (`marqueeSpeed` in pixels), `motionScale` and the effects
-are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers.
+are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers. A `ringSpeed` or
+`scrollSpeed` of 0 turns that animation off, and a `tileSpeed` of 0 all of the Home row's.
 
 | Token | Default | What it changes |
 | --- | --- | --- |

@@ -357,10 +357,11 @@ namespace Scarlett.Surfaces
         /// lets through. A on a folder opens it in place, "Up" goes back out, and A on a file hands it to
         /// <paramref name="picked"/> with this page, which the caller closes when it is done with it. It opens in
         /// <paramref name="startIn"/> when that folder exists (Settings → Appearance's theme import opens in Downloads),
-        /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file.
+        /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file. <paramref name="folderRow"/> adds
+        /// a row to every folder for picking the folder itself (Scan a folder for games).
         /// </summary>
         internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,
-            string? startIn = null, string? pickHint = null)
+            string? startIn = null, string? pickHint = null, Func<string, PadRow>? folderRow = null)
         {
             bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, subtitle, settingsRows: inSettings);
@@ -381,6 +382,8 @@ namespace Scarlett.Surfaces
                 {
                     string? parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder));
                     rows.Add(new PadRow { Label = L10n.Get("Up"), Glyph = "\uE74A", Invoke = () => Show(parent, folder) });
+                    if (folderRow != null) rows.Add(folderRow(folder));
+                    int own = rows.Count;
                     try
                     {
                         foreach (var dir in Directory.EnumerateDirectories(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -400,12 +403,12 @@ namespace Scarlett.Surfaces
                     {
                         rows.Add(new PadRow { Label = L10n.Get("CanTOpenThisFolder"), Detail = ex.Message, Enabled = false });
                     }
-                    if (rows.Count == 2) rows.Add(new PadRow { Label = L10n.Get("NothingToAddHere"), Enabled = false });
+                    if (rows.Count == own && folderRow == null) rows.Add(new PadRow { Label = L10n.Get("NothingToAddHere"), Enabled = false });
                 }
                 // Coming back up, land on the folder you were in.
                 int focus = focusOn == null ? -1 : rows.FindIndex(r => !r.Header && r.Label.Equals(
                     Path.GetFileName(Path.TrimEndingDirectorySeparator(focusOn)) is { Length: > 0 } leaf ? leaf : focusOn.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
-                p.List.SetRows(rows, focus >= 0 ? focus : Math.Min(1, rows.Count - 1));
+                p.List.SetRows(rows, focus >= 0 ? focus : Math.Min(folder != null && folderRow != null ? 2 : 1, rows.Count - 1));
             }
 
             Show(startIn != null && Directory.Exists(startIn) ? startIn : null);

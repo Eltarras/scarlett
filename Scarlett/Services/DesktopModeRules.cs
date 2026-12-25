@@ -94,6 +94,13 @@ namespace Scarlett.Services
         public static bool MayRunInBackground(bool onboarded, bool updateShowing, bool setupShowing, bool livingRoom, bool devMode) =>
             onboarded && !updateShowing && !setupShowing && !livingRoom && !devMode;
 
+        /// <summary>
+        /// Whether Windows' start at sign-in (the startup task) opens Scarlett: only on a living-room PC, and only when
+        /// Scarlett hasn't run since the player signed in. When a PC starts in Xbox mode, Windows holds startup apps back
+        /// until the first switch to the desktop, so the start arrives just as the player has left Scarlett.
+        /// </summary>
+        public static bool OpensAtSignIn(bool livingRoom, bool ranSinceSignIn) => livingRoom && !ranSinceSignIn;
+
         /// <summary>"Switch to desktop mode": the background state where it may be had and Xbox mode is on; otherwise the old way, closing.</summary>
         public static DesktopSwitch ForSwitch(bool mayRunInBackground, bool xboxModeOn) =>
             mayRunInBackground && xboxModeOn ? DesktopSwitch.Background : DesktopSwitch.Quit;

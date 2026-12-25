@@ -214,6 +214,24 @@ namespace Scarlett.Services
 
         public TimeSpan Elapsed => DateTime.UtcNow - _started;
 
+        /// <summary>The game comes in more than one version and its store client asks which (<see cref="SteamVersionQuestion.SteamAsks"/>).</summary>
+        internal bool AsksForVersion { get; init; }
+
+        /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
+        internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
+
+        /// <summary>Every window on screen, taken before a game is started: a store client may open its question at once.</summary>
+        internal static IReadOnlySet<IntPtr> WindowsNow()
+        {
+            var windows = new HashSet<IntPtr>();
+            EnumWindows((hwnd, _) =>
+            {
+                if (IsWindowVisible(hwnd)) windows.Add(hwnd);
+                return true;
+            }, IntPtr.Zero);
+            return windows;
+        }
+
         /// <summary>The game's own processes in the last look (a new set at each look, so it can be read from any thread).</summary>
         internal IReadOnlyCollection<uint> GameProcesses => _gamePids;
 
@@ -842,8 +860,17 @@ namespace Scarlett.Services
                 // it (Y). The newest one is offered: a question a client opens during the launch, not the client's own
                 // window that was already up behind it. The game's own launcher waits for Play, so it is offered sooner.
                 if (fromLauncher && !IsHidden(hwnd))
+                {
+                    // A question the store client opened for this launch: said clearly, and at once.
+                    if (prompt == null && !fromFolderLauncher && gamePids.Count == 0
+                        && LauncherQuestion.Is(WindowText(hwnd), launcherName!, w, h, screenW, screenH, now - _seenWindows[hwnd],
+                            WindowsBefore?.Contains(hwnd) == false, _baseline.Contains(pid), AsksForVersion))
+                        prompt = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd),
+                            AsksForVersion ? L10n.Format("0MayBeAskingWhichVersionOf1", launcherName!, _game.Name) : L10n.Get("ItMayBeAnErrorSignInOrAQuestion"),
+                            new List<PromptButton>(), Alert: true, Heading: L10n.Format("0OpenedAWindow", launcherName!));
                     launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15)),
                         new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher)));
+                }
                 return true;
             }, IntPtr.Zero);
             if (game == IntPtr.Zero && adoptionCandidates.Count > 0)

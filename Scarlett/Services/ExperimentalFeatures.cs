@@ -97,6 +97,11 @@ namespace Scarlett.Services
         /// </summary>
         WindowsPower,
         /// <summary>
+        /// ROG Allys: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
+        /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
+        /// </summary>
+        FanCurve,
+        /// <summary>
         /// Streaming a game from the player's own Xbox (remote play) or Xbox Cloud Gaming (Streaming.StreamRoutes): the game
         /// page's Stream button and Play on…, and Settings → Library → Streaming. Off, none of it is built, looked up on the
         /// network or started.

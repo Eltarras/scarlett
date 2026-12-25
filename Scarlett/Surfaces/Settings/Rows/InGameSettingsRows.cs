@@ -100,6 +100,10 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("ArrangeTabs"), Glyph = GameMenuSurface.QuickTabsGlyph, OpensPage = true,
                     Detail = L10n.Get("ArrangeTabsDescription"),
                     Invoke = OpenTabsPage },
+                new() { Label = L10n.Get("OpenOnLastTab"), Glyph = "\uE81C",
+                    Detail = L10n.Get("OpenOnLastTabDescription"),
+                    IsOn = () => d.QuickAccessOpensLastTab,
+                    Adjust = _ => { d.QuickAccessOpensLastTab = !d.QuickAccessOpensLastTab; Saved(nameof(d.QuickAccessOpensLastTab)); } },
             ];
             // While Discord is installed: the keys its tiles press, to set in Discord once; A brings Discord up for it.
             // Like the tiles, Experimental channel only (ExperimentalFeature.DiscordTiles).

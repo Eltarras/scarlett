@@ -32,7 +32,7 @@ namespace Scarlett.Tests
         private static readonly (PreviewGate Gate, string File, string Method)[] Gates =
         [
             // Starting a game: Home, the Library, the game page and search all start through the launch screen.
-            (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "public async void Launch()"),
+            (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "private async void Launch(SteamVersion? picked)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.Streaming.cs", "public async void Stream(StreamRoute route, StreamTitle title)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs", "private void QuickStartRecent(string key)"),
@@ -40,7 +40,7 @@ namespace Scarlett.Tests
             // Waking a game: from Home, the game menu, Quick access, the living-room panel, and from outside Scarlett
             // (the Xbox button, a notification, the Quick Resume strip), which all end in ResumeSuspendedAsync.
             (PreviewGate.Resume, "Scarlett/Surfaces/Resume/ResumeTransition.cs", "public async Task ResumeSuspendedAsync(Game g)"),
-            (PreviewGate.Resume, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "public async void Launch()"),
+            (PreviewGate.Resume, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "private async void Launch(SteamVersion? picked)"),
             (PreviewGate.Resume, "Scarlett/Surfaces/Home/HomeSurface.cs", "private async Task PlayByStateAsync(Game g)"),
             (PreviewGate.Resume, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
             (PreviewGate.Resume, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private async void MenuSwitchTo(string key)"),
@@ -133,6 +133,7 @@ namespace Scarlett.Tests
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.cs", "private void AddProgram(string name, LaunchKind kind, string target, bool isApp, Game? replace = null)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.Emulation.cs", "private void AddEmulated(IReadOnlyCollection<FoundRom> games)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.Emulation.cs", "private void OpenAddByHand("),
+            (PreviewGate.SaveSetting, "Scarlett/Surfaces/AddGame/AddGamePanels.Folder.cs", "private void AddFoundGames(IReadOnlyCollection<FoundGame> games)"),
 
             // Quick access over Home: it opens, but none of its rows (plugin tabs' included) changes anything.
             (PreviewGate.QuickAccessChange, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void ActivateMenuItem(MenuItem item)"),

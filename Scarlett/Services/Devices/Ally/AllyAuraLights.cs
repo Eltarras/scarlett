@@ -54,7 +54,7 @@ namespace Scarlett.Services.Devices
                 bool x20 = AllyModel.Current?.BoardPrefix == AllyModel.XboxAllyX20Board;
                 if (!StickLightingReports.LitStatesNeedSending(off, sentAwakeOnly, sentWithButton: x20)) return;
                 // Before the button's light was ever sent in this run: as saved in Settings (null: on, as the device comes).
-                if (SendMask(awakeOnly: off, x20 && (_buttonLit ?? SettingsStore.Data.XboxButtonLight ?? true), why, "rings") && off != sentAwakeOnly)
+                if (SendMask(awakeOnly: off, x20 && (_buttonLit ?? XboxButtonLight.On), why, "rings") && off != sentAwakeOnly)
                 {
                     SettingsStore.Data.StickLightsAwakeOnly = off;
                     SettingsStore.Save();
