@@ -122,6 +122,16 @@ namespace Scarlett.Surfaces
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"),
                     Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
+            if (WindowMode.Offered)
+            {
+                var d = SettingsStore.Data;
+                rows.Add(new() { Label = L10n.Get("WindowOpensIn"), Glyph = "\uE737", Detail = L10n.Get("WindowOpensInDescription"),
+                    Options = [L10n.Get("WindowFullScreen"), L10n.Get("WindowName"), L10n.Get("WindowAsLeft")],
+                    Selected = () => (int)WindowModeRules.Read(d.OpensIn),
+                    Choose = i => { d.OpensIn = WindowModeRules.Saved((OpensIn)i); Saved(nameof(d.OpensIn)); } });
+                rows.Add(new() { Label = L10n.Get("WindowSwitch"), Glyph = "\uE8A7", Detail = L10n.Get("WindowSwitchDescription"),
+                    Invoke = () => { if (WindowMode.Switch?.Invoke() != true) Host.ShowToast(L10n.Get("WindowNotNow")); } });
+            }
             return rows.ToArray();
         }
 

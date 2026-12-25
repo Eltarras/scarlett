@@ -12219,4 +12219,60 @@ Menu · M    Exibir · V</value>
     <value>O Windows não aceitou a mudança.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
   </data>
+  <data name="WindowFullScreen" xml:space="preserve">
+    <value>Tela cheia</value>
+    <comment>the button at the window's top right, and a choice of Scarlett opens in</comment>
+  </data>
+  <data name="WindowName" xml:space="preserve">
+    <value>Janela</value>
+    <comment>a choice of Scarlett opens in: a normal window on the desktop</comment>
+  </data>
+  <data name="WindowAsLeft" xml:space="preserve">
+    <value>Como deixei</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensIn" xml:space="preserve">
+    <value>O Scarlett abre em</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowOpensInDescription" xml:space="preserve">
+    <value>Na área de trabalho. No modo Xbox, o Scarlett fica sempre em tela cheia.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitch" xml:space="preserve">
+    <value>Mudar para janela</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowSwitchDescription" xml:space="preserve">
+    <value>Para mouse e teclado. F11 ou Alt+Enter alterna entre os dois.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowNotNow" xml:space="preserve">
+    <value>O Scarlett não pode mudar para a janela agora.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowList" xml:space="preserve">
+    <value>Lista</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCovers" xml:space="preserve">
+    <value>Capas</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowCloseGamesOpen" xml:space="preserve">
+    <value>Um jogo ainda está em execução ou suspenso.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerQuestion" xml:space="preserve">
+    <value>Abrir em tela cheia?</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowControllerDetail" xml:space="preserve">
+    <value>A tela cheia é feita para o controle. Pressione A para abrir ou B para ficar na janela.</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
+  <data name="WindowStay" xml:space="preserve">
+    <value>Ficar na janela</value>
+    <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
+  </data>
 </root>

@@ -35,6 +35,11 @@ namespace Scarlett.Controls
         /// </summary>
         public IntPtr ScaleWindow { get; set; }
 
+        /// <summary>Scarlett's window on the desktop: it follows Windows' own scaling and nothing else, as other programs do.</summary>
+        public bool Plain { get => _plain; set { if (_plain == value) return; _plain = value; InvalidateMeasure(); } }
+
+        private bool _plain;
+
         /// <summary>The space the content is laid out in, in Scarlett's design units (the window's size over the scale).</summary>
         public Size LayoutSize { get; private set; }
 
@@ -46,6 +51,7 @@ namespace Scarlett.Controls
 
         private double ScaleFor(Size window)
         {
+            if (_plain) { _fits = false; return 1; }
             var basis = ScaleBasis ?? window;
             _fits = InterfaceScale.Fits(FitWindow());
             return InterfaceScale.For(basis.Width, basis.Height, _fits, SettingsStore.Data.InterfaceSize);

@@ -628,6 +628,11 @@ namespace Scarlett.Surfaces
                     DebugLogger.Log($"[Launch] {g.Name} closed; the player wasn't in it (in front: {front}): staying there");
                     return;
                 }
+                if (WindowMode.Active)
+                {
+                    DebugLogger.Log($"[Launch] {g.Name} closed; Scarlett is in its window and stays where it is");
+                    return;
+                }
                 DebugLogger.Log($"[Launch] {g.Name} closed; returning to Home");
                 _host.GoTo("home");
                 App.ForceForeground();
