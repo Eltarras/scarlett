@@ -100,6 +100,13 @@ namespace Scarlett.Services.Downloads
             _ => State.ToString(),
         };
 
+        /// <summary><see cref="Status"/> with the time left, as the lists of downloads say it.</summary>
+        internal string StatusLine => State == DownloadState.Downloading && Remaining is TimeSpan left ? Status + " · " + Eta(left) : Status;
+
+        /// <summary>What its first button does, and that button's words (<see cref="DownloadActions"/>).</summary>
+        internal DownloadAction MainAction => DownloadActions.Main(State, InLine, CanPause, NeedsSteamSignIn);
+        internal string MainLabel => MainAction == DownloadAction.SignIn ? SteamSignInLabel : L10n.Get(DownloadActions.Label(MainAction));
+
         public string Badge => State switch
         {
             DownloadState.Downloading or DownloadState.Paused => $"{Progress:P0}",
@@ -351,6 +358,19 @@ namespace Scarlett.Services.Downloads
                 if (running != job && running.CanPause) Pause(running); // giving way may have started this one already
             Pump();
             Raise();
+        }
+
+        /// <summary>A download's first button. False for what the queue can't do: a sign-in, or pausing where its store doesn't let Scarlett.</summary>
+        internal static bool Press(DownloadJob job)
+        {
+            switch (job.MainAction)
+            {
+                case DownloadAction.Start: StartNow(job); return true;
+                case DownloadAction.Resume: Resume(job); return true;
+                case DownloadAction.Retry: Retry(job); return true;
+                case DownloadAction.Pause: Pause(job); return true;
+                default: return false;
+            }
         }
 
         /// <summary>Try a failed download again.</summary>

@@ -6441,4 +6441,24 @@
     <value>Seguir en la ventana</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Instalado en {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} se está ejecutando</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>sigue en marcha mientras usas esta ventana</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>Más</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>No hay descargas en curso.</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
 </root>

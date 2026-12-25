@@ -4181,13 +4181,13 @@ namespace Scarlett.Surfaces
             return card;
         }
 
-        private static string SuspendedFor(TimeSpan t)
+        internal static string SuspendedFor(TimeSpan t)
         {
             var (key, values) = SuspendedTime.Length(t);
             return L10n.Format(key, values);
         }
 
-        private static string Duration(TimeSpan t) => t.TotalHours >= 1
+        internal static string Duration(TimeSpan t) => t.TotalHours >= 1
             ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
             : L10n.Format("DurationMinutes", Math.Max(1, t.Minutes));
 
