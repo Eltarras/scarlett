@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
+  **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
+  did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
+  runs, and Scarlett took that for another app. The set-up's script also had a mistake that would have stopped it right
+  after that check; it is fixed too. If the set-up refused before, try it again.
+  **Remove Scarlett's set-up** now also uninstalls HidHide, as intended, when nothing else uses it.
+  When another app's entries really are there, Scarlett still changes nothing, but now names them, so you can see which
+  app it is. Not tried on a device yet. Reported by Shadow on Discord.
+
 - **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
   the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
   Reported in [#480](https://github.com/Eltarras/scarlett/issues/480).
