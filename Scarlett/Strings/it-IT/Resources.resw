@@ -7223,6 +7223,14 @@ Menu · M    View · V</value>
     <value>Luce del tasto Xbox</value>
     <comment>Settings → System — switch for the light in the Xbox button (ROG Xbox Ally X20 only)</comment>
   </data>
+<data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>Solo nei giochi</value>
+    <comment>OverlaySettingsRows.cs — Settings → Overlay, a switch under Style: show the overlay only while a game is played</comment>
+</data>
+<data name="OverlayOnlyInGamesDescription" xml:space="preserve">
+    <value>Nascosto sul desktop e nelle altre app. Se non appare in un gioco in finestra, aggiungi il gioco alla tua raccolta o disattiva questa opzione.</value>
+    <comment>OverlaySettingsRows.cs — description of the switch OverlayOnlyInGames; the subject is the performance overlay. Scarlett can't tell a game in a window from an app unless it is in the library</comment>
+</data>
   <data name="XboxButtonLightDescription" xml:space="preserve">
     <value>La luce nel tasto Xbox. Scarlett la riaccende dopo l'avvio o la riattivazione dell'handheld.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>

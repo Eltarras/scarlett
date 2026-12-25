@@ -1664,6 +1664,8 @@
   <data name="Change" xml:space="preserve"><value>Cambiar</value></data>
   <data name="UsedWhen0IsOn" xml:space="preserve"><value>Se usa cuando {0} está activado</value></data>
   <data name="UsedWhenTheOverlayIsOn" xml:space="preserve"><value>Se usa cuando la superposición está activada</value></data>
+  <data name="OverlayOnlyInGames" xml:space="preserve"><value>Solo en juegos</value></data>
+  <data name="OverlayOnlyInGamesDescription" xml:space="preserve"><value>Se oculta en el escritorio y en otras apps. Si no aparece en un juego en ventana, añade el juego a tu biblioteca o desactiva esta opción.</value></data>
   <data name="Needs0" xml:space="preserve"><value>Necesita {0}</value></data>
   <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve"><value>No disponible con este controlador gráfico</value></data>
   <data name="Tabs" xml:space="preserve"><value>Pestañas</value></data>

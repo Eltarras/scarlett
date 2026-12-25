@@ -14,7 +14,8 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// The performance overlay: a click-through, always-on-top layered window drawn over games.
-    /// Styles: minimal, row, compact, full (set from the Command Center widget). Hidden while Scarlett itself is in front.
+    /// Styles: minimal, row, compact, full (set from the Command Center widget). Hidden while Scarlett itself is in front,
+    /// and outside games unless the player wants it everywhere (<see cref="OverlayGameRules"/>).
     /// Runs on its own thread with a Win32 message loop; checks four times a second, and repaints only when what the
     /// pill shows has changed — a layered window keeps its surface, so an unchanged tick costs nothing on screen.
     /// </summary>
@@ -96,7 +97,7 @@ namespace Scarlett.Services
             if (!items.Remove(item)) items.Add(item);
             SettingsStore.Data.OverlayStyleItems[style] = Catalog.Select(c => c.Id).Where(items.Contains).ToList();
             SettingsStore.Save();
-            Changed();
+            Chosen();
         }
 
         public static void Start()
@@ -168,6 +169,20 @@ namespace Scarlett.Services
             var place = width > 0 && height > 0 ? new StripPlace(x, y, width, height) : null;
             if (place == _statusStrip) return;
             _statusStrip = place;
+            Changed();
+        }
+
+        // Until when the overlay shows outside a game too (Environment.TickCount64), after a change made there.
+        private static long _previewUntil;
+
+        /// <summary>
+        /// The overlay's style, position, size or items were changed in Quick access or the widget: redraw now, and show it for a
+        /// moment even outside a game, where the change could not be seen otherwise. Not from Scarlett's own screens, which
+        /// it never shows over.
+        /// </summary>
+        public static void Chosen()
+        {
+            if (!ScarlettInFront()) Volatile.Write(ref _previewUntil, Environment.TickCount64 + OverlayGameRules.PreviewMs);
             Changed();
         }
 
@@ -307,7 +322,8 @@ namespace Scarlett.Services
                 FrameLimiter.GameLimiter.Look();
                 // Not over a sleep screen: a click or touch on it takes Scarlett out of the foreground, and the overlay then
                 // lit up download mode's dark screen (a Legion Go 2, where the dark screen is all that turns the panel off).
-                bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active;
+                bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active
+                    && (!d.OverlayOnlyInGames || Playing() || Environment.TickCount64 < Volatile.Read(ref _previewUntil));
                 if (!want)
                 {
                     if (_shown) { ShowWindow(_hwnd, 0 /*SW_HIDE*/); _shown = false; }
@@ -351,6 +367,49 @@ namespace Scarlett.Services
             if (fg == IntPtr.Zero) return false;
             GetWindowThreadProcessId(fg, out uint pid);
             return pid == (uint)Environment.ProcessId;
+        }
+
+        // ── Is a game being played ──────────────────────────────────────
+        // The overlay's thread only.
+
+        // The window of the game played last (zero: none, or it was left), and whose program was last looked up in the library.
+        private static IntPtr _gameWindow;
+        private static int _lookedUpPid;
+        private static long _lookedUpAt;
+        private static Game? _lookedUp;
+
+        /// <summary>
+        /// Whether a game is being played: one in front, or one still in view under Game Bar, Start or Alt + Tab, or beside
+        /// what is in front on another screen (<see cref="OverlayGameRules"/>). Not asked while Scarlett is in front.
+        /// </summary>
+        private static bool Playing()
+        {
+            var window = GameSession.PlayerForeground;
+            var facts = DesktopControlsService.WindowFacts(window);
+            var entry = LibraryEntry(facts.ProcessId);
+            var front = OverlayGameRules.For(facts with { KnownGame = entry is { IsApp: false } ? entry.Name : null }, entry is { IsApp: true });
+            bool up = _gameWindow != IntPtr.Zero && IsWindowVisible(_gameWindow) && !IsIconic(_gameWindow);
+            bool otherScreen = up && MonitorFromWindow(window, 2 /*NEAREST*/) != MonitorFromWindow(_gameWindow, 2);
+            bool playing = OverlayGameRules.Playing(front, up, otherScreen);
+            var game = front == OverlayFront.Game ? window : playing ? _gameWindow : IntPtr.Zero;
+            if ((game != IntPtr.Zero) != (_gameWindow != IntPtr.Zero))
+                DebugLogger.Log($"[Overlay] {(playing ? "in a game" : "no game")}: {DesktopMap.AppName(facts.ProgramPath) ?? "nothing readable"} in front"
+                    + $" [{facts.WindowClass}]{(facts.FullScreen ? ", full screen" : "")}{(entry != null ? ", in the library" : "")}");
+            _gameWindow = game;
+            return playing;
+        }
+
+        /// <summary>
+        /// The library's game or app a process belongs to. Asked four times a second, so it is looked up when the process
+        /// changes, and while it is none again every few seconds (a game may be added while it runs).
+        /// </summary>
+        private static Game? LibraryEntry(int pid)
+        {
+            long now = Environment.TickCount64;
+            if (pid == _lookedUpPid && (_lookedUp != null || now - _lookedUpAt < 5000)) return _lookedUp;
+            _lookedUpPid = pid;
+            _lookedUpAt = now;
+            return _lookedUp = Power.PowerService.GameOrAppForForegroundProcess(pid);
         }
 
         // ── What the pill says ──────────────────────────────────────────
@@ -791,6 +850,9 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
