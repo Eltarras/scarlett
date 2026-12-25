@@ -47,12 +47,19 @@ namespace Scarlett.Services
         }
 
         // Two 12-bit values in three bytes, about 2048 at rest, up and right growing. A stick stops well short of the
-        // ends of that range on many of these controllers, so a push counts as full before them.
-        private const double Center = 2048, Reach = 1500;
+        // ends of that range on many of these controllers, so a push counts as full before them. The controller's own
+        // calibration isn't read, so a stick may rest well off 2048: up to DeadZone from it reads as centred, or the
+        // controller would count as in use all the time and the device never sleep when idle.
+        private const double Center = 2048, DeadZone = 300, Reach = 1500;
 
         private static (double X, double Y) Stick(ReadOnlySpan<byte> b) =>
             (Axis(b[0] | (b[1] & 0x0F) << 8), Axis(b[1] >> 4 | b[2] << 4));
 
-        private static double Axis(int value) => Math.Clamp((value - Center) / Reach, -1, 1);
+        // From the dead zone's edge the reading grows from 0, so it doesn't jump there.
+        private static double Axis(int value)
+        {
+            double off = value - Center;
+            return Math.Sign(off) * Math.Clamp((Math.Abs(off) - DeadZone) / (Reach - DeadZone), 0, 1);
+        }
     }
 }

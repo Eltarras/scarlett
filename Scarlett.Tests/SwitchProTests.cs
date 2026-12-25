@@ -64,6 +64,41 @@ namespace Scarlett.Tests
         [Fact]
         public void AtRestItIsNotInUse() => Assert.False(Read("30-95-40-00-00-00-00-F8-7F-00-F8-7F-00").InUse);
 
+        // A report with nothing pressed and all four stick values the same.
+        private static PadReading Sticks(int value)
+        {
+            byte a = (byte)value, b = (byte)(value >> 8 | (value & 0x0F) << 4), c = (byte)(value >> 4);
+            return SwitchPro.Read(new byte[] { 0x30, 0, 0x40, 0, 0, 0, a, b, c, a, b, c, 0 });
+        }
+
+        [Theory]
+        [InlineData(2048 - 300)]
+        [InlineData(2048 - 226)] // about where it would count as in use without a dead zone
+        [InlineData(2048)]
+        [InlineData(2048 + 226)]
+        [InlineData(2048 + 300)]
+        public void AStickRestingOffCentreIsNotInUse(int value)
+        {
+            var r = Sticks(value);
+            Assert.Equal((0.0, 0.0, 0.0, 0.0), (r.X, r.Y, r.RightX, r.RightY));
+            Assert.False(r.InUse);
+        }
+
+        [Theory]
+        [InlineData(2048 + 301, 0)]     // no jump at the dead zone's edge
+        [InlineData(2048 - 301, 0)]
+        [InlineData(2048 + 900, 0.5)]
+        [InlineData(2048 - 900, -0.5)]
+        [InlineData(2048 + 1500, 1)]    // full where it was without a dead zone
+        [InlineData(2048 - 1500, -1)]
+        [InlineData(4095, 1)]
+        [InlineData(0, -1)]
+        public void PastTheDeadZoneAStickReadsFromNothingToFull(int value, double expected)
+        {
+            var r = Sticks(value);
+            foreach (double axis in new[] { r.X, r.Y, r.RightX, r.RightY }) Assert.Equal(expected, axis, 0.01);
+        }
+
         [Theory]
         [InlineData("3F-FF-FF-0F-FF-FF-FF-FF-FF-FF-FF-FF")] // the simple report: Windows reads it
         [InlineData("30-95-40-08")]                         // cut short
