@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett asks which version of a Steam game to play.** Some Steam games come in more than one version, such as
+  Batman: Arkham Origins with its single-player game and its online one. Steam asked which in a window of its own, and
+  the loading screen hid it. Scarlett now asks before the game starts. **Always start the one I pick** keeps the answer,
+  and **≡ Options → Version** changes it. When Scarlett can't tell the versions apart, or the game has launch options of
+  its own in Scarlett, Steam asks as before. Not tried with a real game yet. Reported by CowpokeMorgan on Reddit.
+- **A question from Steam or another launcher is easier to notice while a game starts.** The loading screen now says
+  "Steam needs you", with a button that shows the window, after about three seconds. Before, it was one small line after
+  fifteen. The windows launchers open at every start, such as Steam's "Launching…", don't count.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it

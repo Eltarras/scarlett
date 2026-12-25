@@ -225,6 +225,15 @@ namespace Scarlett.Surfaces
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
             });
+            // A Steam game in more than one version (single-player and online, DirectX 11 and 12): asked at Play, or always the same.
+            AddGameAction("steamVersion", 410, g => SteamVersionChoice.Question(g).Asks, g => new PadRow
+            {
+                Label = L10n.Get("SteamVersion"),
+                Detail = L10n.Get("SteamVersionDescription"),
+                Glyph = "\uE8FD",
+                Value = () => SteamVersionChoice.Always(g, SteamVersionChoice.Question(g))?.Label ?? L10n.Get("AskEachTime"),
+                Invoke = () => OpenSteamVersion(g),
+            });
             AddGameAction("automaticUpdates", 425, GameUpdates.CanUpdateItself, g => new PadRow
             {
                 Label = L10n.Get("AutomaticUpdates"),

@@ -256,6 +256,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameRunsAs { get; set; } = new();
         /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>
         public Dictionary<string, string> GameSteamAccounts { get; set; } = new();
+        /// <summary>The version of a Steam game that always starts (SteamVersion.Id), keyed by game; none: asked at Play.</summary>
+        public Dictionary<string, string> GameSteamVersions { get; set; } = new();
         /// <summary>
         /// What a game does while the menu or Scarlett is in front of it, keyed by game (BehindScarlettRules.Write); none:
         /// as <see cref="InGameMenuPause"/> says, or kept running for a streaming app Scarlett knows.
