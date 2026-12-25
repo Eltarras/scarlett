@@ -12509,4 +12509,32 @@ X / Y · X / Y
     <value>已将 {0} 款游戏添加到你的游戏库</value>
     <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
   </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>你想玩哪个版本？</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>始终启动我选择的版本</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
+    <value>之后可在 ≡ 选项 → 版本 中更改</value>
+    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>版本</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>此游戏有多个版本。选择要启动的版本。</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>每次询问</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
+    <value>{0} 可能在询问要玩 {1} 的哪个版本。Scarlett 无法从这里读取它：显示它才能回答。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
+  </data>
 </root>

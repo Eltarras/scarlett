@@ -12493,4 +12493,32 @@ X / Y · X / Y
     <value>الألعاب المضافة إلى مكتبتك: {0}</value>
     <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
   </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>أي إصدار تريد أن تلعب؟</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>تشغيل الإصدار الذي أختاره دائمًا</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
+    <value>يمكنك تغييره لاحقًا من ≡ الخيارات ← الإصدار</value>
+    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>الإصدار</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>لهذه اللعبة أكثر من إصدار. اختر الإصدار الذي يبدأ.</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>السؤال في كل مرة</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
+    <value>قد يسأل {0} عن إصدار {1} الذي تريد لعبه. لا يستطيع Scarlett قراءته من هنا: أظهره للإجابة.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
+  </data>
 </root>
