@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
+  over games from your library, and over any other game that is full screen. **Settings → Overlay → Only in games** turns
+  that off, for a game in a window that isn't in your library. Changed in Quick access or the widget outside a game, the
+  overlay shows for a few seconds so you can see the change.
+
 ## 0.2.9 (2026-12-24)
 
 Highlights:

@@ -28,7 +28,7 @@ namespace Scarlett.Surfaces
 
         private static string[] Labels((string Id, string Key)[] list) => list.Select(x => list.Label(x.Id)).ToArray();
 
-        /// <summary>The overlay's style, and where and how big it is (overlay).</summary>
+        /// <summary>The overlay's style, where and how big it is, and whether it shows outside games (overlay).</summary>
         private IReadOnlyList<PadRow> OverlayRows()
         {
             var d = SettingsStore.Data;
@@ -51,6 +51,11 @@ namespace Scarlett.Surfaces
                     Options = Labels(OverlayService.Sizes),
                     Selected = () => IndexOf(OverlayService.Sizes, d.OverlaySize),
                     Choose = i => { d.OverlaySize = OverlayService.Sizes[i].Id; Changed(); } },
+                new() { Label = L10n.Get("OverlayOnlyInGames"), Glyph = "\uE7FC",
+                    Indent = true, Note = OverlayOff,
+                    Detail = L10n.Get("OverlayOnlyInGamesDescription"),
+                    IsOn = () => d.OverlayOnlyInGames,
+                    Adjust = _ => { d.OverlayOnlyInGames = !d.OverlayOnlyInGames; Changed(); } },
             };
             return rows;
         }

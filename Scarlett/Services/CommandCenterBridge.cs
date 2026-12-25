@@ -368,7 +368,7 @@ namespace Scarlett.Services
                     if ((string?)c["size"] is string size) d.OverlaySize = size;
                     if ((string?)c["toggle"] is string item) { OverlayService.Toggle((string?)c["for"] ?? d.OverlayStyle, item); break; }
                     SettingsStore.Save();
-                    OverlayService.Changed();
+                    OverlayService.Chosen();
                     break;
                 }
                 // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp". The frame rate limit

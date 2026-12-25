@@ -5782,6 +5782,14 @@ X / Y · X / Y
     <value>يستخدم عند تشغيل التراكب</value>
     <comment>ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off</comment>
   </data>
+  <data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>في الألعاب فقط</value>
+    <comment>OverlaySettingsRows.cs — Settings → Overlay, a switch under Style: show the overlay only while a game is played</comment>
+  </data>
+  <data name="OverlayOnlyInGamesDescription" xml:space="preserve">
+    <value>يُخفى على سطح المكتب وفي التطبيقات الأخرى. إذا لم يظهر في لعبة تعمل في نافذة، فأضف اللعبة إلى مكتبتك أو أوقف هذا الخيار.</value>
+    <comment>OverlaySettingsRows.cs — description of the switch OverlayOnlyInGames; the subject is the performance overlay. Scarlett can't tell a game in a window from an app unless it is in the library</comment>
+  </data>
   <data name="Needs0" xml:space="preserve">
     <value>يتطلب {0}</value>
     <comment>ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs</comment>

@@ -437,6 +437,11 @@ namespace Scarlett.Models
         public string OverlayPos { get; set; } = "top-right";
         /// <summary>S / M / L.</summary>
         public string OverlaySize { get; set; } = "M";
+        /// <summary>
+        /// Show the overlay only while a game is played, not over the desktop and other apps (OverlayGameRules). Off for a
+        /// game Scarlett can't tell from an app: one outside the library, in a window. Missing in older settings: true.
+        /// </summary>
+        public bool OverlayOnlyInGames { get; set; } = true;
         /// <summary>What the row and compact styles show (cpu, gpu, temp, apu, draw, ram, bat, fan).</summary>
         /// <summary>Older single item list (row and compact). New lists per style are in OverlayStyleItems.</summary>
         public List<string> OverlayItems { get; set; } = new() { "fps", "cpu", "gpu", "temp", "apu", "draw", "ram", "bat" };
