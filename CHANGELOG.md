@@ -15,9 +15,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   runs, a bar at the bottom goes back to it, suspends it or closes it. **Downloads** has the same queue and buttons as full
   screen. **Settings** opens in a window of its own, with every category, ordinary switches and lists, and a box to find a
   setting; Ctrl+, opens it too. The **Store** and **Game Pass** have full screen's shelves, one at a time, with every
-  store's price for the picked game on the right, and Buy opens the store's own checkout. Settings pages with a drawing of
-  their own (button maps, themes, presets, signing in) open in full screen, as do Friends and a game's own page. Only on the Experimental channel and with the
-  Desktop or living-room PC profile.
+  store's price for the picked game on the right, and Buy opens the store's own checkout. **Friends** lists everyone from
+  Steam, Epic and Xbox with the messages between you beside them; the number next to it counts new ones, and a note in the
+  window says who wrote. Settings pages with a drawing of their own (button maps, themes, presets, signing in) open in full
+  screen, as does a game's own page. Only on the Experimental channel and with the Desktop or living-room PC profile.
 - The Living-room PC device profile is now called **Desktop or living-room PC**.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none

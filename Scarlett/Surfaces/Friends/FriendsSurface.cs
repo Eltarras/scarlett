@@ -97,7 +97,8 @@ namespace Scarlett.Surfaces
             Action changed = () =>
             {
                 _chat?.ShowStop();
-                if (_host.IsShowing(this)) Show();
+                // Behind Scarlett's window nobody sees the page: it catches up when it is shown.
+                if (_host.IsShowing(this)) { if (!WindowMode.Active) Show(); }
                 else
                 {
                     _changes++; // a build ahead under way starts over
@@ -110,7 +111,7 @@ namespace Scarlett.Surfaces
             host.Lifetime.On(() => chatFeed.Changed += changed, () => chatFeed.Changed -= changed, "ChatFeed.Changed (friends)");
             Action<FriendService> read = service =>
             {
-                if (_chat is { } chat && chat.Friend.Service == service && (_host.IsShowing(this) || chat.HasUnconfirmed)) chat.InboxRead();
+                if (_chat is { } chat && chat.Friend.Service == service && (_host.IsShowing(this) && !WindowMode.Active || chat.HasUnconfirmed)) chat.InboxRead();
                 // Put aside before it was known whether a message arrived: found out now, and said if it didn't.
                 foreach (var aside in _kept.Values.Where(k => k.Friend.Service == service && k.HasUnconfirmed).ToList()) aside.InboxRead();
             };
@@ -576,15 +577,7 @@ namespace Scarlett.Surfaces
             if (_model.List.Count > 0 && FriendsStatus.Notice(_feed.States) != null) lines.Add(new FriendLine("", false, null, Notice: true));
             foreach (var (section, people) in _model.Sections)
             {
-                string title = L10n.Get(section switch
-                {
-                    FriendSection.NewMessages => "NewMessages",
-                    FriendSection.Playing => "PlayingNow",
-                    FriendSection.Online => "Online",
-                    FriendSection.Offline => "Offline",
-                    _ => "StatusUnknown",
-                });
-                lines.Add(new FriendLine($"{title} · {people.Count}", section == FriendSection.NewMessages, null));
+                lines.Add(new FriendLine($"{FriendsWords.Title(section)} · {people.Count}", section == FriendSection.NewMessages, null));
                 foreach (var p in people) lines.Add(new FriendLine("", false, p));
             }
             if (lines.Count > 0 && _model.Filter == null)
@@ -603,11 +596,7 @@ namespace Scarlett.Surfaces
         /// <summary>"Friends", with how many are playing and online beside it.</summary>
         private void ShowTitle()
         {
-            int playing = _model.Playing.Count, online = _model.Online.Count;
-            var counts = new List<string>();
-            if (playing > 0) counts.Add(L10n.Format("FriendsPlayingCount", playing));
-            if (online > 0) counts.Add(L10n.Format("FriendsOnlineCount", online));
-            _title!.Text = string.Join(" · ", counts);
+            _title!.Text = FriendsWords.Counts(_model.Playing.Count, _model.Online.Count);
         }
 
         /// <summary>
@@ -712,14 +701,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>What the line over the list says, what it means, and what A does there.</summary>
-        private (string Title, string Short, string Body, string Button) NoticeWords()
-        {
-            if (FriendsStatus.Notice(_feed.States) is not var (state, services)) return ("", "", "", "");
-            string names = string.Join(", ", services);
-            return state == FriendServiceState.SignInLost
-                ? (L10n.Format("FriendsSignInAgain", names), L10n.Get("FriendsSignInEnded"), L10n.Format("FriendsSignInAgainBody", names), L10n.Get("FriendsOpenAccounts"))
-                : (L10n.Format("FriendsNotRead", names), L10n.Get("FriendsTryingAgain"), L10n.Get("FriendsNotReadBody"), L10n.Get("TryAgain"));
-        }
+        private (string Title, string Short, string Body, string Button) NoticeWords() => FriendsWords.Notice(_feed.States);
 
         /// <summary>Settings → Accounts, on the row of the service to sign in to when there is only one.</summary>
         private void OpenAccounts() => _host.OpenAccounts(_model.SignInTo ?? (_feed.CanSignIn.Count == 1 ? _feed.CanSignIn[0] : null));
@@ -801,19 +783,10 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A row's second line: the new message, or what they are doing.</summary>
-        private string RowLine(Person p) => _model.Peek(p) is { Unread: true } peek
-            ? peek.Text is { Length: > 0 } text ? ChatText.Preview(text) : L10n.Get("ChatNewMessage") : StatusLine(p);
+        private string RowLine(Person p) => FriendsWords.Row(p, _model.Peek(p));
 
         /// <summary>A friend's fields (<c>friends.people</c> and the groups, <c>friends.selected</c>) for a layout's templates, in the tab's own words.</summary>
-        public static readonly IItemProjection Items = new FriendProjection(StatusLine);
-
-        private static string StatusLine(Person p)
-        {
-            if (p.Game != null) return L10n.Format("Playing0", p.Game);
-            if (p.Online) return L10n.Get("Online");
-            if (p.LastGame != null) return p.LastSeen is DateTimeOffset s ? $"{p.LastGame} · {RelativeTime.AgoLower(s)}" : L10n.Format("LastPlayed0", p.LastGame);
-            return p.LastSeen is DateTimeOffset seen ? L10n.Format("LastOnline0", RelativeTime.AgoLower(seen)) : L10n.Get(p.StatusKnown ? "Offline" : "StatusUnknown");
-        }
+        public static readonly IItemProjection Items = new FriendProjection(FriendsWords.Status);
 
         /// <summary>LT, a chip per filter with how many friends it shows, and RT, into the chips' part.</summary>
         private void FilterChips(StackPanel chips)
@@ -856,7 +829,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The friend's picture over a coloured initial (shown while it loads, or when there's no picture), and whether they are online where that is known.</summary>
-        private static Grid Avatar(Person p, double size)
+        internal static Grid Avatar(Person p, double size)
         {
             var face = new Grid { Width = size, Height = size };
             face.Children.Add(new Ellipse { Fill = new SolidColorBrush(ColourOf(p)) });

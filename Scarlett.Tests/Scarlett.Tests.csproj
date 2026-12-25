@@ -125,6 +125,7 @@
     <Compile Include="../Scarlett/Surfaces/Settings/WindowSettingsRules.cs" Link="Surfaces/Settings/WindowSettingsRules.cs" />
     <Compile Include="../Scarlett/Surfaces/WindowLibrary.cs" Link="Surfaces/WindowLibrary.cs" />
     <Compile Include="../Scarlett/Surfaces/WindowSections.cs" Link="Surfaces/WindowSections.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/ListSync.cs" Link="Surfaces/ListSync.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/ExternalControllerRules.cs" Link="Services/ExternalControllerRules.cs" />

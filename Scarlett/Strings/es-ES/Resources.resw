@@ -6505,4 +6505,16 @@
     <value>La descarga aparece en Descargas.</value>
     <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
   </data>
+  <data name="WindowPickFriend" xml:space="preserve">
+    <value>Elige a un amigo para ver sus mensajes y a qué juega.</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowSearchFriends" xml:space="preserve">
+    <value>Buscar amigos</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowOlderMessages" xml:space="preserve">
+    <value>Mensajes anteriores</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
 </root>

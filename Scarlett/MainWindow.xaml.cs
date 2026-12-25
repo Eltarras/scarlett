@@ -417,6 +417,7 @@ namespace Scarlett
             {
                 // Full screen's page is behind its window as it is behind another program; the pointer is the window's.
                 WatchWindowPad(inFront);
+                _windowPage?.SetInFront(inFront);
                 ShellPageControl.SetLauncherForeground(false);
                 PowerService.LauncherInFront(false);
                 PointerHider.LauncherFront(false);

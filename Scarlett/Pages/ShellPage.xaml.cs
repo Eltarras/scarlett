@@ -787,13 +787,15 @@ namespace Scarlett.Pages
             if (HomeMenuOpen || QuickMenuOpen) _gameMenu.HideGameMenu();
             CloseAllPanels();
             HideWelcomeTour();
+            if (ShowingTab.Id == ShellTabs.Friends) ShowingTab.Deactivate(); // the window has the conversations now
             SetLauncherForeground(false);
         }
 
         /// <summary>Back from Scarlett's window: a tab that left a catalog's news for later, and is the one that shows, takes them in.</summary>
         internal void CatchUpAfterWindow()
         {
-            if (ShowingTab == _storeSurface || ShowingTab == _gamePassSurface) ShowingTab.Activate();
+            _chatFeed.SetCovered(_surfaces.Covered);
+            if (ShowingTab == _storeSurface || ShowingTab == _gamePassSurface || ShowingTab.Id == ShellTabs.Friends) ShowingTab.Activate();
         }
 
         /// <summary>Scarlett starts in its window: what <see cref="Activate"/> starts that isn't about this page being seen.</summary>
@@ -836,7 +838,7 @@ namespace Scarlett.Pages
             else if (!launcher) _clock.Stop();
             if (launcher) ResumeWarmingTabs(); // stopped itself while Scarlett wasn't in front
             _tour.Present(launcher);
-            _chatFeed.SetInFront(launcher); // friends' messages are read only while Scarlett is in front
+            if (!WindowMode.Active) _chatFeed.SetInFront(launcher); // friends' messages are read only while Scarlett is in front; its window says that itself
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
