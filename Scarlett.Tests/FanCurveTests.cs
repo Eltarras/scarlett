@@ -1,3 +1,4 @@
+using Scarlett.Controls;
 using Scarlett.Services.Power;
 using System;
 using System.Linq;
@@ -114,6 +115,40 @@ namespace Scarlett.Tests
             Assert.True(FanCurve.Due(b, written: null, refused: a));
             Assert.True(FanCurve.Due(null, written: a, refused: null)); // another fan mode: taken off
             Assert.False(FanCurve.Due(null, written: null, refused: a));
+        }
+
+        [Fact]
+        public void ADragPushesTheOthersAndLetsThemComeBack()
+        {
+            var before = FanCurve.Fallback.ToArray(); // 0 10 20 30 45 60 80 100
+            Assert.Equal(new[] { 0, 10, 20, 70, 70, 70, 80, 100 }, FanCurve.With(before, 3, 70));
+            // The same drag, further down again: from the curve it began with, so nothing stays pushed.
+            Assert.Equal(new[] { 0, 10, 20, 35, 45, 60, 80, 100 }, FanCurve.With(before, 3, 35));
+            // Below what is allowed at 80 °C: held there, and the cooler ones come down with it.
+            Assert.Equal(new[] { 0, 10, 20, 30, 45, 45, 80, 100 }, FanCurve.With(before, 5, 0));
+            Assert.Equal(before, FanCurve.With(before, 7, 20)); // everything at 100 °C, whatever is asked
+            Assert.Equal(new[] { 0, 10, 20, 30, 45, 60, 80, 100 }, before);
+        }
+
+        [Fact]
+        public void TheGraphPutsAPointWhereADragOnItWouldFindIt()
+        {
+            var t = FanCurve.Temperatures;
+            var plot = FanCurvePlot.In(1100, 600, t);
+            Assert.Equal((plot.Left, plot.Right), (plot.X(30), plot.X(100)));
+            Assert.Equal((plot.Bottom, plot.Top), (plot.Y(0), plot.Y(100)));
+            Assert.Equal((plot.X(30), plot.X(100)), (plot.X(21), plot.X(108))); // off the scale: at its end
+            for (int i = 0; i < t.Count; i++) Assert.Equal(i, plot.Nearest(plot.X(t[i]) + 3, t));
+            Assert.Equal((0, 7), (plot.Nearest(-50, t), plot.Nearest(5000, t)));
+
+            Assert.Equal(45, plot.Dragged(45, 0, FanCurve.Step));
+            Assert.Equal(70, plot.Dragged(45, plot.Y(70) - plot.Y(45), FanCurve.Step));
+            Assert.Equal(20, plot.Dragged(45, plot.Y(20) - plot.Y(45), FanCurve.Step));
+            Assert.Equal((100, 0), (plot.Dragged(45, -5000, FanCurve.Step), plot.Dragged(45, 5000, FanCurve.Step)));
+            // Too small to draw: nothing moves.
+            var none = FanCurvePlot.In(40, 30, t);
+            Assert.True(none.Empty);
+            Assert.Equal(45, none.Dragged(45, -100, FanCurve.Step));
         }
     }
 }

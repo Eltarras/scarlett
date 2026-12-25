@@ -3818,6 +3818,24 @@
     <value>The lowest allowed here, to keep the device cool</value>
     <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
   </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>Not in use. Fan mode is {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Use this curve</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Lowest allowed</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Now {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Temperature</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Fan speed</value>
+  </data>
   <data name="FanModeWithCurveDescription" xml:space="preserve">
     <value>Automatic follows the power limit. Silent, Balanced or Turbo keeps the fans on that profile at any limit. Custom follows your fan curve.</value>
     <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>

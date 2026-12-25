@@ -42,16 +42,20 @@ namespace Scarlett.Services.Devices
         public bool InUse => Chosen == FanProfiles.Custom;
         public bool Refused => InUse && AllyPower.FanCurveRefused;
 
-        public void Step(int index, int dir)
-        {
-            var now = SpeedsNow;
-            var next = FanCurve.Stepped(now, index, dir);
-            if (!next.SequenceEqual(now)) Save(next.ToList());
-        }
+        public void Step(int index, int dir) => Save(FanCurve.Stepped(SpeedsNow, index, dir));
+
+        public bool Set(IReadOnlyList<int> from, int index, int speed) => Save(FanCurve.With(from, index, speed));
 
         public void Reset()
         {
-            if (Changed) Save(null);
+            if (Changed) Save((List<int>?)null);
+        }
+
+        private static bool Save(int[] speeds)
+        {
+            if (speeds.SequenceEqual(SpeedsNow)) return false;
+            Save(speeds.ToList());
+            return true;
         }
 
         private static void Save(List<int>? speeds)

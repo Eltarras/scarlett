@@ -47,6 +47,11 @@ namespace Scarlett.Services.Devices
         bool Refused { get; }
         /// <summary>The speed at one temperature a step up or down. Saved, and written once the steps stop.</summary>
         void Step(int index, int dir);
+        /// <summary>
+        /// The speed at one temperature set, starting from the speeds <paramref name="from"/> (those before a drag began).
+        /// Saved and written as a step is. False when that is the curve already.
+        /// </summary>
+        bool Set(System.Collections.Generic.IReadOnlyList<int> from, int index, int speed);
         /// <summary>Back to the device's own.</summary>
         void Reset();
     }

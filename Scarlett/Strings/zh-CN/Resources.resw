@@ -3742,6 +3742,24 @@ X / Y · X / Y
     <value>此温度允许的最低转速，以免设备过热</value>
     <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
   </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>未使用。风扇模式：{0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>使用此曲线</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>允许的最低转速</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>当前 {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>温度</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>风扇转速</value>
+  </data>
   <data name="FanModeWithCurveDescription" xml:space="preserve">
     <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。自定义：风扇遵循你的风扇曲线。</value>
     <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>

@@ -4045,6 +4045,24 @@ Menu · M    View · V</value>
     <value>Il minimo consentito qui, per tenere fresco il dispositivo</value>
     <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
   </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>Non in uso. Modalità ventola: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Usa questa curva</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Minimo consentito</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Ora {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Velocità della ventola</value>
+  </data>
   <data name="FanModeWithCurveDescription" xml:space="preserve">
     <value>Automatico segue il limite di potenza. Silenzioso, Bilanciato o Turbo mantengono le ventole su quel profilo con qualsiasi limite. Personalizzato segue la tua curva.</value>
     <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>

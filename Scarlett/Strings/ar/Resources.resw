@@ -3742,6 +3742,24 @@ X / Y · X / Y
     <value>أدنى سرعة مسموح بها هنا، ليبقى الجهاز باردًا</value>
     <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
   </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>غير مستخدم. وضع المروحة: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>استخدام هذا المنحنى</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>الحد الأدنى المسموح به</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>الآن {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>درجة الحرارة</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>سرعة المروحة</value>
+  </data>
   <data name="FanModeWithCurveDescription" xml:space="preserve">
     <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد. و«مخصص» يتبع منحنى المروحة الذي ضبطته.</value>
     <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>

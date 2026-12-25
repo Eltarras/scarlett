@@ -1145,6 +1145,24 @@
     <value>El mínimo permitido aquí, para que el dispositivo no se caliente</value>
     <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
   </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>No está en uso. Modo del ventilador: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Usar esta curva</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Mínimo permitido</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Ahora: {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Velocidad del ventilador</value>
+  </data>
   <data name="FanModeWithCurveDescription" xml:space="preserve">
     <value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite. Personalizado sigue tu curva.</value>
     <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>

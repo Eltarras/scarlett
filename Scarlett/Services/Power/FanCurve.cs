@@ -51,15 +51,21 @@ namespace Scarlett.Services.Power
         /// <summary>The curve in use: the one <paramref name="saved"/>, or without a usable one the device's own (<paramref name="start"/>).</summary>
         public static int[] Of(IReadOnlyList<int>? saved, IReadOnlyList<int> start) => Fit(saved?.Count == Temperatures.Count ? saved : start);
 
-        /// <summary>
-        /// One speed a step up or down. The others make way: warmer ones go up with it, cooler ones down, so the curve
-        /// still never falls.
-        /// </summary>
+        /// <summary>One speed a step up or down, as <see cref="With"/> sets it.</summary>
         public static int[] Stepped(IReadOnlyList<int> speeds, int index, int dir)
         {
+            var now = Fit(speeds);
+            return With(now, index, now[index] + Math.Sign(dir) * Step);
+        }
+
+        /// <summary>
+        /// One speed set, no lower than allowed. The others make way: warmer ones go up with it, cooler ones down, so the
+        /// curve still never falls.
+        /// </summary>
+        public static int[] With(IReadOnlyList<int> speeds, int index, int speed)
+        {
             var next = Fit(speeds);
-            int speed = Math.Clamp(next[index] + Math.Sign(dir) * Step, Lowest[index], 100);
-            next[index] = speed;
+            speed = Math.Clamp(speed, Lowest[index], 100);
             for (int i = 0; i < next.Length; i++)
                 next[i] = i < index ? Math.Min(next[i], speed) : i > index ? Math.Max(next[i], speed) : speed;
             return Fit(next);

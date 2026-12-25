@@ -3389,6 +3389,24 @@
     <value>Batas terendah di sini, agar perangkat tetap dingin</value>
     <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
   </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>Tidak dipakai. Mode Kipas: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Pakai kurva ini</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Batas terendah</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Sekarang {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Suhu</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Kecepatan kipas</value>
+  </data>
   <data name="FanModeWithCurveDescription" xml:space="preserve">
     <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya. Kustom: kipas mengikuti kurva Anda.</value>
     <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
