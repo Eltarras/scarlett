@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -42,6 +43,12 @@ namespace Scarlett.Surfaces
             lines.Add(new(LibraryViewModel.Downloads, null));
             return lines;
         }
+
+        /// <summary>The least room a cover gets, the space around it included.</summary>
+        internal const double LeastCover = 124;
+
+        /// <summary>The room each cover gets when they share <paramref name="room"/> evenly, as many beside each other as fit. Whole pixels, so the last one never wraps.</summary>
+        internal static double CoverWidth(double room) => room < LeastCover ? LeastCover : Math.Floor(room / Math.Floor(room / LeastCover));
 
         private static bool UnderMore(string id) => id is LibraryViewModel.Apps or LibraryViewModel.Hidden;
     }

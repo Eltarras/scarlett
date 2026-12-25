@@ -73,7 +73,7 @@ namespace Scarlett.Pages
     /// </summary>
     public sealed partial class WindowPage : UserControl
     {
-        private const int ListArtWidth = 58, CoverArtWidth = 248;
+        private const int ListArtWidth = 58, CoverArtWidth = 280;
 
         // Kept from one time to the next while Scarlett runs.
         private static string? _lastSection;
@@ -288,6 +288,13 @@ namespace Scarlett.Pages
         private void OnListRow(ListViewBase sender, ContainerContentChangingEventArgs args) => ShowArt(args, ListArtWidth);
 
         private void OnCoverTile(ListViewBase sender, ContainerContentChangingEventArgs args) => ShowArt(args, CoverArtWidth);
+
+        /// <summary>The covers share the whole width: as many beside each other as stay near a cover's usual size.</summary>
+        private void OnCoversRoom(object sender, SizeChangedEventArgs e)
+        {
+            var covers = (GridView)sender;
+            if (covers.ItemsPanelRoot is ItemsWrapGrid panel) panel.ItemWidth = WindowSections.CoverWidth(covers.ActualWidth - covers.Padding.Left - covers.Padding.Right);
+        }
 
         private async void ShowArt(ContainerContentChangingEventArgs args, int width)
         {
