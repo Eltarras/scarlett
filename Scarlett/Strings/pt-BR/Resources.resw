@@ -3722,6 +3722,48 @@ Menu · M    Exibir · V</value>
     <value>Automático segue o limite de energia. Silencioso, Equilibrado ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Curva da ventoinha</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>A velocidade das ventoinhas em cada temperatura. O dispositivo a segue sozinho, em todos os jogos.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Usada quando o modo da ventoinha é Personalizado</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>O dispositivo não aceitou esta curva. Ele está usando o próprio controle das ventoinhas</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>O mínimo permitido aqui, para manter o dispositivo frio</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>Não está em uso. Modo da ventoinha: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Usar esta curva</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Mínimo permitido</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Agora: {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Velocidade da ventoinha</value>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Automático segue o limite de energia. Silencioso, Equilibrado ou Turbo mantém as ventoinhas nesse perfil em qualquer limite. Personalizado segue a sua curva.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>Automático</value>
     <comment>ShellPage.GameMenu.cs</comment>

@@ -39,6 +39,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   reporters are left out, and games already in the library, from a store or added by hand, say so. If it picked the
   wrong program, ≡ Options → Change program sets another. Not tried on a handheld yet. Requested by KI FUSEDGHOST on
   Discord.
+
+- **ROG Ally: set your own fan curve.** **Experimental channel**, on models whose firmware has fan curves. Choose **Custom** as the
+  fan mode, in Settings → Performance, on Command Center or in a game's preset, and shape the curve in **Fan curve** under it:
+  a graph with the fans' speed at eight temperatures and a line at the temperature now. ←/→ pick a point and ↑/↓ move it, or
+  drag it by touch or mouse. It starts from your device's own Balanced curve and applies to both fans; every game set to Custom
+  uses the same one. The fans can stay off while the chip is cool, but from 60 °C there is a lowest speed that rises with the
+  temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. Needs Scarlett to control
+  performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it

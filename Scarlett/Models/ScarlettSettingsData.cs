@@ -615,8 +615,14 @@ namespace Scarlett.Models
         /// power plan's counted by "battery" or "plugged", which the next plan Scarlett makes active gets too.
         /// </summary>
         public Dictionary<string, int> EppChosen { get; set; } = new();
-        /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
+        /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile; "custom" follows <see cref="FanCurve"/>.</summary>
         public string? FanMode { get; set; }
+        /// <summary>
+        /// The player's fan curve on a ROG Ally: the fans' speed in percent at each of Services.Power.FanCurve's temperatures. Null:
+        /// the device's own, until one is changed. Does nothing on Stable (ExperimentalFeature.FanCurve).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<int>? FanCurve { get; set; }
         /// <summary>
         /// Quick access's Command Center tab: its tiles in the player's order, each with its size (Wide: the card's whole
         /// width), every one placed, also those that only show beside a game or app (CommandCenterBoard). Null: the default
