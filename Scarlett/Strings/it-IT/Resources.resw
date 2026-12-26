@@ -12595,4 +12595,232 @@ Menu · M    View · V</value>
     <value>{0} potrebbe chiedere quale versione di {1} giocare. Scarlett non può leggerlo da qui: mostralo per rispondere.</value>
     <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
   </data>
+  <data name="SaveBackups" xml:space="preserve">
+    <value>Backup dei salvataggi</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
+  </data>
+  <data name="BackUpSaves" xml:space="preserve">
+    <value>Esegui il backup dei salvataggi</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the switch</comment>
+  </data>
+  <data name="SaveBackupsDescription" xml:space="preserve">
+    <value>Quando chiudi un gioco che hai aggiunto tu, Scarlett esegue il backup dei suoi salvataggi. Usa Ludusavi, un programma gratuito che Scarlett scarica quando attivi questa opzione.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch. Ludusavi is a program and keeps its name</comment>
+  </data>
+  <data name="DownloadingLudusavi" xml:space="preserve">
+    <value>Download di Ludusavi in corso…</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch while it downloads</comment>
+  </data>
+  <data name="LudusaviNotDownloaded" xml:space="preserve">
+    <value>Impossibile scaricare Ludusavi. Scarlett riproverà dopo il prossimo gioco.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice</comment>
+  </data>
+  <data name="SaveBackupFolder" xml:space="preserve">
+    <value>Cartella dei backup</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the folder backups are put in; also the title of the page to choose it</comment>
+  </data>
+  <data name="SaveBackupFolderDescription" xml:space="preserve">
+    <value>Va bene anche una cartella di OneDrive o Google Drive. I backup precedenti restano dove sono e nell'elenco di ogni gioco.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupFolderChoose" xml:space="preserve">
+    <value>Scegli dove salvare i backup</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under the title of the page to choose it</comment>
+  </data>
+  <data name="UseThisFolder" xml:space="preserve">
+    <value>Usa questa cartella</value>
+    <comment>LibrarySettingsRows.Saves.cs, GameOptionsPanels.Saves.cs — in the folder browser: picks the folder that is open</comment>
+  </data>
+  <data name="SaveBackupFolderInSaves" xml:space="preserve">
+    <value>Questa cartella fa parte dei salvataggi di un gioco. Scegline un’altra per i backup.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice, the folder was refused</comment>
+  </data>
+  <data name="SaveBackupCopies" xml:space="preserve">
+    <value>Backup da conservare</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a number</comment>
+  </data>
+  <data name="SaveBackupCopiesDescription" xml:space="preserve">
+    <value>Per ogni gioco. Un nuovo backup prende il posto del più vecchio.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupsGameDescription" xml:space="preserve">
+    <value>Esegui il backup dei salvataggi o ripristina quelli precedenti</value>
+    <comment>GameOptionsPanels.cs — a row in a game's ≡ Options, under SaveBackups</comment>
+  </data>
+  <data name="WhichSaves" xml:space="preserve">
+    <value>Cosa includere nel backup</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the row and page to choose what is backed up</comment>
+  </data>
+  <data name="SavesListedAs0" xml:space="preserve">
+    <value>I salvataggi di {0}, secondo l'elenco di Ludusavi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row. {0} = the game's name in Ludusavi's list</comment>
+  </data>
+  <data name="SavesNotSettled" xml:space="preserve">
+    <value>Scarlett non è sicuro di quale gioco sia, quindi non viene eseguito alcun backup. Sceglilo qui.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row, nothing is chosen</comment>
+  </data>
+  <data name="BackUpNow" xml:space="preserve">
+    <value>Esegui il backup ora</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="LookingForSaves" xml:space="preserve">
+    <value>Ricerca dei salvataggi in corso…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesNoneNow" xml:space="preserve">
+    <value>Nessun salvataggio trovato su questo dispositivo</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesFound012" xml:space="preserve">
+    <value>File: {0}  ·  {1}  ·  ultimo salvataggio {2}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now. {0} = a number, {1} = a size (2.1 MB), {2} = a date and time</comment>
+  </data>
+  <data name="SavesFound01" xml:space="preserve">
+    <value>File: {0}  ·  {1}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now, when the date is not known. {0} = a number, {1} = a size</comment>
+  </data>
+  <data name="SavesCouldntBeListed" xml:space="preserve">
+    <value>Lettura non riuscita. Controlla la connessione e la cartella dei backup.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="SavesLastFailed" xml:space="preserve">
+    <value>L’ultimo backup non è riuscito. Riprova qui.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesByHandOnly" xml:space="preserve">
+    <value>Backup solo manuale</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a line of information</comment>
+  </data>
+  <data name="SavesCantTell" xml:space="preserve">
+    <value>Scarlett non sa ancora quando si chiude questo gioco. Avvialo una volta da Scarlett o usa Esegui il backup ora.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that line</comment>
+  </data>
+  <data name="Backups" xml:space="preserve">
+    <value>Backup</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over them</comment>
+  </data>
+  <data name="LookingForBackups" xml:space="preserve">
+    <value>Ricerca dei backup in corso…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="NoBackupsYet" xml:space="preserve">
+    <value>Ancora nessun backup</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="BackupsBeforeRestoring" xml:space="preserve">
+    <value>Creati prima di un ripristino</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over backups Scarlett made just before a restore</comment>
+  </data>
+  <data name="BackingUpSaves0" xml:space="preserve">
+    <value>Backup dei salvataggi di {0} in corso…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesBackedUp0" xml:space="preserve">
+    <value>Backup dei salvataggi di {0} eseguito</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesAlreadyBackedUp0" xml:space="preserve">
+    <value>Il backup dei salvataggi di {0} è già aggiornato</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesCloseFirst0" xml:space="preserve">
+    <value>Chiudi prima {0}. I suoi salvataggi non vengono toccati mentre è aperto o sospeso.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesNotBackedUp0" xml:space="preserve">
+    <value>Impossibile eseguire il backup dei salvataggi di {0}. Riprova in Opzioni → Backup dei salvataggi.</value>
+    <comment>SaveBackupService.cs, GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesWhichGame0" xml:space="preserve">
+    <value>I salvataggi di {0} non hanno un backup: Scarlett non è sicuro di quale gioco sia. Sceglilo in Opzioni → Backup dei salvataggi.</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="SavesNoneFound0" xml:space="preserve">
+    <value>Nessun salvataggio di {0} trovato, quindi nessun backup. Scegli la sua cartella in Opzioni → Backup dei salvataggi.</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="SavesOlderQuestion0" xml:space="preserve">
+    <value>Il backup più recente di {0} è più nuovo dei salvataggi su questo dispositivo. Eseguire comunque il backup?</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question. {0} = the game</comment>
+  </data>
+  <data name="SavesOlder0" xml:space="preserve">
+    <value>Il backup più recente di {0} è più nuovo di questi salvataggi, quindi non è stato eseguito alcun backup.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="BackUpAnyway" xml:space="preserve">
+    <value>Esegui comunque il backup</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to that question</comment>
+  </data>
+  <data name="RestoreSaves" xml:space="preserve">
+    <value>Ripristina</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to the question before a restore</comment>
+  </data>
+  <data name="RestoreSaves012" xml:space="preserve">
+    <value>Ripristinare i salvataggi di {0} del {1}? Sostituiscono quelli del {2}, di cui prima viene eseguito il backup.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question. {0} = the game, {1} = date of the backup, {2} = date of the saves there now</comment>
+  </data>
+  <data name="RestoreSavesUndated01" xml:space="preserve">
+    <value>Ripristinare i salvataggi di {0} del {1}? Sostituiscono quelli attuali, di cui prima viene eseguito il backup.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the same question when the date of the saves there now is not known</comment>
+  </data>
+  <data name="RestoreSavesNoneNow01" xml:space="preserve">
+    <value>Ripristinare i salvataggi di {0} del {1}? Al momento non ce ne sono su questo dispositivo.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the same question when there are no saves now</comment>
+  </data>
+  <data name="RestoringSaves0" xml:space="preserve">
+    <value>Ripristino dei salvataggi di {0} in corso…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoredSaves01" xml:space="preserve">
+    <value>Salvataggi di {0} del {1} ripristinati</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the date of the backup</comment>
+  </data>
+  <data name="RestoreNotKept0" xml:space="preserve">
+    <value>Nessun ripristino: impossibile eseguire prima il backup dei salvataggi attuali di {0}.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoreFailed01" xml:space="preserve">
+    <value>Non è stato possibile ripristinare tutti i salvataggi di {0}. Quelli che avevi sono nei suoi backup, sotto {1}.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the heading BackupsBeforeRestoring</comment>
+  </data>
+  <data name="SavesOf0AreBeingRestored" xml:space="preserve">
+    <value>I salvataggi di {0} sono in fase di ripristino. Avvialo tra un momento.</value>
+    <comment>LaunchSurface.cs — a notice at Play. {0} = the game</comment>
+  </data>
+  <data name="SearchByAnotherName" xml:space="preserve">
+    <value>Cerca con un altro nome</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NameOfTheGame" xml:space="preserve">
+    <value>Nome del gioco</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the hint in the text box</comment>
+  </data>
+  <data name="ChooseItsSaveFolder" xml:space="preserve">
+    <value>Scegli la cartella dei salvataggi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="ChooseItsSaveFolderDescription" xml:space="preserve">
+    <value>Per un gioco che non è nell'elenco</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: under that row</comment>
+  </data>
+  <data name="InLudusavisList" xml:space="preserve">
+    <value>Nell'elenco di Ludusavi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the heading over the names</comment>
+  </data>
+  <data name="LookingInTheList" xml:space="preserve">
+    <value>Ricerca nell'elenco in corso…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NothingInTheListLike0" xml:space="preserve">
+    <value>Nell'elenco non c'è nulla di simile a {0}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up. {0} = the name searched for</comment>
+  </data>
+  <data name="LudusavisListNotLoaded" xml:space="preserve">
+    <value>Impossibile caricare l'elenco. Controlla la connessione.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="SaveFolderTooWide" xml:space="preserve">
+    <value>Scegli la cartella che contiene solo i salvataggi di questo gioco.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
 </root>

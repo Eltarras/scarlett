@@ -192,7 +192,10 @@ namespace Scarlett.Services.Library
             return words.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static bool IsGamePart(string folder) => GameParts.Contains(NameOf(folder));
+        private static bool IsGamePart(string folder) => IsGamePartName(NameOf(folder));
+
+        /// <summary>Whether a folder called this is part of a game, not a game (bin, x64, Binaries).</summary>
+        internal static bool IsGamePartName(string name) => GameParts.Contains(name);
 
         /// <summary>A folder's own name; empty for a drive.</summary>
         private static string NameOf(string folder) => Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));

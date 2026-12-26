@@ -358,10 +358,10 @@ namespace Scarlett.Surfaces
         /// <paramref name="picked"/> with this page, which the caller closes when it is done with it. It opens in
         /// <paramref name="startIn"/> when that folder exists (Settings → Appearance's theme import opens in Downloads),
         /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file. <paramref name="folderRow"/> adds
-        /// a row to every folder for picking the folder itself (Scan a folder for games).
+        /// a row to every folder for picking the folder itself (Scan a folder for games); it gets this page too.
         /// </summary>
         internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,
-            string? startIn = null, string? pickHint = null, Func<string, PadRow>? folderRow = null)
+            string? startIn = null, string? pickHint = null, Func<string, PadPanel, PadRow>? folderRow = null)
         {
             bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, subtitle, settingsRows: inSettings);
@@ -382,7 +382,7 @@ namespace Scarlett.Surfaces
                 {
                     string? parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder));
                     rows.Add(new PadRow { Label = L10n.Get("Up"), Glyph = "\uE74A", Invoke = () => Show(parent, folder) });
-                    if (folderRow != null) rows.Add(folderRow(folder));
+                    if (folderRow != null) rows.Add(folderRow(folder, p));
                     int own = rows.Count;
                     try
                     {

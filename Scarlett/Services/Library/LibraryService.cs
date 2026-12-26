@@ -174,6 +174,7 @@ namespace Scarlett.Services.Library
         {
             ManualLibrary.Remove(g.Key);
             EmulatedLibrary.Remove(g.Key);
+            SaveBackups.SaveBackupService.Removed(g);
             if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)
                 | SettingsStore.Data.GameSteamVersions.Remove(g.Key)) SettingsStore.Save();
             Notify();

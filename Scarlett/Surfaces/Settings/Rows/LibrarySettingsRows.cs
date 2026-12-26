@@ -14,14 +14,20 @@ namespace Scarlett.Surfaces
     /// the Library shows, where game details and art come from, and its upkeep, a group of rows each. The Library follows
     /// a change by itself (setting.changed).
     /// </summary>
-    internal sealed class LibrarySettingsRows : SettingsRowsBase
+    internal sealed partial class LibrarySettingsRows : SettingsRowsBase
     {
         private static readonly string[] LibrarySources = { "Steam", "Xbox", "Epic", "GOG" };
 
         private readonly LibraryFeed _libraryFeed;
 
-        public LibrarySettingsRows(SettingsRowsContext context, LibraryFeed libraryFeed) : base(context) =>
+        /// <summary>The folder browser, for the folder save backups go to.</summary>
+        private readonly AddGamePanels _files;
+
+        public LibrarySettingsRows(SettingsRowsContext context, LibraryFeed libraryFeed, AddGamePanels files) : base(context)
+        {
             _libraryFeed = libraryFeed;
+            _files = files;
+        }
 
         public override void Register()
         {
@@ -30,6 +36,7 @@ namespace Scarlett.Surfaces
             AddRows("library.sources", SettingsViewModel.LibraryId, 100, SourceRows);
             AddRows("library.launchers", SettingsViewModel.LibraryId, 150, LauncherRows);
             AddRows("library.updates", SettingsViewModel.LibraryId, 160, UpdateRows);
+            AddRows("library.saves", SettingsViewModel.LibraryId, 170, SaveBackupRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
