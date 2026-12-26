@@ -6870,4 +6870,5 @@
     <value>Elige la carpeta que solo contiene las partidas de este juego.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>Rendimiento</value></data>
 </root>

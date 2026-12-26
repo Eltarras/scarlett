@@ -12598,4 +12598,5 @@
     <value>Pilih folder yang hanya berisi data simpanan game ini.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>Performa</value></data>
 </root>

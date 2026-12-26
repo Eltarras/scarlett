@@ -423,7 +423,7 @@ namespace Scarlett.Surfaces
             }
             rows.Add(new PadRow { Label = L10n.Get("NotNow"), Glyph = "", Detail = L10n.Get("AskAgainTheNextTimeScarlettStarts"), Invoke = _host.ClosePanel });
 
-            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), title, 480);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("PerformanceSection"), title, 480);
             p.List.SetRows(rows, 1);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
             _host.OpenPanel(p);
@@ -495,7 +495,7 @@ namespace Scarlett.Surfaces
                         CloseWindow(window);
                     } },
             };
-            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), L10n.Get("ArmouryCrateIsOff"), 480);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("PerformanceSection"), L10n.Get("ArmouryCrateIsOff"), 480);
             p.List.SetRows(rows, 1);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
             _host.OpenPanel(p);
@@ -627,7 +627,7 @@ namespace Scarlett.Surfaces
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
 
-            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), L10n.Get("NothingIsControllingPerformance"), 480);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("PerformanceSection"), L10n.Get("NothingIsControllingPerformance"), 480);
             p.List.SetRows(new[]
             {
                 new PadRow { Label = L10n.Get("ASwitchDidNotFinish"), Enabled = false,

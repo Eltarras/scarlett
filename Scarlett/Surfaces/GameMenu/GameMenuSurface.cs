@@ -276,7 +276,7 @@ namespace Scarlett.Surfaces
         {
             MenuTab.Game => MenuText("Game"),
             MenuTab.Achievements => MenuText("Achievements"),
-            MenuTab.Performance => MenuText("Performance"),
+            MenuTab.Performance => MenuText("PerformanceSection"),
             MenuTab.System => MenuText("System"),
             _ => MenuText("Controller"),
         };

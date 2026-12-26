@@ -12704,4 +12704,5 @@ Menu · M    Exibir · V</value>
     <value>Escolha a pasta que tem só os saves deste jogo.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>Desempenho</value></data>
 </root>
