@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Library covers keep their shape at a larger Interface size.** With Settings → Appearance → Interface size at 110% or
+  125%, the covers got narrower but not lower, so their sides were cut off. They now keep a cover's shape, with as many
+  in a row as before; the same goes for Game Pass's search results and lists. Nothing changes at 100% and below.
+  Reported by ByrGod on Discord.
+
 ## 0.2.9.1 (2026-12-26)
 
 The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update
