@@ -24,6 +24,15 @@ namespace Scarlett.Services.SaveBackups
         public bool Told { get; set; }
         /// <summary>The last backup failed: said in its Options until one works.</summary>
         public bool Failed { get; set; }
+        /// <summary>
+        /// Copies that aren't whole, by <see cref="CopyName"/>. When a save can't be read, Ludusavi's first copy of a game is
+        /// still made, with an empty file in its place: restored, that would wipe the save. These are never offered.
+        /// </summary>
+        public List<string> Incomplete { get; set; } = new();
+
+        internal static string CopyName(string title, string id) => title + "/" + id;
+
+        internal bool IsWhole(string title, string id) => !Incomplete.Contains(CopyName(title, id));
 
         /// <summary>The folder its saves are in, when the player picked one.</summary>
         internal string? OwnFolder => UsesOwnFolder && OwnFolders.Count > 0 ? OwnFolders[^1] : null;

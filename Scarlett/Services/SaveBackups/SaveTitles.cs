@@ -33,6 +33,7 @@ namespace Scarlett.Services.SaveBackups
 
         /// <summary>How much of two names must be the same words for one to be offered for the other.</summary>
         private const double LeastAlike = 0.3;
+        private const double LeastAlikeByOneWord = 0.5;
 
         /// <summary>
         /// The names in the list. It is YAML with one game per top-level key and is about 18 MB, so only those lines are
@@ -116,7 +117,8 @@ namespace Scarlett.Services.SaveBackups
                     alike = 2.0 * common / (words.Length + theirs.Length);
                     // All of the name is in the title ("Witcher 3"), or the title in the name ("Celeste v1.4").
                     if (common == Math.Min(words.Distinct().Count(), theirs.Distinct().Count())) alike += 0.25;
-                    if (alike < LeastAlike) continue;
+                    // One word in common says little when both have others: half the list is some quest.
+                    if (alike < (common == 1 ? LeastAlikeByOneWord : LeastAlike)) continue;
                 }
                 like[title.Primary] = Math.Max(alike, like.GetValueOrDefault(title.Primary));
             }

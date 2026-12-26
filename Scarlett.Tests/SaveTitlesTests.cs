@@ -94,6 +94,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OneWordInCommonIsNotEnoughWhenBothHaveOthers()
+        {
+            SaveTitle[] list = [new("Cat Quest"), new("Quest"), new("The Witcher 3: Wild Hunt")];
+            Assert.Equal(new[] { "Quest" }, SaveTitles.Find(list, "Zzqx Pretend Quest").Likely);
+            Assert.Equal(new[] { "The Witcher 3: Wild Hunt" }, SaveTitles.Find(list, "Witcher 3 GOTY Edition").Likely);
+        }
+
+        [Fact]
         public void OffersTheBestFirstAndNotTooMany()
         {
             var many = Enumerable.Range(1, 50).Select(i => new SaveTitle($"Star Game {i}")).Append(new SaveTitle("Star Game"));

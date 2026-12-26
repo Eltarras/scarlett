@@ -163,6 +163,16 @@ namespace Scarlett.Tests
             Assert.Null(game.SourceOf("Celeste", null).OwnFolders);
         }
 
+        [Fact]
+        public void ACopyWithAMissingSaveIsNotOffered()
+        {
+            var game = new SaveBackupGame();
+            game.Incomplete.Add(SaveBackupGame.CopyName("Celeste", "backup-1.zip"));
+            Assert.False(game.IsWhole("Celeste", "backup-1.zip"));
+            Assert.True(game.IsWhole("Celeste", "backup-2.zip"));
+            Assert.True(game.IsWhole("Celeste 2", "backup-1.zip"));
+        }
+
         // ── The game's folder ──────────────────────────────────────────
 
         private static string? Folder(string? program, string? runsAs = null, string? workingDir = null, string? installed = null, string[]? there = null) =>

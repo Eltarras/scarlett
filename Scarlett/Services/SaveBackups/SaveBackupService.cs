@@ -95,7 +95,10 @@ namespace Scarlett.Services.SaveBackups
             _timer.Interval = TimeSpan.FromSeconds(30);
             _timer.Tick += (_, _) => Look();
             // The launch's own watch and Quick Resume see a game end at once; play time notices within half a minute.
-            HostEvents.Bus.Subscribe<GameExited>(_ => { if (_timer.IsRunning) PlayStats.LookNow(); }, post: DispatcherPost.To(ui));
+            HostEvents.Bus.Subscribe<GameExited>(e =>
+            {
+                if (On && Waiting().Find(key => GameInfo.IdFor(key) == e.Game.Id) is { } key) PlayStats.LookNow(key);
+            }, post: DispatcherPost.To(ui));
             Wake();
         }
 
@@ -311,7 +314,7 @@ namespace Scarlett.Services.SaveBackups
             if (source == null) return unsure;
             string folder = FolderOf(game, Folder);
             var preview = await BackupRunAsync(source, folder, preview: true, SettingsStore.Data.SaveBackupCopies, ct);
-            var newest = (await CopiesInAsync(folder, ct)).FirstOrDefault(c => c.Title == source.Title)?.When;
+            var newest = (await CopiesInAsync(game, folder, ct)).FirstOrDefault(c => c.Title == source.Title)?.When;
             switch (SaveBackupRules.Look(preview, newest, Written))
             {
                 case SaveLook.Unknown: return SaveOutcome.NoMatch;
@@ -319,8 +322,9 @@ namespace Scarlett.Services.SaveBackups
                 case SaveLook.Same: return SaveOutcome.Same;
                 case SaveLook.Older when !evenOlder: return SaveOutcome.Older;
             }
+            if (Unreadable(preview)) return SaveOutcome.Failed;
             NoteFolder();
-            var made = await BackupRunAsync(source, folder, preview: false, SettingsStore.Data.SaveBackupCopies, ct);
+            var made = await MakeCopyAsync(game, source, folder, SettingsStore.Data.SaveBackupCopies, ct);
             return made.Failed || made.Nothing ? SaveOutcome.Failed : SaveOutcome.Done;
         }
 
@@ -359,12 +363,14 @@ namespace Scarlett.Services.SaveBackups
             var list = await RestoreRunAsync(source, copy, preview: true);
             if (list.Nothing) return SaveOutcome.Failed;
 
-            NoteFolder();
             string before = Path.Combine(FolderOf(game, Folder), SaveBackupRules.BeforeRestoring);
             SaveRun? kept;
             try
             {
-                kept = await BackupRunAsync(source, before, preview: false, SaveBackupRules.CopiesBeforeRestoring, CancellationToken.None);
+                if (Unreadable(await BackupRunAsync(source, before, preview: true, SaveBackupRules.CopiesBeforeRestoring, CancellationToken.None)))
+                    return SaveOutcome.NotKept;
+                NoteFolder();
+                kept = await MakeCopyAsync(game, source, before, SaveBackupRules.CopiesBeforeRestoring, CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -380,6 +386,35 @@ namespace Scarlett.Services.SaveBackups
             if (await IsRunningAsync(game)) return SaveOutcome.Running;
             var done = await RestoreRunAsync(source, copy, preview: false);
             return done.Failed || done.Nothing ? SaveOutcome.Failed : SaveOutcome.Done;
+        }
+
+        /// <summary>
+        /// Whether a save can't be read now, as when a program holds it: looked at before a copy is begun, as Ludusavi's first
+        /// copy of a game is made all the same, with an empty file in that save's place.
+        /// </summary>
+        private static bool Unreadable(SaveRun run)
+        {
+            foreach (var file in run.Present)
+            {
+                try { using var open = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    DebugLogger.Log($"[Saves] {file.Path} can't be read: {ex.Message}");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Makes a copy. One that isn't whole, as a save couldn't be read after all, is noted and never offered.</summary>
+        private static async Task<SaveRun> MakeCopyAsync(Game game, SaveSource source, string folder, int copies, CancellationToken ct)
+        {
+            var there = (await CopiesInAsync(game, folder, ct)).Select(c => c.Id).ToHashSet();
+            var run = await BackupRunAsync(source, folder, preview: false, copies, ct);
+            if (run.Failed)
+                foreach (var part in (await CopiesInAsync(game, folder, ct)).Where(c => c.Title == source.Title && !there.Contains(c.Id)))
+                    Edit(game, g => g.Incomplete.Add(SaveBackupGame.CopyName(part.Title, part.Id)));
+            return run;
         }
 
         private static async Task<SaveRun> BackupRunAsync(SaveSource source, string folder, bool preview, int copies, CancellationToken ct) =>
@@ -417,20 +452,21 @@ namespace Scarlett.Services.SaveBackups
             var copies = new List<SaveCopy>();
             foreach (var folder in folders.Select(f => FolderOf(game, f)))
             {
-                copies.AddRange(await CopiesInAsync(folder, CancellationToken.None));
-                copies.AddRange((await CopiesInAsync(Path.Combine(folder, SaveBackupRules.BeforeRestoring), CancellationToken.None))
+                copies.AddRange(await CopiesInAsync(game, folder, CancellationToken.None));
+                copies.AddRange((await CopiesInAsync(game, Path.Combine(folder, SaveBackupRules.BeforeRestoring), CancellationToken.None))
                     .Select(c => c with { BeforeRestoring = true }));
             }
             return copies.OrderByDescending(c => c.When).ToList();
         });
 
-        private static async Task<List<SaveCopy>> CopiesInAsync(string folder, CancellationToken ct)
+        private static async Task<List<SaveCopy>> CopiesInAsync(Game game, string folder, CancellationToken ct)
         {
             if (!Directory.Exists(folder)) return [];
             // Without a name it lists every game it finds copies of there: also what was backed up under another choice.
             var (code, answer, error) = await Ludusavi.RunAsync(SaveSource.Own(folder), [.. Quietly, "backups", "--api", "--path", folder], ct);
             var found = LudusaviOutput.ReadCopies(answer) ?? throw new InvalidOperationException($"Ludusavi ended with {code}: {error}");
-            return found.Select(c => new SaveCopy(c.Title, c.Id, c.When, folder, false)).ToList();
+            var entry = Entry(game);
+            return found.Where(c => entry.IsWhole(c.Title, c.Id)).Select(c => new SaveCopy(c.Title, c.Id, c.When, folder, false)).ToList();
         }
 
         /// <summary>What would be copied now, for the page; null when which game it is isn't settled.</summary>

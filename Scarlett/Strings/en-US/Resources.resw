@@ -12756,13 +12756,33 @@
     <value>No saves of {0} were found, so nothing is backed up. Choose its save folder in its Options → Save backups.</value>
     <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
   </data>
-  <data name="SavesOlderQuestion0" xml:space="preserve">
-    <value>The newest backup of {0} is newer than the saves on this device. Back these up anyway?</value>
-    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question. {0} = the game</comment>
+  <data name="RestoreThisBackup" xml:space="preserve">
+    <value>Restore this backup?</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the question before a restore; the two dates are under it</comment>
   </data>
-  <data name="SavesOlder0" xml:space="preserve">
-    <value>The newest backup of {0} is newer than these saves, so nothing was backed up.</value>
-    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  <data name="RestoreSavesDescription" xml:space="preserve">
+    <value>The saves on this device are backed up first</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Restore in that question</comment>
+  </data>
+  <data name="ThisBackup" xml:space="preserve">
+    <value>This backup</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the backup</comment>
+  </data>
+  <data name="SavesOnThisDevice" xml:space="preserve">
+    <value>Saves on this device</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, over the date of the saves there now</comment>
+  </data>
+  <data name="DateNotKnown" xml:space="preserve">
+    <value>Date not known</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, in place of a date</comment>
+  </data>
+  <data name="BackUpOlderSaves" xml:space="preserve">
+    <value>Back up older saves?</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question, the newest backup is newer than the saves; the two dates are under it</comment>
+  </data>
+  <data name="NewestBackup" xml:space="preserve">
+    <value>Newest backup</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the newest backup</comment>
   </data>
   <data name="BackUpAnyway" xml:space="preserve">
     <value>Back up anyway</value>
@@ -12771,18 +12791,6 @@
   <data name="RestoreSaves" xml:space="preserve">
     <value>Restore</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to the question before a restore</comment>
-  </data>
-  <data name="RestoreSaves012" xml:space="preserve">
-    <value>Restore the saves of {0} from {1}? They replace the ones from {2}, which are backed up first.</value>
-    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question. {0} = the game, {1} = date of the backup, {2} = date of the saves there now</comment>
-  </data>
-  <data name="RestoreSavesUndated01" xml:space="preserve">
-    <value>Restore the saves of {0} from {1}? They replace the ones there now, which are backed up first.</value>
-    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the same question when the date of the saves there now is not known</comment>
-  </data>
-  <data name="RestoreSavesNoneNow01" xml:space="preserve">
-    <value>Restore the saves of {0} from {1}? There are none on this device now.</value>
-    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the same question when there are no saves now</comment>
   </data>
   <data name="RestoringSaves0" xml:space="preserve">
     <value>Restoring the saves of {0}…</value>

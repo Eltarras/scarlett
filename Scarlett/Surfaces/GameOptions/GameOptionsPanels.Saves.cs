@@ -73,13 +73,13 @@ namespace Scarlett.Surfaces
                     {
                         Label = L10n.Get("BackUpNow"), Glyph = "\uE74E", Enabled = settled,
                         Detail = !settled ? null : lastFailed && !looking ? L10n.Get("SavesLastFailed") : saves,
-                        Invoke = () => BackUpNow(g),
+                        Invoke = () => BackUpNow(g, now, copies?.Where(c => !c.BeforeRestoring).Select(c => (DateTimeOffset?)c.When).FirstOrDefault()),
                     },
                 };
                 if (!SaveBackupService.CanTell(g)) rows.Add(new PadRow { Label = L10n.Get("SavesByHandOnly"), Detail = L10n.Get("SavesCantTell"), Glyph = "\uE946", Fact = true });
-                var own5 = copies?.Where(c => !c.BeforeRestoring).ToList();
+                var usual = copies?.Where(c => !c.BeforeRestoring).ToList();
                 rows.Add(PadRow.Section(L10n.Get("Backups")));
-                if (own5 is { Count: > 0 }) rows.AddRange(own5.Select(Copy));
+                if (usual is { Count: > 0 }) rows.AddRange(usual.Select(Copy));
                 else rows.Add(new PadRow { Label = looking ? L10n.Get("LookingForBackups") : failed ? L10n.Get("SavesCouldntBeListed") : L10n.Get("NoBackupsYet"), Enabled = false });
                 if (copies?.Where(c => c.BeforeRestoring).ToList() is { Count: > 0 } before)
                 {
@@ -96,7 +96,7 @@ namespace Scarlett.Surfaces
             }
         }
 
-        private async void BackUpNow(Game g, bool evenOlder = false)
+        private async void BackUpNow(Game g, CurrentSaves? now, DateTimeOffset? newest, bool evenOlder = false)
         {
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             _host.ShowToast(L10n.Format("BackingUpSaves0", g.Name), NoticeKind.Working);
@@ -104,9 +104,9 @@ namespace Scarlett.Surfaces
             if (outcome == SaveOutcome.Older)
             {
                 // The newest backup is newer than any save there is: an older one was brought back, most likely.
-                _host.ShowToast(L10n.Format("SavesOlder0", g.Name));
-                _host.ShowToast(L10n.Format("SavesOlder0", g.Name));
-                _host.Confirm(PanelSide.Right, L10n.Format("SavesOlderQuestion0", g.Name), L10n.Get("BackUpAnyway"), () => BackUpNow(g, evenOlder: true));
+                _host.HideToast();
+                Ask(g, L10n.Get("BackUpOlderSaves"), L10n.Get("NewestBackup"), newest, now, L10n.Get("BackUpAnyway"), null,
+                    () => BackUpNow(g, now, newest, evenOlder: true));
                 return;
             }
             var (text, kind) = outcome switch
@@ -121,13 +121,32 @@ namespace Scarlett.Surfaces
             _host.ShowToast(L10n.Format(text, g.Name), kind);
         }
 
+        /// <summary>
+        /// A question about a backup and the saves there are now, always with the date of both. Rows of their own: a question's
+        /// title has room for two lines, which cut the second date off.
+        /// </summary>
+        private void Ask(Game g, string question, string backup, DateTimeOffset? when, CurrentSaves? now, string yes, string? detail, Action action)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            var p = new PadPanel(PanelSide.Right, g.Name, question, 440);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            string current = now is not { Files: > 0 } ? L10n.Get("SavesNoneNow") : now.Written is { } written ? When(written) : L10n.Get("DateNotKnown");
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = backup, Detail = when is { } at ? When(at) : L10n.Get("DateNotKnown"), Glyph = History, Fact = true },
+                new PadRow { Label = L10n.Get("SavesOnThisDevice"), Detail = current, Glyph = "\uE74E", Fact = true },
+                new PadRow { Label = yes, Detail = detail, Glyph = "\uE73E", Invoke = () => { p.Back?.Invoke(); action(); } },
+                new PadRow { Label = L10n.Get("Cancel"), Glyph = "\uE711", Invoke = () => p.Back?.Invoke() },
+            }, 2);
+            p.List.HoldTaps();
+            _host.OpenPanel(p);
+        }
+
         /// <summary>Always asked, with the date of the backup and of the saves it takes the place of.</summary>
         private void AskToRestore(Game g, SaveCopy copy, CurrentSaves? now)
         {
-            string question = now is not { Files: > 0 } ? L10n.Format("RestoreSavesNoneNow01", g.Name, When(copy.When))
-                : now.Written is { } written ? L10n.Format("RestoreSaves012", g.Name, When(copy.When), When(written))
-                : L10n.Format("RestoreSavesUndated01", g.Name, When(copy.When));
-            _host.Confirm(PanelSide.Right, question, L10n.Get("RestoreSaves"), async () =>
+            Ask(g, L10n.Get("RestoreThisBackup"), L10n.Get("ThisBackup"), copy.When, now, L10n.Get("RestoreSaves"),
+                now is { Files: 0 } ? null : L10n.Get("RestoreSavesDescription"), async () =>
             {
                 _host.ShowToast(L10n.Format("RestoringSaves0", g.Name), NoticeKind.Working);
                 switch (await SaveBackupService.RestoreAsync(g, copy))

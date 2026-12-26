@@ -169,8 +169,16 @@ namespace Scarlett.Services.Library
         /// <summary>The game was started or seen running, and hasn't been seen to end (UI thread).</summary>
         internal static bool InSession(string key) => _sessions.ContainsKey(key);
 
-        /// <summary>A game ended: look now, not at the next tick (UI thread).</summary>
-        internal static void LookNow() => OnTick();
+        /// <summary>
+        /// A game that was up has ended, as whoever watched it says: looked at now, not at the next tick, and without the time
+        /// a game gets to show itself, which one played for less than a tick would otherwise wait for (UI thread).
+        /// </summary>
+        internal static void LookNow(string key)
+        {
+            if (!_sessions.TryGetValue(key, out var session)) return;
+            session.SeenRunning = true;
+            OnTick();
+        }
 
         private static bool _ticking;
 
