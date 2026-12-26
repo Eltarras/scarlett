@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using System.Threading;
-using Windows.Gaming.Input;
+using Scarlett.Services.Devices;
+using Scarlett.Services.Power;
 
 namespace Scarlett.Services.Sleep
 {
@@ -34,7 +34,20 @@ namespace Scarlett.Services.Sleep
         /// off some other way. Does nothing if the controller wasn't switched off. <paramref name="post"/> puts the mapping's
         /// rewrite on the UI thread (<see cref="DispatcherPost.To"/>); null writes it here.
         /// </summary>
-        public static void TurnOn(Action<Action>? post) => Controller.TurnOn(post);
+        public static void TurnOn(Action<Action>? post)
+        {
+            Controller.TurnOn(post);
+            if (RecoveryPending) AllyControllerReturn.Notice();
+        }
+
+        internal static bool RecoveryPending => Controller.RecoveryPending;
+        internal static void Recover() => Controller.Recover();
+        internal static bool ReconnectWhole()
+        {
+            bool back = Controller.ReconnectWhole();
+            if (RecoveryPending) AllyControllerReturn.Notice();
+            return back;
+        }
 
         /// <summary>The Ally's own switches.</summary>
         private sealed class Switches : IControllerSwitches
@@ -44,25 +57,11 @@ namespace Scarlett.Services.Sleep
             public bool GamepadOn() => GamepadRestart.SwitchOn();
             public bool SetChip(bool on) => AllyController.SetEnabled(on);
             public bool LeftOff() => AllyController.LeftOff();
-            public IGamepadArrival WatchArrival() => new Arrival();
+            public bool GamepadPresent() => AllyController.GamepadPresent();
+            public bool WaitForGamepad() => GamepadRestart.WaitFor(true, TimeSpan.FromSeconds(3));
+            public bool Reconnect() => AllyController.Reconnect();
+            public bool RecoveryBlocked => ControllerPowerHold.Active || PowerService.ThirdPartyHasButtons;
             public void Rewrite() => GameControllerMapping.Rewrite();
-        }
-
-        private sealed class Arrival : IGamepadArrival
-        {
-            private readonly ManualResetEventSlim _arrived = new();
-
-            public Arrival() => Gamepad.GamepadAdded += Added;
-
-            private void Added(object? sender, Gamepad gamepad) => _arrived.Set();
-
-            public void Wait() => _arrived.Wait(TimeSpan.FromSeconds(1));
-
-            public void Dispose()
-            {
-                Gamepad.GamepadAdded -= Added;
-                _arrived.Dispose();
-            }
         }
 
         private static string StateFile => Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, FileName);
