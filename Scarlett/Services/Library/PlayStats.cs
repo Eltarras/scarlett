@@ -163,6 +163,21 @@ namespace Scarlett.Services.Library
             if (g.IsApp) return;
             _sessions[g.Key] = new Session { Game = g, LauncherCounts = LauncherCounts(g, viaLegendary) };
             BeginWatch(g, viaLegendary);
+            SaveBackups.SaveBackupService.Played(g);
+        }
+
+        /// <summary>The game was started or seen running, and hasn't been seen to end (UI thread).</summary>
+        internal static bool InSession(string key) => _sessions.ContainsKey(key);
+
+        /// <summary>
+        /// A game that was up has ended, as whoever watched it says: looked at now, not at the next tick, and without the time
+        /// a game gets to show itself, which one played for less than a tick would otherwise wait for (UI thread).
+        /// </summary>
+        internal static void LookNow(string key)
+        {
+            if (!_sessions.TryGetValue(key, out var session)) return;
+            session.SeenRunning = true;
+            OnTick();
         }
 
         private static bool _ticking;
@@ -184,6 +199,7 @@ namespace Scarlett.Services.Library
             {
                 _sessions[front.Key] = new Session { Game = front, LauncherCounts = LauncherCounts(front, viaLegendary: false), SeenRunning = true };
                 BeginWatch(front, viaLegendary: false);
+                SaveBackups.SaveBackupService.Played(front);
             }
 
             if (_sessions.Count == 0) return;
@@ -217,6 +233,7 @@ namespace Scarlett.Services.Library
                     if (s.Game.Source == GameSource.Xbox) _xbox.TryRemove(s.Game.SourceId, out _);
                     DebugLogger.Log($"[Playtime] {s.Game.Name} closed{(s.LauncherCounts ? "" : $"; Scarlett's time: {Format(_own.GetValueOrDefault(s.Game.Key))}")}");
                     ended = true;
+                    SaveBackups.SaveBackupService.Look();
                 }
             }
             if (added) { lock (_lock) Store(OwnPath, _own); Changed?.Invoke(); }
