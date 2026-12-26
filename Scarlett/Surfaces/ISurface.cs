@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -254,6 +255,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
         void Launch();
+
+        /// <summary>Streams the game page's title on a route: the page is the loading screen until the player window is up (or B).</summary>
+        void Stream(StreamRoute route, StreamTitle title);
 
         /// <summary>
         /// Starts a library game or app at once, as Play on its page does (<see cref="Launch"/>): its page opens and is

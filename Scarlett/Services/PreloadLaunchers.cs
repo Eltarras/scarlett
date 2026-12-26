@@ -219,7 +219,7 @@ namespace Scarlett.Services
         {
             if (_started is not { } launcher || _watch is not { } watch) return;
             // A game started meanwhile: the loading screen and the game deal with every window themselves.
-            if (_launching() || PowerService.ForegroundGame != null) { EndWatch(); return; }
+            if (_launching() || PowerService.Playing) { EndWatch(); return; }
             var (window, permission) = await Task.Run(() => (WindowOf(launcher.Processes), Running("consent")));
             var at = TimeSpan.FromMilliseconds(Environment.TickCount64 - _startedAt);
             switch (watch.Look(at, window != IntPtr.Zero, permission))
@@ -251,7 +251,7 @@ namespace Scarlett.Services
             _nextAt = Environment.TickCount64 + (long)PreloadRules.Apart.TotalMilliseconds;
         }
 
-        private static bool Busy() => _launching() || PowerService.ForegroundGame != null || SleepCoordinator.Active || DownloadManager.ActiveJobs.Any();
+        private static bool Busy() => _launching() || PowerService.Playing || SleepCoordinator.Active || DownloadManager.ActiveJobs.Any();
 
         // ── The launchers ───────────────────────────────────────────────
 

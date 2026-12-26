@@ -372,6 +372,8 @@ From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
 - your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
+- playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
+  console yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
