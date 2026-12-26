@@ -66,7 +66,7 @@ namespace Scarlett.Services.SaveBackups
         private static DispatcherQueueTimer? _timer;
         private static Action<string, NoticeKind>? _notice;
 
-        /// <summary>Backups that failed since the game was last played (UI thread).</summary>
+        /// <summary>Games left alone until they are played again: their backup failed, or Scarlett can't tell when they run (UI thread).</summary>
         private static readonly HashSet<string> Tried = new();
         /// <summary>The backup under way for a game, to be cut off when it starts.</summary>
         private static readonly Dictionary<string, CancellationTokenSource> UnderWay = new();
@@ -84,6 +84,8 @@ namespace Scarlett.Services.SaveBackups
         public static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Scarlett Save Backups");
 
         public static string Folder => SettingsStore.Clean(SettingsStore.Data.SaveBackupFolder) ?? DefaultFolder;
+
+        private static int CopiesToKeep => SaveBackupRules.Copies(SettingsStore.Data.SaveBackupCopies);
 
         // ── When ───────────────────────────────────────────────────────
 
@@ -209,7 +211,11 @@ namespace Scarlett.Services.SaveBackups
 
         private static async Task<List<Game>> ClosedAsync(List<Game> games)
         {
+            games = games.Where(g => !PlayStats.InSession(g.Key)).ToList(); // play time looks at those already
+            if (games.Count == 0) return games;
             var (running, known) = await Task.Run(() => (PowerService.RunningAmong(games), games.Where(CanTell).Select(g => g.Key).ToHashSet()));
+            // Its last session didn't show which program it is: left alone until it is started again, not looked at for ever.
+            foreach (var game in games.Where(g => !known.Contains(g.Key))) Tried.Add(game.Key);
             return games.Where(g => SaveBackupRules.IsDue(IsWaiting(g.Key), running.Contains(g.Key), QuickResume.IsSuspended(g.Key),
                 PlayStats.InSession(g.Key), known.Contains(g.Key), Tried.Contains(g.Key))).ToList();
         }
@@ -313,7 +319,7 @@ namespace Scarlett.Services.SaveBackups
             var (source, unsure) = await SourceAsync(game, ct);
             if (source == null) return unsure;
             string folder = FolderOf(game, Folder);
-            var preview = await BackupRunAsync(source, folder, preview: true, SettingsStore.Data.SaveBackupCopies, ct);
+            var preview = await BackupRunAsync(source, folder, preview: true, CopiesToKeep, ct);
             var newest = (await CopiesInAsync(game, folder, ct)).FirstOrDefault(c => c.Title == source.Title)?.When;
             switch (SaveBackupRules.Look(preview, newest, Written))
             {
@@ -324,7 +330,7 @@ namespace Scarlett.Services.SaveBackups
             }
             if (Unreadable(preview)) return SaveOutcome.Failed;
             NoteFolder();
-            var made = await MakeCopyAsync(game, source, folder, SettingsStore.Data.SaveBackupCopies, ct);
+            var made = await MakeCopyAsync(game, source, folder, CopiesToKeep, ct);
             return made.Failed || made.Nothing ? SaveOutcome.Failed : SaveOutcome.Done;
         }
 
@@ -364,13 +370,14 @@ namespace Scarlett.Services.SaveBackups
             if (list.Nothing) return SaveOutcome.Failed;
 
             string before = Path.Combine(FolderOf(game, Folder), SaveBackupRules.BeforeRestoring);
+            int keep = SaveBackupRules.KeptBeforeRestoring(copy.BeforeRestoring);
             SaveRun? kept;
             try
             {
-                if (Unreadable(await BackupRunAsync(source, before, preview: true, SaveBackupRules.CopiesBeforeRestoring, CancellationToken.None)))
+                if (Unreadable(await BackupRunAsync(source, before, preview: true, keep, CancellationToken.None)))
                     return SaveOutcome.NotKept;
                 NoteFolder();
-                kept = await MakeCopyAsync(game, source, before, SaveBackupRules.CopiesBeforeRestoring, CancellationToken.None);
+                kept = await MakeCopyAsync(game, source, before, keep, CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -419,7 +426,7 @@ namespace Scarlett.Services.SaveBackups
 
         private static async Task<SaveRun> BackupRunAsync(SaveSource source, string folder, bool preview, int copies, CancellationToken ct) =>
             await ReadAsync(source, [.. Quietly, "backup", preview ? "--preview" : "--force", "--api", "--no-cloud-sync", "--path", folder,
-                "--format", "zip", "--full-limit", SaveBackupRules.Copies(copies).ToString(), "--differential-limit", "0", "--", source.Title], ct);
+                "--format", "zip", "--full-limit", copies.ToString(), "--differential-limit", "0", "--", source.Title], ct);
 
         private static async Task<SaveRun> RestoreRunAsync(SaveSource source, SaveCopy copy, bool preview) =>
             await ReadAsync(source, [.. Quietly, "restore", preview ? "--preview" : "--force", "--api", "--no-cloud-sync", "--path", copy.Folder,
@@ -474,7 +481,7 @@ namespace Scarlett.Services.SaveBackups
         {
             var (source, _) = await SourceAsync(game, CancellationToken.None);
             if (source == null) return null;
-            var run = await BackupRunAsync(source, FolderOf(game, Folder), preview: true, SettingsStore.Data.SaveBackupCopies, CancellationToken.None);
+            var run = await BackupRunAsync(source, FolderOf(game, Folder), preview: true, CopiesToKeep, CancellationToken.None);
             var present = run.Present.ToList();
             var written = present.Select(f => Written(f.Path)).Where(w => w != null && w != DateTimeOffset.MaxValue).DefaultIfEmpty(null).Max();
             return (CurrentSaves?)new CurrentSaves(present.Count + run.Registry.Count(r => r.Change != "Removed"), run.Bytes, written, run.Known);

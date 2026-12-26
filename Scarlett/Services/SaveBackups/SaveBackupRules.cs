@@ -32,6 +32,12 @@ namespace Scarlett.Services.SaveBackups
         /// <summary>How many copies made before a restore are kept, apart from the player's own number.</summary>
         public const int CopiesBeforeRestoring = 5;
 
+        /// <summary>
+        /// How many of those are kept while one is made. All of them when one of them is what is put back: with the usual
+        /// number the new one could push out the very copy the player picked. The next restore takes it back to the usual.
+        /// </summary>
+        public static int KeptBeforeRestoring(bool puttingOneBack) => puttingOneBack ? byte.MaxValue : CopiesBeforeRestoring;
+
         /// <summary>The folder in a game's folder with the copies made before a restore. Never translated: it is looked up by this name.</summary>
         public const string BeforeRestoring = "Before restoring";
 

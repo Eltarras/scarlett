@@ -29,6 +29,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void RestoringACopyMadeBeforeARestoreNeverPushesItOut()
+        {
+            Assert.Equal(5, SaveBackupRules.KeptBeforeRestoring(puttingOneBack: false));
+            Assert.Equal(255, SaveBackupRules.KeptBeforeRestoring(puttingOneBack: true)); // as many as Ludusavi takes
+        }
+
+        [Fact]
         public void NeverWhileTheGameRunsIsSuspendedOrStarts()
         {
             static bool Due(bool played = true, bool running = false, bool suspended = false, bool starting = false, bool canTell = true, bool tried = false) =>
