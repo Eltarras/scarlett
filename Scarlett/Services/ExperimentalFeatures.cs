@@ -102,10 +102,15 @@ namespace Scarlett.Services
         /// </summary>
         FanCurve,
         /// <summary>
+        /// Settings → Library → Save backups and the same row in the Options of a game added by hand. Off, nothing of it is
+        /// shown, Ludusavi is neither downloaded nor run, and copies already made stay where they are.
+        /// </summary>
+        SaveBackups,
+        /// <summary>
         /// Streaming a game from the player's own Xbox (remote play), Xbox Cloud Gaming, or a PC of theirs that runs Scarlett
-        /// Host (Streaming.StreamRoutes), and starting one here for a handheld that streams from this
-        /// PC: the game page's Stream button and Play on…, Settings → Library → Streaming, and scarlett://play links. Off, none
-        /// of it is built, looked up on the network or started.
+        /// Host (Streaming.StreamRoutes), and starting one here for a handheld that streams from this PC: the game page's Stream
+        /// button and Play on…, Settings → Library → Streaming, and scarlett://play links. Off, none of it is built, looked up
+        /// on the network or started.
         /// </summary>
         Streaming,
     }

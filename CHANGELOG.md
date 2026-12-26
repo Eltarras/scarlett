@@ -19,6 +19,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     be reached, remote play still opens. Your consoles show once you're signed in to Xbox under **Settings → Accounts**,
     and **Settings → Library → Streaming** turns either off.
 
+- **Library covers keep their shape at a larger Interface size.** With Settings → Appearance → Interface size at 110% or
+  125%, the covers got narrower but not lower, so their sides were cut off. They now keep a cover's shape, with as many
+  in a row as before; the same goes for Game Pass's search results and lists. Nothing changes at 100% and below.
+  Reported by ByrGod on Discord.
+
+- **Save backups for games you added yourself.** **Experimental channel**, off until you turn it on in **Settings → Library →
+  Back up saves**. When a game you added by hand closes, Scarlett backs up its saves in the background and keeps the last five
+  versions, or as many as you choose. Only a failure shows a notice. If Scarlett wasn't open when the game closed, it does it at
+  the next start. **≡ Options → Save backups** lists a game's backups by date, with **Back up now** and restore. Restoring asks
+  first, showing both dates, and backs up the saves you have now to a place of their own; if that doesn't work, nothing is
+  restored. Saves are left alone while the game is open or in Quick Resume, and older saves don't replace a newer backup by
+  themselves. Where a game keeps its saves comes from the list of [Ludusavi](https://github.com/mtkennerly/ludusavi), a free
+  program Scarlett downloads when you turn this on. If the game's name isn't clearly one in the list, Scarlett asks, and for a
+  game that isn't listed you can choose its save folder. Backups go to **Scarlett Save Backups** in your user folder and stay
+  there if you remove Scarlett; you can choose another folder, such as one in OneDrive. Tried with pretend games only, not on
+  a handheld yet. Suggested by surdas13b on Reddit.
+
 ## 0.2.9.1 (2026-12-26)
 
 The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update
