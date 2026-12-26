@@ -1,0 +1,121 @@
+using Scarlett.Services.Devices;
+using System.Linq;
+
+namespace Scarlett.Services.Power
+{
+    /// <summary>
+    /// Gives the device back to the maker's software (Armoury Crate, Legion Space) once Scarlett is uninstalled. Scarlett's
+    /// handoff leaves the maker's services disabled, and Windows runs nothing of an app's own when it is uninstalled: the
+    /// services stayed disabled, and Armoury Crate then set itself up over and over without ever starting. So the handoff
+    /// to Scarlett also registers a task of Windows' own that looks, at start-up and at sign-in, whether Scarlett is still
+    /// there, and turns the services back on when it isn't. Handing the device back takes the task away again.
+    /// Free of Windows calls so the scripts can be checked anywhere.
+    /// </summary>
+    internal static class MakerReturnScripts
+    {
+        /// <summary>The SYSTEM task that runs <see cref="ReturnScript"/>.</summary>
+        public const string ReturnTask = "ScarlettReturnDevice";
+        /// <summary>Under Program Files, where only administrators can write.</summary>
+        public const string FolderUnderProgramFiles = @"Scarlett\ReturnDevice";
+        public const string ScriptName = "return.ps1";
+
+        private const string GamingKey = @"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration";
+
+        /// <summary>
+        /// Whether a switch of control leaves something to give back: Scarlett takes the device from the maker's software.
+        /// Not when it comes from another app (G-Helper): there the maker's services were off before Scarlett. Nor when the
+        /// maker's software was removed.
+        /// </summary>
+        public static bool Wanted(bool toScarlett, ControlAppState owner) => toScarlett && owner is { Maker: true, Installed: true };
+
+        /// <summary>
+        /// Scarlett has the device from the maker's software without the task being there (taken by an older version):
+        /// choosing Scarlett again under Performance control registers it.
+        /// </summary>
+        public static bool Missing(bool scarlettControls, ControlAppState owner, bool registered) => Wanted(scarlettControls, owner) && !registered;
+
+        /// <summary>
+        /// What the handoff to Scarlett runs, in the same prompt: writes the script and registers its task. Empty when
+        /// Scarlett's own package name isn't known, since nothing could then tell that it is gone. It never fails the handoff.
+        /// </summary>
+        /// <param name="services">The maker's services the handoff disables.</param>
+        /// <param name="packageName">Scarlett's package name.</param>
+        /// <param name="widgetFamily">Scarlett's widget package family, which the handoff puts in Game Bar's device slot.</param>
+        /// <param name="makersWidget">The maker's own widget, or null when it has none.</param>
+        internal static string AddScript(string[] services, string? packageName, string widgetFamily, string? makersWidget)
+        {
+            if (string.IsNullOrEmpty(packageName) || !HidHideSetupScript.ValidPackageName(packageName)) return "";
+            return $$"""
+                # The maker's software comes back by itself if Scarlett is uninstalled: never part of the handoff's result.
+                try {
+                    $returnFolder = Join-Path $env:ProgramFiles '{{FolderUnderProgramFiles}}'
+                    New-Item -ItemType Directory -Path $returnFolder -Force | Out-Null
+                    $returnFile = Join-Path $returnFolder '{{ScriptName}}'
+                    [IO.File]::WriteAllText($returnFile, '{{Quote(ReturnScript(services, packageName, widgetFamily, makersWidget))}}', (New-Object System.Text.UTF8Encoding($false)))
+                    $returnAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$returnFile`""
+                    # At sign-in too: Windows' fast start-up is a sign-in without a start-up. Some time in, so Windows'
+                    # package store answers before the task asks whether Scarlett is installed.
+                    $returnTriggers = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -AtLogOn))
+                    foreach ($returnTrigger in $returnTriggers) { $returnTrigger.Delay = 'PT1M' }
+                    $returnPrincipal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+                    $returnSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+                    Register-ScheduledTask -TaskName '{{ReturnTask}}' -TaskPath '\' -Action $returnAction -Trigger $returnTriggers -Principal $returnPrincipal -Settings $returnSettings -Force | Out-Null
+                } catch { }
+                """;
+        }
+
+        /// <summary>What every other handoff runs: the device is no longer Scarlett's, so there is nothing to give back.</summary>
+        internal static string RemoveScript => $$"""
+            # Nothing of the maker's is left for Scarlett to give back: never part of the handoff's result.
+            try {
+                Unregister-ScheduledTask -TaskName '{{ReturnTask}}' -TaskPath '\' -Confirm:$false -ErrorAction SilentlyContinue
+                $returnFolder = Join-Path $env:ProgramFiles '{{FolderUnderProgramFiles}}'
+                Remove-Item -LiteralPath $returnFolder -Recurse -Force -ErrorAction SilentlyContinue
+            } catch { }
+            """;
+
+        /// <summary>
+        /// The script the task runs. Does nothing while Scarlett is installed for any user, and looks twice, a minute apart,
+        /// since an update takes the package away for a moment. Only services that are still disabled are touched, and Game
+        /// Bar's slot only while Scarlett's widget is still in it. A service that can't be set keeps the task, so the next
+        /// start tries again; otherwise the task and its folder go.
+        /// </summary>
+        internal static string ReturnScript(string[] services, string packageName, string widgetFamily, string? makersWidget) => $$"""
+            # Scarlett: run at start-up and sign-in by the SYSTEM task {{ReturnTask}}. Written when Scarlett took control of
+            # the device. Once Scarlett is uninstalled for every user, it turns the maker's services back on and removes itself.
+            $ErrorActionPreference = 'Continue'
+            $folder = $PSScriptRoot
+            # Scarlett's package is missing: only when the list comes back whole (no error, not empty) and lacks it.
+            function PackageMissing {
+                try { $all = @(Get-AppxPackage -AllUsers -ErrorAction Stop) } catch { return $false }
+                if ($all.Count -eq 0) { return $false }
+                @($all | Where-Object { $_.Name -eq '{{Quote(packageName)}}' }).Count -eq 0
+            }
+            if (-not (PackageMissing)) { exit 0 }
+            Start-Sleep -Seconds 60
+            if (-not (PackageMissing)) { exit 0 }
+            $sc = Join-Path $env:SystemRoot 'System32\sc.exe'
+            $failed = $false
+            foreach ($service in @(Get-Service -Name @({{string.Join(",", services.Select(s => $"'{Quote(s)}'"))}}) -ErrorAction SilentlyContinue)) {
+                if ($service.StartType -ne 'Disabled') { continue }
+                try {
+                    Set-Service -Name $service.Name -StartupType Automatic -ErrorAction Stop
+                    Start-Process -FilePath $sc -ArgumentList 'start', $service.Name -WindowStyle Hidden -ErrorAction SilentlyContinue
+                } catch { $failed = $true }
+            }
+            if ((Get-ItemProperty '{{GamingKey}}' -ErrorAction SilentlyContinue).OEMGameBarWidget -eq '{{Quote(widgetFamily)}}') {
+                {{ArmouryCrateScripts.SlotScript(scarlett: false, widgetInstalled: false, widgetFamily, makersWidget)}}
+            }
+            if ($failed) { exit 1 }
+            Unregister-ScheduledTask -TaskName '{{ReturnTask}}' -TaskPath '\' -Confirm:$false -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+            # Program Files\Scarlett holds other helpers on some devices: it goes only when empty.
+            $parent = Split-Path $folder
+            if ((Test-Path -LiteralPath $parent) -and @(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) { Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue }
+            exit 0
+            """;
+
+        /// <summary>A value inside a single-quoted PowerShell string.</summary>
+        private static string Quote(string value) => value.Replace("'", "''");
+    }
+}

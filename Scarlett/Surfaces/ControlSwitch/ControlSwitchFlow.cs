@@ -121,8 +121,10 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 string name = target == null ? "Scarlett" : ControlAppName(target);
-                // The app already in control, chosen again: that turns off the apps running beside it.
-                bool again = target != null && !PowerService.ScarlettControl && PowerService.ControlOwner.Id == target;
+                // The app already in control, chosen again: that turns off the apps running beside it. Scarlett chosen again:
+                // that registers the task an older version didn't (MakerReturn).
+                bool again = target != null ? !PowerService.ScarlettControl && PowerService.ControlOwner.Id == target
+                    : PowerService.ScarlettControl && MakerReturn.TaskMissing;
                 var plan = await PowerService.PlanSwitchAsync(target, again: again);
                 await RunSwitchAsync(name,
                     target == null ? L10n.Get("ScarlettNowControlsPerformance") : L10n.Format("App0ControlsPerformance", name),

@@ -1,5 +1,6 @@
 using Scarlett.Services.Devices;
 using Scarlett.Services.Drivers;
+using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
 using System;
 using System.Collections.Generic;
@@ -164,6 +165,18 @@ namespace Scarlett.Tests
             var (code, output) = Run(Line(script, "$folder = ") + "\n" + Part(script, "Get-ChildItem -LiteralPath $folder -Force", "Remove-Item"));
             Assert.True(code == 0, output);
             Assert.Equal(Sorted(new[] { "Other App/app.exe", "Scarlett/legion-power.ps1", "Scarlett/VirtualDisplay/setup.log", "Scarlett/VirtualDisplay/setup.old.log" }), Files());
+        }
+
+        [FactOnWindows]
+        public void TheReturnOfTheDeviceTakesOnlyTheFolderItIsIn()
+        {
+            foreach (string file in new[] { "Other App/app.exe", "Scarlett/HidHide/setup.log", "Scarlett/legion-power.ps1" }) Add(file);
+            Add("Scarlett/ReturnDevice/more.txt");
+            string script = MakerReturnScripts.ReturnScript(ArmouryCrateScripts.Services, "Scarlett", "ScarlettWidget_33vtajdqryaqa", ArmouryCrateScripts.ArmouryCrateWidget);
+            var (code, output) = Run(Line(script, "$folder = ") + "\n" + Part(script, "Remove-Item -LiteralPath $folder", "if ((Test-Path -LiteralPath $parent)"),
+                at: Path.Combine(ProgramFiles, "Scarlett", "ReturnDevice", "return.ps1"));
+            Assert.True(code == 0, output);
+            Assert.Equal(Sorted(new[] { "Other App/app.exe", "Scarlett/HidHide/setup.log", "Scarlett/legion-power.ps1" }), Files());
         }
 
         [FactOnWindows]

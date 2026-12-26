@@ -12598,4 +12598,16 @@
     <value>Pilih folder yang hanya berisi data simpanan game ini.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>Gunakan gambar sendiri</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>Tidak dapat menggunakan gambar tersebut. Coba PNG atau JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>Pilih Scarlett lagi agar Armoury Crate kembali dengan sendirinya jika suatu saat kamu menghapus Scarlett (satu permintaan admin).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
+  </data>
 </root>

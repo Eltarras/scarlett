@@ -8,6 +8,14 @@ namespace Scarlett.Services.Library
     public sealed record SgdbImage(string Url, string Thumb, string? Style, int Width, int Height, string? Mime,
         bool Nsfw, bool Humor, bool Epilepsy, int Score, int Upvotes, string? Language);
 
+    /// <summary>A game on SteamGridDB, and the year it came out when the site knows it: games share names.</summary>
+    public sealed record SgdbGame(int Id, string Name, int? Year)
+    {
+        /// <summary>The year of a release date as SteamGridDB gives it, in seconds since 1970; null for none (it gives 0 too).</summary>
+        public static int? YearOf(long? released) =>
+            released is long at and > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(at).Year : null;
+    }
+
     /// <summary>
     /// The rules for using SteamGridDB art without being asked: which hero a game gets when it has no official banner,
     /// and which SteamGridDB game a title stands for.
@@ -51,6 +59,34 @@ namespace Scarlett.Services.Library
             if (wanted.Length == 0) return null;
             return matches.Where(match => match.Id > 0 && key(match.Name) == wanted).Select(match => match.Id)
                 .Distinct().Take(2).ToArray() is [var id] ? id : null;
+        }
+
+        /// <summary>
+        /// The sizes of a tall cover the artwork picker asks for: every one SteamGridDB has. A cover chosen without asking
+        /// is only ever the first, which fits a cover's shape exactly.
+        /// </summary>
+        public const string CoverSizes = "600x900,660x930,342x482", AutomaticCoverSize = "600x900";
+
+        /// <summary>The pages of one search the artwork picker reads at most, 50 images each, a third of a second apart.</summary>
+        public const int MostPages = 10;
+
+        /// <summary>
+        /// Whether to ask for the next page of a game's images: SteamGridDB gives them in pages, and says how many there are
+        /// in all. <paramref name="read"/>: the pages read so far; <paramref name="fresh"/>: the images on the last one that
+        /// weren't on an earlier one; <paramref name="have"/>: the images so far; <paramref name="total"/>: what the site says
+        /// there are, null when it doesn't. Without a total, a page with nothing new is the end.
+        /// </summary>
+        public static bool AnotherPage(int read, int fresh, int have, int? total, int most) =>
+            read < most && fresh > 0 && (total is not int all || have < all);
+
+        /// <summary>
+        /// The games of a search as the player chooses from them: the ones with exactly the name searched for first, the
+        /// rest in SteamGridDB's order, each once.
+        /// </summary>
+        public static List<SgdbGame> Choices(IEnumerable<SgdbGame> found, string title, Func<string, string> key)
+        {
+            var wanted = key(title);
+            return found.Where(game => game.Id > 0).DistinctBy(game => game.Id).OrderByDescending(game => key(game.Name) == wanted).ToList();
         }
 
         /// <summary>The first game with the title's name, for the artwork picker, where the player sees what they get.</summary>
