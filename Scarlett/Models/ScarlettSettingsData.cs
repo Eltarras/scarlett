@@ -333,6 +333,15 @@ namespace Scarlett.Models
         /// <summary>Where Epic games are installed by Scarlett (Legendary). Null = C:\Games\Epic.</summary>
         public string? EpicInstallPath { get; set; }
         /// <summary>
+        /// Copy the saves of games added by hand after they close (Settings → Library → Save backups; the Experimental channel
+        /// only, SaveBackups). Off (the default): nothing is downloaded, looked at or copied.
+        /// </summary>
+        public bool SaveBackups { get; set; }
+        /// <summary>Where those copies go. Null = "Scarlett Save Backups" in the user's own folder.</summary>
+        public string? SaveBackupFolder { get; set; }
+        /// <summary>How many copies of each game are kept; the oldest goes when there are more.</summary>
+        public int SaveBackupCopies { get; set; } = 5;
+        /// <summary>
         /// GOG games start through GOG Galaxy (Settings → Library → GOG): Galaxy starts them, syncs their cloud saves
         /// and checks their updates first. Off (the default): the game's own program starts, as it always did. Needs
         /// Galaxy installed; without it games start directly either way (GogGalaxy).

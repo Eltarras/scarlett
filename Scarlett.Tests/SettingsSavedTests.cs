@@ -78,6 +78,7 @@ namespace Scarlett.Tests
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
             ["Clock24h"] = false, ["UpdateNotify"] = true, ["AutoUpdate"] = false, ["UpdateChannel"] = null, ["AutomaticGameUpdates"] = false,
             ["Sounds"] = true, ["RecentCount"] = 10, ["LaunchBoxMetadataEnabled"] = false, ["LaunchGogViaGalaxy"] = false,
+            ["SaveBackups"] = false, ["SaveBackupFolder"] = null, ["SaveBackupCopies"] = 5,
             ["ScarlettPowerControl"] = false, ["DefaultWattsBattery"] = 0, ["DefaultWattsPlugged"] = 0,
             ["DefaultPowerWayBattery"] = null, ["DefaultPowerWayPlugged"] = null, ["OwnFrameLimiter"] = true,
             ["CpuBoostOff"] = false, ["FanMode"] = null, ["FanCurve"] = null, ["StopBoosting"] = false, ["BoostLimits"] = null,
