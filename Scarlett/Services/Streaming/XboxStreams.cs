@@ -154,7 +154,7 @@ namespace Scarlett.Services.Streaming
                         }
                         break;
                 }
-                if (route.Product is not { Length: > 0 } product) return null;
+                if (route.TitleRef is not { Length: > 0 } product) return null;
                 say(L10n.Format("StartingGame0OnXbox1", title.Name, name));
                 string start = XboxConsoleRemote.StartGame(console.Id, product, SessionId);
                 if (await SendAsync(HttpMethod.Post, XboxConsoleRemote.CommandsPath, start, ct) != null) return null;

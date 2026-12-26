@@ -17,9 +17,10 @@ namespace Scarlett.Services.Streaming
     {
         private static readonly XboxCloudStreams Cloud = new();
         public static readonly XboxConsoleStreams Consoles = new();
+        public static readonly PcHostStreams Pcs = new(() => Changed?.Invoke());
         private static int _looking;
 
-        /// <summary>The catalog or the consoles were read (another thread): routes asked for again may differ.</summary>
+        /// <summary>The catalog, the consoles or the PCs were read (another thread): routes asked for again may differ.</summary>
         public static event Action? Changed;
 
         public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.Streaming);
@@ -31,6 +32,7 @@ namespace Scarlett.Services.Streaming
         {
             if (!On || title is not { IsGame: true }) return [];
             var routes = new List<StreamRoute>();
+            routes.AddRange(Pcs.RoutesFor(title));
             if (Settings.XboxConsoles) routes.AddRange(Consoles.RoutesFor(title));
             if (Settings.XboxCloud) routes.AddRange(Cloud.RoutesFor(title));
             return StreamRouteRules.Order(routes);
@@ -58,7 +60,8 @@ namespace Scarlett.Services.Streaming
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
                 bool[] read = await Task.WhenAll(cloud ? LookAsync("cloud catalog", Cloud.RefreshAsync, cts.Token) : Task.FromResult(false),
-                    consoles ? LookAsync("consoles", Consoles.RefreshAsync, cts.Token) : Task.FromResult(false));
+                    consoles ? LookAsync("consoles", Consoles.RefreshAsync, cts.Token) : Task.FromResult(false),
+                    LookAsync("PCs", Pcs.RefreshAsync, cts.Token));
                 Interlocked.Exchange(ref _looking, 0);
                 if (read.Contains(true)) Changed?.Invoke();
             });
@@ -74,13 +77,15 @@ namespace Scarlett.Services.Streaming
             }
         }
 
-        /// <summary>A route's name as the page shows it: "Xbox Cloud Gaming", "Living room".</summary>
+        /// <summary>A route's name as the page shows it: "Xbox Cloud Gaming", "Living room", "GAMING-PC".</summary>
         public static string Describe(StreamRoute route) => route.TargetName;
 
-        /// <summary>What Play on… says under a route: the console and what remote play can do with it now, or what kind of streaming it is.</summary>
+        /// <summary>What Play on… says under a route: the PC or the console and what it can do now, or what kind of streaming it is.</summary>
         public static string Detail(StreamRoute route)
         {
             if (route.Kind == PlayRoute.XboxCloud) return L10n.Get("CloudStreaming");
+            if (route.Kind == PlayRoute.PcHost)
+                return PcHostStreams.Find(route.TargetId) is { } pc ? $"{L10n.Get("GamingPc")} · {Describe(Pcs.StateOf(pc))}" : L10n.Get("GamingPc");
             if (route.TargetId == XboxConsoleRemote.WebTargetId) return L10n.Get("PickYourConsoleThere");
             if (Consoles.Find(route.TargetId) is not { } console) return L10n.Get("XboxRemotePlay");
             return console.State switch
@@ -91,5 +96,11 @@ namespace Scarlett.Services.Streaming
                 _ => $"{console.Model} · {L10n.Get("XboxRemotePlay")}",
             };
         }
+
+        /// <summary>A paired PC's state in a word or two.</summary>
+        public static string Describe(HostState state) => L10n.Get(state switch
+        {
+            HostState.On => "PcIsOn", HostState.Asleep => "PcAsleepOrOff", HostState.NotPaired => "PcPairAgain", _ => "PcNotFound",
+        });
     }
 }

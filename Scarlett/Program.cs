@@ -78,11 +78,14 @@ namespace Scarlett
                 DebugLogger.Log($"Redirected: {redirected.Kind}, tab={r.Tab ?? "-"}, link={r.FromLink}{(safeMode ? ", safe mode" : "")}{(r.ThemeFile != null ? ", package file" : "")}");
                 if (safeMode) App.RestartInSafeModeFromRedirect();
                 else if (r.ThemeFile != null) App.OpenThemeFileFromRedirect(r.ThemeFile);
+                else if (r.PlayKey != null) App.PlayFromLink(r.PlayKey);
                 else if (r.FromLink) App.ShowFromLink();
                 else App.ShowTabFromRedirect(r.Tab ?? "home");
             };
 
             App.StartTab = request.Tab;
+            // Scarlett started by a play link: the game starts once the library is there.
+            App.StartGame = request.PlayKey;
             // Scarlett started by opening a theme file: the Themes page gets it once it listens.
             if (request.ThemeFile != null) ActiveTheme.OfferImport(request.ThemeFile);
             Microsoft.UI.Xaml.Application.Start(startup =>
@@ -113,10 +116,11 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// What a launch asks for: a tab to open, whether it came from a scarlett:// link, and a theme or plugin file
-        /// opened from File Explorer (which opens Scarlett where it is, as a link does).
+        /// What a launch asks for: a tab to open, whether it came from a scarlett:// link, a theme or plugin file opened
+        /// from File Explorer (which opens Scarlett where it is, as a link does), and the game a scarlett://play/ link asks
+        /// for (Scarlett Host on this PC, for a handheld that streams from it).
         /// </summary>
-        private readonly record struct Request(string? Tab, bool FromLink, string? ThemeFile = null)
+        private readonly record struct Request(string? Tab, bool FromLink, string? ThemeFile = null, string? PlayKey = null)
         {
             public static Request From(AppActivationArguments activation)
             {
@@ -137,7 +141,7 @@ namespace Scarlett
 
                 var uri = protocol.Uri;
                 if (uri.Scheme.Equals("scarlett", StringComparison.OrdinalIgnoreCase))
-                    return new Request(null, FromLink: true);
+                    return new Request(null, FromLink: true, PlayKey: Services.Streaming.StreamLinks.PlayKey(uri));
 
                 if (StartArguments.GameBarTab(uri) is { } tab) return new Request(tab, false);
 

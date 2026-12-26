@@ -98,7 +98,7 @@ namespace Scarlett.Tests
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "9nkx70bbcdrn" }, "Xbox Cloud Gaming"));
 
             Assert.Equal(RouteReach.Detected, route.Reach);
-            Assert.Equal("9NKX70BBCDRN", route.Product);
+            Assert.Equal("9NKX70BBCDRN", route.TitleRef);
         }
 
         [Fact]
@@ -234,8 +234,8 @@ namespace Scarlett.Tests
             // Remote features off, or switched off: listed all the same, so the player learns why it isn't ready.
             Assert.Equal(new[] { "F400", "F401", "F402", "F403", "F404" }, routes.Select(r => r.TargetId));
             Assert.Equal(new[] { "F400" }, routes.Where(r => r.Detected).Select(r => r.TargetId));
-            Assert.Equal("9NKX70BBCDRN", routes[0].Product);
-            Assert.Null(routes[3].Product); // not installed there: nothing to start
+            Assert.Equal("9NKX70BBCDRN", routes[0].TitleRef);
+            Assert.Null(routes[3].TitleRef); // not installed there: nothing to start
         }
 
         [Fact]
@@ -244,7 +244,7 @@ namespace Scarlett.Tests
             var route = Assert.Single(XboxConsoleRemote.Routes(Title("ELDEN RING™", keys: ["steam:1245620"]), Consoles("F400"), "Remote play"));
 
             Assert.True(route.Detected);
-            Assert.Null(route.Product); // no product to start: remote play opens the console's Home
+            Assert.Null(route.TitleRef); // no product to start: remote play opens the console's Home
             Assert.Empty(XboxConsoleRemote.Routes(Title("Netflix"), Consoles("F400"), "Remote play")); // an app there, not a game
         }
 
@@ -260,7 +260,7 @@ namespace Scarlett.Tests
         {
             var route = Assert.Single(XboxConsoleRemote.Routes(Title("Halo", products: ["9X"]), null, "Xbox remote play"));
 
-            Assert.Equal((XboxConsoleRemote.WebTargetId, "Xbox remote play", RouteReach.Attemptable, null), (route.TargetId, route.TargetName, route.Reach, route.Product));
+            Assert.Equal((XboxConsoleRemote.WebTargetId, "Xbox remote play", RouteReach.Attemptable, null), (route.TargetId, route.TargetName, route.Reach, route.TitleRef));
             Assert.Empty(XboxConsoleRemote.Routes(Title("Hades", keys: ["steam:1145360"]), null, "Xbox remote play"));
             // An account without a console has nothing to play from.
             Assert.Empty(XboxConsoleRemote.Routes(Title("Halo", products: ["9X"]),
@@ -285,17 +285,33 @@ namespace Scarlett.Tests
         private static string Source(params string[] path) => File.ReadAllText(Path.Combine([LayoutCatalogTests.RepoRoot(), "Scarlett", .. path]));
 
         [Fact]
-        public void AStreamIsNobodysProgramAndNeverEndsThePlayersBrowser()
+        public void AStreamIsNobodysProgramAndNeverEndsThePlayersOwnPrograms()
         {
-            // The classes need Windows, so their code is read: every place that names or ends processes asks for the profile.
+            // The classes need Windows, so their code is read: every place that names or ends processes asks whose they are.
             Assert.Contains("StreamSession.Owns(pid, path) ? (null, null)", Source("Services", "Power", "PowerService.cs"));
             Assert.Contains("if (StreamSession.IsStream(g)) return StreamSession.ProcessIds();", Source("Services", "Power", "PowerService.cs"));
             Assert.Contains("StreamSession.Owns((int)pid, path)", Source("Services", "LaunchMonitor.cs"));
             var session = Source("Services", "Streaming", "StreamSession.cs");
             var ids = session[session.IndexOf("public static List<int> ProcessIds()", StringComparison.Ordinal)..];
-            Assert.Contains("XboxWebPlayer.UsesProfile(", ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)]);
+            ids = ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)];
+            Assert.Contains("if (OwnEdge(process.Id)) ids.Add", ids);
+            Assert.Contains("if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add", ids);
+            Assert.Contains("OwnEdge(int pid) => XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);", session);
+            Assert.Contains("string.Equals(path, Moonlight.Tool.Exe, StringComparison.OrdinalIgnoreCase)", session);
             Assert.DoesNotContain("PlayStats", session);
             Assert.DoesNotContain("QuickResume", session);
+        }
+
+        [Fact]
+        public void NothingIsAskedOfTheNetworkWhileNoPcIsPaired()
+        {
+            var pcs = Source("Services", "Streaming", "PcHostStreams.cs");
+            var refresh = pcs[pcs.IndexOf("public async Task<bool> RefreshAsync(", StringComparison.Ordinal)..];
+            // Before anything else in it.
+            int none = refresh.IndexOf("if (hosts.Count == 0) return false;", StringComparison.Ordinal);
+            Assert.InRange(none, 0, refresh.IndexOf("Networks()", StringComparison.Ordinal));
+            Assert.InRange(none, 0, refresh.IndexOf("LookAsync(", StringComparison.Ordinal));
+            Assert.DoesNotContain("Timer", pcs); // and nothing looks by the clock
         }
 
         [Fact]

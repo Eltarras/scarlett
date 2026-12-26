@@ -284,6 +284,9 @@ namespace Scarlett
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
         internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
 
+        /// <summary>Starts a library game by its key, once the library has it (App.PlayFromLink).</summary>
+        internal void PlayGame(string key) => ShellPageControl.PlayGame(key);
+
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
         public void ShowShell(string? tab = null)
         {

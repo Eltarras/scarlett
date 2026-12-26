@@ -5,6 +5,7 @@ using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Threading;
@@ -14,8 +15,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Streaming a title from the game page (Experimental): the same loading screen as a game's, over a way of its own. There
-    /// is no launcher to watch and no library game: a console is made ready, Xbox's web player is opened (XboxPlayerWindow),
-    /// and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
+    /// is no launcher to watch and no library game: a console is made ready and Xbox's web player is opened (XboxPlayerWindow),
+    /// or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
     /// </summary>
     internal sealed partial class LaunchSurface
     {
@@ -34,7 +35,8 @@ namespace Scarlett.Surfaces
             var game = StreamSession.GameFor(route, title, name);
             if (StreamSession.ReturnTo(game)) { _gamePage.Close(); return; }
             // Said before a console is woken for nothing.
-            string? cant = XboxPlayerWindow.EdgePath() == null ? "StreamNeedsEdge" : !NetworkInterface.GetIsNetworkAvailable() ? "StreamNeedsInternet" : null;
+            bool pc = route.Kind == PlayRoute.PcHost;
+            string? cant = !pc && XboxPlayerWindow.EdgePath() == null ? "StreamNeedsEdge" : !NetworkInterface.GetIsNetworkAvailable() ? "StreamNeedsInternet" : null;
             if (cant != null) { _host.ShowToast(L10n.Get(cant), NoticeKind.Error); return; }
 
             _homeFeed.SuspendRunningOtherThan(game); // a game in the background is suspended first, as for another game
@@ -57,7 +59,7 @@ namespace Scarlett.Surfaces
             int launchId = ++_launchId;
             bool handedOver = false, opened = false;
             string? failure = null;
-            var stop = _streamStop = new CancellationTokenSource(StreamLimit);
+            var stop = _streamStop = new CancellationTokenSource(pc ? PcHostStreams.StartLimit : StreamLimit);
             bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen;
             void Say(string stage, double progress)
             {
@@ -66,6 +68,8 @@ namespace Scarlett.Surfaces
                 GpStageText.Text = _model.Stage;
                 GpStageBar.Value = _model.Progress;
             }
+            // From another thread.
+            void SaySoon(string stage, double progress) => GpStageText.DispatcherQueue.TryEnqueue(() => Say(stage, progress));
             // Waits for one step with the loading screen kept up, and stops it when the player has left meanwhile.
             async Task<T> Step<T>(Task<T> step)
             {
@@ -91,12 +95,26 @@ namespace Scarlett.Surfaces
                 }
                 stop.Token.ThrowIfCancellationRequested();
                 if (!Still()) return; // the page was closed some other way
-                Say(L10n.Get(route.Kind == PlayRoute.XboxCloud ? "OpeningXboxCloudGaming" : "OpeningXboxRemotePlay"), 0.7);
-                opened = true;
-                XboxPlayerWindow.Open(route.Kind == PlayRoute.XboxCloud && route.Product is { } product
-                    ? XboxWebPlayer.CloudLaunchUrl(product, title.Name, CultureInfo.CurrentUICulture.Name)
-                    : XboxWebPlayer.RemotePlayUrl(CultureInfo.CurrentUICulture.Name));
-                var window = await Step(PlayerWindowAsync(stop.Token));
+                if (!pc) Say(L10n.Get(route.Kind == PlayRoute.XboxCloud ? "OpeningXboxCloudGaming" : "OpeningXboxRemotePlay"), 0.7);
+                IntPtr window;
+                if (pc)
+                {
+                    // Taken as the stream's before anything can stop this, so that it is closed with it.
+                    var moonlight = await Step(Task.Run(() => StreamRoutes.Pcs.StartAsync(route, title, SaySoon, stop.CancelAfter, stop.Token), stop.Token));
+                    opened = true;
+                    StreamSession.Started(moonlight);
+                    Say(L10n.Format("OpeningStreamFrom0", StreamRoutes.Describe(route)), 0.85);
+                    window = await Step(PictureAsync(moonlight, stop.Token));
+                    if (window == IntPtr.Zero) PcHostStreams.StreamDidntOpen(route);
+                }
+                else
+                {
+                    opened = true;
+                    XboxPlayerWindow.Open(route.Kind == PlayRoute.XboxCloud && route.TitleRef is { } product
+                        ? XboxWebPlayer.CloudLaunchUrl(product, title.Name, CultureInfo.CurrentUICulture.Name)
+                        : XboxWebPlayer.RemotePlayUrl(CultureInfo.CurrentUICulture.Name));
+                    window = await Step(PlayerWindowAsync(stop.Token));
+                }
                 if (Still() && window != IntPtr.Zero)
                 {
                     handedOver = true;
@@ -111,6 +129,11 @@ namespace Scarlett.Surfaces
                 }
             }
             catch (OperationCanceledException) { } // the player left, or it took too long: told apart below
+            catch (StreamRefusedException ex)
+            {
+                DebugLogger.Log($"[Stream] {title.Name}: {ex.Message.Replace(route.TargetName, "the PC")}"); // no names of the player's PCs in the log
+                failure = ex.Message;
+            }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Stream] {title.Name} failed: {ex.GetType().Name} {ex.Message}");
@@ -161,6 +184,17 @@ namespace Scarlett.Surfaces
                 await Task.Delay(900, ct);
                 // The one there now: Edge may have replaced the first one going full screen.
                 if (await Task.Run(StreamSession.FindWindow, ct) is var window && window != IntPtr.Zero) return window;
+            }
+            return IntPtr.Zero;
+        }
+
+        /// <summary>Moonlight's window with the PC's picture once it is up; zero when none came, or Moonlight ended.</summary>
+        private static async Task<IntPtr> PictureAsync(Process moonlight, CancellationToken ct)
+        {
+            for (var until = DateTime.UtcNow + PlayerWindowLimit; DateTime.UtcNow < until && !moonlight.HasExited;)
+            {
+                await Task.Delay(350, ct);
+                if (await Task.Run(() => StreamSession.PictureWindow(moonlight), ct) is var window && window != IntPtr.Zero) return window;
             }
             return IntPtr.Zero;
         }
