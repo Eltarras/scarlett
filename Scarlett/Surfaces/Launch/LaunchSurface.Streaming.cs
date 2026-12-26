@@ -5,6 +5,7 @@ using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
@@ -93,7 +94,8 @@ namespace Scarlett.Surfaces
                 Say(L10n.Get(route.Kind == PlayRoute.XboxCloud ? "OpeningXboxCloudGaming" : "OpeningXboxRemotePlay"), 0.7);
                 opened = true;
                 XboxPlayerWindow.Open(route.Kind == PlayRoute.XboxCloud && route.Product is { } product
-                    ? XboxWebPlayer.CloudLaunchUrl(product, title.Name) : XboxWebPlayer.RemotePlayUrl);
+                    ? XboxWebPlayer.CloudLaunchUrl(product, title.Name, CultureInfo.CurrentUICulture.Name)
+                    : XboxWebPlayer.RemotePlayUrl(CultureInfo.CurrentUICulture.Name));
                 var window = await Step(PlayerWindowAsync(stop.Token));
                 if (Still() && window != IntPtr.Zero)
                 {

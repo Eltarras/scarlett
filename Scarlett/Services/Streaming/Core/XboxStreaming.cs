@@ -13,8 +13,8 @@ namespace Scarlett.Services.Streaming
     /// </summary>
     public static class XboxWebPlayer
     {
-        /// <summary>Remote play from the player's own console, in the browser: the address Xbox gives for it.</summary>
-        public const string RemotePlayUrl = "https://www.xbox.com/remoteplay";
+        /// <summary>Remote play from the player's own console, in the browser: the address Xbox gives for it, in the player's language.</summary>
+        public static string RemotePlayUrl(string? language) => $"https://www.xbox.com/{Locale(language)}remoteplay";
 
         private const string ProfileSwitch = "--user-data-dir=";
 
@@ -22,8 +22,16 @@ namespace Scarlett.Services.Streaming
         /// A cloud game's page that starts it: xbox.com/play/launch/&lt;slug&gt;/&lt;product ID&gt;. The product ID picks the
         /// game; the slug is only for people, so one made from the title does.
         /// </summary>
-        public static string CloudLaunchUrl(string productId, string? title) =>
-            $"https://www.xbox.com/play/launch/{Slug(title)}/{Uri.EscapeDataString(productId.Trim().ToUpperInvariant())}";
+        public static string CloudLaunchUrl(string productId, string? title, string? language) =>
+            $"https://www.xbox.com/{Locale(language)}play/launch/{Slug(title)}/{Uri.EscapeDataString(productId.Trim().ToUpperInvariant())}";
+
+        /// <summary>
+        /// The language as Xbox's addresses have it, "en-US/". Without one Xbox goes by where the network is, not by the
+        /// language of Windows; one it doesn't have counts as none, and so does one with no country.
+        /// </summary>
+        private static string Locale(string? language) =>
+            language?.Split('-') is { Length: > 1 } parts && parts[0].Length == 2 && parts[^1].Length == 2 && parts.All(p => p.All(char.IsAsciiLetter))
+                ? $"{parts[0].ToLowerInvariant()}-{parts[^1].ToUpperInvariant()}/" : "";
 
         /// <summary>"Forza Horizon 5: Premium" → "forza-horizon-5-premium"; "game" when nothing is left.</summary>
         public static string Slug(string? title)
@@ -40,11 +48,12 @@ namespace Scarlett.Services.Streaming
 
         /// <summary>
         /// Edge's arguments for the player: its own profile folder, an app window on the URL, full screen, and gone once that
-        /// window is closed (Edge can otherwise go on in the background).
+        /// window is closed (Edge can otherwise go on in the background). No offer to translate the page: it covers the
+        /// player and can't be closed with a controller.
         /// </summary>
         public static string EdgeArguments(string url, string profileDir) =>
             $"{ProfileSwitch}{Quote(profileDir)} --app={Quote(url)} --start-fullscreen --no-first-run --no-default-browser-check "
-            + "--disable-background-mode --autoplay-policy=no-user-gesture-required";
+            + "--disable-background-mode --disable-features=Translate,msEdgeTranslate --autoplay-policy=no-user-gesture-required";
 
         /// <summary>
         /// Whether a program with this command line runs on Scarlett's own profile: what tells the stream's Edge from the

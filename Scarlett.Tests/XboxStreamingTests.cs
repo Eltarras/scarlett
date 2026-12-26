@@ -17,6 +17,17 @@ namespace Scarlett.Tests
 
         // ── Titles ──────────────────────────────────────────────────────
 
+        [Theory]
+        [InlineData("en-US", "https://www.xbox.com/en-US/remoteplay")]
+        [InlineData("pt-br", "https://www.xbox.com/pt-BR/remoteplay")]
+        [InlineData("zh-Hans-CN", "https://www.xbox.com/zh-CN/remoteplay")]
+        [InlineData("ar", "https://www.xbox.com/remoteplay")]
+        [InlineData("es-419", "https://www.xbox.com/remoteplay")]
+        [InlineData("", "https://www.xbox.com/remoteplay")]
+        [InlineData(null, "https://www.xbox.com/remoteplay")]
+        public void RemotePlayOpensInThePlayersLanguage(string? language, string url) =>
+            Assert.Equal(url, XboxWebPlayer.RemotePlayUrl(language));
+
         [Fact]
         public void ATitleGathersItsKeysAndXboxProductsFromEveryCopy()
         {
@@ -114,7 +125,7 @@ namespace Scarlett.Tests
 
         [Fact]
         public void TheCloudLaunchPageNamesTheProduct() =>
-            Assert.Equal("https://www.xbox.com/play/launch/forza-horizon-5/9NKX70BBCDRN", XboxWebPlayer.CloudLaunchUrl("9nkx70bbcdrn", "Forza Horizon 5"));
+            Assert.Equal("https://www.xbox.com/en-US/play/launch/forza-horizon-5/9NKX70BBCDRN", XboxWebPlayer.CloudLaunchUrl("9nkx70bbcdrn", "Forza Horizon 5", "en-US"));
 
         // ── The Edge window ─────────────────────────────────────────────
 
@@ -130,11 +141,12 @@ namespace Scarlett.Tests
         [Fact]
         public void EdgeOpensThePlayerInItsOwnProfileFullScreen()
         {
-            var args = XboxWebPlayer.EdgeArguments(XboxWebPlayer.RemotePlayUrl, @"C:\cache\xbox-player");
+            var args = XboxWebPlayer.EdgeArguments(XboxWebPlayer.RemotePlayUrl("en-US"), @"C:\cache\xbox-player");
 
             Assert.Contains("--user-data-dir=\"C:\\cache\\xbox-player\"", args);
-            Assert.Contains("--app=\"https://www.xbox.com/remoteplay\"", args);
+            Assert.Contains("--app=\"https://www.xbox.com/en-US/remoteplay\"", args);
             Assert.Contains("--start-fullscreen", args);
+            Assert.Contains("--disable-features=Translate", args);
         }
 
         [Theory]
@@ -142,7 +154,7 @@ namespace Scarlett.Tests
         [InlineData(@"C:\Users\Ana María\xbox-player")]
         [InlineData(@"D:\")]
         public void TheWindowScarlettOpensIsKnownByItsProfile(string profile) =>
-            Assert.True(XboxWebPlayer.UsesProfile(Edge + " " + XboxWebPlayer.EdgeArguments(XboxWebPlayer.RemotePlayUrl, profile), profile));
+            Assert.True(XboxWebPlayer.UsesProfile(Edge + " " + XboxWebPlayer.EdgeArguments(XboxWebPlayer.RemotePlayUrl("en-US"), profile), profile));
 
         [Theory]
         [InlineData(Edge + " --type=renderer --user-data-dir=\"" + Profile + "\" --lang=en")]
