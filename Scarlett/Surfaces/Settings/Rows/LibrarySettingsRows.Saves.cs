@@ -47,7 +47,8 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("SaveBackupFolder"), Glyph = "\uE8B7", Indent = true, OpensPage = true,
                 Detail = L10n.Get("SaveBackupFolderDescription"),
-                Value = () => SaveBackupService.Folder,
+                Value = () => SaveBackupRules.ShortPath(SaveBackupService.Folder),
+                Note = () => SaveBackupService.Folder is var folder && SaveBackupRules.ShortPath(folder) != folder ? folder : null,
                 Invoke = PickBackupFolder,
                 XLabel = () => SettingsStore.Clean(d.SaveBackupFolder) == null ? null : L10n.Get("ResetToDefault"),
                 XAction = () => UseBackupFolder(null),

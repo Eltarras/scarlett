@@ -127,6 +127,12 @@ namespace Scarlett.Tests
             Assert.False(SaveBackupRules.Apart(@"C:\Same", @"C:\Same\"));
         }
 
+        [Theory]
+        [InlineData(@"C:\Users\someone\Scarlett Save Backups", @"C:\Users\someone\Scarlett Save Backups")]
+        [InlineData(@"C:\Users\someone\OneDrive\Games\Scarlett Save Backups", @"…\Games\Scarlett Save Backups")]
+        [InlineData(@"C:\Users\someone\A cloud folder with a long name\Scarlett Save Backups", @"…\Scarlett Save Backups")]
+        public void ALongPathIsShortened(string path, string shown) => Assert.Equal(shown, SaveBackupRules.ShortPath(path));
+
         // ── What is kept ───────────────────────────────────────────────
 
         [Fact]

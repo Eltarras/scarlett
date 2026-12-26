@@ -116,5 +116,16 @@ namespace Scarlett.Services.SaveBackups
 
         private static bool IsIn(string path, string folder) =>
             (Plain(path) + "/").StartsWith(Plain(folder) + "/", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A folder as a settings row has room for beside its label: a long path by its last two names.</summary>
+        public static string ShortPath(string path)
+        {
+            if (path.Length <= LongestPath) return path;
+            var names = path.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+            string two = "…\\" + string.Join('\\', names[^Math.Min(2, names.Length)..]);
+            return two.Length <= LongestPath ? two : "…\\" + names[^1];
+        }
+
+        private const int LongestPath = 44;
     }
 }
