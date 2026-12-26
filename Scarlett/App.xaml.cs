@@ -69,6 +69,9 @@ namespace Scarlett
         /// <summary>Tab to open at startup (from Game Bar's Home / Library buttons).</summary>
         public static string? StartTab { get; set; }
 
+        /// <summary>The key of the game Scarlett was started to play (a scarlett://play/ link), used up once its window is there.</summary>
+        internal static string? StartGame { get; set; }
+
         /// <summary>Set while the game loading screen is up: taking the foreground must not drop always-on-top.</summary>
         public static bool KeepOnTop { get; set; }
 
@@ -135,6 +138,7 @@ namespace Scarlett
             var window = CreateWindow();
             window.ShowShell();
             if (toFront) TakeForeground(window);
+            if (StartGame is { } key) { StartGame = null; PlayFromLink(key); }
             SignalSetupShown();
         }
 
@@ -188,6 +192,30 @@ namespace Scarlett
                 default: w.ShowShell(); TakeForeground(w); HomeGameHold.WatchFocus(); break;
             }
         });
+
+        /// <summary>
+        /// scarlett://play/&lt;game key&gt; (Scarlett Host on this PC, for a handheld that streams from it): Scarlett comes to the
+        /// front as for any link and starts that library game, as Play on its page does. With streaming off it only comes to
+        /// the front.
+        /// </summary>
+        public static void PlayFromLink(string key)
+        {
+            if (!Services.Streaming.StreamRoutes.On)
+            {
+                DebugLogger.Log("[Stream] a play link, but streaming is off");
+                ShowFromLink();
+                return;
+            }
+            OnUi(w =>
+            {
+                switch (DesktopMode.ForRedirect(null))
+                {
+                    case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(null, () => w.PlayGame(key)); break;
+                    case DesktopRedirect.Ignore: w.PlayGame(key); break;
+                    default: w.ShowShell(); TakeForeground(w); w.PlayGame(key); break;
+                }
+            });
+        }
 
         /// <summary>
         /// A second launch asked for safe mode while Scarlett runs: Scarlett restarts itself in safe mode, or, already in

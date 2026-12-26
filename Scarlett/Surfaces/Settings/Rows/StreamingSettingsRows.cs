@@ -9,10 +9,10 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Library → Streaming (Experimental: ExperimentalFeature.Streaming): Xbox Cloud Gaming, and remote play from
-    /// the consoles on the player's Xbox account.
+    /// Settings → Library → Streaming (Experimental: ExperimentalFeature.Streaming): Xbox Cloud Gaming, remote play from the
+    /// consoles on the player's Xbox account, and the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs).
     /// </summary>
-    internal sealed class StreamingSettingsRows : SettingsRowsBase
+    internal sealed partial class StreamingSettingsRows : SettingsRowsBase
     {
         private bool _listening;
 
@@ -29,12 +29,12 @@ namespace Scarlett.Surfaces
             {
                 _listening = true;
                 var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
-                Action found = () => ui.TryEnqueue(Settings.Refresh); // the consoles were read: the note says so
+                Action found = () => ui.TryEnqueue(Settings.Refresh); // the consoles or the PCs were read: their rows say so
                 Host.Lifetime.On(() => StreamRoutes.Changed += found, () => StreamRoutes.Changed -= found, "StreamRoutes.Changed");
             }
             StreamRoutes.RefreshSoon();
-            return new[]
-            {
+            return
+            [
                 PadRow.Section(L10n.Get("Streaming")),
                 new PadRow
                 {
@@ -47,7 +47,8 @@ namespace Scarlett.Surfaces
                     IsOn = () => S.XboxConsoles, Adjust = _ => { S.XboxConsoles = !S.XboxConsoles; Changed(); },
                     Note = () => S.XboxConsoles ? ConsolesNote() : null,
                 },
-            };
+                .. PcRows(),
+            ];
         }
 
         /// <summary>The consoles found, or what is in the way of finding or using them; null while that isn't known.</summary>

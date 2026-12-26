@@ -6631,4 +6631,164 @@
     <value>Puede que {0} pregunte qué versión de {1} quieres jugar. Scarlett no puede leerlo desde aquí: muéstralo para responder.</value>
     <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
   </data>
+  <data name="GamingPc" xml:space="preserve">
+    <value>PC para juegos</value>
+    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcIsOn" xml:space="preserve">
+    <value>Encendido</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
+  </data>
+  <data name="PcAsleepOrOff" xml:space="preserve">
+    <value>En reposo o apagado</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
+  </data>
+  <data name="PcNotFound" xml:space="preserve">
+    <value>No está en esta red</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
+  </data>
+  <data name="PcPairAgain" xml:space="preserve">
+    <value>Hay que volver a vincularlo</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
+  </data>
+  <data name="PairWith0Again" xml:space="preserve">
+    <value>{0} ya no reconoce este dispositivo. Vuelve a vincularlo en Ajustes → Biblioteca → Streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0NotSetUp" xml:space="preserve">
+    <value>El streaming no está listo en {0}. Abre Scarlett Host allí y configura el streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
+    <value>{0} no tiene un controlador para mandos, así que este mando no hace nada en sus juegos. El menú de Scarlett Host allí indica qué instalar.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>Descargando Moonlight… {0} %</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
+  </data>
+  <data name="MoonlightNotDownloaded" xml:space="preserve">
+    <value>No se pudo descargar Moonlight, que muestra la imagen del PC. Comprueba la conexión a internet e inténtalo de nuevo.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
+  </data>
+  <data name="MoonlightNotGenuine" xml:space="preserve">
+    <value>Lo descargado no es el Moonlight que Scarlett espera, así que no se ha usado. Inténtalo más tarde.</value>
+    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>Conectando Moonlight con {0}…</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>Moonlight no pudo conectarse a Sunshine en {0}. Comprueba en Scarlett Host allí que el streaming esté configurado e inténtalo de nuevo.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0DidntAnswer" xml:space="preserve">
+    <value>{0} no respondió. Comprueba que esté encendido, con la sesión de Windows iniciada y en esta red.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0CouldntStart1" xml:space="preserve">
+    <value>{0} no pudo iniciar {1}. Inténtalo de nuevo o inícialo allí.</value>
+    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
+  </data>
+  <data name="Game0IsntOn1" xml:space="preserve">
+    <value>{0} ya no está instalado en {1}.</value>
+    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
+  </data>
+  <data name="OpeningStreamFrom0" xml:space="preserve">
+    <value>Abriendo el streaming desde {0}…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>Vincular un PC</value>
+    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>Juega desde aquí a los juegos de tu PC. El PC necesita Scarlett Host, un pequeño programa gratuito.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="PairWithAPcHelp" xml:space="preserve">
+    <value>Abre Scarlett Host en el PC y conecta ambos a la misma red doméstica. Windows debe tratar esa red como privada en el PC. Elige el PC y escribe el PIN que muestra.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
+  </data>
+  <data name="PcRowDescription" xml:space="preserve">
+    <value>Sus juegos instalados tienen Streaming y Jugar en… en su página. Scarlett despierta el PC si está en reposo.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
+  </data>
+  <data name="GamesInstalledThere" xml:space="preserve">
+    <value>Juegos instalados allí</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
+  </data>
+  <data name="ForgetThisPc" xml:space="preserve">
+    <value>Olvidar este PC</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
+  </data>
+  <data name="ForgetThisPcDescription" xml:space="preserve">
+    <value>El PC también olvida este dispositivo si está encendido. Con el último PC, Moonlight se elimina de este dispositivo.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
+  </data>
+  <data name="Forget0Question" xml:space="preserve">
+    <value>¿Olvidar {0}? Para volver a jugar desde él tendrás que vincularlo de nuevo.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
+  </data>
+  <data name="ForgetPc" xml:space="preserve">
+    <value>Olvidar</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>Buscando PC…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
+  </data>
+  <data name="NoPcsFound" xml:space="preserve">
+    <value>No se encontró ningún PC con Scarlett Host</value>
+    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0IsPairingAnother" xml:space="preserve">
+    <value>{0} se está vinculando con otro dispositivo. Inténtalo cuando termine.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0TakesNoPairing" xml:space="preserve">
+    <value>{0} no acepta vinculaciones por ahora. Espera diez minutos o permítelas de nuevo desde el menú de Scarlett Host allí.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="TypeThePinOn0" xml:space="preserve">
+    <value>Escribe el PIN que muestra {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
+  </data>
+  <data name="DeleteDigit" xml:space="preserve">
+    <value>Borrar</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
+  </data>
+  <data name="CheckingPin" xml:space="preserve">
+    <value>Comprobando el PIN…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
+  </data>
+  <data name="WrongPin0TriesLeft" xml:space="preserve">
+    <value>Ese no es el PIN. Quedan {0} intentos.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
+  </data>
+  <data name="WrongPinOneTryLeft" xml:space="preserve">
+    <value>Ese no es el PIN. Queda un intento.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
+  </data>
+  <data name="WrongPinOver" xml:space="preserve">
+    <value>Ese no era el PIN. Vuelve a elegir el PC para obtener otro.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
+  </data>
+  <data name="PairingOver0" xml:space="preserve">
+    <value>El PIN de {0} ya no es válido. Vuelve a elegir el PC para obtener otro.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
+  </data>
+  <data name="NotThePc0" xml:space="preserve">
+    <value>Lo que respondió no es el PC que muestra el PIN, así que no se vinculó nada. Comprueba quién más está en esta red antes de probar otra vez con {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
+  </data>
+  <data name="PairingNotKept" xml:space="preserve">
+    <value>Windows no guardó la clave de este PC, así que no está vinculado. Inténtalo de nuevo.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
+  </data>
+  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
+    <value>El PC no tiene controlador para mandos</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
+  </data>
 </root>

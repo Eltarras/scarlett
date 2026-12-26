@@ -5,13 +5,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Experimental: play the games on your own Xbox from Scarlett, or from Xbox Cloud Gaming.** When a game is on your
-  console or in the cloud catalog, its page has a **Stream** button beside Play, and **Play on…** lists every place you
-  can play it. Scarlett wakes the console, starts the game and opens Xbox's own player full screen in a Microsoft Edge
-  window that is separate from your browser; sign in to Xbox there the first time. If the console can't be reached,
-  remote play still opens. Your consoles show once you're signed in to Xbox under **Settings → Accounts**, and
-  **Settings → Library → Streaming** turns either off. On the Experimental channel only, and not tried on a device yet.
+- **Experimental: play the games on your gaming PC or your own Xbox from Scarlett, or from Xbox Cloud Gaming.** When a
+  game is on your PC, on your console or in the cloud catalog, its page has a **Stream** button beside Play, and
+  **Play on…** lists every place you can play it. Not tried on a device yet, and on the Experimental channel only.
   Requested by Psychological-Let330 on Reddit.
+  - **Your gaming PC** runs Scarlett Host, a small free program that isn't out yet. **Settings → Library → Streaming →
+    Pair with a PC** finds it; type the six-digit PIN the PC shows. Scarlett then wakes the PC, starts the game there and
+    shows it full screen with Moonlight, which it downloads the first time, and you're back at Home when you close it.
+    The PC streams with Sunshine, which Scarlett Host sets up. For your controller to work in the PC's games, the PC
+    also needs a controller driver; Scarlett says so when it has none. Forgetting a PC takes your device out of it too.
+  - **Your Xbox or the cloud**: Scarlett wakes the console, starts the game and opens Xbox's own player full screen in a
+    Microsoft Edge window that is separate from your browser; sign in to Xbox there the first time. If the console can't
+    be reached, remote play still opens. Your consoles show once you're signed in to Xbox under **Settings → Accounts**,
+    and **Settings → Library → Streaming** turns either off.
 
 ## 0.2.9.1 (2026-12-26)
 

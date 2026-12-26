@@ -12641,4 +12641,164 @@ X / Y · X / Y
     <value>قد يسأل {0} عن إصدار {1} الذي تريد لعبه. لا يستطيع Scarlett قراءته من هنا: أظهره للإجابة.</value>
     <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
   </data>
+  <data name="GamingPc" xml:space="preserve">
+    <value>كمبيوتر الألعاب</value>
+    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcIsOn" xml:space="preserve">
+    <value>قيد التشغيل</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
+  </data>
+  <data name="PcAsleepOrOff" xml:space="preserve">
+    <value>في وضع السكون أو مطفأ</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
+  </data>
+  <data name="PcNotFound" xml:space="preserve">
+    <value>ليس على هذه الشبكة</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
+  </data>
+  <data name="PcPairAgain" xml:space="preserve">
+    <value>يلزم الإقران من جديد</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
+  </data>
+  <data name="PairWith0Again" xml:space="preserve">
+    <value>لم يعد {0} يتعرّف على هذا الجهاز. أقرنه من جديد من الإعدادات → المكتبة → البث.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0NotSetUp" xml:space="preserve">
+    <value>البث غير جاهز على {0}. افتح Scarlett Host هناك وأعدّ البث.</value>
+    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
+    <value>لا يوجد برنامج تشغيل ليد التحكم على {0}، لذا لن تعمل يد التحكم هذه في ألعابه. توضح قائمة Scarlett Host هناك ما يلزم تثبيته.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>جارٍ تنزيل Moonlight… {0}%</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
+  </data>
+  <data name="MoonlightNotDownloaded" xml:space="preserve">
+    <value>تعذّر تنزيل Moonlight الذي يعرض صورة الكمبيوتر. تحقق من الاتصال بالإنترنت ثم حاول مرة أخرى.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
+  </data>
+  <data name="MoonlightNotGenuine" xml:space="preserve">
+    <value>الملف الذي نُزّل ليس Moonlight الذي يتوقعه Scarlett، لذا لم يُستخدم. حاول مرة أخرى لاحقًا.</value>
+    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>جارٍ ربط Moonlight بـ {0}…</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>تعذّر على Moonlight الاتصال بـ Sunshine على {0}. تحقق في Scarlett Host هناك من إعداد البث، ثم حاول مرة أخرى.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0DidntAnswer" xml:space="preserve">
+    <value>لم يستجب {0}. تأكد من أنه قيد التشغيل ومسجّل الدخول إلى Windows وعلى هذه الشبكة.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0CouldntStart1" xml:space="preserve">
+    <value>تعذّر على {0} بدء {1}. حاول مرة أخرى أو ابدأها هناك.</value>
+    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
+  </data>
+  <data name="Game0IsntOn1" xml:space="preserve">
+    <value>لم تعد {0} مثبّتة على {1}.</value>
+    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
+  </data>
+  <data name="OpeningStreamFrom0" xml:space="preserve">
+    <value>جارٍ فتح البث من {0}…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>الإقران بكمبيوتر</value>
+    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>العب ألعاب كمبيوتر الألعاب الخاص بك من هنا. يحتاج الكمبيوتر إلى Scarlett Host، وهو برنامج صغير مجاني.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="PairWithAPcHelp" xml:space="preserve">
+    <value>شغّل Scarlett Host على الكمبيوتر وصِل الجهازين بالشبكة المنزلية نفسها. يجب أن تكون الشبكة خاصة في إعدادات Windows على الكمبيوتر. اختر الكمبيوتر، ثم اكتب رمز PIN الذي يعرضه.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
+  </data>
+  <data name="PcRowDescription" xml:space="preserve">
+    <value>تظهر «بث» و«اللعب على…» في صفحات الألعاب المثبّتة عليه. يوقظ Scarlett الكمبيوتر إذا كان في وضع السكون.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
+  </data>
+  <data name="GamesInstalledThere" xml:space="preserve">
+    <value>الألعاب المثبّتة عليه</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
+  </data>
+  <data name="ForgetThisPc" xml:space="preserve">
+    <value>نسيان هذا الكمبيوتر</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
+  </data>
+  <data name="ForgetThisPcDescription" xml:space="preserve">
+    <value>ينسى الكمبيوتر هذا الجهاز أيضًا إذا كان قيد التشغيل. وعند نسيان آخر كمبيوتر يُزال Moonlight من هذا الجهاز.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
+  </data>
+  <data name="Forget0Question" xml:space="preserve">
+    <value>هل تريد نسيان {0}؟ للّعب منه مجددًا ستحتاج إلى إقرانه من جديد.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
+  </data>
+  <data name="ForgetPc" xml:space="preserve">
+    <value>نسيان</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>جارٍ البحث عن أجهزة كمبيوتر…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
+  </data>
+  <data name="NoPcsFound" xml:space="preserve">
+    <value>لم يُعثر على كمبيوتر عليه Scarlett Host</value>
+    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0IsPairingAnother" xml:space="preserve">
+    <value>يجري إقران {0} بجهاز آخر. حاول مرة أخرى عند الانتهاء.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0TakesNoPairing" xml:space="preserve">
+    <value>لا يقبل {0} الإقران حاليًا. انتظر عشر دقائق أو اسمح بالإقران من جديد من قائمة Scarlett Host هناك.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="TypeThePinOn0" xml:space="preserve">
+    <value>اكتب رمز PIN الذي يعرضه {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
+  </data>
+  <data name="DeleteDigit" xml:space="preserve">
+    <value>حذف</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
+  </data>
+  <data name="CheckingPin" xml:space="preserve">
+    <value>جارٍ التحقق من رمز PIN…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
+  </data>
+  <data name="WrongPin0TriesLeft" xml:space="preserve">
+    <value>رمز PIN غير صحيح. بقيت {0} محاولات.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
+  </data>
+  <data name="WrongPinOneTryLeft" xml:space="preserve">
+    <value>رمز PIN غير صحيح. بقيت محاولة واحدة.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
+  </data>
+  <data name="WrongPinOver" xml:space="preserve">
+    <value>رمز PIN غير صحيح. اختر الكمبيوتر مرة أخرى للحصول على رمز جديد.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
+  </data>
+  <data name="PairingOver0" xml:space="preserve">
+    <value>لم يعد رمز PIN على {0} صالحًا. اختر الكمبيوتر مرة أخرى للحصول على رمز جديد.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
+  </data>
+  <data name="NotThePc0" xml:space="preserve">
+    <value>الجهاز الذي استجاب ليس الكمبيوتر الذي يعرض رمز PIN، لذا لم يتم أي إقران. تحقق من المتصلين بهذه الشبكة قبل تجربة {0} مرة أخرى.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
+  </data>
+  <data name="PairingNotKept" xml:space="preserve">
+    <value>لم يخزّن Windows مفتاح هذا الكمبيوتر، لذا لم يتم الإقران. حاول مرة أخرى.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
+  </data>
+  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
+    <value>لا يوجد برنامج تشغيل ليد التحكم على الكمبيوتر</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
+  </data>
 </root>

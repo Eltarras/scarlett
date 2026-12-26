@@ -1985,7 +1985,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static List<int> GameProcessIds(Game g, bool exactManual = false)
         {
-            if (StreamSession.IsStream(g)) return StreamSession.ProcessIds(); // never the player's own Edge
+            if (StreamSession.IsStream(g)) return StreamSession.ProcessIds(); // never the player's own Edge or Moonlight
             var ids = new List<int>();
             var dir = GameIdentity.Folder(g);
             var programs = GameIdentity.Programs(g);
@@ -2108,7 +2108,7 @@ namespace Scarlett.Services.Power
                 uint flen = 256;
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
-                // A stream's Edge is nobody's program: Edge in the library is the player's own, not this one.
+                // A stream's Edge or Moonlight is nobody's program: one in the library is the player's own, not this one.
                 return StreamSession.Owns(pid, path) ? (null, null) : (path, family);
             }
             finally { CloseHandle(h); }

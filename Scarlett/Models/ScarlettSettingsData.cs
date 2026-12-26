@@ -344,7 +344,7 @@ namespace Scarlett.Models
         public List<string> PreloadLeftOut { get; set; } = new();
         /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
         public List<string> PreloadNeedsYou { get; set; } = new();
-        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming (ExperimentalFeature.Streaming): what is on, and the route each title was last streamed with.</summary>
+        /// <summary>Streaming from an Xbox, Xbox Cloud Gaming or a PC (ExperimentalFeature.Streaming): what is on, the PCs paired, and the route each title was last streamed with.</summary>
         public Scarlett.Services.Streaming.StreamingSettings Streaming { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }

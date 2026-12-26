@@ -4,6 +4,8 @@ using System.Linq;
 
 namespace Scarlett.Services.Streaming
 {
+    // This file is shared word for word by Scarlett and Scarlett Host, as HostProtocol.cs is.
+
     /// <summary>Where a title is streamed from. Playing on this device isn't one: that is the game page's own copies, and comes first.</summary>
     public enum PlayRoute
     {
@@ -11,6 +13,8 @@ namespace Scarlett.Services.Streaming
         XboxCloud,
         /// <summary>Remote play from the player's own Xbox console, through Xbox's own web player.</summary>
         XboxConsole,
+        /// <summary>The player's own gaming PC, which runs Scarlett Host.</summary>
+        PcHost,
     }
 
     /// <summary>How sure Scarlett is that a streaming route works for a title right now.</summary>
@@ -19,18 +23,18 @@ namespace Scarlett.Services.Streaming
         /// <summary>It may work: the player can try it (Play on… → Try anyway).</summary>
         Attemptable,
         /// <summary>
-        /// Confirmed: the game is in the cloud catalog, or installed on a console that is on or can be woken. The game page
-        /// offers it with one press.
+        /// Confirmed: the game is in the cloud catalog, or installed on a console or a PC that is on or can be woken. The
+        /// game page offers it with one press.
         /// </summary>
         Detected,
     }
 
     /// <summary>
     /// One streaming route for one title: where it streams from (<see cref="TargetId"/>, shown as <see cref="TargetName"/>),
-    /// how sure Scarlett is, and the Microsoft Store product to start there (<see cref="Product"/>; null when the route only
-    /// opens the console).
+    /// how sure Scarlett is, and what to start there (<see cref="TitleRef"/>: a Microsoft Store product on an Xbox route, the
+    /// game's key on a PC; null when the route only opens the console).
     /// </summary>
-    public sealed record StreamRoute(PlayRoute Kind, string TargetId, string TargetName, RouteReach Reach, string? Product = null)
+    public sealed record StreamRoute(PlayRoute Kind, string TargetId, string TargetName, RouteReach Reach, string? TitleRef = null)
     {
         /// <summary>The route's identity, kept per title as the one last used: "XboxConsole:F4000123".</summary>
         public string Id => $"{Kind}:{TargetId}";
@@ -50,6 +54,8 @@ namespace Scarlett.Services.Streaming
 
         public bool HasProduct(string? productId) =>
             productId != null && XboxProductIds.Contains(productId, StringComparer.OrdinalIgnoreCase);
+
+        public bool HasKey(string? key) => key != null && GameKeys.Contains(key, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Titles compared across stores and devices by name: "Hades II" and "HADES II™" are the same game.</summary>
@@ -62,6 +68,24 @@ namespace Scarlett.Services.Streaming
         {
             var key = Key(a);
             return key.Length > 0 && key == Key(b);
+        }
+    }
+
+    /// <summary>
+    /// scarlett://play/&lt;game key&gt;: how Scarlett Host has Scarlett start a library game on the PC they both run on, for
+    /// a handheld that streams from it. The key is a library key ("steam:1030300"), written as it is or escaped.
+    /// </summary>
+    public static class StreamLinks
+    {
+        public static string PlayLink(string key) => "scarlett://play/" + Uri.EscapeDataString(key);
+
+        /// <summary>The game key a link asks to play, or null for any other link (or a key that can't be one).</summary>
+        public static string? PlayKey(Uri? uri)
+        {
+            if (uri is not { IsAbsoluteUri: true } || !uri.Scheme.Equals("scarlett", StringComparison.OrdinalIgnoreCase)
+                || !uri.Host.Equals("play", StringComparison.OrdinalIgnoreCase)) return null;
+            var key = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+            return key.Length is > 0 and <= 200 && !key.Any(char.IsControl) ? key : null;
         }
     }
 }

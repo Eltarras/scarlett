@@ -420,6 +420,22 @@ namespace Scarlett.Pages
             if (_gamePage.LaunchGame?.Key == game.Key) _launch.Launch();
         }
 
+        /// <summary>
+        /// Starts a library game by its key, as Play on its page does (App.PlayFromLink). Scarlett may just have started: a
+        /// game the library doesn't have yet gets a minute to show up in it.
+        /// </summary>
+        internal async void PlayGame(string key)
+        {
+            for (var asked = System.Diagnostics.Stopwatch.StartNew(); asked.Elapsed < TimeSpan.FromMinutes(1); await System.Threading.Tasks.Task.Delay(500))
+            {
+                if (Services.Library.LibraryService.Games.FirstOrDefault(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase)) is not { } game) continue;
+                DebugLogger.Log($"[Stream] a play link: starting {game.Name}");
+                ((IShellHost)this).StartGame(game);
+                return;
+            }
+            DebugLogger.Log("[Stream] a play link for a game that isn't in the library");
+        }
+
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
         void IShellHost.KeepQuickMenuOnTop() => _gameMenu.KeepQuickOnTop();
