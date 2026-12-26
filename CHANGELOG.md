@@ -13,6 +13,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   **Settings → Library → Streaming** turns either off. On the Experimental channel only, and not tried on a device yet.
   Requested by Psychological-Let330 on Reddit.
 
+- **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
+  the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
+  Tried with a Nyko controller that Windows sees as a Switch Pro Controller, not with Nintendo's own yet. Contributed by
+  [Grifulkin](https://github.com/Grifulkin), who also reported it
+  ([#480](https://github.com/Eltarras/scarlett/issues/480)).
+
 - **Library covers keep their shape at a larger Interface size.** With Settings → Appearance → Interface size at 110% or
   125%, the covers got narrower but not lower, so their sides were cut off. They now keep a cover's shape, with as many
   in a row as before; the same goes for Game Pass's search results and lists. Nothing changes at 100% and below.
