@@ -762,13 +762,13 @@
   <data name="Emulated" xml:space="preserve"><value>Emulados</value></data>
   <data name="AddEmulatedGames" xml:space="preserve"><value>Añadir juegos emulados</value></data>
   <data name="AddEmulatedGames2" xml:space="preserve"><value>Añadir juegos emulados…</value></data>
-  <data name="AddEmulatedGames2Description" xml:space="preserve"><value>Juegos encontrados en este dispositivo para EmuDeck, RetroArch, Dolphin y otros emuladores</value></data>
+  <data name="AddEmulatedGames2Description" xml:space="preserve"><value>Juegos encontrados en este dispositivo para EmuDeck, RetroBat, RetroArch, Dolphin y otros emuladores</value></data>
   <data name="ChooseAPlatform" xml:space="preserve"><value>Elige una plataforma</value></data>
   <data name="LookingForEmulatedGames" xml:space="preserve"><value>Buscando emuladores y sus juegos…</value></data>
   <data name="EmulatedSearchFailed" xml:space="preserve"><value>No se pudo terminar la búsqueda. Busca de nuevo</value></data>
   <data name="NoEmulatorsFound" xml:space="preserve"><value>No se encontraron emuladores</value></data>
   <data name="NoEmulatedGamesFound" xml:space="preserve"><value>No se encontraron juegos para tus emuladores</value></data>
-  <data name="EmulatedSearchPlaces" xml:space="preserve"><value>Scarlett busca en las carpetas de ROM de EmuDeck, las listas de reproducción de RetroArch y las carpetas de juegos configuradas en Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx y xemu.</value></data>
+  <data name="EmulatedSearchPlaces" xml:space="preserve"><value>Scarlett busca en las carpetas de ROM de EmuDeck y RetroBat, las listas de reproducción de RetroArch y las carpetas de juegos configuradas en Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx y xemu.</value></data>
   <data name="AddAllEmulatedGames" xml:space="preserve"><value>Añadir los {0} juegos</value></data>
   <data name="AddAllEmulatedGamesDescription" xml:space="preserve"><value>Todos los juegos encontrados que tienen un emulador que los inicie</value></data>
   <data name="Platforms" xml:space="preserve"><value>Plataformas</value></data>
@@ -1125,6 +1125,48 @@
     <comment>Notification after Scarlett's helper was updated</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Curva del ventilador</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>A qué velocidad giran los ventiladores en cada temperatura. El dispositivo la sigue por sí solo, en todos los juegos.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Se usa cuando el modo del ventilador es Personalizado</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>El dispositivo no aceptó esta curva. Usa su propio control del ventilador</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>El mínimo permitido aquí, para que el dispositivo no se caliente</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>No está en uso. Modo del ventilador: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Usar esta curva</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Mínimo permitido</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Ahora: {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Velocidad del ventilador</value>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite. Personalizado sigue tu curva.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>
   <data name="FrameLimitNotLimiting" xml:space="preserve">
@@ -1747,6 +1789,22 @@
   <data name="StickLightingDescription" xml:space="preserve"><value>Los anillos de luz alrededor de los sticks.</value></data>
   <data name="XboxButtonLight" xml:space="preserve"><value>Luz del botón Xbox</value></data>
   <data name="XboxButtonLightDescription" xml:space="preserve"><value>La luz del botón Xbox. Scarlett la vuelve a encender cuando el portátil se inicia o se despierta.</value></data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Luces distintas con batería</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Dale a la batería sus propias luces. Scarlett cambia al enchufar o desenchufar el cargador.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Luces para</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>Las luces de abajo son para esta fuente de energía. Se ven mientras el dispositivo la usa.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve"><value>Se queda como está hasta que cambies algo aquí</value></data>
   <data name="StickLightingNeedsControl0" xml:space="preserve"><value>Definido por {0}. Necesita el control de rendimiento de Scarlett</value></data>
   <data name="StickLightingAppRunning0" xml:space="preserve"><value>Definido por {0}, que se ejecuta junto a Scarlett</value></data>
@@ -4227,6 +4285,14 @@
     <value>Pon las pestañas de Quick access en el orden que prefieras y oculta las que no uses. El menú completo sigue el mismo orden.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
   </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Abrir en la última pestaña</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access se abre en la última pestaña que usaste, en lugar de la pestaña Juego.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
+  </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Siempre visible.</value>
     <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
@@ -6384,5 +6450,65 @@
   <data name="WindowsPowerNotChanged" xml:space="preserve">
     <value>Windows no aceptó el cambio.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
+  </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>Buscar juegos en una carpeta</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>Encuentra los juegos de una carpeta y sus subcarpetas para añadirlos todos a la vez o uno a uno</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>Abre la carpeta donde están tus juegos y elige Buscar en esta carpeta</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>Buscar en esta carpeta</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>Buscando juegos…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>No se encontraron juegos en esta carpeta</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>Scarlett busca programas en esta carpeta y hasta cuatro niveles de subcarpetas.</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>{0} juegos añadidos a tu biblioteca</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>¿Qué versión quieres jugar?</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>Iniciar siempre la que elija</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
+    <value>Cámbialo más tarde en ≡ Opciones → Versión</value>
+    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>Versión</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>Este juego tiene más de una versión. Elige la que se inicia.</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>Preguntar cada vez</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
+    <value>Puede que {0} pregunte qué versión de {1} quieres jugar. Scarlett no puede leerlo desde aquí: muéstralo para responder.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
   </data>
 </root>

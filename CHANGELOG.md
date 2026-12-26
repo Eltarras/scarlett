@@ -5,6 +5,58 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
+  the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
+  Reported in [#480](https://github.com/Eltarras/scarlett/issues/480).
+
+## 0.2.9.1 (2026-12-26)
+
+The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update
+channel offers it. Little of it has been tried on a real handheld or PC yet, so please tell us on Discord how it goes.
+
+- **Scarlett asks which version of a Steam game to play.** Some Steam games come in more than one version, such as
+  Batman: Arkham Origins with its single-player game and its online one. Steam asked which in a window of its own, and
+  the loading screen hid it. Scarlett now asks before the game starts. **Always start the one I pick** keeps the answer,
+  and **≡ Options → Version** changes it. When Scarlett can't tell the versions apart, or the game has launch options of
+  its own in Scarlett, Steam asks as before. Not tried with a real game yet. Reported by CowpokeMorgan on Reddit.
+- **A question from Steam or another launcher is easier to notice while a game starts.** The loading screen now says
+  "Steam needs you", with a button that shows the window, after about three seconds. Before, it was one small line after
+  fifteen. The windows launchers open at every start, such as Steam's "Launching…", don't count.
+- **Add a whole folder of games at once.** Library → Add a game → **Scan a folder for games**: open the folder your
+  games are in with the controller, choose Scan this folder, and Scarlett lists the games in it and its subfolders.
+  Add all takes every one, or A adds one and stays in the list for the next. Each game folder is one game, named after
+  the folder and started with the program that looks most like the game; uninstallers, redistributables and crash
+  reporters are left out, and games already in the library, from a store or added by hand, say so. If it picked the
+  wrong program, ≡ Options → Change program sets another. Not tried on a handheld yet. Requested by KI FUSEDGHOST on
+  Discord.
+- **Emulated games: RetroBat's games are found too.** **Library → Emulated → Add emulated games** now finds a RetroBat
+  folder on any drive, a memory card included: `RetroBat` on the drive itself or in its `Games` folder, or any folder
+  there with `retrobat.exe` in it. Its games come from its `roms` folders, with the names and box art RetroBat has
+  downloaded, and start in RetroBat's own emulators. Games you moved to another drive with a linked folder are listed
+  once. Games already in your library keep the emulator they start with. They start in the emulator directly, not
+  through RetroBat, so options set in RetroBat for one game don't apply. For the systems Scarlett knows; not tried with
+  a real RetroBat yet. Suggested by xmeng on Discord.
+- **ROG Ally: set your own fan curve.** **Experimental channel**, on models whose firmware has fan curves. Choose **Custom** as the
+  fan mode, in Settings → Performance, on Command Center or in a game's preset, and shape the curve in **Fan curve** under it:
+  a graph with the fans' speed at eight temperatures and a line at the temperature now. ←/→ pick a point and ↑/↓ move it, or
+  drag it by touch or mouse. It starts from your device's own Balanced curve and applies to both fans; every game set to Custom
+  uses the same one. The fans can stay off while the chip is cool, but from 60 °C there is a lowest speed that rises with the
+  temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. Needs Scarlett to control
+  performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
+- **Different lights on battery.** With **Settings → System → Lights → Different lights on battery** on, the stick lights,
+  and the Xbox button's on the ROG Xbox Ally X20, have one set for plugged in and one for battery, such as everything lit on the
+  charger and only the Xbox button on battery. Scarlett switches as the charger goes in or out. **Lights for** picks
+  which set the rows change; Command Center's stick lighting changes the one showing. Off by default. Not tried on a handheld yet. Suggested
+  by KingMonke90 on Discord.
+- **Quick access can open on the last tab you used.** Turn on **Settings → In game → Open on the last tab**, and Quick
+  access opens where you left it, over a game and on Home, instead of on the Game tab. After Scarlett restarts it opens on the
+  Game tab once. The full in-game menu still opens on the Game tab. Off by default, as A resumes the game right away
+  on the Game tab. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Living-room PC: Scarlett no longer opens again when you go to the desktop.** On a PC that starts in Xbox mode,
+  Windows holds startup apps back until you first switch to the desktop. With Start Scarlett at sign-in on, that
+  opened Scarlett full screen just after you had left it, or brought it back to the front. That late start is now
+  ignored once Scarlett has run since you signed in; signing in to the desktop still opens Scarlett. Not tried on a PC
+  yet. Reported by KI FUSEDGHOST on Discord.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
@@ -13,10 +65,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   **Remove Scarlett's set-up** now also uninstalls HidHide, as intended, when nothing else uses it.
   When another app's entries really are there, Scarlett still changes nothing, but now names them, so you can see which
   app it is. Not tried on a device yet. Reported by Shadow on Discord.
-
-- **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
-  the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
-  Reported in [#480](https://github.com/Eltarras/scarlett/issues/480).
+- **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** `ringSpeed` or `scrollSpeed` at 0 closed it
+  as it started, and `tileSpeed` at 0 gave an error on every move along Home. 0 now means no animation.
 
 ## 0.2.9 (2026-12-24)
 

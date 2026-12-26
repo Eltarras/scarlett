@@ -119,6 +119,8 @@ namespace Scarlett.Surfaces
         private readonly Func<string, bool> _hidden;
         private readonly Func<GameMenuWhere, IReadOnlyList<string>> _pluginTabs;
         private readonly Func<QuickTabArrangement> _arrangement;
+        private readonly Func<string?> _lastTab;
+        private readonly Action<string> _tabPicked;
         private string _gameKey = "";
         private bool _frontIsApp, _desktop;
 
@@ -133,9 +135,13 @@ namespace Scarlett.Surfaces
         /// <param name="pluginTabs">The plugins' tabs that show there, by their keys, in order (Plugins.QuickAccessTabs).</param>
         /// <param name="arrangement">The player's order of the tabs and the ones hidden (Settings → In game → Arrange tabs),
         /// read as the menu opens; Scarlett's own when not given.</param>
+        /// <param name="lastTab">The key of the tab the card opens on when it has it (Settings → In game → Open on the last
+        /// tab), read as it opens; null, or not given: the Game tab.</param>
+        /// <param name="tabPicked">Told the key of each tab the player goes to on the card.</param>
         public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
             Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null,
-            Func<GameMenuWhere, IReadOnlyList<string>>? pluginTabs = null, Func<QuickTabArrangement>? arrangement = null)
+            Func<GameMenuWhere, IReadOnlyList<string>>? pluginTabs = null, Func<QuickTabArrangement>? arrangement = null,
+            Func<string?>? lastTab = null, Action<string>? tabPicked = null)
         {
             _suspended = suspended;
             _state = state;
@@ -146,6 +152,8 @@ namespace Scarlett.Surfaces
             _hidden = hidden ?? (_ => false);
             _pluginTabs = pluginTabs ?? (_ => Array.Empty<string>());
             _arrangement = arrangement ?? (() => QuickTabArrangement.Default);
+            _lastTab = lastTab ?? (() => null);
+            _tabPicked = tabPicked ?? (_ => { });
 
             AddFeed(ContextFeed, () => Context);
             AddFeed(TabsFeed, () => Tabs);
@@ -174,15 +182,15 @@ namespace Scarlett.Surfaces
             AddAction(StartRecent, arg => Card && arg is string key && key.Length > 0 && key != _gameKey && Press(StartRecent, key));
             AddAction(Close, _ => Press(Close));
             AddAction(FullMenu, _ => Quick && OffersFullMenu && Press(FullMenu));
-            AddAction(PreviousTab, _ => SelectInStrip(ScarlettMenu.Next(StripCount, TabIndex, -1)));
-            AddAction(NextTab, _ => SelectInStrip(ScarlettMenu.Next(StripCount, TabIndex, +1)));
+            AddAction(PreviousTab, _ => Picked(SelectInStrip(ScarlettMenu.Next(StripCount, TabIndex, -1))));
+            AddAction(NextTab, _ => Picked(SelectInStrip(ScarlettMenu.Next(StripCount, TabIndex, +1))));
             // A built-in tab by its MenuTab, or a plugin's by its key.
-            AddAction(SelectTab, arg => arg switch
+            AddAction(SelectTab, arg => Picked(arg switch
             {
                 MenuTab tab => tab != MenuTab.Plugin && Tabs.Contains(tab) && SetTab(tab),
                 string key => PluginTabs.Contains(key) && SetPluginTab(key),
                 _ => false,
-            });
+            }));
             AddAction(Select, arg =>
             {
                 if (arg is not int index || index < 0 || index >= ItemCount) return false;
@@ -405,7 +413,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Opened over Home: the card with every tab, on <paramref name="asked"/> when the menu there has it, otherwise where
-        /// it opens (<see cref="ScarlettMenu.Opening"/>: the Game tab and its lists).
+        /// it opens (<see cref="ScarlettMenu.Opening"/>: the Game tab and its lists, or the last tab used where that is chosen).
         /// </summary>
         public void OpenOverHome(MenuTab? asked)
         {
@@ -419,7 +427,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not in the library): its tabs,
-        /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume). <paramref name="fullMenu"/>: it offers
+        /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume) or, where that is chosen, the last tab
+        /// used. <paramref name="fullMenu"/>: it offers
         /// the full menu over that game. <paramref name="app"/>: the key is a library app's, not a game's.
         /// <paramref name="desktop"/>: in desktop mode (<see cref="Desktop"/>).
         /// </summary>
@@ -675,8 +684,9 @@ namespace Scarlett.Surfaces
             BuildStrip(GameMenuEntries.Pick(GameMenuEntries.Tabs, Where));
             PluginTab = null;
             Tab = tab;
-            // The tab asked for, or the strip's first when it is hidden or this place doesn't have it.
-            var open = TabToOpen(Strip, GameMenuEntries.TabId(tab));
+            // The card's last tab where that is chosen and the tab is here (not hidden, its plugin on); else the tab asked
+            // for, or the strip's first when it is hidden or this place doesn't have it.
+            var open = Card && _lastTab() is { } last && Strip.Contains(last) ? last : TabToOpen(Strip, GameMenuEntries.TabId(tab));
             if (GameMenuEntries.TabFor(open) is MenuTab builtIn) Tab = builtIn;
             else
             {
@@ -719,6 +729,13 @@ namespace Scarlett.Surfaces
             Cursor = 0;
             StopEditing();
             return true;
+        }
+
+        /// <summary>The player went to a tab (<paramref name="done"/>): on the card, it is the last one used. Passes it on.</summary>
+        private bool Picked(bool done)
+        {
+            if (done && Card && TabKey is { } key) _tabPicked(key);
+            return done;
         }
 
         private bool SelectInStrip(int index)

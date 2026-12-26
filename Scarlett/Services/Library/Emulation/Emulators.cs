@@ -142,7 +142,7 @@ namespace Scarlett.Services.Library
             foreach (var parent in parentDirs.Where(Directory.Exists))
             {
                 IEnumerable<string> children;
-                try { children = Directory.EnumerateDirectories(parent).ToList(); }
+                try { children = Directory.EnumerateDirectories(parent).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList(); } // a memory card's exFAT lists them in any order
                 catch (Exception) { continue; }
                 foreach (var child in children) Look(child, anyName: false);
             }

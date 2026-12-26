@@ -20,7 +20,9 @@ namespace Scarlett.Services.Library
         private const uint V27 = 0x07564427, V28 = 0x07564428, V29 = 0x07564429;
 
         /// <param name="Controls">What Steam says about controllers and its own anti-cheat for it.</param>
-        public sealed record App(string Name, string? Type, IReadOnlyDictionary<string, string>? LocalizedNames = null, SteamControls Controls = default)
+        /// <param name="Launch">Its launch list, when more than one entry could start on this PC (<see cref="SteamVersions"/>).</param>
+        public sealed record App(string Name, string? Type, IReadOnlyDictionary<string, string>? LocalizedNames = null, SteamControls Controls = default,
+            IReadOnlyList<SteamLaunchEntry>? Launch = null)
         {
             /// <summary>Steam calls it a game. Software ("Application"), tools, DLC, soundtracks and videos aren't.</summary>
             public bool IsGame => Type == null || Type.Equals("game", StringComparison.OrdinalIgnoreCase);
@@ -96,9 +98,11 @@ namespace Scarlett.Services.Library
                     {
                         int k = i + header;
                         var root = Node(b, ref k, strings, next);
-                        var common = (root.GetValueOrDefault("appinfo") as Dictionary<string, object>)?.GetValueOrDefault("common") as Dictionary<string, object>;
+                        var appInfo = root.GetValueOrDefault("appinfo") as Dictionary<string, object>;
+                        var common = appInfo?.GetValueOrDefault("common") as Dictionary<string, object>;
                         if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
-                            result[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common), SteamControls.FromAppInfo(common));
+                            result[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common), SteamControls.FromAppInfo(common),
+                                SteamVersions.FromAppInfo(appInfo));
                     }
                     i = next;
                 }

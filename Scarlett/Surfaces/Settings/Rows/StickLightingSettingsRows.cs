@@ -29,8 +29,12 @@ namespace Scarlett.Surfaces
         /// <summary>The stick lighting rows show (and with them the Lights heading): the device's lights are ones Scarlett can set.</summary>
         internal static bool HasLights => Services.Devices.Handheld.Current.Lighting?.Supported == true;
 
+        // Different lights on battery: whose lights the rows change (null: the power source's now, until one is picked).
+        private bool? _batteryRows;
+
         /// <summary>
-        /// On, brightness, colour and effect. Every change saves and is written at once; nothing is written before the
+        /// On, brightness, colour and effect. With different lights on battery the same rows change either set, picked in
+        /// a row above them. Every change saves and is written at once; nothing is written before the
         /// first change. Blocked, with who has them, while another app sets the lights. On a controller that is a
         /// Windows Dynamic Lighting device, also the way to the lights and the state of Windows Dynamic Lighting.
         /// </summary>
@@ -38,13 +42,14 @@ namespace Scarlett.Surfaces
         {
             if (!HasLights) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
+            bool battery = d.SeparateBatteryLights && (_batteryRows ?? AllyLighting.OnBattery);
             // What the rows show before the first change: the defaults, which are what the first change starts from.
-            StickLighting Shown() => d.StickLighting ?? new StickLighting();
+            StickLighting Shown() => LightsBySource.Rings(d, battery) ?? new StickLighting();
             void Change(Action<StickLighting> change)
             {
                 var next = Shown().Copy();
                 change(next);
-                d.StickLighting = next;
+                LightsBySource.SetRings(d, battery, next);
                 SettingsStore.Save();
                 AllyLighting.Changed();
             }
@@ -107,20 +112,49 @@ namespace Scarlett.Surfaces
                 xboxButton.Add(new PadRow { Label = L10n.Get("XboxButtonLight"), Glyph = "\uE7FC",
                     Detail = L10n.Get("XboxButtonLightDescription"),
                     Blocked = StickLightingBlocked,
-                    IsOn = () => XboxButtonLight.On,
+                    IsOn = () => LightsBySource.XboxButton(d, battery),
                     Adjust = _ =>
                     {
-                        d.XboxButtonLight = !XboxButtonLight.On;
+                        LightsBySource.SetXboxButton(d, battery, !LightsBySource.XboxButton(d, battery));
                         SettingsStore.Save();
                         XboxButtonLight.Changed();
+                    } });
+            List<PadRow> bySource =
+            [
+                new() { Label = L10n.Get("DifferentLightsOnBattery"), Glyph = "\uE83F",
+                    Detail = L10n.Get("DifferentLightsOnBatteryDescription"),
+                    Blocked = StickLightingBlocked,
+                    IsOn = () => d.SeparateBatteryLights,
+                    Adjust = _ =>
+                    {
+                        LightsBySource.Separate(d, !d.SeparateBatteryLights);
+                        _batteryRows = null;
+                        SettingsStore.Save();
+                        // Off again on battery: the lights go back to the one set.
+                        if (XboxButtonLight.Supported) XboxButtonLight.Changed();
+                        else if (d.StickLighting != null) AllyLighting.Changed();
+                        Settings.Rebuild(); // the row below comes and goes with it
+                    } },
+            ];
+            if (d.SeparateBatteryLights)
+                bySource.Add(new() { Label = L10n.Get("LightsFor"), Glyph = "\uE945", Indent = true,
+                    Detail = L10n.Get("LightsForDescription"),
+                    Blocked = StickLightingBlocked,
+                    Options = new[] { L10n.Get("PluggedIn"), L10n.Get("OnBattery") },
+                    Selected = () => battery ? 1 : 0,
+                    Choose = i =>
+                    {
+                        _batteryRows = i == 1;
+                        Settings.Rebuild(); // the rows below are the other set's
                     } });
             return
             [
                 PadRow.Section(L10n.Get("Lights")),
+                .. bySource,
                 new() { Label = L10n.Get("StickLighting"), Glyph = "\uEA80",
                     Detail = L10n.Get("StickLightingDescription"),
                     Blocked = StickLightingBlocked,
-                    Note = () => d.StickLighting == null ? L10n.Get("StickLightingNotSetYet")
+                    Note = () => LightsBySource.Rings(d, battery) == null ? L10n.Get("StickLightingNotSetYet")
                         : Services.Devices.Handheld.Current.Lighting?.NoteKey is string note ? L10n.Get(note) : null,
                     IsOn = () => Shown().On,
                     Adjust = _ => Change(lighting => lighting.On = !lighting.On),

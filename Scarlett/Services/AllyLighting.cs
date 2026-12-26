@@ -19,6 +19,8 @@ namespace Scarlett.Services
     /// and no other control app running. Otherwise they are left to that app.</item>
     /// <item>Written again when Scarlett gets the lights back, at start, after the chip resets (with the mapping) and after
     /// the device wakes, in case something changed them meanwhile; dark while download mode has the screen off.</item>
+    /// <item>With Different lights on battery on, written when the charger goes in or out too; every write takes the
+    /// look for the power source at that moment (<see cref="LightsBySource"/>).</item>
     /// </list>
     /// <para>The Xbox button's light on the X20 (<see cref="XboxButtonLight"/>) is sent at those same moments, from
     /// here. It doesn't wait for a lighting row to be changed: without Armoury Crate the button is dark until it is sent.</para>
@@ -52,6 +54,11 @@ namespace Scarlett.Services
         /// <summary>Windows' Dynamic Lighting switch as last read (for Settings; never read on the UI thread).</summary>
         private static volatile DynamicLightingValues? _switchSeen;
         private static Task? _detect;
+        /// <summary>The power source as last heard of: Windows also tells of a charger that got weaker or stronger.</summary>
+        private static volatile bool _onBattery;
+
+        /// <summary>On battery now: whose lights count (<see cref="LightsBySource"/>). Any thread.</summary>
+        public static bool OnBattery => PowerService.Source == PowerSource.Battery;
 
         /// <summary>This device's way to set the lights on its controller, or null where Scarlett can't set them.</summary>
         private static IControllerLights? Writer => Handheld.Current.Lighting?.Controller;
@@ -111,6 +118,8 @@ namespace Scarlett.Services
             _started = true;
             _mayWrite = HeldBy() == null;
             PowerService.ControlStatusChanged += OnControlStatusChanged;
+            _onBattery = OnBattery;
+            Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) => OnPowerSourceChanged();
             AllyLampArray.Regained += () => Reapply("Windows gave Scarlett the lamps again");
             // Only looks for the device (and reads Windows' switch): nothing is asked of Windows before the user set the lights.
             _ = DetectPath();
@@ -168,6 +177,15 @@ namespace Scarlett.Services
             XboxButtonLight.SetDark(dark);
             // No look at Windows afterwards: the controller is about to be switched off, or has just come back.
             WriteNow(dark ? "dark with the screen" : "back on with the screen", user: false, verify: false);
+        }
+
+        /// <summary>The charger went in or out: the lights for that source, when it has its own.</summary>
+        private static void OnPowerSourceChanged()
+        {
+            bool battery = OnBattery;
+            if (battery == _onBattery) return;
+            _onBattery = battery;
+            if (SettingsStore.Data.SeparateBatteryLights) Reapply(battery ? "now on battery" : "now plugged in");
         }
 
         private static void OnControlStatusChanged()
@@ -248,7 +266,7 @@ namespace Scarlett.Services
                 lock (_gate)
                 {
                     // Read under the lock: of two quick changes, the one written last is always the latest setting.
-                    if (SettingsStore.Data.StickLighting?.Copy() is not { } lighting) return;
+                    if (LightsBySource.Rings(SettingsStore.Data, OnBattery)?.Copy() is not { } lighting) return;
                     // When the lights are lit besides while awake (the Ally's sleep lighting), before the look as Armoury
                     // Crate sends it. Whichever way the look goes: the chip lights the rings asleep by its own setting,
                     // even while Windows Dynamic Lighting has them awake, so "off" there needs it too.

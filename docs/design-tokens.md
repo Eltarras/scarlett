@@ -278,7 +278,8 @@ focused list row).
 Reduce motion is on, whatever the theme sets. It is Scarlett's own setting, off by default; Windows' Animation
 effects isn't followed. At 0 every animation is instant, and words that would scroll on a focused row wrap instead.
 `marqueeDelay` and `marqueeHold` are durations (theme.json's `durations`), scaled like the others; `marqueeSpeed` is
-in pixels per second (`measures`), divided like the other speeds.
+in pixels per second (`measures`), divided like the other speeds. A `ringSpeed` or `scrollSpeed` of 0 is no
+animation for that part, a `tileSpeed` of 0 none for all of Home's row.
 
 Three choreographed sequences keep their own timings, scaled by `Motion.Scale`. Rounding them would break the
 relationship between their steps:
