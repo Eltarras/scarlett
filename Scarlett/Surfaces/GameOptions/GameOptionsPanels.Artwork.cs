@@ -47,7 +47,11 @@ namespace Scarlett.Surfaces
                 case ArtKind.Square: grid.SetAspectColumns(4, ArtworkService.TileAspect(kind)); break;
                 default: grid.SetColumns(4, 240, 140); break;
             }
-            var searchButton = new Button { Content = L10n.Get("SearchByGameName"), Margin = new Thickness(6, 0, 0, 8) };
+            var searchButton = new Button { Content = L10n.Get("SearchByGameName") };
+            var ownButton = new Button { Content = L10n.Get("ArtworkOwnImage") };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(6, 0, 0, 8) };
+            buttons.Children.Add(searchButton);
+            buttons.Children.Add(ownButton);
             // Says when SteamGridDB wasn't part of the choices (no key, key turned down, no answer): otherwise the other
             // sources' art looks like everything there is.
             var sgdbNote = new TextBlock
@@ -59,23 +63,25 @@ namespace Scarlett.Surfaces
                 Visibility = Visibility.Collapsed,
             };
             var head = new StackPanel();
-            head.Children.Add(searchButton);
+            head.Children.Add(buttons);
             head.Children.Add(sgdbNote);
             var p = new PadPanel(PanelSide.Full, L10n.Format("ChooseA", name), g.Name) { Extra = head };
             p.SetBody(grid);
-            p.SetHints(("A", L10n.Get("UseThis")), ("Y", L10n.Get("Search")), ("B", L10n.Get("Back")));
+            p.SetHints(("A", L10n.Get("UseThis")), ("X", L10n.Get("ArtworkOwnImage")), ("Y", L10n.Get("Search")), ("B", L10n.Get("Back")));
 
             string? currentSearch = null;
             int searchRequest = 0;
             bool applying = false;
             void EditSearch()
             {
-                if (!applying) OpenArtworkSearch(currentSearch ?? g.MatchName, query => _ = LoadChoicesAsync(query));
+                if (!applying) OpenArtworkSearch(currentSearch ?? g.MatchName, query => _ = SearchAsync(query));
             }
             searchButton.Click += (_, _) => EditSearch();
+            ownButton.Click += (_, _) => ChooseOwn();
             p.ExtraInput = b =>
             {
                 if (b == PadButton.Y) { EditSearch(); return true; }
+                if (b == PadButton.X) { ChooseOwn(); return true; }
                 return b != PadButton.B && grid.Handle(b);
             };
             grid.Activated += async item =>
@@ -93,16 +99,65 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
             _ = LoadChoicesAsync(null);
 
-            async Task LoadChoicesAsync(string? query)
+            // A picture of the player's own, from the controller's file browser, which opens in Pictures.
+            void ChooseOwn()
+            {
+                if (applying) return;
+                _addGame.BrowseForFile(L10n.Get("ArtworkOwnImage"), g.Name, OwnArt.Accepts, async (path, browser) =>
+                {
+                    if (applying) return;
+                    applying = true;
+                    _host.ShowToast(L10n.Format("Applying0", name), NoticeKind.Working);
+                    var file = await ArtworkService.SetOwnAsync(g, kind, path);
+                    applying = false;
+                    if (file == null) { _host.ShowToast(L10n.Get("ArtworkOwnImageUnreadable"), NoticeKind.Error); return; }
+                    if (_host.IsPanelOpen(browser)) _host.CloseAllPanels();
+                    RefreshArtworkViews();
+                    _host.ShowToast(L10n.Get("ArtworkUpdated"));
+                }, Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), L10n.Get("UseThis"), pictures: true);
+            }
+
+            // SteamGridDB often has several games of one name or a like one (a remake, a sequel, a demo), and only the player
+            // knows which is theirs: they choose, and get all of that game's art. The likeliest one's loads meanwhile.
+            async Task SearchAsync(string? query)
+            {
+                if (query == null) { await LoadChoicesAsync(null); return; }
+                int request = ++searchRequest;
+                currentSearch = query;
+                p.Title = query;
+                grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("LookingForArtwork"));
+                sgdbNote.Visibility = Visibility.Collapsed;
+                var games = new List<SgdbGame>();
+                try { games = await ArtworkService.FindSgdbGamesAsync(query); }
+                catch (Exception ex) { DebugLogger.Log($"[Art] game search failed: {ex.Message}"); }
+                if (request != searchRequest || !_host.IsPanelOpen(p)) return;
+                var likeliest = games.FirstOrDefault();
+                _ = LoadChoicesAsync(query, likeliest);
+                if (games.Count < 2 || _host.TopPanel != p) return;
+                var list = new PadPanel(PanelSide.Right, "SteamGridDB", L10n.Get("ChooseTheGame"), 440);
+                list.List.SetRows(games.Select(game => new PadRow
+                {
+                    Label = game.Name, Detail = game.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture), Glyph = "\uE7FC",
+                    Invoke = () =>
+                    {
+                        _host.ClosePanel();
+                        if (game != likeliest) _ = LoadChoicesAsync(query, game);
+                    },
+                }).ToList());
+                list.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+                _host.OpenPanel(list);
+            }
+
+            async Task LoadChoicesAsync(string? query, SgdbGame? game = null)
             {
                 int request = ++searchRequest;
                 currentSearch = query;
-                p.Title = query ?? g.Name;
+                p.Title = game?.Name ?? query ?? g.Name;
                 grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("LookingForArtwork"));
                 sgdbNote.Visibility = Visibility.Collapsed;
                 try
                 {
-                    var (choices, sgdb) = await ArtworkService.GetChoicesAsync(g, kind, query);
+                    var (choices, sgdb) = await ArtworkService.GetChoicesAsync(g, kind, game?.Name ?? query, game?.Id);
                     if (request != searchRequest || !_host.IsPanelOpen(p)) return;
                     var note = sgdb switch
                     {

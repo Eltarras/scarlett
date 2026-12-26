@@ -74,6 +74,45 @@ namespace Scarlett.Tests
         public void The_same_game_listed_twice_is_still_one_match() =>
             Assert.Equal(41, SgdbPick.SingleExact(new[] { (41, "Celeste"), (41, "Celeste") }, "Celeste", Key));
 
+        [Theory]
+        [InlineData(1, 50, 50, 173, true)] // a popular game: more than the first page
+        [InlineData(4, 23, 173, 173, false)] // all of them
+        [InlineData(1, 12, 12, 12, false)] // one page is all there is: nothing more is asked
+        [InlineData(1, 0, 0, 0, false)]
+        [InlineData(2, 0, 50, 173, false)] // the same page again: asking on would never end
+        [InlineData(1, 50, 50, null, true)] // no total: until a page brings nothing new
+        [InlineData(2, 0, 50, null, false)]
+        [InlineData(10, 50, 500, 900, false)] // the most the picker reads
+        public void The_picker_reads_every_page(int read, int fresh, int have, int? total, bool another) =>
+            Assert.Equal(another, SgdbPick.AnotherPage(read, fresh, have, total, SgdbPick.MostPages));
+
+        [Fact]
+        public void Art_chosen_without_asking_is_one_page() => Assert.False(SgdbPick.AnotherPage(1, 50, 50, 173, most: 1));
+
+        [Fact]
+        public void The_picker_has_every_size_of_cover_and_the_automatic_choice_only_the_fitting_one()
+        {
+            Assert.Equal(new[] { "600x900", "660x930", "342x482" }, SgdbPick.CoverSizes.Split(','));
+            Assert.Equal("600x900", SgdbPick.AutomaticCoverSize);
+        }
+
+        [Fact]
+        public void Every_game_of_the_name_is_offered_the_exact_ones_first()
+        {
+            var found = new SgdbGame[] { new(51, "Resident Evil 4 HD", 2014), new(52, "Resident Evil 4", 2005), new(53, "Resident Evil", 1996),
+                new(54, "RESIDENT EVIL 4", 2023), new(52, "Resident Evil 4", 2005), new(0, "Resident Evil 4", null) };
+            Assert.Equal(new[] { 52, 54, 51, 53 }, SgdbPick.Choices(found, "Resident Evil 4", Key).Select(game => game.Id));
+            Assert.Empty(SgdbPick.Choices(Array.Empty<SgdbGame>(), "Resident Evil 4", Key));
+        }
+
+        [Theory]
+        [InlineData(1679616000L, 2023)]
+        [InlineData(0L, null)]
+        [InlineData(-1L, null)]
+        [InlineData(long.MaxValue, null)]
+        [InlineData(null, null)]
+        public void A_game_has_the_year_it_came_out(long? released, int? year) => Assert.Equal(year, SgdbGame.YearOf(released));
+
         [Fact]
         public void Requests_are_spaced_and_a_burst_waits_its_turn()
         {

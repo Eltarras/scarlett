@@ -5,6 +5,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Armoury Crate comes back if you uninstall Scarlett.** While Scarlett controls performance, Armoury Crate's services are
+  switched off, and they stayed off when Scarlett was uninstalled: Armoury Crate then went into an installation loop. Now
+  they are switched back on by themselves, a few minutes after the next start or sign-in once Scarlett is gone. The same
+  goes for Legion Space on a Legion Go. If you gave Scarlett control with an older version, choose Scarlett once more under
+  **Settings → Performance → Performance control** to get this (one admin prompt). Not tried on a handheld yet. Reported by
+  Mr.ADAO on Discord.
+- **Change artwork shows all of SteamGridDB's art for a game.** It stopped at the first 50 images, and at 12 after a search.
+  It now shows up to 500, with covers in every size SteamGridDB has, and its joke art. Animated art is still left out.
+- **Choose the right game on SteamGridDB.** Searching by name in Change artwork mixed the art of several games. When more
+  than one matches, Scarlett now lists them with the year they came out, and shows the art of the one you choose. Reported
+  by ByrGod on Discord.
+- **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
+  your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
+  Reset all to default takes it off again. Requested by ByrGod on Discord.
+
 ## 0.2.9.1 (2026-12-26)
 
 The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update

@@ -402,6 +402,17 @@ levels are 6, 15 and 20 W.
 
 ### Uninstall
 
+If Scarlett controls performance, first give it back to Armoury Crate or Legion Space: **Settings → Performance →
+Performance control**. Their services are switched off while Scarlett has control. If you skip this, they are switched on
+again a few minutes after the next start or sign-in, provided control was given to a version of Scarlett newer than 0.2.9.1.
+
+If Scarlett is already gone and Armoury Crate won't start or keeps installing itself, open PowerShell as administrator,
+run this, and restart:
+
+```powershell
+'ArmouryCrateSEService', 'ArmouryCrateControlInterface' | ForEach-Object { Set-Service $_ -StartupType Automatic; sc.exe start $_ }
+```
+
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up
 when the app is uninstalled, so otherwise a disabled virtual display driver, two scheduled tasks, a folder in

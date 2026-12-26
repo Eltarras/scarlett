@@ -480,6 +480,8 @@ namespace Scarlett.Services.Power
             // helper the handoff installs (HelperNeedsRenewal).
             bool othersToTurnOff = again && !scarlett && apps.Any(app => app.Id != target && app.Running && app.Scripted && !ControlSoftware.IsKept(app, Kept));
             bool renew = scarlett && HelperNeedsRenewal;
+            // Taken by an older version and chosen again: go ahead, for the task that gives the device back (MakerReturnScripts).
+            if (scarlett && again && MakerReturn.TaskMissing) force = true;
             if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
@@ -519,7 +521,9 @@ namespace Scarlett.Services.Power
             // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
             string accessRun = FpsSetup.NewRun();
             string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
-            string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
+            // And the maker's software comes back by itself should Scarlett be uninstalled while it has the device.
+            string giveBack = MakerReturn.HandoffScript(scarlett, owner);
+            string script = string.Join("\n", new[] { others, access, giveBack }.Where(part => part.Length > 0));
             bool makerOn = !scarlett && into.Maker;
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
@@ -734,8 +738,8 @@ namespace Scarlett.Services.Power
                 {
                     if (givesButtons && ControlSoftware.BeforeMakerStarts(marker)) BeginHandingButtons();
                 }
-                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: "", OnStep)
-                    ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false, onStep: OnStep));
+                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: MakerReturnScripts.RemoveScript, OnStep)
+                    ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false, MakerReturnScripts.RemoveScript, OnStep));
                 DebugLogger.Log($"[Power] turning {OemSoftware} back on after an unfinished switch: {(ok ? "done" : "failed")}");
                 if (!ok) return false;
                 if (givesButtons)
