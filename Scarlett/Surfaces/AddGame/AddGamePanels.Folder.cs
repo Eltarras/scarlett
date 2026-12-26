@@ -19,7 +19,7 @@ namespace Scarlett.Surfaces
         private void OpenFolderScan() =>
             BrowseForFile(L10n.Get("ScanFolderForGames"), L10n.Get("ScanFolderForGamesChoose"), _ => false, (_, _) => { },
                 pickHint: L10n.Get("Open"),
-                folderRow: folder => new PadRow
+                folderRow: (folder, _) => new PadRow
                 {
                     Label = L10n.Get("ScanThisFolder"), Glyph = "\uE721", Detail = folder, OpensPage = _settings.Active != null,
                     Invoke = () => OpenFoundGames(folder),

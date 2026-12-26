@@ -9,6 +9,7 @@ using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
+using Scarlett.Services.SaveBackups;
 using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
@@ -142,6 +143,12 @@ namespace Scarlett.Surfaces
             }
             // Not while its update is at its files. One that was cut off has some new files and some old ones: finish it first.
             if (KeptByItsUpdate(g, refused: false)) return;
+            // Not while its saves are being put back: it would read half of them. A backup of them is cut off instead.
+            if (!SaveBackupService.MayStart(g))
+            {
+                _host.ShowToast(L10n.Format("SavesOf0AreBeingRestored", g.Name), NoticeKind.Error);
+                return;
+            }
             // Steam must switch to this game's own account (its Options → Steam account), and another Steam game would end
             // with Steam: ask first, and start this one once that has closed.
             if (SteamAccountSwitch.SwitchForOrNull(g) is { } account && SteamAccountSwitch.GameInTheWay(g) is { } inTheWay)
