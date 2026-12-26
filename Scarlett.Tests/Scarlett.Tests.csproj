@@ -65,6 +65,12 @@
     <Compile Include="../Scarlett/Services/SettingsUpgrade.cs" Link="Services/SettingsUpgrade.cs" />
     <Compile Include="../Scarlett/Theming/Palette.Choices.cs" Link="Theming/Palette.Choices.cs" />
     <Compile Include="../Scarlett/Services/Library/GameFolderScan.cs" Link="Library/GameFolderScan.cs" />
+    <Compile Include="../Scarlett/Services/SaveBackups/SaveTitles.cs" Link="SaveBackups/SaveTitles.cs" />
+    <Compile Include="../Scarlett/Services/SaveBackups/LudusaviConfig.cs" Link="SaveBackups/LudusaviConfig.cs" />
+    <Compile Include="../Scarlett/Services/SaveBackups/LudusaviOutput.cs" Link="SaveBackups/LudusaviOutput.cs" />
+    <Compile Include="../Scarlett/Services/SaveBackups/SaveBackupRules.cs" Link="SaveBackups/SaveBackupRules.cs" />
+    <Compile Include="../Scarlett/Services/SaveBackups/SaveGameFolder.cs" Link="SaveBackups/SaveGameFolder.cs" />
+    <Compile Include="../Scarlett/Services/SaveBackups/SaveBackupState.cs" Link="SaveBackups/SaveBackupState.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
     <Compile Include="../Scarlett/Controls/SliderFit.cs" Link="Controls/SliderFit.cs" />

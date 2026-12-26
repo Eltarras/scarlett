@@ -66,6 +66,34 @@ namespace Scarlett.Tests
             Assert.Equal(5, GridFit.Drawn(705.9, GridFit.Fit(706, 6, 150, 4).ItemWidth, 4, 5));
         }
 
+        private static double CoverHeight(double gridWidth, int asked, out double art)
+        {
+            var (columns, _) = GridFit.Fit(gridWidth, asked, 150, 4);
+            art = (gridWidth - 4 * (columns - 1)) / columns - 12;
+            return GridFit.CoverHeight(gridWidth, columns, 150, 4, 232, 12, 2.0 / 3);
+        }
+
+        [Theory]
+        [InlineData(843)] // the Library at Interface size 110 %: six across
+        [InlineData(703)] // at 125 %, and between Blades' blades: five across
+        [InlineData(900)]
+        public void NarrowCoversKeepACoversShape(double gridWidth)
+        {
+            double height = CoverHeight(gridWidth, 6, out double art);
+            Assert.InRange(art / (height - 12), 0.66, 0.673); // 2:3; before, 0.57 at 110 % and 125 %
+        }
+
+        [Theory]
+        [InlineData(959, 6)]  // Interface size 100 %
+        [InlineData(1101, 7)] // 90 %
+        [InlineData(1279, 8)] // 80 %
+        [InlineData(1508, 9)] // 70 %
+        [InlineData(1240, 6)] // a full-screen panel
+        [InlineData(0, 6)]    // not laid out yet
+        [InlineData(double.NaN, 6)]
+        public void CoversAtTheirFullWidthKeepTheirHeight(double gridWidth, int asked) =>
+            Assert.Equal(232, CoverHeight(gridWidth, asked, out _));
+
         [Theory]
         [InlineData(0)]
         [InlineData(double.NaN)]

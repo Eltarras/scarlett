@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.SaveBackups;
 using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -264,6 +265,13 @@ namespace Scarlett.Surfaces
                 Detail = g.LaunchKind == LaunchKind.Exe ? g.LaunchTarget : L10n.Get("ChangeProgramDescription"),
                 Glyph = "\uE8E5",
                 Invoke = () => { _host.CloseAllPanels(); _addGame.OpenAddPicker(g.IsApp, g); },
+            });
+            AddGameAction("saveBackups", 560, g => SaveBackupService.On && SaveBackupRules.Covers(g), g => new PadRow
+            {
+                Label = L10n.Get("SaveBackups"),
+                Detail = L10n.Get("SaveBackupsGameDescription"),
+                Glyph = "\uE81C",
+                Invoke = () => OpenSaveBackups(g),
             });
             AddGameAction("hide", 600, null, g =>
             {

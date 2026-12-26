@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -217,6 +218,10 @@ namespace Scarlett.Controls
         private bool _animating, _snap = true;
         private readonly CartridgeRing _shapeRing = new();
         private double _artAspectRatio;
+        /// <summary>A cover's tile at the design's width.</summary>
+        private const double CoverHeight = 232;
+        /// <summary>The tiles are covers (<see cref="SetCoverColumns"/>), as CoverGrid.xaml starts with.</summary>
+        private bool _covers = true;
         // The scroller reaches this far past the control (its content pads back) so glows aren't cut at the covers' edge.
         // Sideways the Library rail is 32 away and the window edge 32 in Game Pass; above, covers scroll under the header.
         private static double SideBleed => Metrics.CoverGrid.SideBleed;
@@ -489,14 +494,20 @@ namespace Scarlett.Controls
             UpdateGlowFocus();
         }
 
-        public void SetColumns(int columns, double minWidth, double minHeight)
+        /// <summary>Lays the grid out in covers, this many across: tiles too narrow for a cover's full height get lower (<see cref="GridFit.CoverHeight"/>).</summary>
+        public void SetCoverColumns(int columns) => SetColumns(columns, Metrics.CoverGrid.TileMinWidth, CoverHeight, covers: true);
+
+        public void SetColumns(int columns, double minWidth, double minHeight) => SetColumns(columns, minWidth, minHeight, covers: false);
+
+        private void SetColumns(int columns, double minWidth, double minHeight, bool covers)
         {
             _designColumns = columns;
             _artAspectRatio = 0;
+            _covers = covers;
             _minItemWidth = minWidth;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
+            if (!covers) Layout.MinItemHeight = minHeight;
             ApplyColumns(ActualWidth);
-            Layout.MinItemHeight = minHeight;
             QueuePlaceGlows();
         }
 
@@ -504,6 +515,7 @@ namespace Scarlett.Controls
         {
             _designColumns = columns;
             _artAspectRatio = aspectRatio;
+            _covers = false;
             ApplyColumns(ActualWidth);
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
             SizeAspectColumns(ActualWidth);
@@ -530,11 +542,21 @@ namespace Scarlett.Controls
                         DebugLogger.Log($"[CoverGrid] {width:0} wide: {fit} columns of {itemWidth:0} (asked for {columns} of {_minItemWidth:0})");
                 }
                 columns = fit;
+                if (_covers) SizeCovers(width, columns);
             }
             if (columns == Columns && Layout.MaximumRowsOrColumns == columns) return;
             Columns = columns;
             Layout.MaximumRowsOrColumns = columns;
             // The selected game moves to another row: keep it in view once the grid has laid out again.
+            if (_items.Count > 0) { _bringPending = true; QueueBringIntoView(); }
+        }
+
+        private void SizeCovers(double width, int columns)
+        {
+            double height = GridFit.CoverHeight(width, columns, _minItemWidth, Layout.MinColumnSpacing, CoverHeight, CardInsets, ArtworkService.CoverAspect);
+            if (Layout.MinItemHeight == height) return;
+            Layout.MinItemHeight = height;
+            // The rows move: keep the selected game in view once the grid has laid out again.
             if (_items.Count > 0) { _bringPending = true; QueueBringIntoView(); }
         }
 

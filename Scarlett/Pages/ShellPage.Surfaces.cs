@@ -469,7 +469,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
-        internal void ShowShellToast(string text) => ShowToast(text);
+        internal void ShowShellToast(string text, NoticeKind kind = NoticeKind.Info) => ShowToast(text, kind);
 
         void IShellHost.OpenSettings() => OpenSettings();
         void IShellHost.OpenQuickTabsSettings() => OpenQuickTabsSettings();
