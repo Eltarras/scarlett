@@ -488,7 +488,9 @@ one on first run, so import the release certificate first if you have it).
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick
   access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
   on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
-  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
+  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**. If you
+  leave Xbox mode there with Windows' own switch, Scarlett goes to the background; start it again, or press the menu
+  button for Quick access, to get back to it.
 
 Found a bug? Send it with **Report a problem**, or open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

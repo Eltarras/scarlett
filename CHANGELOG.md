@@ -19,6 +19,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
+  Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
+  now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
+  Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
+  Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
 
 ## 0.2.9.1 (2026-12-26)
 
