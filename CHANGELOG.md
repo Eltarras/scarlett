@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Library covers keep their shape at a larger Interface size.** With Settings → Appearance → Interface size at 110% or
+  125%, the covers got narrower but not lower, so their sides were cut off. They now keep a cover's shape, with as many
+  in a row as before; the same goes for Game Pass's search results and lists. Nothing changes at 100% and below.
+  Reported by ByrGod on Discord.
+
 - **Save backups for games you added yourself.** **Experimental channel**, off until you turn it on in **Settings → Library →
   Back up saves**. When a game you added by hand closes, Scarlett backs up its saves in the background and keeps the last five
   versions, or as many as you choose. Only a failure shows a notice. If Scarlett wasn't open when the game closed, it does it at
