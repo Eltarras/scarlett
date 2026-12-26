@@ -20,7 +20,8 @@ namespace Scarlett.Services
     /// the app lost focus and desktop controls came on.
     /// Only XInput-compatible HID controllers ("IG_" in the device path) are decoded: their button order is the
     /// standard Xbox one (A, B, X, Y, LB, RB, View, Menu, LS, RS). Other pads (a DualSense) number their buttons
-    /// differently; DualSenseInput decodes those.
+    /// differently; DualSenseInput decodes those. A Switch Pro Controller is the exception: <see cref="SwitchPro"/> reads its
+    /// full reports, which Windows doesn't describe.
     /// The right stick is decoded too (Rx / Ry, as XInput-compatible HID pads declare it; 0 on a pad without them), for
     /// desktop controls, which also wait on <see cref="WaitForReport"/> so their thread sleeps while nothing is touched.
     /// </summary>
@@ -290,6 +291,7 @@ namespace Scarlett.Services
             // (Xbox pads put each stick in its own) and its logical range.
             private readonly Dictionary<(ushort Page, ushort Usage), (ushort Link, int Min, int Max)> _values = new();
             private readonly ushort[] _usages = new ushort[32];
+            private bool _switchPro;
 
             private Device(IntPtr preparsed)
             {
@@ -326,7 +328,8 @@ namespace Scarlett.Services
                     path = Marshal.PtrToStringUni(name) ?? "";
                 }
                 finally { Marshal.FreeHGlobal(name); }
-                if (!path.Contains("IG_", StringComparison.OrdinalIgnoreCase)) return null; // not an Xbox-compatible pad
+                bool switchPro = SwitchPro.IsPath(path);
+                if (!switchPro && !path.Contains("IG_", StringComparison.OrdinalIgnoreCase)) return null; // not an Xbox-compatible pad
 
                 uint size = 0;
                 GetRawInputDeviceInfo(handle, RidiPreparsedData, IntPtr.Zero, ref size);
@@ -334,7 +337,7 @@ namespace Scarlett.Services
                 var preparsed = Marshal.AllocHGlobal((int)size);
                 if (GetRawInputDeviceInfo(handle, RidiPreparsedData, preparsed, ref size) != size) { Marshal.FreeHGlobal(preparsed); return null; }
 
-                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase) };
+                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase), _switchPro = switchPro };
                 var caps = new byte[64];
                 if (HidP_GetCaps(preparsed, caps) == HidpStatusSuccess)
                 {
@@ -370,6 +373,12 @@ namespace Scarlett.Services
 
             private PadReading Decode(byte[] report, bool full)
             {
+                if (_switchPro)
+                {
+                    var pro = SwitchPro.Read(report);
+                    const GamepadButtons dpad = GamepadButtons.DPadUp | GamepadButtons.DPadDown | GamepadButtons.DPadLeft | GamepadButtons.DPadRight;
+                    return full ? pro : new PadReading(pro.Buttons & ~dpad, 0, 0, 0, 0); // as below
+                }
                 GamepadButtons buttons = 0;
                 uint count = (uint)_usages.Length;
                 if (HidP_GetUsages(0, 0x09, 0, _usages, ref count, _preparsed, report, (uint)report.Length) == HidpStatusSuccess)
