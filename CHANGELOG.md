@@ -5,25 +5,27 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.9.1 (2026-12-26)
+
+The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update
+channel offers it. Little of it has been tried on a real handheld or PC yet, so please tell us on Discord how it goes.
+
 - **Experimental: play the games on your own Xbox from Scarlett, or from Xbox Cloud Gaming.** When a game is on your
   console or in the cloud catalog, its page has a **Stream** button beside Play, and **Play on…** lists every place you
   can play it. Scarlett wakes the console, starts the game and opens Xbox's own player full screen in a Microsoft Edge
   window that is separate from your browser; sign in to Xbox there the first time. If the console can't be reached,
   remote play still opens. Your consoles show once you're signed in to Xbox under **Settings → Accounts**, and
-  **Settings → Library → Streaming** turns either off. On the Experimental channel only, and not tried on a device yet.
-  Requested by Psychological-Let330 on Reddit.
-
+  **Settings → Library → Streaming** turns either off. On the Experimental channel only, and not tried with a real console yet.
+  Streaming from your gaming PC is listed there as coming soon. Requested by Psychological-Let330 on Reddit.
 - **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
   the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
   Tried with a Nyko controller that Windows sees as a Switch Pro Controller, not with Nintendo's own yet. Contributed by
   [Grifulkin](https://github.com/Grifulkin), who also reported it
   ([#480](https://github.com/Eltarras/scarlett/issues/480)).
-
 - **Library covers keep their shape at a larger Interface size.** With Settings → Appearance → Interface size at 110% or
   125%, the covers got narrower but not lower, so their sides were cut off. They now keep a cover's shape, with as many
   in a row as before; the same goes for Game Pass's search results and lists. Nothing changes at 100% and below.
   Reported by ByrGod on Discord.
-
 - **Save backups for games you added yourself.** **Experimental channel**, off until you turn it on in **Settings → Library →
   Back up saves**. When a game you added by hand closes, Scarlett backs up its saves in the background and keeps the last five
   versions, or as many as you choose. Only a failure shows a notice. If Scarlett wasn't open when the game closed, it does it at
@@ -35,12 +37,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   game that isn't listed you can choose its save folder. Backups go to **Scarlett Save Backups** in your user folder and stay
   there if you remove Scarlett; you can choose another folder, such as one in OneDrive. Tried with pretend games only, not on
   a handheld yet. Suggested by surdas13b on Reddit.
-
-## 0.2.9.1 (2026-12-26)
-
-The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update
-channel offers it. Little of it has been tried on a real handheld or PC yet, so please tell us on Discord how it goes.
-
 - **Scarlett asks which version of a Steam game to play.** Some Steam games come in more than one version, such as
   Batman: Arkham Origins with its single-player game and its online one. Steam asked which in a window of its own, and
   the loading screen hid it. Scarlett now asks before the game starts. **Always start the one I pick** keeps the answer,

@@ -6471,6 +6471,9 @@
     <value>Juega desde aquí a los juegos de tu propia Xbox. Scarlett enciende la consola e inicia el juego.</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
   </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>Streaming desde el PC</value>
+  </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>Inicia sesión en Xbox en Ajustes → Cuentas para ver tus consolas.</value>
     <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>

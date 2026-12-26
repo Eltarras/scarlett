@@ -12199,6 +12199,9 @@
     <value>Mainkan game di Xbox Anda dari sini. Scarlett membangunkan konsol dan memulai gamenya.</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
   </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>Streaming dari PC</value>
+  </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>Masuk ke Xbox di Pengaturan → Akun untuk melihat konsol Anda.</value>
     <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>

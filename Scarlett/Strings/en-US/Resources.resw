@@ -12572,6 +12572,9 @@
     <value>Play the games on your own Xbox from here. Scarlett wakes the console and starts the game.</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
   </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>PC streaming</value>
+  </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>Sign in to Xbox in Settings → Accounts to see your consoles.</value>
     <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>

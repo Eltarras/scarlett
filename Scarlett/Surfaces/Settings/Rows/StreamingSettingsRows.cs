@@ -47,6 +47,8 @@ namespace Scarlett.Surfaces
                     IsOn = () => S.XboxConsoles, Adjust = _ => { S.XboxConsoles = !S.XboxConsoles; Changed(); },
                     Note = () => S.XboxConsoles ? ConsolesNote() : null,
                 },
+                // Not in this build yet: named, so players know it is on its way.
+                new PadRow { Label = L10n.Get("PcStreaming"), Glyph = "\uE977", Blocked = () => L10n.Get("ComingSoon") },
             };
         }
 

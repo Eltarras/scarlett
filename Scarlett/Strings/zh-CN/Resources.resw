@@ -12497,6 +12497,9 @@ X / Y · X / Y
     <value>在这里玩您自己 Xbox 主机上的游戏。Scarlett 会唤醒主机并启动游戏。</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
   </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>电脑串流</value>
+  </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>在 设置 → 账户 中登录 Xbox，即可查看您的主机。</value>
     <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>

@@ -12481,6 +12481,9 @@ X / Y · X / Y
     <value>العب ألعاب جهاز Xbox الخاص بك من هنا. ينبّه Scarlett الجهاز ويبدأ اللعبة.</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
   </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>البث من الكمبيوتر</value>
+  </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>سجّل الدخول إلى Xbox من الإعدادات → الحسابات لعرض أجهزتك.</value>
     <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>
