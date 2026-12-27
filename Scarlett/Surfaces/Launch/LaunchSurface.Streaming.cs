@@ -181,6 +181,11 @@ namespace Scarlett.Surfaces
                     playerIn = ReturnHomeRules.StillIn(playerIn, front, held: open);
                     if (front == TitleFront.Title) lastInFront = Environment.TickCount64;
                     if (open) continue;
+                    if (WindowMode.Active)
+                    {
+                        DebugLogger.Log($"[Stream] {name} closed; Scarlett is in its window and stays where it is");
+                        return;
+                    }
                     bool home = ReturnHomeRules.GoHome(playerIn, front, _host.UsedSince(lastInFront));
                     DebugLogger.Log($"[Stream] {name} closed; {(home ? "returning to Home" : $"the player wasn't in it (in front: {front}): staying there")}");
                     if (!home) return;

@@ -22,6 +22,18 @@ namespace Scarlett.Services
         /// <summary>The window shows again, full screen and in front, on <paramref name="tab"/> (null: the tab it was on).</summary>
         void ShowShellOn(string? tab);
 
+        /// <summary>
+        /// Xbox mode went off outside Scarlett, which was in its window on the desktop before Xbox mode came on: it is back
+        /// there, and nothing covers the desktop. False when there is no window to go back to, or something is in its way.
+        /// </summary>
+        bool BackToWindow();
+
+        /// <summary>
+        /// A living-room PC's Scarlett shows again on the desktop, from the background: in its window or full screen, as the
+        /// player has it there. <paramref name="pageWaits"/>: one of full screen's pages opens next.
+        /// </summary>
+        void ShowOnDesktop(string? tab, bool pageWaits);
+
         /// <summary>A short message in Scarlett's toast.</summary>
         void Say(string text);
 
@@ -173,7 +185,8 @@ namespace Scarlett.Services
             switch (step)
             {
                 case DesktopChange.EnterBackground:
-                    EnterBackground("Xbox mode was turned off outside Scarlett");
+                    if (_host?.BackToWindow() == true) DebugLogger.Log("[DesktopMode] back in the window it had on the desktop, not in the background");
+                    else EnterBackground("Xbox mode was turned off outside Scarlett");
                     break;
                 case DesktopChange.LeaveBackground:
                     _active = false;
@@ -211,7 +224,7 @@ namespace Scarlett.Services
             {
                 _active = false;
                 DebugLogger.Log($"[DesktopMode] Back to Scarlett ({tab ?? "same tab"}): living-room PC, showing it on the desktop");
-                host.ShowShellOn(tab);
+                host.ShowOnDesktop(tab, pageWaits: then != null);
                 RunPending(then);
                 return;
             }

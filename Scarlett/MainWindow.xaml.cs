@@ -1092,6 +1092,13 @@ namespace Scarlett
             HomeGameHold.WatchFocus();
         }
 
+        bool IDesktopModeHost.BackToWindow() => BackToWindow();
+
+        void IDesktopModeHost.ShowOnDesktop(string? tab, bool pageWaits)
+        {
+            if (pageWaits || !ReturnsToWindow(tab)) ((IDesktopModeHost)this).ShowShellOn(tab);
+        }
+
         void IDesktopModeHost.Say(string text) => ShellPageControl.ShowShellToast(text);
 
         void IDesktopModeHost.Quit() => Quit();
