@@ -7,6 +7,7 @@ using Scarlett.Models;
 using Scarlett.Layout;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -419,6 +420,8 @@ namespace Scarlett.Pages
 
         void IShellHost.Launch() => _launch.Launch();
 
+        void IShellHost.Stream(StreamRoute route, StreamTitle title) => _launch.Stream(route, title);
+
         void IShellHost.StartGame(Game game)
         {
             _gamePage.OpenGame(game);
@@ -477,7 +480,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
-        internal void ShowShellToast(string text) => ShowToast(text);
+        internal void ShowShellToast(string text, NoticeKind kind = NoticeKind.Info) => ShowToast(text, kind);
 
         void IShellHost.OpenSettings() => OpenSettings();
         void IShellHost.OpenQuickTabsSettings() => OpenQuickTabsSettings();

@@ -19,6 +19,15 @@ namespace Scarlett.Tests
             Assert.Equal(AchievementListState.SignedOut, AchievementListRules.StateOf(signedIn: false, loading: true, failed: true));
         }
 
+        [Theory]
+        [InlineData(true, 0, true)]
+        [InlineData(true, 12, false)]
+        [InlineData(true, null, false)] // the store hasn't said: not asked yet, the read failed, or no Steam file yet
+        [InlineData(false, 0, false)]   // signed out: the tab says to sign in
+        [InlineData(false, null, false)]
+        public void OnlyAnEmptyAnswerMeansAGameHasNoAchievements(bool signedIn, int? listed, bool none) =>
+            Assert.Equal(none, AchievementListRules.KnownNone(signedIn, listed));
+
         [Fact]
         public void AFailureIsTriedAgainSoonerThanAnAnswer()
         {

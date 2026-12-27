@@ -36,7 +36,7 @@
       <p class="label">Themes</p>
       <h1>Package and manifest</h1>
       <p class="lede">Everything about the files a theme is made of: what goes in <code>manifest.json</code> and <code>theme.json</code>, what a theme takes from the theme it builds on, and how to pack it as a <code>.scarlett-theme</code> file that Scarlett will accept.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="what-a-package-is">What a theme package is</h2>
       <p>A theme package is a folder of JSON files. You work on it as a folder, and you share it as one file: a ZIP of that folder's contents, renamed to end in <code>.scarlett-theme</code>.</p>
@@ -72,9 +72,9 @@
       <div class="scroll"><table class="keys">
         <thead><tr><th>Key</th><th>Value</th><th>Required</th><th>Rule</th></tr></thead>
         <tbody>
-          <tr><td><code>schemaVersion</code></td><td>whole number</td><td>yes</td><td>Must be <code>1</code>, the manifest format Scarlett 0.2.6 reads.</td></tr>
+          <tr><td><code>schemaVersion</code></td><td>whole number</td><td>yes</td><td>Must be <code>1</code>, the manifest format Scarlett 0.2.9 reads.</td></tr>
           <tr><td><code>kind</code></td><td>text</td><td>yes</td><td>Must be <code>"theme"</code>.</td></tr>
-          <tr><td><code>apiVersion</code></td><td>whole number</td><td>yes</td><td>The theme format the package is written for. Scarlett 0.2.6 reads <code>1</code>. A higher number is shown as needing a newer Scarlett, and the theme can't be installed.</td></tr>
+          <tr><td><code>apiVersion</code></td><td>whole number</td><td>yes</td><td>The theme format the package is written for. Scarlett 0.2.9 reads <code>1</code>. A higher number is shown as needing a newer Scarlett, and the theme can't be installed.</td></tr>
           <tr><td><code>id</code></td><td>text</td><td>yes</td><td>The theme's ID. See <a href="#ids">Choosing an ID</a>.</td></tr>
           <tr><td><code>name</code></td><td>text</td><td>yes</td><td>The name Settings shows for the theme. Must not be empty or only spaces.</td></tr>
           <tr><td><code>version</code></td><td>text</td><td>yes</td><td>Must not be empty, for example <code>"1.0.0"</code>. See <a href="#versions">Versions</a>.</td></tr>
@@ -210,7 +210,7 @@ zip -r -X ../example.minimal-1.0.0.scarlett-theme . -x ".*" -x "*/.*"</code></pr
       <h3 id="archive-contents">What the file may hold</h3>
       <p>Files are told apart by their extension, in any letter case. Any other kind of file, including a file with no extension such as <code>.DS_Store</code>, makes Scarlett refuse the whole archive.</p>
       <div class="scroll"><table class="keys">
-        <thead><tr><th>Extension</th><th>Largest file</th><th>Used in 0.2.6</th></tr></thead>
+        <thead><tr><th>Extension</th><th>Largest file</th><th>Used in 0.2.9</th></tr></thead>
         <tbody>
           <tr><td><code>.json</code></td><td>512 KiB (524,288 bytes)</td><td>Yes: the manifest, <code>theme.json</code>, layouts and templates.</td></tr>
           <tr><td><code>.txt</code>, <code>.md</code></td><td>512 KiB (524,288 bytes)</td><td>Never read. Room for a licence or a readme.</td></tr>
@@ -219,7 +219,7 @@ zip -r -X ../example.minimal-1.0.0.scarlett-theme . -x ".*" -x "*/.*"</code></pr
         </tbody>
       </table></div>
       <p>A JSON file, picture or font that nothing in <code>theme.json</code> names gives a warning: <em>"Nothing in theme.json names this file, so Scarlett never uses it. Name it there, or leave it out of the theme."</em> <code>.txt</code> and <code>.md</code> files don't.</p>
-      <div class="note soon"><strong>Not in 0.2.6</strong><p>A theme can't show its own pictures or use its own fonts, and it has no preview picture. There is no key for them: an <code>assets</code> or <code>fonts</code> object in <code>theme.json</code> is ignored with a warning, as is a <code>preview</code> key in the manifest. Leave pictures and fonts out of your package for now.</p></div>
+      <div class="note soon"><strong>Not in 0.2.9</strong><p>A theme can't show its own pictures or use its own fonts, and it has no preview picture. There is no key for them: an <code>assets</code> or <code>fonts</code> object in <code>theme.json</code> is ignored with a warning, as is a <code>preview</code> key in the manifest. Leave pictures and fonts out of your package for now.</p></div>
 
       <h3 id="archive-refused">What makes Scarlett refuse the file</h3>
       <p>Scarlett reads the ZIP's own table of contents before anything is unpacked, and refuses the whole file on the first of these it finds:</p>
@@ -306,8 +306,8 @@ zip -r -X ../example.minimal-1.0.0.scarlett-theme . -x ".*" -x "*/.*"</code></pr
           <tr><td>A path named in the manifest or <code>theme.json</code></td><td>260 characters</td></tr>
           <tr><td>A JSON, <code>.txt</code> or <code>.md</code> file</td><td>512 KiB (524,288 bytes)</td></tr>
           <tr><td>JSON nesting</td><td>64 levels</td></tr>
-          <tr><td>A picture (accepted, not used in 0.2.6)</td><td>8 MiB</td></tr>
-          <tr><td>A font (accepted, not used in 0.2.6)</td><td>4 MiB, at most 4</td></tr>
+          <tr><td>A picture (accepted, not used in 0.2.9)</td><td>8 MiB</td></tr>
+          <tr><td>A font (accepted, not used in 0.2.9)</td><td>4 MiB, at most 4</td></tr>
           <tr><td>Themes in a chain of bases</td><td>4, your theme included (3 in practice for an imported theme)</td></tr>
           <tr><td>The ID</td><td>64 characters</td></tr>
           <tr><td><code>author</code> / <code>description</code> shown</td><td>60 / 300 characters</td></tr>

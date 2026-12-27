@@ -22,6 +22,18 @@ namespace Scarlett.Services
         /// <summary>The window shows again, full screen and in front, on <paramref name="tab"/> (null: the tab it was on).</summary>
         void ShowShellOn(string? tab);
 
+        /// <summary>
+        /// Xbox mode went off outside Scarlett, which was in its window on the desktop before Xbox mode came on: it is back
+        /// there, and nothing covers the desktop. False when there is no window to go back to, or something is in its way.
+        /// </summary>
+        bool BackToWindow();
+
+        /// <summary>
+        /// A living-room PC's Scarlett shows again on the desktop, from the background: in its window or full screen, as the
+        /// player has it there. <paramref name="pageWaits"/>: one of full screen's pages opens next.
+        /// </summary>
+        void ShowOnDesktop(string? tab, bool pageWaits);
+
         /// <summary>A short message in Scarlett's toast.</summary>
         void Say(string text);
 
@@ -61,6 +73,10 @@ namespace Scarlett.Services
         /// <summary>Whether Scarlett may stay in the background here and now (<see cref="DesktopModeRules.MayRunInBackground"/>). UI thread.</summary>
         public static bool MayRunInBackground => _host is { } host && DesktopModeRules.MayRunInBackground(SettingsStore.Data.OnboardingCompleted,
             host.UpdateShowing, host.SetupShowing, DeviceProfile.IsLivingRoom, App.SkippedXboxMode || DevPreview.Active);
+
+        // Whether the window goes away when Xbox mode is left outside Scarlett (DesktopModeRules.MayHideForDesktop). UI thread.
+        private static bool MayHideForDesktop => _host is { } host && DesktopModeRules.MayHideForDesktop(SettingsStore.Data.OnboardingCompleted,
+            host.UpdateShowing, host.SetupShowing, App.SkippedXboxMode || DevPreview.Active);
 
         /// <summary>What the menu's Power card offers for desktop mode (<see cref="DesktopModeRules.PowerRow"/>). UI thread.</summary>
         public static DesktopPowerRow PowerRow => DesktopModeRules.PowerRow(_active, MayRunInBackground && _xboxModeOn);
@@ -163,13 +179,14 @@ namespace Scarlett.Services
         {
             bool was = _xboxModeOn;
             _xboxModeOn = on;
-            var step = DesktopModeRules.ForXboxModeChange(was, on, _active, _switching, MayRunInBackground);
+            var step = DesktopModeRules.ForXboxModeChange(was, on, _active, _switching, MayHideForDesktop);
             if (step == DesktopChange.Nothing && was == on) return; // a repeat: nothing to say
             DebugLogger.Log($"[DesktopMode] Xbox mode changed: {(was ? "on" : "off")} → {(on ? "on" : "off")} (in desktop mode={_active}, Scarlett switching={_switching}): {step}");
             switch (step)
             {
                 case DesktopChange.EnterBackground:
-                    EnterBackground("Xbox mode was turned off outside Scarlett");
+                    if (_host?.BackToWindow() == true) DebugLogger.Log("[DesktopMode] back in the window it had on the desktop, not in the background");
+                    else EnterBackground("Xbox mode was turned off outside Scarlett");
                     break;
                 case DesktopChange.LeaveBackground:
                     _active = false;
@@ -186,7 +203,8 @@ namespace Scarlett.Services
         /// Back to Scarlett: Windows is asked to enter Xbox mode (it may ask the user; off the UI thread, since the call
         /// can wait for the answer). Once it is on, Scarlett's window shows on <paramref name="tab"/> and
         /// <paramref name="then"/> runs; if the user stays on the desktop nothing happens. Not in desktop mode: the window
-        /// shows and <paramref name="then"/> runs at once. A second call while one is under way does nothing. UI thread.
+        /// shows and <paramref name="then"/> runs at once. On a living-room PC the window shows on the desktop, without Xbox
+        /// mode (<see cref="DesktopModeRules.ReturnEntersXboxMode"/>). A second call while one is under way does nothing. UI thread.
         /// </summary>
         public static async Task ReturnAsync(string? tab, Action? then = null)
         {
@@ -200,6 +218,14 @@ namespace Scarlett.Services
             if (_returning)
             {
                 DebugLogger.Log($"[DesktopMode] Back to Scarlett ({tab ?? "same tab"}): one is under way already");
+                return;
+            }
+            if (!DesktopModeRules.ReturnEntersXboxMode(DeviceProfile.IsLivingRoom))
+            {
+                _active = false;
+                DebugLogger.Log($"[DesktopMode] Back to Scarlett ({tab ?? "same tab"}): living-room PC, showing it on the desktop");
+                host.ShowOnDesktop(tab, pageWaits: then != null);
+                RunPending(then);
                 return;
             }
             _returning = true;

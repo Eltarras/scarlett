@@ -2,6 +2,8 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.SaveBackups;
+using Scarlett.Services.Updates;
 using Scarlett.Models;
 using System;
 using System.Diagnostics;
@@ -18,6 +20,8 @@ namespace Scarlett.Surfaces
         public required Action<string, NoticeKind> Say;
         /// <summary>A question, the word for yes, and what yes does.</summary>
         public required Action<string, string, Action> Ask;
+        /// <summary>Plays the game from its page in full screen, which has the pages for what must be settled before it starts.</summary>
+        public required Action<Game> PlayThere;
     }
 
     /// <summary>
@@ -52,6 +56,14 @@ namespace Scarlett.Surfaces
                 case GameRunState.Suspended: await ResumeAsync(g); return;
                 case GameRunState.Running when _feed.TryReturnToRunning(g): return;
             }
+            // As LaunchSurface.Launch, in its order.
+            switch (GameUpdates.WhenPlayed(g))
+            {
+                case PlayAnswer.StillUpdating: _window.Say(L10n.Format("0IsStillUpdating", g.Name), NoticeKind.Error); return;
+                case PlayAnswer.AskToContinue or PlayAnswer.AskToFinish: _window.PlayThere(g); return;
+            }
+            if (EpicHandovers.StopsPlay(g)) { _window.PlayThere(g); return; }
+            if (!SaveBackupService.MayStart(g)) { _window.Say(L10n.Format("SavesOf0AreBeingRestored", g.Name), NoticeKind.Error); return; }
             if (SteamAccountSwitch.SwitchForOrNull(g) is { } account && SteamAccountSwitch.GameInTheWay(g) is { } inTheWay)
             {
                 if (inTheWay.Game is not { } other) { _window.Say(L10n.Format("Close0FirstToSwitchSteam", inTheWay.Name), NoticeKind.Error); return; }
@@ -95,8 +107,12 @@ namespace Scarlett.Surfaces
                 await QuickResume.MakeRoomAsync();
                 var at = DateTime.UtcNow;
                 GamePresets.Launching(g);
-                int? started = await LibraryService.LaunchAsync(g, step => { if (!_stopped) _window.Progress(step); }, reason => Volatile.Write(ref refusedAs, (int)reason));
-                var monitor = new LaunchMonitor(g, started, at);
+                // The version the player always wants. Without one Steam asks, in a window of its own that nothing covers here.
+                var versions = SteamVersionChoice.Question(g);
+                var windowsBefore = LaunchMonitor.WindowsNow();
+                int? started = await LibraryService.LaunchAsync(g, step => { if (!_stopped) _window.Progress(step); }, reason => Volatile.Write(ref refusedAs, (int)reason),
+                    SteamVersionChoice.Always(g, versions));
+                var monitor = new LaunchMonitor(g, started, at) { AsksForVersion = versions.SteamAsks, WindowsBefore = windowsBefore };
                 var limit = TimeSpan.FromMinutes(g.IsApp ? 0.5 : 10);
                 while (!_stopped && since.Elapsed < limit)
                 {

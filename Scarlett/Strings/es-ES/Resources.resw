@@ -230,7 +230,10 @@
   <data name="HomeBackground" xml:space="preserve"><value>Fondo de Inicio</value></data>
   <data name="HomeOnly" xml:space="preserve"><value>Solo Inicio</value></data>
   <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve"><value>Fila de Inicio en Cuadrado y Cuadrado fijo</value></data>
-  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar el gatillo</value></data>
+  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar para que los juegos lo vean pulsado del todo (la zona muerta exterior)</value></data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Este mando no confirma que admita este ajuste. Pruébalo en un juego para ver si funciona.</value>
+  </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve"><value>Cómo se ven los juegos en Inicio. Puedes cambiarlo más tarde en Ajustes → Apariencia.</value></data>
   <data name="HowItWorks" xml:space="preserve"><value>Cómo funciona</value></data>
   <data name="HowShouldQuickResumeWork" xml:space="preserve"><value>¿Cómo debe funcionar Quick Resume?</value></data>
@@ -762,13 +765,13 @@
   <data name="Emulated" xml:space="preserve"><value>Emulados</value></data>
   <data name="AddEmulatedGames" xml:space="preserve"><value>Añadir juegos emulados</value></data>
   <data name="AddEmulatedGames2" xml:space="preserve"><value>Añadir juegos emulados…</value></data>
-  <data name="AddEmulatedGames2Description" xml:space="preserve"><value>Juegos encontrados en este dispositivo para EmuDeck, RetroArch, Dolphin y otros emuladores</value></data>
+  <data name="AddEmulatedGames2Description" xml:space="preserve"><value>Juegos encontrados en este dispositivo para EmuDeck, RetroBat, RetroArch, Dolphin y otros emuladores</value></data>
   <data name="ChooseAPlatform" xml:space="preserve"><value>Elige una plataforma</value></data>
   <data name="LookingForEmulatedGames" xml:space="preserve"><value>Buscando emuladores y sus juegos…</value></data>
   <data name="EmulatedSearchFailed" xml:space="preserve"><value>No se pudo terminar la búsqueda. Busca de nuevo</value></data>
   <data name="NoEmulatorsFound" xml:space="preserve"><value>No se encontraron emuladores</value></data>
   <data name="NoEmulatedGamesFound" xml:space="preserve"><value>No se encontraron juegos para tus emuladores</value></data>
-  <data name="EmulatedSearchPlaces" xml:space="preserve"><value>Scarlett busca en las carpetas de ROM de EmuDeck, las listas de reproducción de RetroArch y las carpetas de juegos configuradas en Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx y xemu.</value></data>
+  <data name="EmulatedSearchPlaces" xml:space="preserve"><value>Scarlett busca en las carpetas de ROM de EmuDeck y RetroBat, las listas de reproducción de RetroArch y las carpetas de juegos configuradas en Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx y xemu.</value></data>
   <data name="AddAllEmulatedGames" xml:space="preserve"><value>Añadir los {0} juegos</value></data>
   <data name="AddAllEmulatedGamesDescription" xml:space="preserve"><value>Todos los juegos encontrados que tienen un emulador que los inicie</value></data>
   <data name="Platforms" xml:space="preserve"><value>Plataformas</value></data>
@@ -1125,6 +1128,48 @@
     <comment>Notification after Scarlett's helper was updated</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>Curva del ventilador</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>A qué velocidad giran los ventiladores en cada temperatura. El dispositivo la sigue por sí solo, en todos los juegos.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>Se usa cuando el modo del ventilador es Personalizado</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>El dispositivo no aceptó esta curva. Usa su propio control del ventilador</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>El mínimo permitido aquí, para que el dispositivo no se caliente</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>No está en uso. Modo del ventilador: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>Usar esta curva</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>Mínimo permitido</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>Ahora: {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>Velocidad del ventilador</value>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite. Personalizado sigue tu curva.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
+  </data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>
   <data name="FrameLimitNotLimiting" xml:space="preserve">
@@ -1664,6 +1709,8 @@
   <data name="Change" xml:space="preserve"><value>Cambiar</value></data>
   <data name="UsedWhen0IsOn" xml:space="preserve"><value>Se usa cuando {0} está activado</value></data>
   <data name="UsedWhenTheOverlayIsOn" xml:space="preserve"><value>Se usa cuando la superposición está activada</value></data>
+  <data name="OverlayOnlyInGames" xml:space="preserve"><value>Solo en juegos</value></data>
+  <data name="OverlayOnlyInGamesDescription" xml:space="preserve"><value>Se oculta en el escritorio y en otras apps. Si no aparece en un juego en ventana, añade el juego a tu biblioteca o desactiva esta opción.</value></data>
   <data name="Needs0" xml:space="preserve"><value>Necesita {0}</value></data>
   <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve"><value>No disponible con este controlador gráfico</value></data>
   <data name="Tabs" xml:space="preserve"><value>Pestañas</value></data>
@@ -1747,6 +1794,30 @@
   <data name="StickLightingDescription" xml:space="preserve"><value>Los anillos de luz alrededor de los sticks.</value></data>
   <data name="XboxButtonLight" xml:space="preserve"><value>Luz del botón Xbox</value></data>
   <data name="XboxButtonLightDescription" xml:space="preserve"><value>La luz del botón Xbox. Scarlett la vuelve a encender cuando el portátil se inicia o se despierta.</value></data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Luces durante la suspensión</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Desactivado, los sticks quedan a oscuras mientras el portátil está suspendido, se inicia o está apagado.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>Luces distintas con batería</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>Dale a la batería sus propias luces. Scarlett cambia al enchufar o desenchufar el cargador.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>Luces para</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>Las luces de abajo son para esta fuente de energía. Se ven mientras el dispositivo la usa.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve"><value>Se queda como está hasta que cambies algo aquí</value></data>
   <data name="StickLightingNeedsControl0" xml:space="preserve"><value>Definido por {0}. Necesita el control de rendimiento de Scarlett</value></data>
   <data name="StickLightingAppRunning0" xml:space="preserve"><value>Definido por {0}, que se ejecuta junto a Scarlett</value></data>
@@ -4227,6 +4298,14 @@
     <value>Pon las pestañas de Quick access en el orden que prefieras y oculta las que no uses. El menú completo sigue el mismo orden.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
   </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>Abrir en la última pestaña</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access se abre en la última pestaña que usaste, en lugar de la pestaña Juego.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
+  </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>Siempre visible.</value>
     <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
@@ -4560,7 +4639,7 @@
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>Antes de congelar un juego para la suspensión, el mando cambia a DirectInput, así el juego ve cómo se va su mando de Xbox mientras aún funciona, y vuelve al modo Xbox cuando el juego está otra vez en marcha. Para juegos que pierden el mando tras la suspensión. Para despertar, pulsa Legion L o R, toca la pantalla o usa el teclado. Cada vez cambia un ajuste del mando.</value>
+    <value>Antes de congelar un juego para la suspensión, el mando cambia a DirectInput, así el juego ve cómo se va su mando de Xbox mientras aún funciona, y vuelve al modo Xbox cuando el juego está otra vez en marcha. Con un juego suspendido antes pasa lo mismo al reanudarlo después de una suspensión, y tarda unos cinco segundos más. Para juegos que pierden el mando tras la suspensión. Para despertar, pulsa Legion L o R, toca la pantalla o usa el teclado. Cada vez cambia un ajuste del mando.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">
@@ -6384,6 +6463,577 @@
   <data name="WindowsPowerNotChanged" xml:space="preserve">
     <value>Windows no aceptó el cambio.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
+  </data>
+  <data name="Streaming" xml:space="preserve">
+    <value>Streaming</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library: heading of the streaming rows; also StreamSession.cs, a stream whose game is not known any more</comment>
+  </data>
+  <data name="XboxCloudGaming" xml:space="preserve">
+    <value>Xbox Cloud Gaming</value>
+    <comment>StreamRoutes.cs, StreamingSettingsRows.cs — Microsoft's service, by its own name</comment>
+  </data>
+  <data name="XboxCloudGamingDescription" xml:space="preserve">
+    <value>Juega desde los servidores de Microsoft, sin instalar nada. La mayoría de los juegos necesitan Game Pass.</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="XboxRemotePlay" xml:space="preserve">
+    <value>Juego remoto de Xbox</value>
+    <comment>StreamRoutes.cs, XboxStreams.cs, StreamingSettingsRows.cs — playing from your own console over the network</comment>
+  </data>
+  <data name="XboxRemotePlayDescription" xml:space="preserve">
+    <value>Juega desde aquí a los juegos de tu propia Xbox. Scarlett enciende la consola e inicia el juego.</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
+  </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>Streaming desde el PC</value>
+  </data>
+  <data name="SignInToXboxForConsoles" xml:space="preserve">
+    <value>Inicia sesión en Xbox en Ajustes → Cuentas para ver tus consolas.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>
+  </data>
+  <data name="CouldntReadYourXboxConsoles" xml:space="preserve">
+    <value>Xbox no indicó qué consolas tienes. El juego remoto se abre igualmente y eliges la consola allí.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when Xbox did not answer</comment>
+  </data>
+  <data name="NoXboxConsolesFound" xml:space="preserve">
+    <value>No hay consolas en tu cuenta de Xbox.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when the account has no console</comment>
+  </data>
+  <data name="TurnOnRemoteFeaturesOn0" xml:space="preserve">
+    <value>Activa las funciones remotas en {0}: Configuración → Dispositivos y conexiones → Características remotas.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play; XboxStreams.cs — loading screen for a moment. {0} is the console's name (or several); the path is the console's own menu</comment>
+  </data>
+  <data name="PlayOn" xml:space="preserve">
+    <value>Jugar en…</value>
+    <comment>GamePageSurface.Streaming.cs — game page button that lists this device and the streaming routes; also that panel's title</comment>
+  </data>
+  <data name="Stream0" xml:space="preserve">
+    <value>Streaming · {0}</value>
+    <comment>GamePageSurface.Streaming.cs — game page button; {0} is where the game streams from (a console's name or Xbox Cloud Gaming)</comment>
+  </data>
+  <data name="TryAnyway" xml:space="preserve">
+    <value>Probar igualmente</value>
+    <comment>GamePageSurface.Streaming.cs — Play on…, beside a route Scarlett is not sure about</comment>
+  </data>
+  <data name="CloudStreaming" xml:space="preserve">
+    <value>Streaming en la nube</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="PickYourConsoleThere" xml:space="preserve">
+    <value>Abre el juego remoto y eliges la consola allí</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox remote play when the consoles are not known: the player picks one on Xbox's page</comment>
+  </data>
+  <data name="RemoteFeaturesAreOff" xml:space="preserve">
+    <value>Funciones remotas desactivadas</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: its remote features are off</comment>
+  </data>
+  <data name="XboxSwitchedOff" xml:space="preserve">
+    <value>Apagada</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it is shut down and can't be woken</comment>
+  </data>
+  <data name="XboxAsleep" xml:space="preserve">
+    <value>En reposo</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it sleeps and Scarlett can wake it</comment>
+  </data>
+  <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
+    <value>No está en este dispositivo, pero puedes jugar por streaming</value>
+    <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="StreamNeedsEdge" xml:space="preserve">
+    <value>El streaming de Xbox se abre en Microsoft Edge, y Edge no está instalado. Instálalo e inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>
+  </data>
+  <data name="StreamNeedsInternet" xml:space="preserve">
+    <value>No tienes conexión de red. Conéctate e inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started with no network connection</comment>
+  </data>
+  <data name="StreamOf0DidntOpen" xml:space="preserve">
+    <value>No se pudo abrir el streaming de {0}. Inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Edge's window never came up; {0} is the game</comment>
+  </data>
+  <data name="Game0On1" xml:space="preserve">
+    <value>{0} en {1}</value>
+    <comment>LaunchSurface.Streaming.cs — a stream's name in Quick access; {0} is the game, {1} the console's name or Xbox Cloud Gaming</comment>
+  </data>
+  <data name="OpeningXboxCloudGaming" xml:space="preserve">
+    <value>Abriendo Xbox Cloud Gaming…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="OpeningXboxRemotePlay" xml:space="preserve">
+    <value>Abriendo el juego remoto de Xbox…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="ConnectingToXbox0" xml:space="preserve">
+    <value>Conectando con {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="WakingXbox0" xml:space="preserve">
+    <value>Activando {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="StartingGame0OnXbox1" xml:space="preserve">
+    <value>Iniciando {0} en {1}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the game, {1} the console's name</comment>
+  </data>
+  <data name="Xbox0DidntAnswer" xml:space="preserve">
+    <value>{0} no respondió. Inicia el juego tú mismo en el juego remoto.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0IsSwitchedOff" xml:space="preserve">
+    <value>{0} está apagada. Enciéndela para jugar.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0DidntWakeUp" xml:space="preserve">
+    <value>{0} no se activó. Puede que tengas que encenderla tú.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>Buscar juegos en una carpeta</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>Encuentra los juegos de una carpeta y sus subcarpetas para añadirlos todos a la vez o uno a uno</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>Abre la carpeta donde están tus juegos y elige Buscar en esta carpeta</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>Buscar en esta carpeta</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>Buscando juegos…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>No se encontraron juegos en esta carpeta</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>Scarlett busca programas en esta carpeta y hasta cuatro niveles de subcarpetas.</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>{0} juegos añadidos a tu biblioteca</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>¿Qué versión quieres jugar?</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>Iniciar siempre la que elija</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
+    <value>Cámbialo más tarde en ≡ Opciones → Versión</value>
+    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>Versión</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>Este juego tiene más de una versión. Elige la que se inicia.</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>Preguntar cada vez</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
+    <value>Puede que {0} pregunte qué versión de {1} quieres jugar. Scarlett no puede leerlo desde aquí: muéstralo para responder.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
+  </data>
+  <data name="SaveBackups" xml:space="preserve">
+    <value>Copias de partidas guardadas</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
+  </data>
+  <data name="BackUpSaves" xml:space="preserve">
+    <value>Copiar las partidas guardadas</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the switch</comment>
+  </data>
+  <data name="SaveBackupsDescription" xml:space="preserve">
+    <value>Cuando cierras un juego que has añadido tú, Scarlett copia sus partidas guardadas. Usa Ludusavi, un programa gratuito que Scarlett descarga al activar esta opción.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch. Ludusavi is a program and keeps its name</comment>
+  </data>
+  <data name="DownloadingLudusavi" xml:space="preserve">
+    <value>Descargando Ludusavi…</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch while it downloads</comment>
+  </data>
+  <data name="LudusaviNotDownloaded" xml:space="preserve">
+    <value>No se pudo descargar Ludusavi. Scarlett lo intentará de nuevo después de tu próximo juego.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice</comment>
+  </data>
+  <data name="SaveBackupFolder" xml:space="preserve">
+    <value>Carpeta de las copias</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the folder backups are put in; also the title of the page to choose it</comment>
+  </data>
+  <data name="SaveBackupFolderDescription" xml:space="preserve">
+    <value>También sirve una carpeta de OneDrive o Google Drive. Las copias anteriores se quedan donde están y siguen en la lista de cada juego.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupFolderChoose" xml:space="preserve">
+    <value>Elige dónde se guardan las copias</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under the title of the page to choose it</comment>
+  </data>
+  <data name="UseThisFolder" xml:space="preserve">
+    <value>Usar esta carpeta</value>
+    <comment>LibrarySettingsRows.Saves.cs, GameOptionsPanels.Saves.cs — in the folder browser: picks the folder that is open</comment>
+  </data>
+  <data name="SaveBackupFolderInSaves" xml:space="preserve">
+    <value>Esta carpeta forma parte de las partidas guardadas de un juego. Elige otra para las copias.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice, the folder was refused</comment>
+  </data>
+  <data name="SaveBackupCopies" xml:space="preserve">
+    <value>Copias que se conservan</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a number</comment>
+  </data>
+  <data name="SaveBackupCopiesDescription" xml:space="preserve">
+    <value>Para cada juego. Una copia nueva sustituye a la más antigua.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupsGameDescription" xml:space="preserve">
+    <value>Copia sus partidas guardadas o recupera otras anteriores</value>
+    <comment>GameOptionsPanels.cs — a row in a game's ≡ Options, under SaveBackups</comment>
+  </data>
+  <data name="WhichSaves" xml:space="preserve">
+    <value>Qué se copia</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the row and page to choose what is backed up</comment>
+  </data>
+  <data name="SavesListedAs0" xml:space="preserve">
+    <value>Las partidas guardadas de {0}, según la lista de Ludusavi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row. {0} = the game's name in Ludusavi's list</comment>
+  </data>
+  <data name="SavesNotSettled" xml:space="preserve">
+    <value>Scarlett no está seguro de qué juego es, así que no se copia nada. Elígelo aquí.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row, nothing is chosen</comment>
+  </data>
+  <data name="BackUpNow" xml:space="preserve">
+    <value>Copiar ahora</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="LookingForSaves" xml:space="preserve">
+    <value>Buscando partidas guardadas…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesNoneNow" xml:space="preserve">
+    <value>No se han encontrado partidas guardadas en este dispositivo</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesFound012" xml:space="preserve">
+    <value>Archivos: {0}  ·  {1}  ·  última partida {2}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now. {0} = a number, {1} = a size (2.1 MB), {2} = a date and time</comment>
+  </data>
+  <data name="SavesFound01" xml:space="preserve">
+    <value>Archivos: {0}  ·  {1}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now, when the date is not known. {0} = a number, {1} = a size</comment>
+  </data>
+  <data name="SavesCouldntBeListed" xml:space="preserve">
+    <value>No se pudo leer. Comprueba la conexión y la carpeta de las copias.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="SavesLastFailed" xml:space="preserve">
+    <value>La última copia no funcionó. Inténtalo de nuevo aquí.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesByHandOnly" xml:space="preserve">
+    <value>Solo se copia a mano</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a line of information</comment>
+  </data>
+  <data name="SavesCantTell" xml:space="preserve">
+    <value>Scarlett aún no sabe cuándo se cierra este juego. Inícialo una vez desde Scarlett o usa Copiar ahora.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that line</comment>
+  </data>
+  <data name="Backups" xml:space="preserve">
+    <value>Copias</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over them</comment>
+  </data>
+  <data name="LookingForBackups" xml:space="preserve">
+    <value>Buscando copias…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="NoBackupsYet" xml:space="preserve">
+    <value>Aún no hay copias</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="BackupsBeforeRestoring" xml:space="preserve">
+    <value>Hechas antes de restaurar</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over backups Scarlett made just before a restore</comment>
+  </data>
+  <data name="BackingUpSaves0" xml:space="preserve">
+    <value>Copiando las partidas guardadas de {0}…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesBackedUp0" xml:space="preserve">
+    <value>Partidas guardadas de {0} copiadas</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesAlreadyBackedUp0" xml:space="preserve">
+    <value>Las partidas guardadas de {0} ya están copiadas</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesCloseFirst0" xml:space="preserve">
+    <value>Cierra {0} primero. Sus partidas guardadas no se tocan mientras está abierto o suspendido.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesNotBackedUp0" xml:space="preserve">
+    <value>No se pudieron copiar las partidas guardadas de {0}. Inténtalo de nuevo en Opciones → Copias de partidas guardadas.</value>
+    <comment>SaveBackupService.cs, GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesWhichGame0" xml:space="preserve">
+    <value>Las partidas guardadas de {0} no se copian: Scarlett no está seguro de qué juego es. Elígelo en Opciones → Copias de partidas guardadas.</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="SavesNoneFound0" xml:space="preserve">
+    <value>No se han encontrado partidas guardadas de {0}, así que no se copia nada. Elige su carpeta en Opciones → Copias de partidas guardadas.</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="RestoreThisBackup" xml:space="preserve">
+    <value>¿Restaurar esta copia?</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the question before a restore; the two dates are under it</comment>
+  </data>
+  <data name="RestoreSavesDescription" xml:space="preserve">
+    <value>Antes se copian las partidas de este dispositivo</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Restore in that question</comment>
+  </data>
+  <data name="ThisBackup" xml:space="preserve">
+    <value>Esta copia</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the backup</comment>
+  </data>
+  <data name="SavesOnThisDevice" xml:space="preserve">
+    <value>Partidas guardadas en este dispositivo</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, over the date of the saves there now</comment>
+  </data>
+  <data name="DateNotKnown" xml:space="preserve">
+    <value>Fecha desconocida</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, in place of a date</comment>
+  </data>
+  <data name="BackUpOlderSaves" xml:space="preserve">
+    <value>¿Copiar partidas más antiguas?</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question, the newest backup is newer than the saves; the two dates are under it</comment>
+  </data>
+  <data name="NewestBackup" xml:space="preserve">
+    <value>Copia más reciente</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the newest backup</comment>
+  </data>
+  <data name="BackUpAnyway" xml:space="preserve">
+    <value>Copiar de todos modos</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to that question</comment>
+  </data>
+  <data name="RestoreSaves" xml:space="preserve">
+    <value>Restaurar</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to the question before a restore</comment>
+  </data>
+  <data name="RestoringSaves0" xml:space="preserve">
+    <value>Restaurando las partidas guardadas de {0}…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoredSaves01" xml:space="preserve">
+    <value>Restauradas las partidas guardadas de {0} del {1}</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the date of the backup</comment>
+  </data>
+  <data name="RestoreNotKept0" xml:space="preserve">
+    <value>No se ha restaurado nada: no se pudieron copiar antes las partidas actuales de {0}.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoreFailed01" xml:space="preserve">
+    <value>No se pudieron restaurar todas las partidas de {0}. Las que tenías están en sus copias, en {1}.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the heading BackupsBeforeRestoring</comment>
+  </data>
+  <data name="SavesOf0AreBeingRestored" xml:space="preserve">
+    <value>Se están restaurando las partidas de {0}. Inícialo en un momento.</value>
+    <comment>LaunchSurface.cs — a notice at Play. {0} = the game</comment>
+  </data>
+  <data name="SearchByAnotherName" xml:space="preserve">
+    <value>Buscar con otro nombre</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NameOfTheGame" xml:space="preserve">
+    <value>Nombre del juego</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the hint in the text box</comment>
+  </data>
+  <data name="ChooseItsSaveFolder" xml:space="preserve">
+    <value>Elegir su carpeta de guardado</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="ChooseItsSaveFolderDescription" xml:space="preserve">
+    <value>Para un juego que no está en la lista</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: under that row</comment>
+  </data>
+  <data name="InLudusavisList" xml:space="preserve">
+    <value>En la lista de Ludusavi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the heading over the names</comment>
+  </data>
+  <data name="LookingInTheList" xml:space="preserve">
+    <value>Buscando en la lista…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NothingInTheListLike0" xml:space="preserve">
+    <value>No hay nada en la lista parecido a {0}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up. {0} = the name searched for</comment>
+  </data>
+  <data name="LudusavisListNotLoaded" xml:space="preserve">
+    <value>No se pudo cargar la lista. Comprueba la conexión.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="SaveFolderTooWide" xml:space="preserve">
+    <value>Elige la carpeta que solo contiene las partidas de este juego.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>Usar mi propia imagen</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>No se pudo usar esa imagen. Prueba con un PNG o JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>Vuelve a elegir Scarlett para que Armoury Crate regrese por sí solo si algún día desinstalas Scarlett (una solicitud de administrador).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
+  </data>
+  <data name="Open0" xml:space="preserve">
+    <value>Abrir {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>Abre {0} para desinstalarlo allí</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>Desinstala {0} en {1} y vuelve aquí</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>Desinstálalo desde {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>{0} no está instalado</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>Es un juego de Battle.net: congelarlo puede desconectarte o parecer una trampa</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>Es un juego de Battle.net. Allí las entradas de ratón y teclado enviadas por un programa podrían tomarse por trampa.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Desactivados: {0} es un juego de Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>Pasar a Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>Añade un registro para Epic. Los archivos del juego no cambian.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>Hecho. Epic aún no lo ha recogido</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>Este juego solo se inicia desde Epic Games Launcher</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>Abre Epic Games Launcher</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} se inicia con el launcher de Rockstar, que solo acepta los juegos que Epic Games Launcher tiene en su propia lista. Este lo descargó Scarlett, así que Epic aún no lo conoce.
+
+Pásalo a Epic y, desde entonces, Epic lo iniciará, actualizará y desinstalará. Podrás seguir iniciándolo desde Scarlett. Scarlett solo añade un registro para Epic: los archivos del juego no se mueven, cambian ni borran.</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>El registro está listo. Ahora haz que Epic lo encuentre:
+
+1. Abre abajo los ajustes de Epic e inicia sesión con la cuenta que tiene {0}.
+2. En Biblioteca, elige buscar juegos instalados ("Scan for installed games").
+3. Cuando {0} aparezca como instalado en Epic, vuelve y pulsa Jugar.
+
+No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>Abrir los ajustes de Epic</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>Abrir Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>Deshacer</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>Quita solo el registro que escribió Scarlett. El juego sigue instalado.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>Epic ya tiene una instalación de {0} sin terminar, así que Scarlett no la toca. Mírala en Epic Games Launcher: cuando {0} aparezca allí como instalado, podrás jugar desde Scarlett.</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} solo se inicia desde Epic Games Launcher, que no está instalado en este dispositivo. Instálalo desde epicgames.com, inicia sesión y vuelve a intentarlo aquí.</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>Abre Epic Games Launcher una vez, deja que se actualice e inicia sesión. Después podrás pasarle {0}.</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} se inicia con el launcher de Rockstar, que solo acepta juegos instalados por Epic Games Launcher. Por eso, instálalo allí. Cuando termine, aparecerá en tu biblioteca aquí y podrás iniciarlo con Jugar.</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>Instalar en Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>Epic ya tiene {0}. Pulsa Jugar para iniciarlo.</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>{0} no está instalado por completo. Termina antes su descarga o actualización.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>A Scarlett le falta lo que Epic necesita para reconocer {0}. No se ha cambiado nada.</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>No se pudo escribir el registro de {0}. Los archivos del juego no han cambiado.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>Registro eliminado. {0} está como antes.</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>Epic ya está usando el registro, o no se pudo quitar. Inténtalo de nuevo en un momento</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>No se pudo leer la lista de juegos de Epic. Inténtalo de nuevo en un momento.</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>Confirma en Epic Games Launcher para desinstalar {0}.</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
   <data name="WindowFullScreen" xml:space="preserve">
     <value>Pantalla completa</value>

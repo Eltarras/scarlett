@@ -191,7 +191,7 @@ namespace Scarlett.Services.Library
                         if (since is DateTimeOffset last && stamp < last.UtcDateTime - TimeSpan.FromMinutes(1)) { skipped++; continue; }
                         var (list, schemaName) = ReadSteam(app, schema, file);
                         // Known for Home and the Achievements page, but checked again on the next look.
-                        _achievementCache[app] = (stamp, Environment.TickCount64 - AchievementRecheckMs, list);
+                        _achievementCache[app] = (stamp, Environment.TickCount64 - AchievementRecheckMs, list, true);
                         if (list == null) continue;
                         games++;
                         added += Import(SteamLedgerAccount(account), "steam:" + app, names.GetValueOrDefault(app) ?? schemaName ?? "", list, save: false);
@@ -298,7 +298,11 @@ namespace Scarlett.Services.Library
                 try { list = ReadSteamAchievements(w.App, schema, mine); }
                 catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {w.App}: {ex.Message}"); }
             if (list != null) Check(w, list, "Steam stats file, at the start");
-            else lock (w) lock (_ledgerLock) w.Known ??= new HashSet<string>(AchievementLedger.UnlockedIds(Ledger, w.Account, w.GameKey));
+            else
+            {
+                lock (w) lock (_ledgerLock) w.Known ??= new HashSet<string>(AchievementLedger.UnlockedIds(Ledger, w.Account, w.GameKey));
+                Achievements(w.Game); // keeps what the file says, so the menu knows a game without any from the first press
+            }
 
             var dir = Path.GetDirectoryName(mine)!;
             if (!Directory.Exists(dir)) return;
@@ -333,7 +337,7 @@ namespace Scarlett.Services.Library
                 catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {w.App}: {ex.Message}"); return; }
             }
             if (list == null) return;
-            _achievementCache[w.App] = (SteamStamp(schema, mine), Environment.TickCount64, list);
+            _achievementCache[w.App] = (SteamStamp(schema, mine), Environment.TickCount64, list, true);
             Check(w, list, "Steam stats file");
         }
 

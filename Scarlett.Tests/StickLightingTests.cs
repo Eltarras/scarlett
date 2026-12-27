@@ -70,8 +70,23 @@ namespace Scarlett.Tests
         [InlineData(false, true, true, true)]
         [InlineData(false, false, false, false)]
         [InlineData(false, false, true, false)]
-        public void TheLitStatesAreSentForRingsOffAndToUndoThem(bool ringsOff, bool sentAwakeOnly, bool sentWithButton, bool sent) =>
-            Assert.Equal(sent, StickLightingReports.LitStatesNeedSending(ringsOff, sentAwakeOnly, sentWithButton));
+        public void TheLitStatesAreSentForAwakeOnlyAndToUndoIt(bool awakeOnly, bool sentAwakeOnly, bool sentWithButton, bool sent) =>
+            Assert.Equal(sent, StickLightingReports.LitStatesNeedSending(awakeOnly, sentAwakeOnly, sentWithButton));
+
+        [Fact]
+        public void LightsWhileAsleepOffKeepsLitRingsAwakeOnly()
+        {
+            var on = new StickLighting { On = true };
+            var off = new StickLighting { On = false };
+            // Switched off: whatever the rings show, also before Scarlett ever set them.
+            Assert.True(StickLightingReports.AwakeOnly(on, darkAsleep: true));
+            Assert.True(StickLightingReports.AwakeOnly(off, darkAsleep: true));
+            Assert.True(StickLightingReports.AwakeOnly(null, darkAsleep: true));
+            // Left on (the default): as before, only rings set to off.
+            Assert.False(StickLightingReports.AwakeOnly(on, darkAsleep: false));
+            Assert.True(StickLightingReports.AwakeOnly(off, darkAsleep: false));
+            Assert.False(StickLightingReports.AwakeOnly(null, darkAsleep: false));
+        }
 
         [Fact]
         public void BrightnessIsTheAuraLevelReport()

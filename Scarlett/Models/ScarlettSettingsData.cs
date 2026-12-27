@@ -167,8 +167,26 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? XboxButtonLight { get; set; }
         /// <summary>
-        /// Scarlett last sent the Ally's stick lights lit only while awake (dark asleep, at boot, shut down), for rings set
-        /// to off (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
+        /// Settings → System → Lights → Different lights on battery: <see cref="StickLighting"/> and <see cref="XboxButtonLight"/>
+        /// are then the lights for plugged in, and the two below battery's (LightsBySource).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SeparateBatteryLights { get; set; }
+        /// <summary>The stick lighting on battery. Kept while <see cref="SeparateBatteryLights"/> is off. Null: never set.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public StickLighting? StickLightingBattery { get; set; }
+        /// <summary>The Xbox button's light on battery, as <see cref="StickLightingBattery"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? XboxButtonLightBattery { get; set; }
+        /// <summary>
+        /// Settings → System → Lights → Lights while asleep, switched off: the Ally's sticks are lit only while awake (dark
+        /// asleep, at boot, shut down), also with their lights on. Off (the default): as the device or Armoury Crate has it.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool StickLightsDarkAsleep { get; set; }
+        /// <summary>
+        /// Scarlett last sent the Ally's stick lights lit only while awake, for rings set to off or
+        /// <see cref="StickLightsDarkAsleep"/> (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
         /// they are on again, and leaves the chip's own setting alone otherwise.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -268,6 +286,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameRunsAs { get; set; } = new();
         /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>
         public Dictionary<string, string> GameSteamAccounts { get; set; } = new();
+        /// <summary>The version of a Steam game that always starts (SteamVersion.Id), keyed by game; none: asked at Play.</summary>
+        public Dictionary<string, string> GameSteamVersions { get; set; } = new();
         /// <summary>
         /// What a game does while the menu or Scarlett is in front of it, keyed by game (BehindScarlettRules.Write); none:
         /// as <see cref="InGameMenuPause"/> says, or kept running for a streaming app Scarlett knows.
@@ -302,6 +322,8 @@ namespace Scarlett.Models
         public long GameUpdatesCheckedAt { get; set; }
         /// <summary>What that check found, by Epic's app name.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> EpicUpdatesFound { get; set; } = new();
+        /// <summary>What Scarlett wrote to hand Epic games over to Epic's launcher, by app name, until Epic has them (EpicHandovers).</summary>
+        public Dictionary<string, Scarlett.Services.Library.EpicHandoverRecord> EpicHandovers { get; set; } = new();
         /// <summary>Updates the player skipped, by game key: out of the list until a newer version comes.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> UpdatesSkipped { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
@@ -331,6 +353,15 @@ namespace Scarlett.Models
         /// <summary>Where Epic games are installed by Scarlett (Legendary). Null = C:\Games\Epic.</summary>
         public string? EpicInstallPath { get; set; }
         /// <summary>
+        /// Copy the saves of games added by hand after they close (Settings → Library → Save backups; the Experimental channel
+        /// only, SaveBackups). Off (the default): nothing is downloaded, looked at or copied.
+        /// </summary>
+        public bool SaveBackups { get; set; }
+        /// <summary>Where those copies go. Null = "Scarlett Save Backups" in the user's own folder.</summary>
+        public string? SaveBackupFolder { get; set; }
+        /// <summary>How many copies of each game are kept; the oldest goes when there are more.</summary>
+        public int SaveBackupCopies { get; set; } = 5;
+        /// <summary>
         /// GOG games start through GOG Galaxy (Settings → Library → GOG): Galaxy starts them, syncs their cloud saves
         /// and checks their updates first. Off (the default): the game's own program starts, as it always did. Needs
         /// Galaxy installed; without it games start directly either way (GogGalaxy).
@@ -342,6 +373,8 @@ namespace Scarlett.Models
         public List<string> PreloadLeftOut { get; set; } = new();
         /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
         public List<string> PreloadNeedsYou { get; set; } = new();
+        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming (ExperimentalFeature.Streaming): what is on, and the route each title was last streamed with.</summary>
+        public Scarlett.Services.Streaming.StreamingSettings Streaming { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>
@@ -449,6 +482,11 @@ namespace Scarlett.Models
         public string OverlayPos { get; set; } = "top-right";
         /// <summary>S / M / L.</summary>
         public string OverlaySize { get; set; } = "M";
+        /// <summary>
+        /// Show the overlay only while a game is played, not over the desktop and other apps (OverlayGameRules). Off for a
+        /// game Scarlett can't tell from an app: one outside the library, in a window. Missing in older settings: true.
+        /// </summary>
+        public bool OverlayOnlyInGames { get; set; } = true;
         /// <summary>What the row and compact styles show (cpu, gpu, temp, apu, draw, ram, bat, fan).</summary>
         /// <summary>Older single item list (row and compact). New lists per style are in OverlayStyleItems.</summary>
         public List<string> OverlayItems { get; set; } = new() { "fps", "cpu", "gpu", "temp", "apu", "draw", "ram", "bat" };
@@ -521,6 +559,9 @@ namespace Scarlett.Models
         /// <summary>The tabs the player hid, by key as <see cref="QuickTabOrder"/> has them (never Game or System). Null: none.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? QuickTabsHidden { get; set; }
+        /// <summary>Settings → In game → Open on the last tab: Quick access opens on the tab used last rather than the Game tab.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool QuickAccessOpensLastTab { get; set; }
         /// <summary>
         /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
         /// R): press, hold and secondary function per map (see <see cref="Scarlett.Services.DeviceButtons"/>).
@@ -612,8 +653,14 @@ namespace Scarlett.Models
         /// power plan's counted by "battery" or "plugged", which the next plan Scarlett makes active gets too.
         /// </summary>
         public Dictionary<string, int> EppChosen { get; set; } = new();
-        /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
+        /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile; "custom" follows <see cref="FanCurve"/>.</summary>
         public string? FanMode { get; set; }
+        /// <summary>
+        /// The player's fan curve on a ROG Ally: the fans' speed in percent at each of Services.Power.FanCurve's temperatures. Null:
+        /// the device's own, until one is changed. Does nothing on Stable (ExperimentalFeature.FanCurve).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<int>? FanCurve { get; set; }
         /// <summary>
         /// Quick access's Command Center tab: its tiles in the player's order, each with its size (Wide: the card's whole
         /// width), every one placed, also those that only show beside a game or app (CommandCenterBoard). Null: the default
@@ -678,6 +725,23 @@ namespace Scarlett.Models
         /// </summary>
         public const int InstantPoint = 5;
         public static int Effective(int point) => System.Math.Max(InstantPoint, point);
+
+        /// <summary>The triggers' whole travel, as the chip has it by itself.</summary>
+        [JsonIgnore]
+        public bool IsFull => Left >= 100 && Right >= 100;
+
+        /// <summary>
+        /// Whether these settings hold an actuation point: a default below a full press, or any game with its own.
+        /// </summary>
+        public static bool EverSet(TriggerRange? fallback, int gamesWithOwn) => gamesWithOwn > 0 || fallback is { IsFull: false };
+
+        /// <summary>
+        /// Whether a range may be written to the chip. One that says it supports user calibration gets every range, as
+        /// always. On one that doesn't say so (<paramref name="confirmed"/> false) only a range set here is written, or a
+        /// full one to undo it (<paramref name="shortened"/>: Scarlett's last write was below a full press): until then the
+        /// trigger dead zones set in G-Helper or Armoury Crate stay.
+        /// </summary>
+        public static bool MayWrite(bool confirmed, bool everSet, bool shortened) => confirmed || everSet || shortened;
 
         /// <summary>"Instant", "35%", "Full press".</summary>
         public static string Describe(int point) => point <= 0 ? L10n.Get("Instant") : point >= 100 ? L10n.Get("FullPress") : $"{point}%";

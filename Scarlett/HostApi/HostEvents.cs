@@ -7,8 +7,8 @@ namespace Scarlett.HostApi
     /// <summary>
     /// The launcher's event bus and the calls its sources make to feed it: LaunchMonitor, QuickResume, LibraryService and
     /// the sleep coordinator each publish through one of these at the point where the change already happens, and so
-    /// does Settings for a changed setting, which Scarlett's own screens follow. Nothing subscribes to the others yet;
-    /// built-ins and plugins (phase 6) will. Events are built only when something listens, so a source
+    /// does Settings for a changed setting, which Scarlett's own screens follow. Of the others,
+    /// save backups follow game.exited, and plugins what they ask for. Events are built only when something listens, so a source
     /// pays nothing for them until then. Threads and order: docs/host-events.md.
     /// </summary>
     internal static class HostEvents

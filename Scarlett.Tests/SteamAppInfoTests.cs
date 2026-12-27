@@ -39,7 +39,8 @@ namespace Scarlett.Tests
                 w.Write(_keys.IndexOf(key));
             }
 
-            public CacheFile App(int id, string name, string? type, string? japanese = null)
+            /// <param name="launch">Its launch list, by the program each entry starts.</param>
+            public CacheFile App(int id, string name, string? type, string? japanese = null, params string[] launch)
             {
                 using var body = new MemoryStream();
                 using var w = new BinaryWriter(body);
@@ -56,7 +57,21 @@ namespace Scarlett.Tests
                     w.Write((byte)8);
                 }
                 Entry(w, 7, "store_asset_mtime"); w.Write(1765900000L);
-                w.Write(new byte[] { 8, 8, 8 }); // the ends of common, appinfo and the whole
+                w.Write((byte)8);
+                if (launch.Length > 0)
+                {
+                    Entry(w, 0, "config");
+                    Entry(w, 0, "launch");
+                    for (int n = 0; n < launch.Length; n++)
+                    {
+                        Entry(w, 0, (n * 2).ToString()); // Steam's names skip numbers
+                        Entry(w, 1, "executable"); Text(w, launch[n]);
+                        Entry(w, 1, "description"); Text(w, "Play " + launch[n]);
+                        w.Write((byte)8);
+                    }
+                    w.Write(new byte[] { 8, 8 });
+                }
+                w.Write(new byte[] { 8, 8 }); // the ends of appinfo and the whole
                 w.Flush();
                 _apps.Write(BitConverter.GetBytes(id));
                 _apps.Write(BitConverter.GetBytes((int)body.Length));
@@ -108,6 +123,21 @@ namespace Scarlett.Tests
             Assert.Null(apps["431960"].LocalizedNames);
             Assert.Equal((false, false), (apps["1493710"].IsGame, apps["1493710"].IsSoftware));
             Assert.Equal(("Half-Life é", true), (apps["70"].Name, apps["70"].IsGame)); // no type: better listed than lost
+        }
+
+        [Theory]
+        [InlineData(V27)]
+        [InlineData(V28)]
+        [InlineData(V29)]
+        public void TheVersionsOfAGameAreReadByTheirPlace(uint version)
+        {
+            var apps = Read(new CacheFile(version)
+                .App(209000, "Batman: Arkham Origins", "game", launch: new[] { "BatmanOrigins.exe", "BatmanOriginsOnline.exe" })
+                .App(1145360, "Hades", "game", launch: new[] { "Hades.exe" }).Bytes());
+
+            Assert.Equal(new[] { (0, "BatmanOrigins.exe", "Play BatmanOrigins.exe"), (1, "BatmanOriginsOnline.exe", "Play BatmanOriginsOnline.exe") },
+                apps["209000"].Launch!.Select(e => (e.Index, e.Program, e.Description!)));
+            Assert.Null(apps["1145360"].Launch); // one version: nothing to ask, nothing kept
         }
 
         [Fact]
