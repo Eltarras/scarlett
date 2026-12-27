@@ -293,6 +293,8 @@ namespace Scarlett.Tests
                 "00:00:20 - SDL Error (0): Connection terminated: -100", "00:00:20 - SDL Error (0): Connection terminated: -100",
             ]);
             Assert.Equal("Starting RTSP handshake failed (10060); the connection ended (-100, no video came: its ports may be closed)", told);
+            Assert.Equal("it isn't paired with Sunshine", MoonlightLog.Problems(["00:00:00 - Qt Critical: Computer LIVING-ROOM has not been paired. Please open Moonlight to pair before streaming."]));
+            Assert.Equal("it couldn't reach Sunshine", MoonlightLog.Problems(["00:00:05 - Qt Critical: Failed to connect to 192.168.1.20"]));
         }
 
         // ── The PIN ─────────────────────────────────────────────────────

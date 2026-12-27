@@ -18,7 +18,10 @@ namespace Scarlett.Services.Streaming
             foreach (string line in lines)
             {
                 if (Step().Match(line) is { Success: true } started) step = started.Groups[1].Value;
-                if (Failed().Match(line) is { Success: true } failed) Add($"{(step == "" ? "a step" : step)} failed ({failed.Groups[1].Value})");
+                if (NotPaired().IsMatch(line)) Add("it isn't paired with Sunshine");
+                else if (NoConnection().IsMatch(line)) Add("it couldn't reach Sunshine");
+                else if (NoDesktop().IsMatch(line)) Add("Sunshine has no Desktop to stream");
+                else if (Failed().Match(line) is { Success: true } failed) Add($"{(step == "" ? "a step" : step)} failed ({failed.Groups[1].Value})");
                 else if (Terminated().Match(line) is { Success: true } ended && ended.Groups[1].Value is var code && code != "0")
                     Add($"the connection ended ({code}{Meaning(code)})");
             }
@@ -43,6 +46,16 @@ namespace Scarlett.Services.Streaming
 
         [GeneratedRegex(@"\b((?:Initializing|Starting) (?:platform|audio stream|RTSP handshake|control stream|video stream|input stream)|Resolving host name)\.\.\.")]
         private static partial Regex Step();
+
+        // Before it connects it says what is wrong as a sentence with the PC's name in it (app/cli/startstream.cpp).
+        [GeneratedRegex(@"Qt Critical: .*\bhas not been paired\b")]
+        private static partial Regex NotPaired();
+
+        [GeneratedRegex(@"Qt Critical: .*\bFailed to connect to ")]
+        private static partial Regex NoConnection();
+
+        [GeneratedRegex(@"Qt Critical: .*\bFailed to find application ")]
+        private static partial Regex NoDesktop();
 
         [GeneratedRegex(@"\bfailed: (-?\d{1,10})\s*$")]
         private static partial Regex Failed();
