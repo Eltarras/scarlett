@@ -29,6 +29,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
+  suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
+  7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
 
 ## 0.2.9.1 (2026-12-26)
 

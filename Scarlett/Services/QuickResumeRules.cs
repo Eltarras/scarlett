@@ -102,6 +102,29 @@ namespace Scarlett.Services
             return !stuck;
         }
 
+        // ── Memory that comes back ──────────────────────────────────
+
+        /// <summary>How much of a frozen process has to be back in RAM before it is worth moving out again.</summary>
+        internal const long CameBackBytes = 256L << 20;
+
+        /// <summary>After a wake (or Scarlett's start) the memory is left alone this long: the player may be about to resume the game, and everything else is starting too.</summary>
+        internal static readonly TimeSpan MoveOutSettle = TimeSpan.FromSeconds(20);
+
+        /// <summary>Between two times for the same process, unless the device slept since: where something keeps bringing the memory back, Scarlett doesn't fight it.</summary>
+        internal static readonly TimeSpan MoveOutEvery = TimeSpan.FromMinutes(10);
+
+        /// <summary>A frozen process holds RAM again that was moved out when its game was suspended, and it is time to move it out once more.</summary>
+        /// <param name="holds">The RAM it holds now (bytes).</param>
+        /// <param name="left">What was left the last time, which can't be moved out; 0 when there was none.</param>
+        /// <param name="forSleep">Frozen for a sleep: its memory stays in RAM on purpose (<see cref="SuspendedGame.FrozenForSleep"/>).</param>
+        /// <param name="sinceWake">Since the last wake, or since Scarlett started when there was none.</param>
+        /// <param name="sinceLast">Since it was last moved out again, or null.</param>
+        internal static bool MoveOutAgain(long holds, long left, bool forSleep, bool displayOff, TimeSpan sinceWake, TimeSpan? sinceLast)
+        {
+            if (forSleep || displayOff || sinceWake < MoveOutSettle || holds - left < CameBackBytes) return false;
+            return sinceLast is not { } last || last > sinceWake || last >= MoveOutEvery;
+        }
+
         // ── Room for the next game ──────────────────────────────────
 
         /// <summary>Commit kept free for the next game (big games commit 8–10 GB).</summary>
