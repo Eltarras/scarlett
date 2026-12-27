@@ -1,6 +1,8 @@
 using Scarlett.Models;
+using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -300,6 +302,23 @@ namespace Scarlett.Tests
             Assert.Contains("string.Equals(path, Moonlight.Tool.Exe, StringComparison.OrdinalIgnoreCase)", session);
             Assert.DoesNotContain("PlayStats", session);
             Assert.DoesNotContain("QuickResume", session);
+        }
+
+        [Fact]
+        public void AStreamIsNeverSuspendedNorTakenForALaunchersGame()
+        {
+            // A stream counts as an app, added by hand: frozen, its picture would stop and the PC would hang up.
+            var session = Source("Services", "Streaming", "StreamSession.cs");
+            Assert.Contains("Source = GameSource.Manual, SourceId = key, Name = name, IsApp = true,", session);
+            Assert.Null(LauncherGames.Of(GameSource.Manual));
+            var over = new GameMenuWhere(GameMenuViewModel.QuickContext, HasGame: false, HasApp: true);
+            Assert.DoesNotContain(GameMenuEntries.Pick(GameMenuEntries.Actions, over), a => a == GameMenuViewModel.Suspend);
+            Assert.DoesNotContain(MenuTab.Achievements, GameMenuEntries.Pick(GameMenuEntries.Tabs, over));
+            // Every way into the freeze, and so into the full stop of a game's threads, passes over apps.
+            Assert.Contains("if (game.IsApp || QuickResume.IsSuspended(game.Key)) continue;", Source("Services", "Sleep", "SleepCoordinator.cs"));
+            Assert.Contains("RunningGameProcesses().Where(g => !g.Game.IsApp)", Source("Services", "Sleep", "SuspendCatch.cs"));
+            Assert.Contains("CanSuspend(Game g) => !g.IsApp &&", Source("Surfaces", "Home", "HomeSurface.cs"));
+            Assert.Contains("g.IsApp || QuickResume.IsSuspended(g.Key)) return true;", Source("Surfaces", "GameMenu", "GameMenuSurface.cs"));
         }
 
         [Fact]
