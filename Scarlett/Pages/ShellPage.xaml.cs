@@ -790,6 +790,7 @@ namespace Scarlett.Pages
             RefreshPresentation();
             NoteStartInFront();
             if (foreground) _discordQuestion.OfferSoon();
+            if (foreground) ReadSteamListSoon(LibraryRefresh.AfterFrontMs); // ShellPage.SteamList.cs
         }
 
         private void RefreshPresentation()
