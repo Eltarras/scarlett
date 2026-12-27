@@ -11,10 +11,15 @@ namespace Scarlett.Pages
     public sealed partial class ShellPage
     {
         private DispatcherQueueTimer? _steamListSoon;
+        private long _steamListAt;
 
+        /// <summary>A longer wait under way stays: coming to the front right after a wake doesn't bring the network back sooner.</summary>
         private void ReadSteamListSoon(int afterMs)
         {
             var soon = _steamListSoon ?? WatchToReadSteamList();
+            long at = Environment.TickCount64 + afterMs;
+            if (soon.IsRunning && _steamListAt >= at) return;
+            _steamListAt = at;
             soon.Stop();
             soon.Interval = TimeSpan.FromMilliseconds(afterMs);
             soon.Start();
@@ -29,7 +34,7 @@ namespace Scarlett.Pages
             Lifetime.Defer(soon.Stop, "the Steam list's timer");
             Action<bool> display = on =>
             {
-                if (on) DispatcherQueue.TryEnqueue(() => { if (LauncherIsActive) ReadSteamListSoon(LibraryRefresh.AfterWakeMs); });
+                if (on) DispatcherQueue.TryEnqueue(() => ReadSteamListSoon(LibraryRefresh.AfterWakeMs));
             };
             Lifetime.On(() => OverlayService.DisplayChanged += display, () => OverlayService.DisplayChanged -= display, "OverlayService.DisplayChanged (Steam list)");
             return soon;
