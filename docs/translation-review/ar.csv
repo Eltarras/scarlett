@@ -1381,6 +1381,8 @@ TurnOff,Turn off,إيقاف,Controls/SettingsView.cs — button hint for A on a 
 Change,Change,تغيير,Controls/SettingsView.cs — button hint for A on a two-option setting (flips it),
 UsedWhen0IsOn,Used when {0} is on,يستخدم عند تشغيل {0},"ShellPage.Settings.cs, ShellPage.Sleep.cs — note under a setting that depends on another; {0} is that setting’s name",
 UsedWhenTheOverlayIsOn,Used when the overlay is on,يستخدم عند تشغيل التراكب,ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off,
+OverlayOnlyInGames,Only in games,في الألعاب فقط,"OverlaySettingsRows.cs — Settings → Overlay, a switch under Style: show the overlay only while a game is played",
+OverlayOnlyInGamesDescription,"Hidden on the desktop and in other apps. If a game in a window doesn't show it, add the game to your library or turn this off.",يُخفى على سطح المكتب وفي التطبيقات الأخرى. إذا لم يظهر في لعبة تعمل في نافذة، فأضف اللعبة إلى مكتبتك أو أوقف هذا الخيار.,OverlaySettingsRows.cs — description of the switch OverlayOnlyInGames; the subject is the performance overlay. Scarlett can't tell a game in a window from an app unless it is in the library,
 Needs0,Needs {0},يتطلب {0},ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs,
 NotAvailableWithThisGraphicsDriver,Not available with this graphics driver,غير متاح مع برنامج تشغيل الرسومات هذا,ShellPage.OverlaySettings.cs — why an AMD Radeon setting can’t be changed,
 Tabs,Tabs,علامات التبويب,"ShellPage.SettingsRows.cs — Settings → Home section heading over the Game Pass, Store and Friends page switches",

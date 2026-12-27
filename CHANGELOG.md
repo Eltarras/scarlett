@@ -13,6 +13,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
+  over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
+  **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick
+  access or the widget outside a game, the overlay shows for a few seconds so you can see the change. Contributed by
+  [eugenebond88](https://github.com/eugenebond88).
 - **Armoury Crate comes back if you uninstall Scarlett.** While Scarlett controls performance, Armoury Crate's services are
   switched off, and they stayed off when Scarlett was uninstalled: Armoury Crate then went into an installation loop. Now
   they are switched back on by themselves, a few minutes after the next start or sign-in once Scarlett is gone. The same
