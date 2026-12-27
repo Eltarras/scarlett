@@ -19,10 +19,11 @@ namespace Scarlett.Services.Library
             : AchievementListState.None;
 
         /// <summary>
-        /// Whether a store has said the game has no achievements: signed in, its last answer came through and was empty.
-        /// Signed out, not asked yet or a failed read isn't that. An answer being asked for again still counts.
+        /// Whether a store has said the game has no achievements: <paramref name="listed"/> is how many it says the game has,
+        /// null while it hasn't said (not asked yet, the read failed, or Steam has no file for the game yet). Signed out isn't
+        /// it either: the tab says to sign in then.
         /// </summary>
-        public static bool KnownNone(bool signedIn, bool answered, bool failed, int count) => signedIn && answered && !failed && count == 0;
+        public static bool KnownNone(bool signedIn, int? listed) => signedIn && listed == 0;
 
         /// <summary>How long an answer is kept before the store is asked again: a failure (offline) only a minute, so trying again soon works.</summary>
         public static TimeSpan KeepFor(bool failed) => failed ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(10);

@@ -247,7 +247,8 @@ namespace Scarlett.Services.Library
 
         // ── Achievements ───────────────────────────────────────────────
 
-        private static readonly ConcurrentDictionary<string, (DateTime Stamp, long CheckedAt, List<Achievement>? List)> _achievementCache = new();
+        /// <summary>Steam's lists by app. Read: Steam's file was there and could be read, so an empty list means the game has none.</summary>
+        private static readonly ConcurrentDictionary<string, (DateTime Stamp, long CheckedAt, List<Achievement>? List, bool Read)> _achievementCache = new();
         /// <summary>
         /// Home asks on every move along the row: finding Steam's files (registry, folder scans) is only redone after this
         /// many milliseconds. A new unlock still shows within a few seconds.
@@ -280,7 +281,7 @@ namespace Scarlett.Services.Library
             if (SteamApp(g) is not string app) return null;
             if (_achievementCache.TryGetValue(app, out var recent) && Environment.TickCount64 - recent.CheckedAt < AchievementRecheckMs) return recent.List;
             if (SteamStatsFiles(app) is not var (account, schema, mine)) return null;
-            if (!File.Exists(schema)) { _achievementCache[app] = (default, Environment.TickCount64, null); return null; }
+            if (!File.Exists(schema)) { _achievementCache[app] = (default, Environment.TickCount64, null, false); return null; }
             var stamp = SteamStamp(schema, mine);
             if (_achievementCache.TryGetValue(app, out var hit) && hit.Stamp == stamp)
             {
@@ -288,9 +289,10 @@ namespace Scarlett.Services.Library
                 return hit.List;
             }
             List<Achievement>? list = null;
-            try { list = ReadSteamAchievements(app, schema, mine); }
+            bool read = false;
+            try { list = ReadSteamAchievements(app, schema, mine); read = true; }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {app}: {ex.Message}"); }
-            _achievementCache[app] = (stamp, Environment.TickCount64, list);
+            _achievementCache[app] = (stamp, Environment.TickCount64, list, read);
             if (list != null) Record(SteamLedgerAccount(account), "steam:" + app, g.Name, list, "Steam stats file");
             return list;
         }
@@ -310,8 +312,9 @@ namespace Scarlett.Services.Library
         };
 
         /// <summary>
-        /// Whether the game is known to have no achievements (the menu leaves its Achievements tab out then). Reads no
-        /// file: what isn't known, or is old, is looked up in the background for the next time.
+        /// Whether the game is known to have no achievements (the menu leaves its Achievements tab out then): only once its
+        /// store has said so, never because there is no list yet. Waits for nothing: what isn't known, or is old, is looked
+        /// up in the background for the next time.
         /// </summary>
         public static bool KnownWithoutAchievements(Game g)
         {
@@ -319,21 +322,20 @@ namespace Scarlett.Services.Library
             {
                 case GameSource.Epic:
                     EpicAchievements(g);
-                    return _epic.TryGetValue(g.SourceId, out var epic)
-                        && AchievementListRules.KnownNone(EpicLinked, epic.Fetched != default, _listFailed.ContainsKey(g.Key), epic.List?.Count ?? 0);
+                    return AchievementListRules.KnownNone(EpicLinked, _epicDefinitions.TryGetValue(g.SourceId, out var definitions) ? definitions.Count : null);
                 case GameSource.Xbox:
                     XboxAchievementList(g);
-                    return XboxFriends.Xuid is string xuid && _xbox.TryGetValue(g.SourceId, out var xbox) && xbox.Xuid == xuid
-                        && AchievementListRules.KnownNone(XboxFriends.SignedIn, xbox.Fetched != default, _listFailed.ContainsKey(g.Key), xbox.List?.Count ?? 0);
+                    // By what Xbox Live says of the title: the player's own list may come back empty for a game not played yet.
+                    return AchievementListRules.KnownNone(XboxFriends.SignedIn, XboxAchievements.KnownWithout(g.SourceId) ? 0 : null);
                 default:
-                    var (known, fresh, list) = CachedAchievements(g);
-                    if (!fresh)
+                    if (SteamApp(g) is not string app) return true; // added by hand, or emulated: no store has any for it
+                    if (!CachedAchievements(g).Fresh)
                         _ = Task.Run(() =>
                         {
                             try { Achievements(g); }
                             catch (Exception ex) { DebugLogger.Log($"[Achievements] {g.Name}: {ex.GetType().Name} {ex.Message}"); }
                         });
-                    return known && list is not { Count: > 0 };
+                    return AchievementListRules.KnownNone(signedIn: true, _achievementCache.TryGetValue(app, out var hit) && hit.Read ? hit.List?.Count ?? 0 : null);
             }
         }
 
@@ -364,9 +366,11 @@ namespace Scarlett.Services.Library
         /// <summary>The achievements, and the game's name as the schema has it (for games the record meets outside the library).</summary>
         private static (List<Achievement>? List, string? GameName) ReadSteam(string app, string schemaFile, string userFile)
         {
-            var root = BinaryKv.Parse(File.ReadAllBytes(schemaFile)).Values.FirstOrDefault() as Dictionary<string, object>;
-            string? name = root?.GetValueOrDefault("gamename") as string;
-            if (root?.GetValueOrDefault("stats") is not Dictionary<string, object> stats) return (null, name);
+            // A game without achievements has a file too, with little in it. An empty one is Steam still writing it.
+            if (BinaryKv.Parse(File.ReadAllBytes(schemaFile)).Values.FirstOrDefault() is not Dictionary<string, object> root)
+                throw new InvalidDataException("the achievement file is empty");
+            string? name = root.GetValueOrDefault("gamename") as string;
+            if (root.GetValueOrDefault("stats") is not Dictionary<string, object> stats) return (null, name);
             var user = File.Exists(userFile) ? BinaryKv.Parse(File.ReadAllBytes(userFile)).GetValueOrDefault("cache") as Dictionary<string, object> : null;
             var list = SteamAchievementData.FromStats(app, stats, user, GameDisplayName.StoreCode());
             return (list.Count > 0 ? list : null, name);

@@ -20,13 +20,13 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(true, true, false, 0, true)]
-        [InlineData(true, true, false, 12, false)]
-        [InlineData(true, false, false, 0, false)] // not asked yet
-        [InlineData(true, true, true, 0, false)]   // the last read failed
-        [InlineData(false, true, false, 0, false)] // signed out: the tab says to sign in
-        public void OnlyAnEmptyAnswerMeansAGameHasNoAchievements(bool signedIn, bool answered, bool failed, int count, bool none) =>
-            Assert.Equal(none, AchievementListRules.KnownNone(signedIn, answered, failed, count));
+        [InlineData(true, 0, true)]
+        [InlineData(true, 12, false)]
+        [InlineData(true, null, false)] // the store hasn't said: not asked yet, the read failed, or no Steam file yet
+        [InlineData(false, 0, false)]   // signed out: the tab says to sign in
+        [InlineData(false, null, false)]
+        public void OnlyAnEmptyAnswerMeansAGameHasNoAchievements(bool signedIn, int? listed, bool none) =>
+            Assert.Equal(none, AchievementListRules.KnownNone(signedIn, listed));
 
         [Fact]
         public void AFailureIsTriedAgainSoonerThanAnAnswer()

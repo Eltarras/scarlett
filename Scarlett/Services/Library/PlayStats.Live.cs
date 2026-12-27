@@ -191,7 +191,7 @@ namespace Scarlett.Services.Library
                         if (since is DateTimeOffset last && stamp < last.UtcDateTime - TimeSpan.FromMinutes(1)) { skipped++; continue; }
                         var (list, schemaName) = ReadSteam(app, schema, file);
                         // Known for Home and the Achievements page, but checked again on the next look.
-                        _achievementCache[app] = (stamp, Environment.TickCount64 - AchievementRecheckMs, list);
+                        _achievementCache[app] = (stamp, Environment.TickCount64 - AchievementRecheckMs, list, true);
                         if (list == null) continue;
                         games++;
                         added += Import(SteamLedgerAccount(account), "steam:" + app, names.GetValueOrDefault(app) ?? schemaName ?? "", list, save: false);
@@ -273,20 +273,13 @@ namespace Scarlett.Services.Library
                         StartSteamWatch(w);
                         break;
                     case WatchedStore.Epic:
-                        // "None" is kept too: the menu leaves its Achievements tab out from the first press.
-                        var list = await FetchEpicAchievementsAsync(w.Game, how: "Epic, at the start");
-                        if (list == null && !EpicLinked) break; // signed out meanwhile: no answer to keep
-                        _epic[w.App] = (DateTime.UtcNow, list);
-                        _listFailed.TryRemove(w.Game.Key, out _);
+                        if (await FetchEpicAchievementsAsync(w.Game, how: "Epic, at the start") is { } list) _epic[w.App] = (DateTime.UtcNow, list);
                         break;
                     case WatchedStore.Xbox:
                         await XboxFriends.SignInReadAsync();
                         if (XboxFriends.Xuid is not string xuid) break;
                         lock (w) w.Account ??= XboxLedgerAccount(xuid);
-                        var xboxList = await FetchXboxAchievementsAsync(w.Game, xuid, how: "Xbox, at the start");
-                        if (xboxList == null && !XboxFriends.SignedIn) break;
-                        _xbox[w.App] = (xuid, DateTime.UtcNow, xboxList);
-                        _listFailed.TryRemove(w.Game.Key, out _);
+                        if (await FetchXboxAchievementsAsync(w.Game, xuid, how: "Xbox, at the start") is { } xboxList) _xbox[w.App] = (xuid, DateTime.UtcNow, xboxList);
                         break;
                 }
             }
@@ -308,7 +301,7 @@ namespace Scarlett.Services.Library
             else
             {
                 lock (w) lock (_ledgerLock) w.Known ??= new HashSet<string>(AchievementLedger.UnlockedIds(Ledger, w.Account, w.GameKey));
-                Achievements(w.Game); // kept as "none", for the menu's Achievements tab
+                Achievements(w.Game); // keeps what the file says, so the menu knows a game without any from the first press
             }
 
             var dir = Path.GetDirectoryName(mine)!;
@@ -344,7 +337,7 @@ namespace Scarlett.Services.Library
                 catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {w.App}: {ex.Message}"); return; }
             }
             if (list == null) return;
-            _achievementCache[w.App] = (SteamStamp(schema, mine), Environment.TickCount64, list);
+            _achievementCache[w.App] = (SteamStamp(schema, mine), Environment.TickCount64, list, true);
             Check(w, list, "Steam stats file");
         }
 
