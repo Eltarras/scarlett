@@ -150,7 +150,8 @@ namespace Scarlett.Surfaces
             _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press,
                 QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key),
                 where => plugins.Tabs(where, IsTabHidden).Select(t => t.Key).ToList(),
-                () => new QuickTabArrangement(SettingsStore.Data.QuickTabOrder, SettingsStore.Data.QuickTabsHidden));
+                () => new QuickTabArrangement(SettingsStore.Data.QuickTabOrder, SettingsStore.Data.QuickTabsHidden),
+                () => SettingsStore.Data.QuickAccessOpensLastTab ? _lastQuickTab : null, key => _lastQuickTab = key);
             // Plugins add and take tabs while the menu is open; the tab on screen is told when it leaves, the page too.
             host.Lifetime.On(() => plugins.TabsChanged += OnPluginTabsChanged, () => plugins.TabsChanged -= OnPluginTabsChanged, "PluginHost.TabsChanged");
             host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
@@ -259,6 +260,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>Arrange tabs' glyph (Segoe Fluent: Sort), on the System tab's row and the Settings row that opens the page.</summary>
         internal const string QuickTabsGlyph = "\uE8CB";
+
+        /// <summary>
+        /// The key of the tab last used on Quick access, for Open on the last tab. For this run, across a shell built again
+        /// (a theme change); a fresh start of Scarlett opens on the Game tab.
+        /// </summary>
+        private static string? _lastQuickTab;
 
         // Names live in resources, so they are read on first use: the type can be touched before the app's resources exist.
         private static readonly Lazy<string[]> MenuTabsOnce = new(() => GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext).Select(MenuTabName).ToArray());
@@ -5149,7 +5156,8 @@ namespace Scarlett.Surfaces
                     switch (_host.DesktopModeRow)
                     {
                         case DesktopPowerRow.BackAndClose:
-                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null, L10n.Get("BackToScarlettDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null,
+                                DesktopModeRules.ReturnEntersXboxMode(DeviceProfile.IsLivingRoom) ? L10n.Get("BackToScarlettDescription") : null, icon: "\uE80F");
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         case DesktopPowerRow.CloseOnly:

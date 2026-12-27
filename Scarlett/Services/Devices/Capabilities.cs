@@ -26,6 +26,34 @@ namespace Scarlett.Services.Devices
         string? UnsupportedReasonKey { get; }
         /// <summary>The resource key of the line under the row that says what the choices do on this device.</summary>
         string DescriptionKey => "FanModeDescription";
+        /// <summary>The player's own fan curve, where the device takes one, or null.</summary>
+        IFanCurve? Curve => null;
+    }
+
+    /// <summary>The player's own fan curve: a speed in percent at each of a few temperatures, followed while it is the fan mode chosen.</summary>
+    internal interface IFanCurve
+    {
+        /// <summary>The temperatures a speed is set for, in °C, coolest first.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Temperatures { get; }
+        /// <summary>The lowest speed that can be set at each temperature.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Lowest { get; }
+        /// <summary>The speeds now: the player's, or the device's own until one is changed.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Speeds { get; }
+        /// <summary>The player has changed a speed.</summary>
+        bool Changed { get; }
+        /// <summary>The curve is the fan mode chosen.</summary>
+        bool InUse { get; }
+        /// <summary>The device didn't take the curve as it is, and runs its fans by itself.</summary>
+        bool Refused { get; }
+        /// <summary>The speed at one temperature a step up or down. Saved, and written once the steps stop.</summary>
+        void Step(int index, int dir);
+        /// <summary>
+        /// The speed at one temperature set, starting from the speeds <paramref name="from"/> (those before a drag began).
+        /// Saved and written as a step is. False when that is the curve already.
+        /// </summary>
+        bool Set(System.Collections.Generic.IReadOnlyList<int> from, int index, int speed);
+        /// <summary>Back to the device's own.</summary>
+        void Reset();
     }
 
     /// <summary>
@@ -489,7 +517,10 @@ namespace Scarlett.Services.Devices
         /// never shows this state.
         /// </summary>
         RemovedPendingRestart,
-        /// <summary>Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of.</summary>
+        /// <summary>
+        /// Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of
+        /// (<see cref="ISystemButtonSetup.InTheWay"/> names them).
+        /// </summary>
         InUseByAnotherApp,
         /// <summary>The device's own controller wasn't found.</summary>
         NoController,
@@ -526,6 +557,12 @@ namespace Scarlett.Services.Devices
     {
         /// <summary>Where it stands, as last read (<see cref="Refresh"/>): cheap, for a screen being drawn.</summary>
         SystemButtonSetupState State { get; }
+        /// <summary>
+        /// What is in the way while <see cref="State"/> is <see cref="SystemButtonSetupState.InUseByAnotherApp"/>, by name:
+        /// programs by file name, controllers by their kind, empty text for a program on a drive that isn't there. Empty
+        /// in every other state.
+        /// </summary>
+        IReadOnlyList<string> InTheWay { get; }
         /// <summary>The state has been read at least once (until then <see cref="State"/> is <see cref="SystemButtonSetupState.Unknown"/>).</summary>
         bool Known { get; }
         /// <summary>A set-up or a removal is waiting on its administrator prompt or working.</summary>

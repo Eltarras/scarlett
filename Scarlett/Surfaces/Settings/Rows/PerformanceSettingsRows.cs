@@ -116,7 +116,11 @@ namespace Scarlett.Surfaces
                 rows.AddRange(BoostLimitsRow());
             }
             rows.Add(CpuBoostRow());
-            if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
+            if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
+            {
+                rows.Add(FanModeRow(thermal));
+                if (thermal.Curve is { } curve) rows.Add(FanCurveRow(curve));
+            }
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
             if (WindowsPower.Offered) rows.AddRange(WindowsPowerRows());
             return rows.ToArray();
@@ -210,10 +214,12 @@ namespace Scarlett.Surfaces
                 Options = options,
                 Selected = Current,
                 Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
-                Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
+                Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus)
+                    ?? (MakerReturn.TaskMissing ? PowerService.Oem(L10n.Get("MakerReturnNote")) : null),
                 // SwitchControl rebuilds Settings once the change is through.
                 Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
-                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal),
+                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal)
+                    || (i == 0 && MakerReturn.TaskMissing),
                 PreviewOption = OptionPreview,
             };
         }

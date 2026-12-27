@@ -65,6 +65,69 @@ namespace Scarlett.Tests
             Assert.Equal(S.InUseByAnotherApp, Assess(State(true, false, new[] { Pad }, Shell)));
         }
 
+        private const string Tool = @"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
+        private const string Client = @"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideClient.exe";
+
+        /// <summary>HidHide's settings as Scarlett reads them, from what its tool prints.</summary>
+        private static HidHideState Read(bool cloak, bool inverse, string[]? devices = null, params string[] apps) =>
+            HidHideState.Parse(string.Join("\r\n", new[] { cloak ? "--cloak-on" : "--cloak-off", inverse ? "--inv-on" : "--inv-off" }
+                .Concat((devices ?? Array.Empty<string>()).Select(d => $"--dev-hide \"{d}\"")).Concat(apps.Select(a => $"--app-reg \"{a}\""))), Tool);
+
+        /// <summary>
+        /// Shadow's report: "another app uses HidHide" with no other app. HidHide's tool adds itself to the list whenever it
+        /// runs in normal mode, so a HidHide nobody uses never reads as empty.
+        /// </summary>
+        [Fact]
+        public void AHidHideNobodyUsesCanBeSetUp()
+        {
+            Assert.Equal(S.NotSetUp, Assess(Read(false, false, null, Tool)));
+            // Its own window was opened once too, and hiding is on.
+            Assert.Equal(S.NotSetUp, Assess(Read(true, false, null, Tool, Client)));
+            // Its window's entry stays when inverse mode goes on, until that window opens again.
+            Assert.Equal(S.NotSetUp, Assess(Read(true, true, null, Client)));
+            Assert.Equal(S.SetUpElsewhere, Assess(Read(true, true, PadPaths, Explorer, ShellHost, Client)));
+            // Scarlett installed HidHide and was refused by its own check: only the install is recorded.
+            var installed = Record(HidHideChange.None, devices: Array.Empty<string>(), apps: Array.Empty<string>(), installed: "1.5.230", inverse: false, cloak: false,
+                installedAt: Boot.AddHours(1)) with { ChangedAtUtc = null };
+            Assert.Equal(S.NotSetUp, Assess(Read(false, false, null, Tool), installed));
+            var plan = R.SetUpPlan(Read(false, false, null, Tool), PadPaths, Shell, installed);
+            Assert.Equal("1.5.230", plan.KeptInstalledVersion);
+            Assert.Equal(6, plan.Calls.Count);
+        }
+
+        [Fact]
+        public void HidHidesOwnProgramsHideNoOtherAppsEntry()
+        {
+            Assert.Equal(S.InUseByAnotherApp, Assess(Read(false, false, null, Tool, OtherApp)));
+            Assert.Equal(S.InUseByAnotherApp, Assess(Read(false, false, new[] { OtherPad }, Tool)));
+            Assert.Equal(S.InUseByAnotherApp, Assess(Read(false, false, null, Tool, @"C:\Program Files\Other app\HidHideCLI.exe")));
+            Assert.Equal(S.InUseByAnotherApp, Assess(Read(true, true, PadPaths, Explorer, ShellHost, Client, OtherApp)));
+            // A program on a drive that isn't there: HidHide's tool prints no path, but turning inverse mode on would flip it too.
+            Assert.Equal(S.InUseByAnotherApp, Assess(Read(false, false, null, Tool, "")));
+        }
+
+        [Fact]
+        public void ARefusalNamesWhatIsInTheWay()
+        {
+            IReadOnlyList<string> Names(HidHideState state, HidHideRecord? record = null) => R.InTheWay(state, PadPaths, Windows, record);
+            // By file name and kind of device: no folder, which can hold the user's name, and no serial number.
+            Assert.Equal(new[] { "Mapper.exe", "", @"HID\VID_054C&PID_0CE6&MI_03" },
+                Names(Read(true, false, new[] { Pad, OtherPad }, Tool, @"C:\Users\Someone\Desktop\Mapper.exe", "", Explorer)));
+            Assert.Equal(new[] { "DS4Windows.exe" }, Names(Read(true, true, PadPaths, Explorer, ShellHost, OtherApp), Record()));
+            // Only what looks like Scarlett's own, without its record: all of it is in the way.
+            Assert.Equal(new[] { "explorer.exe", "ShellHost.exe", @"HID\VID_0B05&PID_1B4C&MI_05&IG_00" }, Names(Read(true, false, new[] { Pad }, Explorer, ShellHost, Tool)));
+            Assert.Equal("Mapper.exe, (a program on a drive that isn't there)", R.FileNames(new[] { @"C:\Users\Someone\Mapper.exe", "" }));
+        }
+
+        [Fact]
+        public void ARemovalLeavesNothingBecauseOfHidHidesOwnPrograms()
+        {
+            var plan = R.RemovePlan(Read(true, true, PadPaths, Explorer, ShellHost, Client), Record(installed: "1.5.230"));
+            Assert.Contains(new HidHideCall(HidHideCall.InverseOff, null), plan.Calls);
+            Assert.True(plan.Uninstall);
+            Assert.DoesNotContain(plan.Calls, c => c.Value == Client);
+        }
+
         [Fact]
         public void InverseOnWithOnlyOursIsNotSetUpUntilComplete()
         {

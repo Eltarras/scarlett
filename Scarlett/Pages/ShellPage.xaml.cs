@@ -604,7 +604,7 @@ namespace Scarlett.Pages
         private async Task AnnounceDriversAsync()
         {
             // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
-            if (!Services.Drivers.DriverUpdates.Supported || PowerService.ForegroundGame != null) return;
+            if (!Services.Drivers.DriverUpdates.Supported || PowerService.Playing) return;
             SayDriversAfterRestart(await Services.Drivers.DriverUpdates.AfterRestartAsync());
             await Services.Drivers.DriverUpdates.CheckAsync();
             UpdateUpdateDot();
@@ -675,7 +675,7 @@ namespace Scarlett.Pages
                     Services.Drivers.DriverInstallBlock.OnBattery or Services.Drivers.DriverInstallBlock.BatteryLow => L10n.Format("DriversHeldPower01", o.Held, Services.Drivers.DriverMatching.MinBatteryPercent),
                     _ => L10n.Format("DriversHeld0", o.Held),
                 });
-            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && PowerService.ForegroundGame == null;
+            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing;
             if (o.RestartNeeded && !ask) parts.Add(L10n.Get("DriversRestartLater"));
             if (parts.Count > 0) ShowToast(string.Join(" ", parts), kind);
             if (ask) AskRestartForDrivers();
@@ -697,7 +697,7 @@ namespace Scarlett.Pages
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing
+            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !Services.Drivers.DriverUpdates.Installing
             // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
             && !Surfaces.Themes.ThemeChange.TrialOn;
 

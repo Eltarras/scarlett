@@ -247,7 +247,7 @@ namespace Scarlett.Pages
                     // The Quick access page, before or after this one, shows the answer the set-up gave (only when it is on).
                     if (SettingsStore.Data.QuickAccessReplacesGameBar) _quickAccess = true;
                 }
-                else _systemButtonHint = InGameSettingsRows.SystemButtonSetUpMessage(result, SystemButtonName(), removal: false);
+                else _systemButtonHint = InGameSettingsRows.SystemButtonSetUpMessage(result, SystemButtonName(), removal: false, InGameSettingsRows.InTheWay(setup));
             }
             catch (Exception ex)
             {

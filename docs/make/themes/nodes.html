@@ -35,8 +35,8 @@
     <article class="prose">
       <p class="label">Themes</p>
       <h1>Node reference</h1>
-      <p class="lede">Every node type a layout or template can use in Scarlett 0.2.6: what it draws, every property it takes, the values allowed, what you get when you leave a property out, and the screens it works on.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="lede">Every node type a layout or template can use in Scarlett 0.2.9: what it draws, every property it takes, the values allowed, what you get when you leave a property out, and the screens it works on.</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <p>Read <a href="layouts.html">Layouts</a> first: it explains nodes, screens, regions, feeds, actions and templates. This page assumes those words.</p>
 
@@ -46,7 +46,7 @@
         <li><strong>Smart primitives</strong>: <code>carousel</code>, <code>list</code>, <code>coverGrid</code>, <code>shelves</code>, <code>padList</code>, <code>rail</code>, <code>searchBar</code>, <code>tabStrip</code>, <code>tabPanel</code>, <code>clock</code>, <code>statusArea</code>, <code>hints</code>. Controls with their own motion and controller handling. Never in a template.</li>
         <li><strong>Parts</strong>: <code>part</code>, a piece of one screen that Scarlett builds itself. Never in a template.</li>
       </ul>
-      <p>Most smart primitives are, in 0.2.6, one screen's own control: you can place them only on that screen, and each property can only have the value that screen uses (or isn't available at all). This page says so for each. Using one elsewhere, or with another value, is an error that says what is allowed.</p>
+      <p>Most smart primitives are, in 0.2.9, one screen's own control: you can place them only on that screen, and each property can only have the value that screen uses (or isn't available at all). This page says so for each. Using one elsewhere, or with another value, is an error that says what is allowed.</p>
 
       <h2 id="value-kinds">Kinds of value</h2>
       <p>The tables below give each property's kind. They mean:</p>
@@ -57,6 +57,8 @@
           <tr><td>action</td><td>An action ID of the layout's screen, such as <code>"home.open"</code>.</td></tr>
           <tr><td>template</td><td>A template name: one of your theme's (or a theme it builds on), or a built-in one where this page says so.</td></tr>
           <tr><td>number</td><td>A number of zero or more, or a measure token.</td></tr>
+          <tr><td>whole number</td><td>A number without decimals, in the range given. Outside it is an error.</td></tr>
+          <tr><td>true or false</td><td><code>true</code> or <code>false</code>, without quotes.</td></tr>
           <tr><td>lengths</td><td>A list of lengths, each <code>"auto"</code>, <code>"*"</code>, a share such as <code>"2*"</code> or <code>"1.5*"</code>, a number of pixels, or a measure token.</td></tr>
           <tr><td>thickness</td><td>One number or measure token for every side, or a list of two (<code>[sides, top and bottom]</code>) or four (<code>[left, top, right, bottom]</code>).</td></tr>
           <tr><td>color</td><td><code>"#RRGGBB"</code>, <code>"#AARRGGBB"</code> (the first pair is the opacity), or a color token.</td></tr>
@@ -112,7 +114,7 @@
           <tr><td><code>part</code></td><td>no</td><td>depends on the part</td><td>the part's own screen</td><td>no</td></tr>
         </tbody>
       </table></div>
-      <p>"All" has one condition. A node that reads a feed or an item field (a <code>text</code> or <code>image</code> with <code>feed</code> or <code>field</code>, a <code>template</code> node, a <code>list</code>, a drawn <code>carousel</code>, a <code>when</code> on a feed) needs the screen to hand its layout those values, and in 0.2.6 only Home, the Library, the Store, Game Pass and Friends do. On any other screen such a node passes the file checks but is refused when the layout is drawn, and that screen falls back to Scarlett Default's layout. Containers, <code>shape</code>, <code>spacer</code>, a <code>text</code> with its own <code>text</code>, and a <code>button</code> draw on every screen. And a <code>button</code>, <code>list</code> or drawn <code>carousel</code> runs the actions it binds only on Home, the Library, the Store, Game Pass and Friends.</p>
+      <p>"All" has one condition. A node that reads a feed or an item field (a <code>text</code> or <code>image</code> with <code>feed</code> or <code>field</code>, a <code>template</code> node, a <code>list</code>, a drawn <code>carousel</code>, a <code>when</code> on a feed) needs the screen to hand its layout those values, and in 0.2.9 only Home, the Library, the Store, Game Pass and Friends do. On any other screen such a node passes the file checks but is refused when the layout is drawn, and that screen falls back to Scarlett Default's layout. Containers, <code>shape</code>, <code>spacer</code>, a <code>text</code> with its own <code>text</code>, and a <code>button</code> draw on every screen. And a <code>button</code>, <code>list</code> or drawn <code>carousel</code> runs the actions it binds only on Home, the Library, the Store, Game Pass and Friends.</p>
       <p>A region can't be inside another region, and nothing in a template may take the cursor.</p>
 
       <h2 id="containers">Containers</h2>
@@ -321,6 +323,8 @@
           <tr><td><code>tileScale</code></td><td>number</td><td><code>1</code>, clamped to <code>0.5</code>–<code>1.5</code></td></tr>
           <tr><td><code>focusScale</code></td><td>number</td><td><code>1</code>, clamped to <code>0.5</code>–<code>1.5</code></td></tr>
           <tr><td><code>tileAlign</code></td><td><code>bottom</code> or <code>top</code></td><td><code>bottom</code></td></tr>
+          <tr><td><code>focusAnchor</code></td><td>whole number, <code>0</code> to <code>10</code></td><td>Not set: the row scrolls as the focused tile nears an edge. Set, the focused tile stays in that column, counted from the left</td></tr>
+          <tr><td><code>showFocusTitle</code></td><td>true or false</td><td><code>false</code>; <code>true</code> shows the focused game's name beside its tile</td></tr>
           <tr><td><code>quickResumeLabels</code></td><td><code>top</code>, <code>bottom</code> or <code>hidden</code></td><td><code>top</code>; where "Quick Resume" and "Jump back in" go. <code>bottom</code> also lines the tiles up at the top</td></tr>
         </tbody>
       </table></div>
@@ -339,7 +343,7 @@
           <tr><td><code>selected</code></td><td>feed (a place in a list)</td><td>The carousel keeps its own pick, as a list does</td></tr>
           <tr><td><code>spacing</code></td><td>number</td><td>0</td></tr>
           <tr><td><code>previous</code>, <code>next</code>, <code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code></td><td>action</td><td>None</td></tr>
-          <tr><td><code>focusScale</code></td><td>number</td><td>Only available on Home's own row; a drawn carousel uses its template's <code>focused</code> state.</td></tr>
+          <tr><td><code>tileScale</code>, <code>focusScale</code>, <code>tileAlign</code>, <code>focusAnchor</code>, <code>showFocusTitle</code>, <code>quickResumeLabels</code></td><td></td><td>Only available on Home's own row: an error here. A drawn carousel uses its template's <code>focused</code> state.</td></tr>
         </tbody>
       </table></div>
       <ul>
@@ -373,7 +377,7 @@
           <tr><td><code>items</code></td><td>feed</td><td><code>library.tiles</code></td></tr>
           <tr><td><code>activate</code></td><td>action</td><td><code>library.open</code></td></tr>
           <tr><td><code>x</code></td><td>action</td><td><code>library.sort.set</code></td></tr>
-          <tr><td><code>selected</code>, <code>tile</code>, <code>y</code>, <code>menu</code></td><td></td><td>Not available in 0.2.6</td></tr>
+          <tr><td><code>selected</code>, <code>tile</code>, <code>y</code>, <code>menu</code></td><td></td><td>Not available in 0.2.9</td></tr>
         </tbody>
       </table></div>
       <pre><code class="lang-json">{ "type": "coverGrid", "id": "main", "row": 1, "items": "library.tiles", "activate": "library.open", "x": "library.sort.set",
@@ -401,14 +405,14 @@
           <tr><td><code>selected</code></td><td>feed</td><td><code>library.section</code></td></tr>
           <tr><td><code>previous</code></td><td>action</td><td><code>library.section.previous</code></td></tr>
           <tr><td><code>next</code></td><td>action</td><td><code>library.section.next</code></td></tr>
-          <tr><td><code>activate</code></td><td></td><td>Not available in 0.2.6</td></tr>
+          <tr><td><code>activate</code></td><td></td><td>Not available in 0.2.9</td></tr>
         </tbody>
       </table></div>
       <pre><code class="lang-json">{ "type": "rail", "id": "rail", "items": "library.sections", "selected": "library.section",
   "previous": "library.section.previous", "next": "library.section.next", "right": "main", "back": "main" }</code></pre>
 
       <h3 id="padList">padList</h3>
-      <p>A side panel's list of rows. No children; takes the cursor. <strong>Side panels only</strong> (<code>panel</code>), and only placed: none of its properties (<code>items</code>, <code>selected</code>, <code>itemTemplate</code>, <code>previous</code>, <code>next</code>, <code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code>) is available in 0.2.6.</p>
+      <p>A side panel's list of rows. No children; takes the cursor. <strong>Side panels only</strong> (<code>panel</code>), and only placed: none of its properties (<code>items</code>, <code>selected</code>, <code>itemTemplate</code>, <code>previous</code>, <code>next</code>, <code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code>) is available in 0.2.9.</p>
       <pre><code class="lang-json">{ "type": "padList", "id": "list", "row": 2 }</code></pre>
       <p>The snippets for <code>coverGrid</code>, <code>shelves</code>, <code>rail</code> and <code>padList</code> are lines of Scarlett Default's own <code>library.json</code>, <code>game-pass.json</code> and <code>panel.json</code>, which are their complete context. The side panels' layout has strict rules of its own; see the <a href="screens.html#panel">Screen reference</a>.</p>
 
@@ -435,7 +439,7 @@
           <tr><td><code>dot</code></td><td>one of <code>below</code>, <code>above</code></td><td><code>below</code>: the current tab's dot under the icons. <code>above</code> puts it over them, for a tab bar along the bottom of the screen.</td></tr>
           <tr><td><code>style</code></td><td>one of <code>icons</code>, <code>blades</code></td><td><code>icons</code>: LB, the icons and RB in a row. <code>blades</code>: see below.</td></tr>
           <tr><td><code>order</code></td><td>a list of tab IDs: <code>home</code>, <code>library</code>, <code>game-pass</code>, <code>store</code>, <code>friends</code>, each at most once</td><td>Scarlett's order. The order the frame shows the tabs in and LB and RB step through them. Tabs you leave out follow in Scarlett's order. Home stays the tab Scarlett opens on wherever you put it.</td></tr>
-          <tr><td><code>items</code></td><td>feed</td><td>Not available in 0.2.6</td></tr>
+          <tr><td><code>items</code></td><td>feed</td><td>Not available in 0.2.9</td></tr>
         </tbody>
       </table></div>
       <h4>Blades</h4>
@@ -459,7 +463,7 @@
       <p>See Blades' <code>shell.json</code> for a <code>tabPanel</code> in use.</p>
 
       <h3 id="clock">clock and statusArea</h3>
-      <p>The time (<code>clock</code>) and the battery (<code>statusArea</code>). No children; don't take the cursor. <strong>Frame only</strong>, each placed exactly once, and only placed: their <code>size</code> and <code>color</code> properties aren't available in 0.2.6.</p>
+      <p>The time (<code>clock</code>) and the battery (<code>statusArea</code>). No children; don't take the cursor. <strong>Frame only</strong>, each placed exactly once, and only placed: their <code>size</code> and <code>color</code> properties aren't available in 0.2.9.</p>
       <pre><code class="lang-json">{ "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] }</code></pre>
 
       <h3 id="hints">hints</h3>
@@ -481,10 +485,12 @@
         <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
         <tbody>
           <tr><td><code>name</code></td><td>a part of the layout's screen</td><td>Required</td></tr>
+          <tr><td><code>limit</code></td><td>whole number, <code>1</code> to <code>20</code></td><td>8. <code>home.hero.media</code> only</td></tr>
+          <tr><td><code>showLabel</code></td><td>true or false</td><td><code>true</code>. <code>home.hero.media</code> only</td></tr>
         </tbody>
       </table></div>
       <ul>
-        <li>No part has properties of its own in 0.2.6; any other key is a warning and is ignored. Place and size it with the keys every node takes.</li>
+        <li>Only <code>home.hero.media</code> takes keys of its own (<code>limit</code> and <code>showLabel</code>, see <a href="screens.html#home">Home</a>); on any other part, any other key is ignored with a warning. Place and size it with the keys every node takes.</li>
         <li>A part can be placed once in a variant. A part of another screen is an error.</li>
         <li>A part named for later can't be placed yet: that is an error.</li>
         <li>A part shows and hides itself. A <code>when</code> on it hides a frame around it instead.</li>

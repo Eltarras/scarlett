@@ -2724,7 +2724,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>此设备上找到的适用于 EmuDeck、RetroArch、Dolphin 和其他模拟器的游戏</value>
+    <value>此设备上找到的适用于 EmuDeck、RetroBat、RetroArch、Dolphin 和其他模拟器的游戏</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -2748,7 +2748,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>Scarlett 会查找 EmuDeck 的 ROM 文件夹、RetroArch 的游戏列表，以及在 Dolphin、PCSX2、DuckStation、PPSSPP、Cemu、RPCS3、Ryujinx 和 xemu 中设置的游戏文件夹。</value>
+    <value>Scarlett 会查找 EmuDeck 和 RetroBat 的 ROM 文件夹、RetroArch 的游戏列表，以及在 Dolphin、PCSX2、DuckStation、PPSSPP、Cemu、RPCS3、Ryujinx 和 xemu 中设置的游戏文件夹。</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">
@@ -3721,6 +3721,48 @@ X / Y · X / Y
   <data name="FanModeDescription" xml:space="preserve">
     <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>风扇曲线</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>风扇在每个温度下的转速。设备会自行遵循，在所有游戏中生效。</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>风扇模式为“自定义”时使用</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>设备未接受此曲线，正在使用自带的风扇控制</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>此温度允许的最低转速，以免设备过热</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>未使用。风扇模式：{0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>使用此曲线</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>允许的最低转速</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>当前 {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>温度</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>风扇转速</value>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。自定义：风扇遵循你的风扇曲线。</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>自动</value>
@@ -6121,6 +6163,30 @@ X / Y · X / Y
   <data name="XboxButtonLightDescription" xml:space="preserve">
     <value>Xbox 键内的灯光。掌机启动或唤醒后，Scarlett 会重新点亮它。</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>睡眠时亮灯</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>关闭后，掌机睡眠、启动或关机时摇杆灯保持熄灭。</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>使用电池时用不同灯光</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>为电池供电单独设置灯光。插上或拔下充电器时，Scarlett 会自动切换。</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>灯光适用于</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>下面的灯光用于此电源，设备使用该电源时显示。</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
   </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>在您更改这里的设置之前保持原样</value>
@@ -10255,6 +10321,14 @@ X / Y · X / Y
     <value>按你喜欢的顺序排列 Quick access 的标签页，并隐藏不用的标签页。完整菜单使用同样的顺序。</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
   </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>打开上次的标签页</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>Quick access 会打开你上次使用的标签页，而不是“游戏”标签页。</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
+  </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>始终显示。</value>
     <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
@@ -11250,6 +11324,14 @@ X / Y · X / Y
   <data name="SystemButtonSetupInUse0" xml:space="preserve">
     <value>另一个应用（例如 Handheld Companion 或 DS4Windows）已在使用 HidHide，且使用方式无法共享。Scarlett 没有做任何更改。要在 Scarlett 中使用 {0}，请先停止在该应用中使用 HidHide。</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0) (its detail) and a toast after Set up: another app's settings are in HidHide, so Scarlett refuses and changes nothing; {0} is the button's name. Handheld Companion and DS4Windows are app names, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupInUse01" xml:space="preserve">
+    <value>HidHide 的设置中有不属于 Scarlett 的条目：{1}。Scarlett 没有做任何更改。要在 Scarlett 中使用 {0}，请先停止在该应用中使用 HidHide。如果该应用已不存在，请在 HidHide Configuration Client 中移除它的条目。</value>
+    <comment>InGameSettingsRows.SystemButton.cs — as SystemButtonSetupInUse0, naming what is in HidHide's settings; {0} is the button's name, {1} a list of program file names and controller IDs (for example DS4Windows.exe, HID\VID_054C&amp;PID_0CE6). HidHide Configuration Client is that app's name in the Start menu, not translated</comment>
+  </data>
+  <data name="SystemButtonSetupInUseMissingDrive" xml:space="preserve">
+    <value>位于未连接驱动器上的程序</value>
+    <comment>InGameSettingsRows.SystemButton.cs — inside the list {1} of SystemButtonSetupInUse01, for a program HidHide lists but can't say the name of, because its drive (an SD card, a USB drive) isn't there</comment>
   </data>
   <data name="SystemButtonSetupNoController" xml:space="preserve">
     <value>未找到本设备的控制器。</value>
@@ -12410,5 +12492,436 @@ X / Y · X / Y
   <data name="WindowsPowerNotChanged" xml:space="preserve">
     <value>Windows 未接受此更改。</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
+  </data>
+  <data name="Streaming" xml:space="preserve">
+    <value>串流</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library: heading of the streaming rows; also StreamSession.cs, a stream whose game is not known any more</comment>
+  </data>
+  <data name="XboxCloudGaming" xml:space="preserve">
+    <value>Xbox Cloud Gaming</value>
+    <comment>StreamRoutes.cs, StreamingSettingsRows.cs — Microsoft's service, by its own name</comment>
+  </data>
+  <data name="XboxCloudGamingDescription" xml:space="preserve">
+    <value>无需安装，直接在微软服务器上玩游戏。大多数游戏需要 Game Pass。</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="XboxRemotePlay" xml:space="preserve">
+    <value>Xbox 远程同乐</value>
+    <comment>StreamRoutes.cs, XboxStreams.cs, StreamingSettingsRows.cs — playing from your own console over the network</comment>
+  </data>
+  <data name="XboxRemotePlayDescription" xml:space="preserve">
+    <value>在这里玩您自己 Xbox 主机上的游戏。Scarlett 会唤醒主机并启动游戏。</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
+  </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>电脑串流</value>
+  </data>
+  <data name="SignInToXboxForConsoles" xml:space="preserve">
+    <value>在 设置 → 账户 中登录 Xbox，即可查看您的主机。</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>
+  </data>
+  <data name="CouldntReadYourXboxConsoles" xml:space="preserve">
+    <value>Xbox 没有返回您的主机列表。远程同乐仍可打开，您可以在那里选择主机。</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when Xbox did not answer</comment>
+  </data>
+  <data name="NoXboxConsolesFound" xml:space="preserve">
+    <value>您的 Xbox 账户中没有找到主机。</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when the account has no console</comment>
+  </data>
+  <data name="TurnOnRemoteFeaturesOn0" xml:space="preserve">
+    <value>请在 {0} 上打开远程功能：设置 → 设备和连接 → 远程功能。</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play; XboxStreams.cs — loading screen for a moment. {0} is the console's name (or several); the path is the console's own menu</comment>
+  </data>
+  <data name="PlayOn" xml:space="preserve">
+    <value>选择游玩方式…</value>
+    <comment>GamePageSurface.Streaming.cs — game page button that lists this device and the streaming routes; also that panel's title</comment>
+  </data>
+  <data name="Stream0" xml:space="preserve">
+    <value>串流 · {0}</value>
+    <comment>GamePageSurface.Streaming.cs — game page button; {0} is where the game streams from (a console's name or Xbox Cloud Gaming)</comment>
+  </data>
+  <data name="TryAnyway" xml:space="preserve">
+    <value>仍然尝试</value>
+    <comment>GamePageSurface.Streaming.cs — Play on…, beside a route Scarlett is not sure about</comment>
+  </data>
+  <data name="CloudStreaming" xml:space="preserve">
+    <value>云端串流</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="PickYourConsoleThere" xml:space="preserve">
+    <value>打开远程同乐，在那里选择主机</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox remote play when the consoles are not known: the player picks one on Xbox's page</comment>
+  </data>
+  <data name="RemoteFeaturesAreOff" xml:space="preserve">
+    <value>远程功能已关闭</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: its remote features are off</comment>
+  </data>
+  <data name="XboxSwitchedOff" xml:space="preserve">
+    <value>已关机</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it is shut down and can't be woken</comment>
+  </data>
+  <data name="XboxAsleep" xml:space="preserve">
+    <value>休眠中</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it sleeps and Scarlett can wake it</comment>
+  </data>
+  <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
+    <value>此设备上没有，但可以串流游玩</value>
+    <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="StreamNeedsEdge" xml:space="preserve">
+    <value>Xbox 串流需要在 Microsoft Edge 中打开，但未安装 Edge。请安装后重试。</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>
+  </data>
+  <data name="StreamNeedsInternet" xml:space="preserve">
+    <value>您未连接到网络。请连接后重试。</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started with no network connection</comment>
+  </data>
+  <data name="StreamOf0DidntOpen" xml:space="preserve">
+    <value>无法打开 {0} 的串流。请重试。</value>
+    <comment>LaunchSurface.Streaming.cs — error when Edge's window never came up; {0} is the game</comment>
+  </data>
+  <data name="Game0On1" xml:space="preserve">
+    <value>{0}（{1}）</value>
+    <comment>LaunchSurface.Streaming.cs — a stream's name in Quick access; {0} is the game, {1} the console's name or Xbox Cloud Gaming</comment>
+  </data>
+  <data name="OpeningXboxCloudGaming" xml:space="preserve">
+    <value>正在打开 Xbox Cloud Gaming…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="OpeningXboxRemotePlay" xml:space="preserve">
+    <value>正在打开 Xbox 远程同乐…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="ConnectingToXbox0" xml:space="preserve">
+    <value>正在连接 {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="WakingXbox0" xml:space="preserve">
+    <value>正在唤醒 {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="StartingGame0OnXbox1" xml:space="preserve">
+    <value>正在 {1} 上启动 {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the game, {1} the console's name</comment>
+  </data>
+  <data name="Xbox0DidntAnswer" xml:space="preserve">
+    <value>{0} 没有响应。请在远程同乐中自行启动游戏。</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0IsSwitchedOff" xml:space="preserve">
+    <value>{0} 已关机。请开机后再玩。</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0DidntWakeUp" xml:space="preserve">
+    <value>{0} 没有唤醒。您可能需要手动开机。</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>扫描文件夹中的游戏</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>查找文件夹及其子文件夹中的游戏，可一次全部添加，也可逐个添加</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>打开存放游戏的文件夹，然后选择“扫描此文件夹”</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>扫描此文件夹</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>正在查找游戏…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>在此文件夹中未找到游戏</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>Scarlett 会在此文件夹及其下最多四层文件夹中查找程序。</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>已将 {0} 款游戏添加到你的游戏库</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>你想玩哪个版本？</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>始终启动我选择的版本</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
+    <value>之后可在 ≡ 选项 → 版本 中更改</value>
+    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>版本</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>此游戏有多个版本。选择要启动的版本。</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>每次询问</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
+    <value>{0} 可能在询问要玩 {1} 的哪个版本。Scarlett 无法从这里读取它：显示它才能回答。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
+  </data>
+  <data name="SaveBackups" xml:space="preserve">
+    <value>存档备份</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
+  </data>
+  <data name="BackUpSaves" xml:space="preserve">
+    <value>备份存档</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the switch</comment>
+  </data>
+  <data name="SaveBackupsDescription" xml:space="preserve">
+    <value>当你关闭自己添加的游戏时，Scarlett 会备份其存档。它使用 Ludusavi，这是一个免费程序，开启此选项时由 Scarlett 下载。</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch. Ludusavi is a program and keeps its name</comment>
+  </data>
+  <data name="DownloadingLudusavi" xml:space="preserve">
+    <value>正在下载 Ludusavi…</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch while it downloads</comment>
+  </data>
+  <data name="LudusaviNotDownloaded" xml:space="preserve">
+    <value>无法下载 Ludusavi。Scarlett 会在你下次玩完游戏后重试。</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice</comment>
+  </data>
+  <data name="SaveBackupFolder" xml:space="preserve">
+    <value>备份文件夹</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the folder backups are put in; also the title of the page to choose it</comment>
+  </data>
+  <data name="SaveBackupFolderDescription" xml:space="preserve">
+    <value>也可以使用 OneDrive 或 Google Drive 中的文件夹。之前的备份会留在原处，并保留在每个游戏的列表中。</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupFolderChoose" xml:space="preserve">
+    <value>选择备份的存放位置</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under the title of the page to choose it</comment>
+  </data>
+  <data name="UseThisFolder" xml:space="preserve">
+    <value>使用此文件夹</value>
+    <comment>LibrarySettingsRows.Saves.cs, GameOptionsPanels.Saves.cs — in the folder browser: picks the folder that is open</comment>
+  </data>
+  <data name="SaveBackupFolderInSaves" xml:space="preserve">
+    <value>此文件夹属于某个游戏的存档。请为备份选择其他文件夹。</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice, the folder was refused</comment>
+  </data>
+  <data name="SaveBackupCopies" xml:space="preserve">
+    <value>保留的备份数</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a number</comment>
+  </data>
+  <data name="SaveBackupCopiesDescription" xml:space="preserve">
+    <value>针对每个游戏。新备份会取代最早的备份。</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupsGameDescription" xml:space="preserve">
+    <value>备份其存档或还原较早的存档</value>
+    <comment>GameOptionsPanels.cs — a row in a game's ≡ Options, under SaveBackups</comment>
+  </data>
+  <data name="WhichSaves" xml:space="preserve">
+    <value>备份内容</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the row and page to choose what is backed up</comment>
+  </data>
+  <data name="SavesListedAs0" xml:space="preserve">
+    <value>{0} 的存档（依据 Ludusavi 列表）</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row. {0} = the game's name in Ludusavi's list</comment>
+  </data>
+  <data name="SavesNotSettled" xml:space="preserve">
+    <value>Scarlett 不确定这是哪个游戏，因此不会备份。请在此处选择。</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row, nothing is chosen</comment>
+  </data>
+  <data name="BackUpNow" xml:space="preserve">
+    <value>立即备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="LookingForSaves" xml:space="preserve">
+    <value>正在查找存档…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesNoneNow" xml:space="preserve">
+    <value>在此设备上未找到存档</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesFound012" xml:space="preserve">
+    <value>文件：{0}  ·  {1}  ·  上次保存 {2}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now. {0} = a number, {1} = a size (2.1 MB), {2} = a date and time</comment>
+  </data>
+  <data name="SavesFound01" xml:space="preserve">
+    <value>文件：{0}  ·  {1}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now, when the date is not known. {0} = a number, {1} = a size</comment>
+  </data>
+  <data name="SavesCouldntBeListed" xml:space="preserve">
+    <value>无法读取。请检查网络连接和备份文件夹。</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="SavesLastFailed" xml:space="preserve">
+    <value>上次备份未成功。请在此重试。</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesByHandOnly" xml:space="preserve">
+    <value>仅手动备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a line of information</comment>
+  </data>
+  <data name="SavesCantTell" xml:space="preserve">
+    <value>Scarlett 还无法判断此游戏何时关闭。请从 Scarlett 启动一次，或使用“立即备份”。</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that line</comment>
+  </data>
+  <data name="Backups" xml:space="preserve">
+    <value>备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over them</comment>
+  </data>
+  <data name="LookingForBackups" xml:space="preserve">
+    <value>正在查找备份…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="NoBackupsYet" xml:space="preserve">
+    <value>尚无备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="BackupsBeforeRestoring" xml:space="preserve">
+    <value>还原前创建</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over backups Scarlett made just before a restore</comment>
+  </data>
+  <data name="BackingUpSaves0" xml:space="preserve">
+    <value>正在备份 {0} 的存档…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesBackedUp0" xml:space="preserve">
+    <value>已备份 {0} 的存档</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesAlreadyBackedUp0" xml:space="preserve">
+    <value>{0} 的存档已备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesCloseFirst0" xml:space="preserve">
+    <value>请先关闭 {0}。游戏运行或挂起时不会动它的存档。</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesNotBackedUp0" xml:space="preserve">
+    <value>无法备份 {0} 的存档。请在其“选项 → 存档备份”中重试。</value>
+    <comment>SaveBackupService.cs, GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesWhichGame0" xml:space="preserve">
+    <value>{0} 的存档未备份：Scarlett 不确定这是哪个游戏。请在其“选项 → 存档备份”中选择。</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="SavesNoneFound0" xml:space="preserve">
+    <value>未找到 {0} 的存档，因此没有备份。请在其“选项 → 存档备份”中选择存档文件夹。</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="RestoreThisBackup" xml:space="preserve">
+    <value>还原此备份？</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the question before a restore; the two dates are under it</comment>
+  </data>
+  <data name="RestoreSavesDescription" xml:space="preserve">
+    <value>会先备份此设备上的存档</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Restore in that question</comment>
+  </data>
+  <data name="ThisBackup" xml:space="preserve">
+    <value>此备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the backup</comment>
+  </data>
+  <data name="SavesOnThisDevice" xml:space="preserve">
+    <value>此设备上的存档</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, over the date of the saves there now</comment>
+  </data>
+  <data name="DateNotKnown" xml:space="preserve">
+    <value>日期未知</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, in place of a date</comment>
+  </data>
+  <data name="BackUpOlderSaves" xml:space="preserve">
+    <value>备份较旧的存档？</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question, the newest backup is newer than the saves; the two dates are under it</comment>
+  </data>
+  <data name="NewestBackup" xml:space="preserve">
+    <value>最新备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the newest backup</comment>
+  </data>
+  <data name="BackUpAnyway" xml:space="preserve">
+    <value>仍然备份</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to that question</comment>
+  </data>
+  <data name="RestoreSaves" xml:space="preserve">
+    <value>还原</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to the question before a restore</comment>
+  </data>
+  <data name="RestoringSaves0" xml:space="preserve">
+    <value>正在还原 {0} 的存档…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoredSaves01" xml:space="preserve">
+    <value>已还原 {0} 在 {1} 的存档</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the date of the backup</comment>
+  </data>
+  <data name="RestoreNotKept0" xml:space="preserve">
+    <value>未还原任何内容：无法先备份 {0} 当前的存档。</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoreFailed01" xml:space="preserve">
+    <value>{0} 的存档未能全部还原。你原有的存档在其备份的“{1}”下。</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the heading BackupsBeforeRestoring</comment>
+  </data>
+  <data name="SavesOf0AreBeingRestored" xml:space="preserve">
+    <value>正在还原 {0} 的存档。请稍后再启动。</value>
+    <comment>LaunchSurface.cs — a notice at Play. {0} = the game</comment>
+  </data>
+  <data name="SearchByAnotherName" xml:space="preserve">
+    <value>用其他名称搜索</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NameOfTheGame" xml:space="preserve">
+    <value>游戏名称</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the hint in the text box</comment>
+  </data>
+  <data name="ChooseItsSaveFolder" xml:space="preserve">
+    <value>选择其存档文件夹</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="ChooseItsSaveFolderDescription" xml:space="preserve">
+    <value>适用于不在列表中的游戏</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: under that row</comment>
+  </data>
+  <data name="InLudusavisList" xml:space="preserve">
+    <value>Ludusavi 列表中</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the heading over the names</comment>
+  </data>
+  <data name="LookingInTheList" xml:space="preserve">
+    <value>正在列表中查找…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NothingInTheListLike0" xml:space="preserve">
+    <value>列表中没有与 {0} 相似的内容</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up. {0} = the name searched for</comment>
+  </data>
+  <data name="LudusavisListNotLoaded" xml:space="preserve">
+    <value>无法加载列表。请检查网络连接。</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="SaveFolderTooWide" xml:space="preserve">
+    <value>请选择仅包含此游戏存档的文件夹。</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>使用我自己的图片</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>无法使用该图片，请试试 PNG 或 JPG。</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>再次选择 Scarlett，这样以后卸载 Scarlett 时 Armoury Crate 会自动恢复（需一次管理员确认）。</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
 </root>

@@ -251,6 +251,31 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
+        /// <summary>≡ Options → Version: ask at Play, or always start one of the game's versions.</summary>
+        private void OpenSteamVersion(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            var question = SteamVersionChoice.Question(g);
+            var chosen = SteamVersionChoice.Always(g, question);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("SteamVersion"), g.Name, 440);
+            PadRow Row(SteamVersion? version) => new()
+            {
+                Label = version?.Label ?? L10n.Get("AskEachTime"),
+                Glyph = version == chosen ? "\uE73E" : version == null ? "\uE897" : "\uE768",
+                Invoke = () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    SteamVersionChoice.Choose(g, version);
+                    p.Back?.Invoke();
+                    options.List.RefreshValues();
+                },
+            };
+            p.List.SetRows(question.Choices.Select(Row).Prepend(Row(null)).ToArray(),
+                chosen == null ? 0 : question.Choices.ToList().IndexOf(chosen) + 1);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
         private void EditLaunchOptions(Game game)
         {
             var panel = (PadPanel)_host.TopPanel!;

@@ -36,7 +36,7 @@
       <p class="label">Plugins</p>
       <h1>Runtime and API</h1>
       <p class="lede">Everything a plugin's script can use, and the rules it runs under: the sandbox, every limit, and the whole <code>scarlett</code> object, member by member.</p>
-      <p class="for">For Scarlett 0.2.6, API version 1</p>
+      <p class="for">For Scarlett 0.2.9, API version 1</p>
 
       <h2 id="runtime">The runtime</h2>
 
@@ -84,32 +84,36 @@
       <div class="scroll"><table>
         <thead><tr><th>Limit</th><th>Value</th><th>When it is broken</th></tr></thead>
         <tbody>
-          <tr><td>Time for a Quick access callback: <code>rows</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code>, <code>onHide</code></td><td>250 ms</td><td>The call stops. A strike.</td></tr>
+          <tr><td>Time for a call a screen waits on: <code>rows</code>, <code>games</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code>, <code>onHide</code>, <code>onRun</code></td><td>250 ms</td><td>The call stops. A strike.</td></tr>
           <tr><td>Time for any other call: the script's first run, an event, a timer, a <code>fetch</code> answer</td><td>10 s</td><td>The call stops. A strike.</td></tr>
           <tr><td>Memory one call may allocate</td><td>32 MiB</td><td>The call stops. A strike.</td></tr>
           <tr><td>Statements one call may run</td><td>10,000,000</td><td>The call stops. A strike.</td></tr>
           <tr><td>How deep calls may nest</td><td>128</td><td>The call stops. A strike.</td></tr>
           <tr><td>Longest array</td><td>100,000 items</td><td>The call stops, as too much memory. A strike.</td></tr>
-          <tr><td>Time one regular expression may run</td><td>250 ms</td><td>Keep regular expressions simple.</td></tr>
+          <tr><td>Time one regular expression may run</td><td>250 ms</td><td>The call stops. A strike.</td></tr>
           <tr><td>Stored data</td><td>256 KiB of JSON; keys of 1 to 128 characters; values nested at most 64 deep</td><td><code>storage.set</code> throws.</td></tr>
           <tr><td><code>fetch</code></td><td>4 at once; request body 64 KiB; response 1 MiB; 15 s; 3 redirects; 32 headers</td><td>The promise rejects.</td></tr>
           <tr><td>Timers</td><td>16 at once; at least 250 ms; at most 1 day</td><td>A 17th throws. Shorter and longer delays are moved to the bounds.</td></tr>
           <tr><td>Notifications</td><td>200 characters; one per 2 s</td><td>Cut with "…"; one within 2 s of the last is dropped.</td></tr>
           <tr><td>Log</td><td>500 characters a line; 100 lines a minute</td><td>Cut with "…"; lines past 100 in a minute are dropped.</td></tr>
           <tr><td>Quick access tabs</td><td>2 per plugin; titles of 1 to 32 characters</td><td><code>addTab</code> throws.</td></tr>
+          <tr><td>Settings page</td><td>1 per plugin; title of 1 to 48 characters; 64 rows</td><td><code>addPage</code> throws; rows past 64 are left out.</td></tr>
+          <tr><td><kbd>≡</kbd> Options rows</td><td>4 per plugin; label of 1 to 48 characters</td><td><code>gameActions.add</code> throws.</td></tr>
+          <tr><td>Home shelf</td><td>1 per plugin; title of 1 to 32 characters; 24 games</td><td><code>addShelf</code> throws; games past 24 are left out.</td></tr>
+          <tr><td>Library collections</td><td>2 per plugin; title of 1 to 32 characters; 500 games each</td><td><code>addCollection</code> throws; games past 500 are left out.</td></tr>
           <tr><td>Rows</td><td>64 a tab</td><td>The rest are left out.</td></tr>
-          <tr><td><code>tab.refresh()</code></td><td>4 a second</td><td>Calls in between are merged into one.</td></tr>
+          <tr><td><code>refresh()</code> of a tab, a page, a shelf or a collection</td><td>4 a second</td><td>Calls in between are merged into one.</td></tr>
           <tr><td>Jobs waiting for your plugin</td><td>256</td><td>New ones are dropped.</td></tr>
         </tbody>
       </table></div>
 
       <h3 id="strikes">Strikes</h3>
       <p>A call stopped for time, memory, statements or nesting is a <strong>strike</strong>. Settings shows it as the plugin's last error, such as "Took too long in onAction (strike 1 of 3)." The other wordings are "Used too much memory", "Ran too many statements" and "Nested calls too deeply".</p>
-      <p>On the <strong>third strike</strong>, Scarlett stops the plugin, turns it off and tells the player: "<em>name</em> was turned off: it broke its limits three times. Turn it on again in Settings → Extensions". The plugin's status reads "Turned off: it broke its limits three times". Turning it on again doesn't ask for approval again. Strikes start from zero each time the plugin starts.</p>
+      <p>On the <strong>third strike</strong>, Scarlett stops the plugin, turns it off and tells the player: "<em>name</em> was turned off: it broke its limits three times. Turn it on again in Settings → Plugins". The plugin's status reads "Turned off: it broke its limits three times". Turning it on again doesn't ask for approval again. Strikes start from zero each time the plugin starts.</p>
 
       <h3 id="errors">Errors</h3>
       <p>An error your script throws and doesn't catch stops that call, and Settings shows it as the plugin's <strong>Last error</strong>, with where it happened and the line, such as <code>onAction: counts is not defined (line 12)</code>. An error is <strong>not</strong> a strike: the plugin keeps running and its next call starts fresh.</p>
-      <p>The "where" is the name of what Scarlett called: the script's file name for its first run, the event's name, <code>a timer</code>, <code>a fetch's answer</code>, <code>rows()</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code> or <code>onHide</code>.</p>
+      <p>The "where" is the name of what Scarlett called: the script's file name for its first run, the event's name, <code>a timer</code>, <code>a fetch's answer</code>, <code>rows()</code>, <code>games()</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code>, <code>onHide</code> or <code>onRun</code>.</p>
       <p>Errors inside an <code>async</code> function, or after an <code>await</code>, reject that function's promise as usual in JavaScript. Catch them yourself and log them:</p>
       <pre><code class="lang-js">async function load() {
   try {
@@ -132,7 +136,13 @@ scarlett.storage.keys();
 scarlett.events.on(name, handler);           // returns a function that stops listening
 scarlett.fetch(url, options);                // returns a promise of a response
 scarlett.ui.toast(text);
-scarlett.quickAccess.addTab(tab);            // returns { id, refresh() }</code></pre>
+scarlett.quickAccess.addTab(tab);            // returns { id, refresh() }
+scarlett.settings.addPage(page);             // returns { refresh() }
+scarlett.gameActions.add(row);               // returns { id }
+scarlett.home.addShelf(shelf);               // returns { id, refresh() }
+scarlett.library.addCollection(collection);  // returns { id, refresh() }
+scarlett.library.games();                    // every game in the library
+scarlett.library.get(id);                    // one game, or null</code></pre>
 
       <h3 id="api-version"><code>scarlett.apiVersion</code></h3>
       <p>The number <code>1</code>: the version of the API this Scarlett gives your plugin. It is the <code>apiVersion</code> your manifest names.</p>
@@ -188,7 +198,7 @@ scarlett.storage.remove("old-key");</code></pre>
           <tr><td><code>device.wake</code></td><td>none</td><td><code>{ slept }</code></td><td>Scarlett runs again after <code>device.sleep</code>. <code>slept</code> is <code>false</code> when the device didn't sleep after all.</td></tr>
         </tbody>
       </table></div>
-      <p>A game's events follow its state: it runs (<code>game.started</code> or <code>game.resumed</code>), is suspended, and exits. An event that would leave a game in the state it is already in isn't sent. Apps get no game events, and games started outside Scarlett aren't seen. <code>library.changed</code> doesn't say what changed, and a plugin can't read the library in 0.2.6.</p>
+      <p>A game's events follow its state: it runs (<code>game.started</code> or <code>game.resumed</code>), is suspended, and exits. An event that would leave a game in the state it is already in isn't sent. Apps get no game events, and games started outside Scarlett aren't seen. <code>library.changed</code> doesn't say what changed; read the library again with <a href="#library"><code>scarlett.library.games()</code></a>.</p>
       <pre><code class="lang-js">const stop = scarlett.events.on("game.started", ({ game }) =&gt; {
   scarlett.log("Started", game.title, "from", game.source);
 });
@@ -336,7 +346,7 @@ async function send(score) {
           <tr><td><code>id</code></td><td>The tab's ID: 1 to 32 of <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code> and hyphens, such as <code>"session"</code>. Unique among your plugin's tabs. Scarlett remembers where the player put your tab by your plugin's ID and this ID, so keep it the same between versions.</td><td>yes</td></tr>
           <tr><td><code>title</code></td><td>The tab's name: 1 to 32 characters, spaces at the ends trimmed.</td><td>yes</td></tr>
           <tr><td><code>icon</code></td><td>A glyph or a <code>.png</code> (<a href="#tab-icons">below</a>).</td><td>no</td></tr>
-          <tr><td><code>content</code></td><td><code>"rows"</code>, the only kind of content in 0.2.6.</td><td>no; <code>"rows"</code></td></tr>
+          <tr><td><code>content</code></td><td><code>"rows"</code>, the only kind of content in 0.2.9.</td><td>no; <code>"rows"</code></td></tr>
           <tr><td><code>rows</code></td><td>A function that returns the tab's rows, or an array of rows (<a href="#rows">Rows</a>).</td><td>yes</td></tr>
           <tr><td><code>onAction</code></td><td><code>(id) =&gt; {}</code>: a button row was pressed.</td><td>no</td></tr>
           <tr><td><code>onChange</code></td><td><code>(id, value) =&gt; {}</code>: the player changed a toggle, choice or slider.</td><td>no</td></tr>
@@ -460,6 +470,26 @@ function clock() {
         <li>The player can change all of this in <strong>Settings → In game → Arrange tabs</strong>, also at the foot of the menu's System tab: put every tab, Scarlett's and plugins', in any order, and hide any tab but Game and System, as long as at least 4 stay shown. A plugin's tab is listed there with "From <em>plugin name</em>" under it.</li>
         <li>A new plugin tab goes at the end. When a plugin is off or removed, its tabs keep their places and come back there when it is on again.</li>
       </ul>
+
+      <h2 id="settings-page"><code>scarlett.settings.addPage(page)</code></h2>
+      <p>Adds a page of the plugin's own, opened with <strong>Open settings</strong> on its page in Settings → Plugins. Needs <code>settings.page</code>; one per plugin. It takes <code>title</code> (1 to 48 characters), <code>icon</code> (a glyph, optional; not a picture) and the <code>rows</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code> and <code>onHide</code> of a <a href="#add-tab">tab</a>. The <a href="#rows">rows</a> are the same.</p>
+
+      <h2 id="game-actions"><code>scarlett.gameActions.add(row)</code></h2>
+      <p>Adds a row to every game's <kbd>≡</kbd> Options, under the plugin's name. Needs <code>game.action</code>; up to 4. It takes <code>id</code> (as a tab's), <code>label</code> (1 to 48 characters), <code>detail</code> (optional, cut to 120), <code>sources</code> (optional: only for these stores, of <code>steam</code>, <code>xbox</code>, <code>epic</code>, <code>gog</code>, <code>manual</code>, <code>emulated</code>) and <code>onRun(game)</code>, called with the <a href="#game-info">game</a> when the player picks the row.</p>
+
+      <h2 id="game-lists">Home shelves and Library collections</h2>
+      <p><code>scarlett.home.addShelf</code> needs <code>home.shelf</code> (one per plugin), <code>scarlett.library.addCollection</code> needs <code>library.collection</code> (up to 2). Both take <code>id</code>, <code>title</code> (1 to 32 characters) and <code>games</code>: a function that returns game IDs in the order to show them, or an array of them. Each game shows once. Games the player hid, or that aren't in the library now, are left out. An empty shelf isn't drawn. Scarlett asks again when Home or the Library comes on screen and after <code>refresh()</code>, and shows the last list meanwhile.</p>
+      <pre><code class="lang-js">const shelf = scarlett.home.addShelf({
+  id: "recent",
+  title: "Recently played",
+  games: () =&gt; scarlett.library.games()
+    .filter((game) =&gt; game.lastPlayed !== null)
+    .sort((a, b) =&gt; Date.parse(b.lastPlayed) - Date.parse(a.lastPlayed))
+    .map((game) =&gt; game.id),
+});</code></pre>
+
+      <h2 id="library"><code>scarlett.library</code></h2>
+      <p>Needs <code>library.read</code>. <code>games()</code> returns every game in the library as a <a href="#game-info">game object</a>, hidden ones too, and no apps. <code>get(id)</code> returns one, or <code>null</code>.</p>
 
       <h2 id="timers">Timers</h2>
       <div class="scroll"><table class="keys">

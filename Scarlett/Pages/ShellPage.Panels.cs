@@ -35,7 +35,7 @@ namespace Scarlett.Pages
         private void OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open)
         {
             var grid = new CoverGrid { WidensWithScreen = true }; // a full-screen panel
-            grid.SetColumns(6, 150, 232);
+            grid.SetCoverColumns(6);
             grid.SetItems(items, L10n.Get("NothingHere"));
             var panel = new PadPanel(PanelSide.Full, eyebrow, title);
             // Give the scroll viewer the space between the header and the footer.

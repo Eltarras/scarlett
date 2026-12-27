@@ -34,7 +34,7 @@
     <h1>What Scarlett <em>sends, and keeps.</em></h1>
     <p class="lede">Scarlett is a game launcher that runs on your device. It has no Scarlett account, no analytics, no telemetry and no automatic crash reporting. It talks straight from your device to the services you use, such as Steam or Xbox, and to GitHub for updates. It sends something to Scarlett's team only when you send a problem report yourself. This page says what goes where, and when.</p>
     <!-- Set this to the day the page is merged. -->
-    <p class="for">Effective 24 December 2026</p>
+    <p class="for">Effective 26 December 2026</p>
 
     <h2 id="short">The short version</h2>
     <ul>
@@ -63,6 +63,7 @@
       <li><strong>Steam, Microsoft Store and Game Pass, Epic Games Store and GOG</strong> are asked for store lists, game details and search results when you browse the Store tab, search, or open a game's page. Requests carry store game IDs, game titles or your search words, your country (from Windows' region setting) and your language. Scarlett also searches Steam's store by title to find art and details for games from other stores and games you added yourself.</li>
       <li><strong>CheapShark</strong> is asked for deals and prices when you browse deals or open a game's page. Requests carry a Steam game ID or a game title. No key or account is used.</li>
       <li><strong>IsThereAnyDeal</strong> is asked for prices only if you have entered your own IsThereAnyDeal API key. Requests carry your key, a game ID or title and your country.</li>
+      <li><strong>Save backups</strong> (off unless you turn them on): GitHub is asked for Ludusavi once, and for its public list of where games keep their saves at most once a day. The whole list is downloaded and nothing about you or your games is sent. See <a href="#local">What stays on your device</a>.</li>
       <li><strong>LaunchBox Games Database</strong>: if you turn on LaunchBox details (off unless you turn it on), Scarlett downloads the whole database file once, and again when you press Update. Nothing about you is sent, and lookups after that happen on your device.</li>
     </ul>
 
@@ -155,7 +156,8 @@
       <li><strong>Your library</strong>, games you added, play time, last played, achievements, your friends' recent games, artwork and store details you picked, and downloaded pictures and lists.</li>
       <li><strong>Logs</strong> of what Scarlett did, for fixing problems. They can include game names, your device model and driver versions, Steam account IDs and error messages. Scarlett is written to keep passwords and tokens out of them. The main log is cut back once it passes about 1 MB. Logs leave your device only if you use <strong>Copy recent log</strong> and share the text yourself, for example in a bug report, or send the end of the log with <strong>Report a problem</strong>.</li>
     </ul>
-    <p>Two things are kept outside that folder: Legendary's Epic sign-in (see <a href="#epic">Epic Games</a>) and copies of drivers Scarlett replaced, in <code>Program Files\Scarlett\DriverBackups</code>.</p>
+    <p>Three things are kept outside that folder: Legendary's Epic sign-in (see <a href="#epic">Epic Games</a>), copies of drivers Scarlett replaced, in <code>Program Files\Scarlett\DriverBackups</code>, and save backups, if you turn them on.</p>
+    <p><strong>Save backups</strong> (Experimental channel only) are off until you turn them on. Scarlett then downloads <a href="https://github.com/mtkennerly/ludusavi">Ludusavi</a>, an open-source program, from GitHub and checks it against a fixed fingerprint. It also downloads Ludusavi's public list of where games keep their saves, at most once a day. The list is fetched whole and searched on your device, so no game names are sent. The backups are ordinary files in <code>Scarlett Save Backups</code> in your user folder, or in a folder you choose. They stay there if you turn this off or remove Scarlett. Scarlett sends them nowhere; if you choose a folder that OneDrive or another service syncs, that service uploads them.</p>
 
     <h2 id="reports">Problem reports</h2>
     <p><strong>Settings → Updates and about → Troubleshooting → Report a problem</strong> sends a report to Scarlett's team. Nothing is sent until you press Send, and you see the whole report, exactly as it goes, before you do.</p>

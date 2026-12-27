@@ -41,6 +41,9 @@ namespace Scarlett.Tests
                 ExperimentalFeature.MouseWheelSecondary,
                 ExperimentalFeature.EnhancedSleepOtherPcs,
                 ExperimentalFeature.WindowsPower,
+                ExperimentalFeature.FanCurve, // after 0.2.9
+                ExperimentalFeature.SaveBackups, // after 0.2.9.1
+                ExperimentalFeature.Streaming,
             }, ExperimentalFeatures.All);
         }
 
