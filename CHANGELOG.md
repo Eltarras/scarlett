@@ -34,6 +34,46 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
+  suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
+  7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
+  are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
+  those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
+  tried with a real game yet.
+- **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
+  disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
+  back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
+  sleep, and not when the controller was back before that game ran again. Now a game you suspended earlier gets the
+  controller reconnected when you resume it, whatever store it is from, and so does the game in front. That resume
+  takes about five seconds longer. Your other suspended games miss the reconnect, so each of them gets its own when you
+  resume it. The setting could also stop working until Scarlett restarted, after the controllers were taken off and put
+  back on; that is fixed too. Megabonk may still not take the controller back if you suspended it before the sleep. Not
+  tried on a handheld yet.
+- **Experimental: your installed Ubisoft Connect, EA app and Battle.net games are in the library.** Scarlett finds them by
+  itself and starts them through their launcher, which has to be installed and signed in. **Settings → Library** has a
+  switch for each. A game Steam, Epic or Xbox installed is listed once, as theirs, and one you already added yourself stays
+  as it is, with its art, play time and options. Uninstall opens the launcher's own uninstall, or its library for the EA
+  app: Scarlett doesn't delete these games itself. For Battle.net games, Quick Resume, Scarlett's frame limiter and Mouse
+  controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
+  games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
+  with the real launchers yet. Requested by yannak93 on Reddit.
+- **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
+  accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
+  installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and
+  offers **Hand over to Epic**, also under **≡ Options**: Scarlett writes the record Epic needs, and you choose **Scan for
+  installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
+  has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
+  Experimental channel only, and not tried with Epic's launcher yet.
+- **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
+  which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
+  outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and
+  on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
+  trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
+  whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
+  to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
+  read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
 
 ## 0.2.9.1 (2026-12-26)
 

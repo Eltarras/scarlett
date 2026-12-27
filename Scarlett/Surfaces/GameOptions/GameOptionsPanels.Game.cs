@@ -18,6 +18,16 @@ namespace Scarlett.Surfaces
     // What ≡ Options' rows open for the game itself: uninstalling, its name, hiding it and launch options.
     internal sealed partial class GameOptionsPanels
     {
+        /// <summary>
+        /// Ask, then uninstall: <paramref name="question"/> for a game Scarlett uninstalls. For a launcher's game it asks to
+        /// open the launcher, which has a question of its own before anything is deleted.
+        /// </summary>
+        internal void AskToUninstall(PanelSide side, Game g, string question)
+        {
+            string yes = LauncherGames.Of(g.Source) is { } launcher ? L10n.Format("Open0", launcher.Name) : L10n.Get("Uninstall");
+            _host.Confirm(side, question, yes, () => UninstallGame(g));
+        }
+
         /// <summary>The game being uninstalled now, if any.</summary>
         private Game? _uninstalling;
 
@@ -31,6 +41,22 @@ namespace Scarlett.Surfaces
         internal async void UninstallGame(Game g)
         {
             if (ThemePreview.Holds(PreviewGate.Uninstall)) return;
+            if (LauncherGames.Of(g.Source) is { } launcher)
+            {
+                _gamePage.Close();
+                try
+                {
+                    await Uninstaller.OpenInLauncherAsync(g);
+                    _host.ShowToast(L10n.Format("Uninstall0In1Now", g.Name, launcher.Name));
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Uninstall] {g.Key}: {launcher.Name} didn't open: {ex}");
+                    _host.ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), NoticeKind.Error);
+                }
+                return;
+            }
+            if (EpicHandovers.ThroughEpic(g)) { EpicHandoverPanel.Uninstall(_host, g); return; }
             if (_uninstalling is { } running)
             {
                 _host.ShowToast(L10n.Format("Uninstalling0", running.Name), NoticeKind.Working);

@@ -347,6 +347,7 @@ namespace Scarlett.Tests
             public bool TurnOffForFreeze() { Did.Add(nameof(TurnOffForFreeze)); return true; }
             public void TurnOnBeforeExit(Action<Action>? post) => Did.Add(nameof(TurnOnBeforeExit));
             public bool ReconnectWhole() { Did.Add(nameof(ReconnectWhole)); return true; }
+            public bool AlreadyBack => true;
             public void DevicesChanged() => Did.Add(nameof(DevicesChanged));
             public void Woke() => Did.Add(nameof(Woke));
         }
@@ -368,6 +369,7 @@ namespace Scarlett.Tests
             var device = new DeviceSwitch();
             var power = new HeldControllerPower(device, () => true);
             Assert.True(power.IsOff);
+            Assert.False(power.AlreadyBack); // no reconnect because of it either
             // It counts as gone, so a sleep goes on; nothing restarted.
             Assert.Equal((true, true, false, false), AllOf(power));
             Assert.Equal(new[] { "Woke" }, device.Did);
@@ -381,6 +383,7 @@ namespace Scarlett.Tests
             var power = new HeldControllerPower(device, () => held);
             held = false; // let go: asked every time
             Assert.False(power.IsOff);
+            Assert.True(power.AlreadyBack);
             Assert.Equal((true, true, true, true), AllOf(power));
             Assert.Equal(new[] { "TurnOff", "TurnOffForFreeze", "TurnOn", "TurnOnBeforeExit", "StartRestart", "ReconnectWhole", "DevicesChanged", "Woke" }, device.Did);
             device.IsOff = true;

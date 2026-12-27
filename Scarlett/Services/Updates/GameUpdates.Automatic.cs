@@ -239,7 +239,7 @@ namespace Scarlett.Services.Updates
 
         /// <summary>The games Scarlett can update by itself: Steam's, and Epic's installed through Scarlett. None on Stable.</summary>
         public static bool CanUpdateItself(Game game) => AutomaticOffered
-            && (game.Source == GameSource.Steam || game.Source == GameSource.Epic && Legendary.IsInstalled);
+            && (game.Source == GameSource.Steam || game.Source == GameSource.Epic && Legendary.IsInstalled && !EpicHandovers.ThroughEpic(game));
 
         /// <summary>The game's own choice (≡ Options → Automatic updates); null: as the setting says.</summary>
         public static bool? OwnChoice(Game game) => SettingsStore.Data.GameAutoUpdate.TryGetValue(game.Key, out bool own) ? own : null;

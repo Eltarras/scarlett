@@ -11,11 +11,14 @@ namespace Scarlett.Services.Devices
     /// Every method blocks for a few milliseconds per command (call off the UI thread) and never throws.
     /// <para>The 2025 firmware's commands (by product id, as the kernel driver speaks them) are tried first on 61EB–61EE.
     /// Handheld Daemon, Handheld Companion and LegionGoRemapper send the older commands to those ids, so when a read gets
-    /// no answer at all, the older commands are sent for the rest of the run, and the log says so.</para>
+    /// no answer at all, the older commands are sent for the rest of the run, and the log says so. Once one was answered, the
+    /// firmware is known, and a later read without an answer changes nothing (<see cref="LegionControllerReports.OlderFirmware"/>).</para>
     /// </summary>
     internal static class LegionController
     {
         private static volatile bool _newCommandsSilent;
+        // A read of the 2025 firmware's was answered in this run.
+        private static volatile bool _newCommandsAnswered;
 
         /// <summary>The command set to send a controller found with this protocol.</summary>
         private static LegionProtocol Speak(LegionProtocol device) =>
@@ -23,12 +26,26 @@ namespace Scarlett.Services.Devices
 
         private static LegionControllerSettings State => SettingsStore.Data.LegionController ??= new LegionControllerSettings();
 
-        /// <summary>A read that went unanswered: on the 2025 firmware's ids, switch to the older commands for this run.</summary>
+        /// <summary>A read was answered: a controller that answers the 2025 firmware's commands has that firmware.</summary>
+        private static void Answered(LegionProtocol speaks)
+        {
+            if (speaks == LegionProtocol.Go2025) _newCommandsAnswered = true;
+        }
+
+        /// <summary>
+        /// A read that went unanswered: on the 2025 firmware's ids, switch to the older commands for this run, unless it
+        /// answered before.
+        /// </summary>
         private static void NoAnswer(LegionProtocol speaks, string what)
         {
             if (speaks != LegionProtocol.Go2025)
             {
                 DebugLogger.Log($"[Legion] {what}: no answer from the controller");
+                return;
+            }
+            if (!LegionControllerReports.OlderFirmware(answeredBefore: _newCommandsAnswered))
+            {
+                DebugLogger.Log($"[Legion] {what}: no answer from the controller this time (it answered the 2025 firmware's commands before, so those stay)");
                 return;
             }
             _newCommandsSilent = true;
@@ -63,6 +80,7 @@ namespace Scarlett.Services.Devices
                 NoAnswer(speaks, $"{why}, reading the lights");
                 return (Speak(exchange.Device), null);
             }
+            Answered(speaks);
             byte[]? profileData = null;
             if (withProfile && profile is byte p && LegionControllerReports.ReadProfileCommand(speaks, p) is { } readProfile)
             {
@@ -141,7 +159,11 @@ namespace Scarlett.Services.Devices
             LegionVibration? current = null;
             if (speaks == LegionProtocol.Go2025)
             {
-                if (read.Results is [{ Reply: [var value, ..] }]) current = LegionControllerReports.VibrationOf(speaks, value);
+                if (read.Results is [{ Reply: [var value, ..] }])
+                {
+                    Answered(speaks);
+                    current = LegionControllerReports.VibrationOf(speaks, value);
+                }
                 else
                 {
                     NoAnswer(speaks, $"{why}, reading the vibration");
@@ -213,7 +235,11 @@ namespace Scarlett.Services.Devices
             bool? on = null;
             if (speaks == LegionProtocol.Go2025)
             {
-                if (exchange.Results is [{ Reply: [var value, ..] }]) on = LegionControllerReports.TouchpadOnOf(speaks, value);
+                if (exchange.Results is [{ Reply: [var value, ..] }])
+                {
+                    Answered(speaks);
+                    on = LegionControllerReports.TouchpadOnOf(speaks, value);
+                }
                 else
                 {
                     NoAnswer(speaks, $"{why}, reading the touchpad");
@@ -268,6 +294,7 @@ namespace Scarlett.Services.Devices
             });
             if (exchange == null || speaks != LegionProtocol.Go2025) return null;
             bool? xinput = exchange.Results is [{ Reply: [var value, ..] }] ? LegionControllerReports.XInputModeOf(speaks, value) : null;
+            if (xinput != null) Answered(speaks);
             DebugLogger.Log($"[Legion] {why}: the gamepad mode reads {(xinput is bool x ? x ? "XInput" : "DirectInput" : "unknown")}");
             return xinput;
         }

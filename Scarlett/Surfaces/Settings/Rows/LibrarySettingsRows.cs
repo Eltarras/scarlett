@@ -16,7 +16,10 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed partial class LibrarySettingsRows : SettingsRowsBase
     {
-        private static readonly string[] LibrarySources = { "Steam", "Xbox", "Epic", "GOG" };
+        private static readonly string[] Stores = { "Steam", "Xbox", "Epic", "GOG" };
+
+        /// <summary>The stores, and on the Experimental channel the launchers whose games are listed too (LauncherGames).</summary>
+        private static string[] LibrarySources => LauncherGames.Offered ? [.. Stores, .. LauncherGames.All.Select(launcher => launcher.Name)] : Stores;
 
         private readonly LibraryFeed _libraryFeed;
 
@@ -333,8 +336,9 @@ namespace Scarlett.Surfaces
         /// <summary>"All sources", "No sources", or the ones on ("Steam, Epic").</summary>
         private static string LibrarySummary()
         {
-            var on = LibrarySources.Where(source => !SettingsStore.Data.DisabledSources.Contains(source)).ToList();
-            return on.Count == LibrarySources.Length ? L10n.Get("AllSources")
+            var sources = LibrarySources;
+            var on = sources.Where(source => !SettingsStore.Data.DisabledSources.Contains(source)).ToList();
+            return on.Count == sources.Length ? L10n.Get("AllSources")
                 : on.Count == 0 ? L10n.Get("NoSources")
                 : string.Join(", ", on);
         }

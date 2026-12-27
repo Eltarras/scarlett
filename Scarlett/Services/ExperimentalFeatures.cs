@@ -112,6 +112,24 @@ namespace Scarlett.Services
         /// network or started.
         /// </summary>
         Streaming,
+        /// <summary>
+        /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
+        /// Off, they run on as before; those already stopped are still let go with their game.
+        /// </summary>
+        FullSuspend,
+        /// <summary>
+        /// Games installed by Ubisoft Connect, the EA app and Battle.net in the library (Library.LauncherGames), each with a
+        /// switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// player added by hand stay as they are.
+        /// </summary>
+        LauncherGames,
+        /// <summary>
+        /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
+        /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and
+        /// started as any other; a record already written is still looked after, and can be taken back. That Epic starts,
+        /// updates and uninstalls the ones it has isn't part of it.
+        /// </summary>
+        EpicHandover,
     }
 
     internal static partial class ExperimentalFeatures
