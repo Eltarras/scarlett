@@ -112,6 +112,11 @@ namespace Scarlett.Services
         /// network or started.
         /// </summary>
         Streaming,
+        /// <summary>
+        /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
+        /// Off, they run on as before; those already stopped are still let go with their game.
+        /// </summary>
+        FullSuspend,
     }
 
     internal static partial class ExperimentalFeatures

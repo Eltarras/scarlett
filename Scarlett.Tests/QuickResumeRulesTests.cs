@@ -339,5 +339,56 @@ namespace Scarlett.Tests
             Assert.Equal("Unsettled  8", Follow((1, Opened), (2, Closed)));
             Assert.Equal("OtherApp 5 8", Follow((1, ActivationFor("5"))));
         }
+
+        // ── Threads that run on ─────────────────────────────────────
+
+        /// <summary>Threads by ID, with how many times each is stopped; -1 for one Windows won't let Scarlett touch.</summary>
+        private static (List<int> Stopped, int Failed) StopRunning(SortedDictionary<int, int> threads, Action<int>? onStop = null) =>
+            QuickResumeRules.StopRunning(() => threads.Keys.ToList(),
+                id =>
+                {
+                    if (threads[id] < 0) return -1;
+                    int before = threads[id]++;
+                    onStop?.Invoke(id);
+                    return before;
+                },
+                id => threads[id]--);
+
+        [Fact]
+        public void OnlyTheThreadsThatRunOnAreStopped()
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 1, [2] = 0, [3] = 2, [4] = 0 };
+            var (stopped, failed) = StopRunning(threads);
+            Assert.Equal(new[] { 2, 4 }, stopped);
+            Assert.Equal(0, failed);
+            // The freeze's own, and one the game had stopped itself, are as they were: letting go once must be enough.
+            Assert.Equal(new[] { 1, 1, 2, 1 }, threads.Values);
+        }
+
+        [Fact]
+        public void AThreadStartedMeanwhileIsStoppedToo()
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 1, [2] = 0 };
+            var (stopped, _) = StopRunning(threads, id => { if (id == 2) threads[9] = 0; });
+            Assert.Equal(new[] { 2, 9 }, stopped);
+            Assert.Equal(new[] { 1, 1, 1 }, threads.Values);
+        }
+
+        [Fact]
+        public void AGameThatKeepsStartingThreadsIsNotFollowedForever()
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 0 };
+            var (stopped, _) = StopRunning(threads, id => threads[id + 1] = 0);
+            Assert.Equal(new[] { 1, 2, 3 }, stopped);
+        }
+
+        [Fact]
+        public void AThreadThatCannotBeTouchedIsCountedAndNotNoted()
+        {
+            var threads = new SortedDictionary<int, int> { [1] = -1, [2] = 0 };
+            var (stopped, failed) = StopRunning(threads);
+            Assert.Equal(new[] { 2 }, stopped);
+            Assert.Equal(1, failed);
+        }
     }
 }

@@ -102,6 +102,35 @@ namespace Scarlett.Services
             return !stuck;
         }
 
+        /// <summary>
+        /// Stops the threads that run on in a frozen process. Only those nothing has stopped yet: the others, held by the
+        /// freeze or by the game itself, are left as they were. Looks again after stopping some, since one of them may have
+        /// started another; three times at most.
+        /// </summary>
+        /// <param name="threads">The threads there are now, by ID.</param>
+        /// <param name="stop">Stops one once more, and gives how many times it was stopped before; below 0 when it couldn't.</param>
+        /// <param name="letGo">Takes one of those stops back.</param>
+        /// <returns>Those that ran and were stopped, and how many couldn't be looked at the last time.</returns>
+        internal static (List<int> Stopped, int Failed) StopRunning(Func<IReadOnlyCollection<int>> threads, Func<int, int> stop, Func<int, int> letGo)
+        {
+            var stopped = new List<int>();
+            int failed = 0;
+            for (int look = 0; look < 3; look++)
+            {
+                int before = stopped.Count;
+                failed = 0;
+                foreach (int id in threads().Except(stopped).ToList())
+                {
+                    int times = stop(id);
+                    if (times == 0) stopped.Add(id);
+                    else if (times > 0) letGo(id);
+                    else failed++;
+                }
+                if (stopped.Count == before) break;
+            }
+            return (stopped, failed);
+        }
+
         // ── Memory that comes back ──────────────────────────────────
 
         /// <summary>How much of a frozen process has to be back in RAM before it is worth moving out again.</summary>
