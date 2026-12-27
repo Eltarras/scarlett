@@ -74,6 +74,12 @@ namespace Scarlett.Services
             WritePath == StickLightingPath.LampArray ? StickLightingLamps.BrightnessDims(StickLightingPath.LampArray, effect)
             : Writer?.BrightnessDims(effect) ?? StickLightingLamps.BrightnessDims(StickLightingPath.Aura, effect);
 
+        /// <summary>The controller lights the sticks by itself while asleep, and can be told not to (Lights while asleep).</summary>
+        public static bool AsleepSupported => Writer is { Supported: true, HasLitStates: true };
+
+        /// <summary>Something for the rings to write: a look the user set, or when they are lit (also to undo that).</summary>
+        private static bool RingsWanted => SettingsStore.Data is var d && (d.StickLighting != null || d.StickLightsDarkAsleep || d.StickLightsAwakeOnly);
+
         /// <summary>
         /// Who has the lights instead of Scarlett, or null when Scarlett may set them. InControl: that app has the device
         /// (Scarlett isn't in control); otherwise it runs beside Scarlett. From the last look: never blocks.
@@ -150,7 +156,7 @@ namespace Scarlett.Services
         public static void Reapply(string why, int delayMs = 0, bool lookFirst = false)
         {
             // The Xbox button's light is written at the same moments, whether or not the rings were ever set.
-            if (!Supported || (SettingsStore.Data.StickLighting == null && !XboxButtonLight.Supported)) return;
+            if (!Supported || (!RingsWanted && !XboxButtonLight.Supported)) return;
             _ = Task.Run(async () =>
             {
                 if (delayMs > 0) await Task.Delay(delayMs);
@@ -243,7 +249,7 @@ namespace Scarlett.Services
             try
             {
                 // Every write of the rings comes here, from a wake or a controller reset too: none on a safe start (SafeStart).
-                if (!Supported || SettingsStore.Data.StickLighting == null || SafeStart.Active) return;
+                if (!Supported || !RingsWanted || SafeStart.Active) return;
                 if (_path == StickLightingPath.Unknown) DetectPath().GetAwaiter().GetResult();
                 var holder = HeldBy();
                 // Windows' switch first: whatever Scarlett turned off goes back once it no longer sets the lights directly.
@@ -256,7 +262,7 @@ namespace Scarlett.Services
                 }
                 var path = WritePath;
                 // On the controller, on a Dynamic Lighting device: Windows lets go first, so the chip takes Aura.
-                bool direct = Mode == StickLightingMode.Controller && path == StickLightingPath.Aura && DynamicLightingDevice;
+                bool direct = SettingsStore.Data.StickLighting != null && Mode == StickLightingMode.Controller && path == StickLightingPath.Aura && DynamicLightingDevice;
                 bool switched = false;
                 if (direct)
                 {
@@ -266,11 +272,12 @@ namespace Scarlett.Services
                 lock (_gate)
                 {
                     // Read under the lock: of two quick changes, the one written last is always the latest setting.
-                    if (LightsBySource.Rings(SettingsStore.Data, OnBattery)?.Copy() is not { } lighting) return;
+                    var wanted = LightsBySource.Rings(SettingsStore.Data, OnBattery)?.Copy();
                     // When the lights are lit besides while awake (the Ally's sleep lighting), before the look as Armoury
                     // Crate sends it. Whichever way the look goes: the chip lights the rings asleep by its own setting,
                     // even while Windows Dynamic Lighting has them awake, so "off" there needs it too.
-                    Writer?.SendLitStates(lighting, why);
+                    Writer?.SendLitStates(wanted, why);
+                    if (wanted is not { } lighting) return; // only when they are lit was set: the look stays as it is
                     if (path == StickLightingPath.LampArray)
                     {
                         if (AllyLampArray.Show(StickLightingLamps.LookFor(lighting, _dark), why)) return;

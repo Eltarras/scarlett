@@ -6155,6 +6155,14 @@ Menu · M    Exibir · V</value>
     <value>A luz do botão Xbox. O Scarlett a acende de novo depois que o portátil liga ou desperta.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Luzes durante a suspensão</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Desativado, os analógicos ficam apagados enquanto o portátil está suspenso, iniciando ou desligado.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>Luzes diferentes na bateria</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
@@ -12703,5 +12711,17 @@ Menu · M    Exibir · V</value>
   <data name="SaveFolderTooWide" xml:space="preserve">
     <value>Escolha a pasta que tem só os saves deste jogo.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>Usar minha própria imagem</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>Não foi possível usar essa imagem. Tente um PNG ou JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>Escolha Scarlett de novo para que o Armoury Crate volte sozinho se um dia você desinstalar o Scarlett (um pedido de administrador).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
 </root>

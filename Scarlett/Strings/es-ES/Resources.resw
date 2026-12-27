@@ -1789,6 +1789,14 @@
   <data name="StickLightingDescription" xml:space="preserve"><value>Los anillos de luz alrededor de los sticks.</value></data>
   <data name="XboxButtonLight" xml:space="preserve"><value>Luz del botón Xbox</value></data>
   <data name="XboxButtonLightDescription" xml:space="preserve"><value>La luz del botón Xbox. Scarlett la vuelve a encender cuando el portátil se inicia o se despierta.</value></data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Luces durante la suspensión</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Desactivado, los sticks quedan a oscuras mientras el portátil está suspendido, se inicia o está apagado.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>Luces distintas con batería</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
@@ -6869,5 +6877,17 @@
   <data name="SaveFolderTooWide" xml:space="preserve">
     <value>Elige la carpeta que solo contiene las partidas de este juego.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>Usar mi propia imagen</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>No se pudo usar esa imagen. Prueba con un PNG o JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>Vuelve a elegir Scarlett para que Armoury Crate regrese por sí solo si algún día desinstalas Scarlett (una solicitud de administrador).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
 </root>

@@ -6156,6 +6156,14 @@ X / Y · X / Y
     <value>الضوء في زر Xbox. يعيد Scarlett تشغيله بعد بدء تشغيل الجهاز المحمول أو استيقاظه من السكون.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>الإضاءة أثناء السكون</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>عند الإيقاف تبقى العصا مظلمة أثناء سكون الجهاز المحمول أو بدء تشغيله أو إيقاف تشغيله.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>إضاءة مختلفة على البطارية</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
@@ -12879,5 +12887,17 @@ X / Y · X / Y
   <data name="SaveFolderTooWide" xml:space="preserve">
     <value>اختر المجلد الذي يحتوي على ملفات حفظ هذه اللعبة فقط.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>استخدام صورتي الخاصة</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>تعذر استخدام تلك الصورة. جرّب ملف PNG أو JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>اختر Scarlett مرة أخرى ليعود Armoury Crate تلقائيًا إذا ألغيت تثبيت Scarlett يومًا ما (مطالبة مسؤول واحدة).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
 </root>

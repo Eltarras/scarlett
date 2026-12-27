@@ -5156,7 +5156,8 @@ namespace Scarlett.Surfaces
                     switch (_host.DesktopModeRow)
                     {
                         case DesktopPowerRow.BackAndClose:
-                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null, L10n.Get("BackToScarlettDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null,
+                                DesktopModeRules.ReturnEntersXboxMode(DeviceProfile.IsLivingRoom) ? L10n.Get("BackToScarlettDescription") : null, icon: "\uE80F");
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         case DesktopPowerRow.CloseOnly:
