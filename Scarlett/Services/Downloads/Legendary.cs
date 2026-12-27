@@ -298,6 +298,9 @@ namespace Scarlett.Services.Downloads
                     if (!item.TryGetProperty("install_path", out var path) || path.GetString() is not { Length: > 0 } folder ||
                         !Directory.Exists(folder) || !item.TryGetProperty("title", out var title) ||
                         title.GetString() is not { Length: > 0 } name) continue;
+                    // Epic uninstalls the ones handed over to it (EpicHandovers) and may leave their folder: no game without its program.
+                    if (item.TryGetProperty("executable", out var exe) && exe.ValueKind == JsonValueKind.String && exe.GetString() is { Length: > 0 } program
+                        && Library.EpicHandovers.IsRockstar(entry.Name) && !File.Exists(Path.Combine(folder, program.TrimStart('/', '\\')))) continue;
                     games.Add(new Game
                     {
                         Key = "epic:" + entry.Name,

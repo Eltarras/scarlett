@@ -255,6 +255,14 @@ namespace Scarlett.Services.Library
         internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null, SteamVersion? version = null)
         {
             var options = GameLaunchOptions.Get(game);
+            // A game that only Epic's launcher can start goes straight to it. Its link takes no options.
+            bool throughEpic = EpicHandovers.ThroughEpic(game);
+            if (throughEpic && options != null)
+            {
+                DebugLogger.Log($"[Library] {game.Key} starts through Epic's launcher, without its launch options");
+                options = null;
+            }
+            bool viaLegendary = game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled && !throughEpic;
             if (options != null && !GameLaunchOptions.Supports(game))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
             if (EmulatedLibrary.Problem(game) != null)
@@ -274,12 +282,12 @@ namespace Scarlett.Services.Library
             LibraryCatalog.MarkPlayed(game, _games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries), now);
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
-            PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
+            PlayStats.Started(game, viaLegendary: viaLegendary);
             // Record who started whom from the moment of the launch: a launcher that hands over and exits between two
             // polls is otherwise gone before anything can follow it (ProcessLineage).
             ProcessLineage.EnsureRecording();
 
-            if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
+            if (viaLegendary)
             {
                 bool asItIs = Updates.GameUpdates.TakePlayAnyway(game); // without looking for a newer version
 #if DEBUG

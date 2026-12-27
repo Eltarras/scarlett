@@ -103,8 +103,11 @@ namespace Scarlett.Services.Updates
 #endif
                 var updates = new Dictionary<string, GameUpdate>(GameSources.SteamUpdates);
                 if (Legendary.IsInstalled)
-                    foreach (var update in GameUpdateRules.Epic(EpicUpdateCheck.InstalledVersions(Legendary.ReadInstalledJson()), found, Legendary.HalfDone))
-                        updates[update.Key] = update;
+                {
+                    var installed = EpicUpdateCheck.InstalledVersions(Legendary.ReadInstalledJson());
+                    foreach (var epics in EpicHandovers.NotUpdatedHere()) installed.Remove(epics);
+                    foreach (var update in GameUpdateRules.Epic(installed, found, Legendary.HalfDone)) updates[update.Key] = update;
+                }
                 foreach (var (key, update) in xbox) updates[key] = update;
                 return updates;
             });

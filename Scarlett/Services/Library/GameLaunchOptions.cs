@@ -24,7 +24,7 @@ namespace Scarlett.Services.Library
 
         internal static bool Supports(Game game)
         {
-            if (game.Source == GameSource.Epic) return Legendary.IsInstalled;
+            if (game.Source == GameSource.Epic) return Legendary.IsInstalled && !EpicHandovers.ThroughEpic(game);
             return game.LaunchKind switch
             {
                 LaunchKind.Exe => Path.GetExtension(game.LaunchTarget).ToUpperInvariant() is ".EXE" or ".LNK" or ".BAT" or ".CMD",

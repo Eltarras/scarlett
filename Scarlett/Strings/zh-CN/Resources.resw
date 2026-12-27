@@ -12916,4 +12916,112 @@ X / Y · X / Y
     <value>再次选择 Scarlett，这样以后卸载 Scarlett 时 Armoury Crate 会自动恢复（需一次管理员确认）。</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games 启动器</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>移交给 Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>为 Epic 添加一条记录。游戏文件保持不变。</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>已写入，Epic 尚未识别</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>此游戏只能从 Epic Games 启动器启动</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>打开 Epic Games 启动器</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} 通过 Rockstar 的启动器启动，而它只接受 Epic Games 启动器自己列表中的游戏。这款游戏由 Scarlett 下载，所以 Epic 还不认识它。
+
+移交后，将由 Epic 负责启动、更新和卸载。你仍可以从 Scarlett 启动它。Scarlett 只为 Epic 添加一条记录：不会移动、更改或删除游戏文件。</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>记录已写入。现在让 Epic 识别它：
+
+1. 在下方打开 Epic 的设置，并用拥有 {0} 的账户登录。
+2. 在“库”中选择扫描已安装的游戏（“Scan for installed games”）。
+3. 当 {0} 在 Epic 中显示为已安装后，回来按“游玩”。
+
+不要在 Epic 中按“安装”：它可能会重新下载整个游戏。</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>打开 Epic 的设置</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>打开 Epic Games 启动器</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>撤销移交</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>只删除 Scarlett 写入的记录。游戏仍保持安装。</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>Epic 中已有一个未完成的 {0} 安装，因此 Scarlett 不会改动它。请在 Epic Games 启动器中查看：当 {0} 在那里显示为已安装后，就可以从 Scarlett 开始游戏。</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} 只能从 Epic Games 启动器启动，而此设备上没有安装它。请从 epicgames.com 安装并登录，然后在这里重试。</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>请先打开一次 Epic Games 启动器，让它完成更新并登录。之后就可以移交 {0}。</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} 通过 Rockstar 的启动器启动，而它只接受由 Epic Games 启动器安装的游戏。请在那里安装。完成后，它会出现在这里的游戏库中，按“游玩”即可启动。</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>在 Epic Games 启动器中安装</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>Epic 已识别 {0}。按“游玩”即可启动。</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>{0} 尚未完整安装。请先完成下载或更新。</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>Scarlett 缺少 Epic 识别 {0} 所需的信息。未做任何更改。</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>无法写入 {0} 的记录。游戏文件未更改。</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>记录已删除。{0} 恢复原状。</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>Epic 已在使用该记录，或无法将其删除。请稍后重试</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>无法读取 Epic 的游戏列表。请稍后重试。</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>请在 Epic Games 启动器中确认卸载 {0}。</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
 </root>

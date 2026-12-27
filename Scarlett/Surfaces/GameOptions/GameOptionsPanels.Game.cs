@@ -31,6 +31,7 @@ namespace Scarlett.Surfaces
         internal async void UninstallGame(Game g)
         {
             if (ThemePreview.Holds(PreviewGate.Uninstall)) return;
+            if (EpicHandovers.ThroughEpic(g)) { EpicHandoverPanel.Uninstall(_host, g); return; }
             if (_uninstalling is { } running)
             {
                 _host.ShowToast(L10n.Format("Uninstalling0", running.Name), NoticeKind.Working);

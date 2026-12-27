@@ -261,7 +261,7 @@ namespace Scarlett.Services
         /// A launcher's program from the kind of link it opens ("battlenet://"), which each registers as it installs, wherever
         /// that is. <paramref name="name"/>: the launcher itself, where a helper beside it opens the links.
         /// </summary>
-        private static string? FromLink(string link, string? name = null)
+        internal static string? FromLink(string link, string? name = null)
         {
             try
             {

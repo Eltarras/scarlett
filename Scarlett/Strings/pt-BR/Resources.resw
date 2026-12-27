@@ -12724,4 +12724,112 @@ Menu · M    Exibir · V</value>
     <value>Escolha Scarlett de novo para que o Armoury Crate volte sozinho se um dia você desinstalar o Scarlett (um pedido de administrador).</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>Passar para a Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>Adiciona um registro para a Epic. Os arquivos do jogo continuam como estão.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>Feito. A Epic ainda não o encontrou</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>Este jogo só inicia pelo Epic Games Launcher</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>Abre o Epic Games Launcher</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} inicia pelo launcher da Rockstar, que só aceita jogos que o Epic Games Launcher tem na própria lista. Este foi baixado pelo Scarlett, então a Epic ainda não o conhece.
+
+Passe-o para a Epic e, a partir daí, ela inicia, atualiza e desinstala o jogo. Você ainda pode iniciá-lo pelo Scarlett. O Scarlett só adiciona um registro para a Epic: os arquivos do jogo não são movidos, alterados nem apagados.</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>O registro está pronto. Agora faça a Epic encontrá-lo:
+
+1. Abra abaixo as configurações da Epic e entre com a conta que tem {0}.
+2. Em Biblioteca, escolha procurar jogos instalados ("Scan for installed games").
+3. Quando {0} aparecer como instalado na Epic, volte e pressione Jogar.
+
+Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>Abrir as configurações da Epic</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>Abrir o Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>Desfazer</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>Remove só o registro escrito pelo Scarlett. O jogo continua instalado.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>A Epic já tem uma instalação de {0} que não terminou, então o Scarlett não mexe nela. Veja no Epic Games Launcher: quando {0} aparecer lá como instalado, você poderá jogar pelo Scarlett.</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} só inicia pelo Epic Games Launcher, que não está instalado neste dispositivo. Instale-o em epicgames.com, entre na sua conta e tente de novo aqui.</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>Abra o Epic Games Launcher uma vez, deixe-o se atualizar e entre na sua conta. Depois disso, {0} pode ser passado para a Epic.</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} inicia pelo launcher da Rockstar, que só aceita jogos instalados pelo Epic Games Launcher. Por isso, instale-o por lá. Quando terminar, ele aparece na sua biblioteca aqui, e Jogar o inicia.</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>Instalar no Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>A Epic já tem {0}. Pressione Jogar para iniciar.</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>{0} não está totalmente instalado. Termine o download ou a atualização primeiro.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>Falta ao Scarlett o que a Epic precisa para reconhecer {0}. Nada foi alterado.</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>Não foi possível escrever o registro de {0}. Os arquivos do jogo não mudaram.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>Registro removido. {0} está como antes.</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>A Epic já está usando o registro, ou não foi possível removê-lo. Tente de novo daqui a pouco</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>Não foi possível ler a lista de jogos da Epic. Tente de novo daqui a pouco.</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>Confirme no Epic Games Launcher para desinstalar {0}.</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
 </root>
