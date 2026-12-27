@@ -607,6 +607,8 @@ namespace Scarlett.Pages
         private async Task InstallAsync(StoreItem item)
         {
             if (DownloadManager.Find(item) is { Active: true } || ThemePreview.Holds(PreviewGate.Install)) return;
+            // One that only Epic's launcher can start is installed by it too: full screen has the page that says so.
+            if (EpicHandovers.InstallsThroughEpic(item)) { _openThere(shell => _ = ((IShellHost)shell).GetStoreItemAsync(item)); return; }
             if (item.Source == GameSource.Epic)
             {
                 bool signedIn;
