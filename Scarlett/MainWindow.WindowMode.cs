@@ -281,7 +281,7 @@ namespace Scarlett
         private bool AskBeforeClosing()
         {
             if (!WindowMode.Active || _windowPage is not { } page) return false;
-            bool open = QuickResume.HasSuspendedGames || PowerService.RunningGames().Length > 0;
+            bool open = QuickResume.HasSuspendedGames || PowerService.RunningGames().Length > 0 || Services.Streaming.StreamSession.Open;
             if (WindowModeRules.OnClose(open) == WindowClose.Close)
             {
                 KeepWindowPlace();
