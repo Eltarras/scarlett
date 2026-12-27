@@ -1,4 +1,6 @@
+using Scarlett.Models;
 using Scarlett.Services;
+using System.IO;
 using Xunit;
 
 namespace Scarlett.Tests;
@@ -49,6 +51,27 @@ public class OverlayGameRulesTests
         Assert.Equal(OverlayFront.Game, For(Window("Moonlight.exe", fullScreen: true)));
         Assert.Equal(OverlayFront.Other, For(Window("Moonlight.exe")));
     }
+
+    [Theory]
+    [InlineData(false, false, OverlayFront.Game)]
+    [InlineData(true, false, OverlayFront.Other)]
+    // A stream from an Xbox or the cloud is an app in Edge, but a game is played in it.
+    [InlineData(true, true, OverlayFront.Game)]
+    internal void A_library_app_counts_only_when_it_is_a_stream(bool isApp, bool stream, OverlayFront front)
+    {
+        var entry = new Game { Name = "Halo", IsApp = isApp };
+        var facts = Window("msedge.exe", "Chrome_WidgetWin_1", fullScreen: true) with { KnownGame = OverlayGameRules.PlayedName(entry, stream) };
+        Assert.Equal(front, For(facts, libraryApp: isApp));
+    }
+
+    [Fact]
+    public void Nothing_from_the_library_is_no_known_game() => Assert.Null(OverlayGameRules.PlayedName(null, stream: false));
+
+    [Fact]
+    public void The_overlay_asks_whether_the_entry_is_a_stream() =>
+        // OverlayService needs Windows, so its code is read.
+        Assert.Contains("OverlayGameRules.PlayedName(entry, entry != null && Streaming.StreamSession.IsStream(entry))",
+            File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Services", "OverlayService.cs")));
 
     [Fact]
     public void A_program_that_cannot_be_read_counts_only_full_screen()

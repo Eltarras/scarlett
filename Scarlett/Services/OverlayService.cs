@@ -387,7 +387,8 @@ namespace Scarlett.Services
             var window = GameSession.PlayerForeground;
             var facts = DesktopControlsService.WindowFacts(window);
             var entry = LibraryEntry(facts.ProcessId);
-            var front = OverlayGameRules.For(facts with { KnownGame = entry is { IsApp: false } ? entry.Name : null }, entry is { IsApp: true });
+            var front = OverlayGameRules.For(facts with { KnownGame = OverlayGameRules.PlayedName(entry, entry != null && Streaming.StreamSession.IsStream(entry)) },
+                entry is { IsApp: true });
             bool up = _gameWindow != IntPtr.Zero && IsWindowVisible(_gameWindow) && !IsIconic(_gameWindow);
             bool otherScreen = up && MonitorFromWindow(window, 2 /*NEAREST*/) != MonitorFromWindow(_gameWindow, 2);
             bool playing = OverlayGameRules.Playing(front, up, otherScreen);

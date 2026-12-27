@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using System;
 
 namespace Scarlett.Services
@@ -30,6 +31,13 @@ namespace Scarlett.Services
 
         /// <summary>Streams a game full screen. Desktop controls count it with the controller-first apps (the Xbox app, Kodi), but what it shows is played.</summary>
         private const string Moonlight = "moonlight.exe";
+
+        /// <summary>
+        /// The name of the game an entry is, for <see cref="DesktopFacts.KnownGame"/>; null for an app or none.
+        /// <paramref name="stream"/>: it is a game streamed from an Xbox or the cloud (Streaming.StreamSession), which is an
+        /// app everywhere else, so nothing suspends it, but what it shows is played.
+        /// </summary>
+        public static string? PlayedName(Game? entry, bool stream) => entry != null && (stream || !entry.IsApp) ? entry.Name : null;
 
         /// <summary>What a window in front is. <paramref name="libraryApp"/>: it belongs to an app of the library, which the player said is no game.</summary>
         public static OverlayFront For(DesktopFacts facts, bool libraryApp)
