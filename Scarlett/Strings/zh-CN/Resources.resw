@@ -798,7 +798,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>需要把扳机按下多深</value>
+    <value>扳机扣到多深，游戏才算完全按下（外死区）</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">

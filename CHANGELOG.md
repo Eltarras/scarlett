@@ -29,6 +29,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **ROG Allys: trigger actuation shows on every Ally.** Scarlett only showed it when the controller said it supports
+  calibration, which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls
+  the trigger's outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, and in the LT
+  and RT menus. On a controller that doesn't say so, trigger dead zones set in G-Helper or Armoury Crate stay until you
+  set one in Scarlett. Not tried on a ROG Ally yet. Reported by nysa on Discord.
 
 ## 0.2.9.1 (2026-12-26)
 

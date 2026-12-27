@@ -17,8 +17,9 @@ namespace Scarlett.Services
     /// or a keyboard key. Scarlett has the back buttons type keys, and the other buttons only while a Secondary-function
     /// paddle is held (SecondarySilence; Handheld Daemon maps A to Enter the same way, unverified by Scarlett on a
     /// device). The chip's second "macro" slot does nothing on this model (tested).
-    /// Command 0x05 sets the trigger ranges (start, full, per trigger, in percent) on chips that report support for user
-    /// calibration (command 0x0E answers 1 in byte 4). The chip forgets them when it resets, like the mappings.
+    /// Command 0x05 sets the trigger ranges (start, full, per trigger, in percent). Handheld Daemon sends it to every Ally
+    /// without asking. Command 0x0E asks about user calibration (1 in byte 4: supported): a chip that doesn't answer
+    /// yes only gets the ranges set in Scarlett (TriggerRange.MayWrite). The chip forgets them when it resets, like the mappings.
     /// Commands 0x04 (stick dead zones), 0x06 and 0x1C (vibration strength) are built in <see cref="ControllerFeel"/>.
     /// </summary>
     internal static class AllyController
@@ -469,37 +470,26 @@ namespace Scarlett.Services
             AllyChipReports.IsBuiltInGamepad(vendorId, productId);
 
         private static TriggerRange? _writtenTriggers;
-        private static bool? _triggerSupport;
-
-        /// <summary>
-        /// Whether this controller's chip takes trigger ranges (asked once). Null when no Ally controller was found.
-        /// Takes a few milliseconds the first time.
-        /// </summary>
-        public static bool? TriggersSupported
-        {
-            get
-            {
-                lock (_lock)
-                {
-                    if (_triggerSupport != null) return _triggerSupport;
-                    using var h = OpenConfig();
-                    if (h == null || !Ready(h)) return null;
-                    _triggerSupport = Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
-                    DebugLogger.Log($"[Ally] trigger ranges supported: {_triggerSupport}");
-                    return _triggerSupport;
-                }
-            }
-        }
+        /// <summary>The chip says it supports user calibration (asked once).</summary>
+        private static bool? _userCalibration;
+        /// <summary>The last range Scarlett wrote was below a full press on either trigger.</summary>
+        private static bool _triggersShortened;
 
         private static void WriteTriggers(SafeFileHandle h, TriggerRange t)
         {
             if (Equals(_writtenTriggers, t)) return;
-            _triggerSupport ??= Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
-            if (_triggerSupport != true) return;
+            if (_userCalibration is not { } confirmed)
+            {
+                _userCalibration = confirmed = Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
+                DebugLogger.Log($"[Ally] user calibration supported: {confirmed}" + (confirmed ? "" : " (trigger ranges are written only once set here)"));
+            }
+            var settings = SettingsStore.Data;
+            if (!TriggerRange.MayWrite(confirmed, TriggerRange.EverSet(settings.DefaultTriggers, settings.GameTriggers.Count), _triggersShortened)) return;
             // Instant is a few percent in, past the trigger's resting noise.
             if (HidD_SetFeature(h, AllyChipReports.TriggerRanges(TriggerRange.Effective(t.Left), TriggerRange.Effective(t.Right)), ReportLength))
             {
                 _writtenTriggers = t;
+                _triggersShortened = !t.IsFull;
                 DebugLogger.Log($"[Ally] trigger actuation: left {t.Left}%, right {t.Right}%");
             }
             else DebugLogger.Log($"[Ally] trigger ranges failed: {Marshal.GetLastWin32Error()}");

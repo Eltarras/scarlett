@@ -13,7 +13,7 @@ namespace Scarlett.Surfaces
         internal static bool TriggersAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.TriggerRanges == true;
 
         /// <summary>
-        /// Trigger actuation, on Allys whose controller chip takes it: how far each trigger is pulled before it counts as
+        /// Trigger actuation (G-Helper's and Armoury Crate's outer trigger dead zone), on Allys whose controller chip takes it: how far each trigger is pulled before it counts as
         /// fully pressed, for a map (null: the default map). A game's map copies the default the first time it's changed.
         /// </summary>
         private static IEnumerable<PadRow> TriggerRows(Game? map)

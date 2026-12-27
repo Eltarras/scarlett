@@ -60,7 +60,7 @@ namespace Scarlett.Services
             return self;
         }
 
-        /// <summary>On supported controllers, the chip is queried before trigger ranges are written.</summary>
+        /// <summary>Trigger ranges: on every Ally whose buttons Scarlett can map (what is written when: TriggerRange.MayWrite).</summary>
         internal static bool TriggerRangesAvailable => HardwareRemappingAvailable;
 
         /// <summary>A map's trigger ranges (game = null: the default). A game without its own uses the default when inherit is set.</summary>

@@ -798,7 +798,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>Quanto você precisa apertar o gatilho</value>
+    <value>Quanto você puxa até os jogos verem o gatilho totalmente pressionado (a zona morta externa)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
