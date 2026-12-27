@@ -30,6 +30,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
   Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
   Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
+- **A game can be chosen in Xbox mode's Task View again after going to Scarlett.** Scarlett holds a running game still while
+  Scarlett is in front, and kept holding it when Task View came up, so the game chosen there didn't come back; only going
+  through the Library worked. Now the game goes on as soon as Task View opens. It also goes on under Windows' Quick settings
+  in Xbox mode, which Scarlett can't tell from Task View. Not tried on a handheld yet. Reported in an app report.
 - **ROG Allys: keep the stick lights dark while asleep.** The controller lights the sticks by itself while the device
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
