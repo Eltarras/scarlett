@@ -37,8 +37,10 @@ namespace Scarlett.Services.Reports
         internal const int MaxLogLines = 2000;
         /// <summary>And at most this many bytes of them (UTF-8): the upload service refuses a request much over it.</summary>
         internal const int MaxLogBytes = 512 * 1024;
-        /// <summary>The longest line the player can add, in characters.</summary>
+        /// <summary>How much of the player's text the post shows, in characters: the upload service refuses a longer line.</summary>
         internal const int MaxLineLength = 200;
+        /// <summary>How much of it the report itself carries. Far more than anyone types; a pasted file is cut.</summary>
+        internal const int MaxSaidLength = 4000;
         /// <summary>A single log line longer than this is cut, so one huge line can't push the rest out.</summary>
         internal const int MaxLogLineLength = 4000;
 
@@ -53,7 +55,7 @@ namespace Scarlett.Services.Reports
         }
 
         public ProblemCategory Category { get; }
-        /// <summary>The player's line, scrubbed; empty when they added none.</summary>
+        /// <summary>The start of the player's text, scrubbed, for the post; empty when they added none. <see cref="Text"/> has all of it.</summary>
         public string Line { get; }
         public ReportFacts Facts { get; }
         /// <summary>The whole report, exactly as it is sent.</summary>
@@ -86,14 +88,17 @@ namespace Scarlett.Services.Reports
         };
 
         /// <summary>
-        /// The report for this category and line, with the end of <paramref name="log"/> (oldest line first), everything in
+        /// The report for this category and the player's text, with the end of <paramref name="log"/> (oldest line first), everything in
         /// it passed through <paramref name="scrubber"/>.
         /// </summary>
         internal static ProblemReport Build(ProblemCategory category, string? line, ReportFacts facts, IReadOnlyList<string> log,
             ReportScrubber scrubber, DateTime nowUtc)
         {
-            string said = OneLine(scrubber.Scrub(Trimmed(line, MaxLineLength)));
-            var tail = CapLog(log.Select(scrubber.Scrub).ToList(), MaxLogLines, MaxLogBytes);
+            // Cut to its length only once it is scrubbed: half an address or half a name is nothing the scrubber knows. Twice
+            // the length is enough to scrub, and keeps a whole file pasted in from holding it up.
+            string said = Trimmed(OneLine(scrubber.Scrub(Trimmed(line, 2 * MaxSaidLength))), MaxSaidLength);
+            // A long text takes its room from the log, so the request stays inside what the upload service takes.
+            var tail = CapLog(log.Select(scrubber.Scrub).ToList(), MaxLogLines, MaxLogBytes - Encoding.UTF8.GetByteCount(said));
             int bytes = tail.Sum(l => Encoding.UTF8.GetByteCount(l) + 1);
 
             var text = new StringBuilder();
@@ -112,7 +117,7 @@ namespace Scarlett.Services.Reports
             text.Append("Recent log, the last ").Append(tail.Count.ToString(CultureInfo.InvariantCulture))
                 .Append(tail.Count == 1 ? " line" : " lines").Append(", oldest first:\n");
             foreach (var l in tail) text.Append(l).Append('\n');
-            return new ProblemReport(category, said, facts, text.ToString(), tail.Count, bytes);
+            return new ProblemReport(category, Trimmed(said, MaxLineLength), facts, text.ToString(), tail.Count, bytes);
         }
 
         /// <summary>
