@@ -117,7 +117,10 @@ namespace Scarlett.Services.Streaming
                     if (OwnEdge(process.Id)) ids.Add(process.Id);
             foreach (var process in Process.GetProcessesByName(MoonlightProcess))
                 using (process)
-                    if (OwnMoonlight(process.Id, ProgramPath(process.Id)) && !Ended(process)) ids.Add(process.Id);
+                {
+                    if (Ended(process)) continue;
+                    if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add(process.Id);
+                }
             return ids;
         }
 
