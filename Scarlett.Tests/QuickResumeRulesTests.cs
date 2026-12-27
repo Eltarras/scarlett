@@ -25,8 +25,9 @@ namespace Scarlett.Tests
 
         private const long MB = 1L << 20;
 
-        private static bool Again(long holds, long left = 0, bool forSleep = false, bool displayOff = false, int wakeSeconds = 60, int? lastSeconds = null) =>
-            MoveOutAgain(holds, left, forSleep, displayOff, TimeSpan.FromSeconds(wakeSeconds), lastSeconds is int s ? TimeSpan.FromSeconds(s) : null);
+        private static bool Again(long holds, long left = 0, bool forSleep = false, bool displayOff = false, int wakeSeconds = 60, int? lastSeconds = null, int? changeSeconds = null, int times = 1) =>
+            MoveOutAgain(holds, left, forSleep, displayOff, TimeSpan.FromSeconds(wakeSeconds), TimeSpan.FromSeconds(changeSeconds ?? wakeSeconds),
+                lastSeconds is int s ? (TimeSpan.FromSeconds(s), times) : null);
 
         [Fact]
         public void MemoryThatCameBackToASuspendedGameIsMovedOutAgain()
@@ -55,13 +56,25 @@ namespace Scarlett.Tests
             Assert.True(Again(600 * MB, left: 300 * MB, lastSeconds: 3600, wakeSeconds: 7200));
         }
 
-        [Fact]
-        public void MemoryThatKeepsComingBackIsMovedOutEveryTenMinutesAtMostUnlessTheDeviceSlept()
+        [Theory]
+        [InlineData(1, 60)]
+        [InlineData(2, 120)]
+        [InlineData(3, 240)]
+        [InlineData(4, 480)]
+        [InlineData(5, 600)] // ten minutes at most
+        [InlineData(2000, 600)]
+        public void MemoryThatKeepsComingBackIsMovedOutLessAndLessOften(int times, int wait)
         {
-            Assert.False(Again(3828 * MB, wakeSeconds: 3600, lastSeconds: 30));
-            Assert.False(Again(3828 * MB, wakeSeconds: 3600, lastSeconds: 599));
-            Assert.True(Again(3828 * MB, wakeSeconds: 3600, lastSeconds: 600));
-            Assert.True(Again(3828 * MB, wakeSeconds: 25, lastSeconds: 60)); // it slept after the last time
+            Assert.False(Again(3828 * MB, wakeSeconds: 7200, lastSeconds: wait - 1, times: times));
+            Assert.True(Again(3828 * MB, wakeSeconds: 7200, lastSeconds: wait, times: times));
+        }
+
+        [Fact]
+        public void AfterASleepOrAnotherGameStartsItIsMovedOutAtOnce()
+        {
+            Assert.True(Again(3828 * MB, wakeSeconds: 25, lastSeconds: 60, times: 9));
+            Assert.True(Again(1099 * MB, wakeSeconds: 7200, changeSeconds: 10, lastSeconds: 20, times: 9));
+            Assert.False(Again(1099 * MB, wakeSeconds: 7200, changeSeconds: 30, lastSeconds: 20, times: 9)); // done since
         }
 
         // ── Is it still the frozen game ─────────────────────────────

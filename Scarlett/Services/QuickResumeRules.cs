@@ -139,7 +139,10 @@ namespace Scarlett.Services
         /// <summary>After a wake (or Scarlett's start) the memory is left alone this long: the player may be about to resume the game, and everything else is starting too.</summary>
         internal static readonly TimeSpan MoveOutSettle = TimeSpan.FromSeconds(20);
 
-        /// <summary>Between two times for the same process, unless the device slept since: where something keeps bringing the memory back, Scarlett doesn't fight it.</summary>
+        /// <summary>
+        /// The longest wait between two times for the same process. It starts at a minute and doubles each time: a game that
+        /// starts takes graphics memory bit by bit, but where something keeps bringing the memory back, Scarlett doesn't fight it.
+        /// </summary>
         internal static readonly TimeSpan MoveOutEvery = TimeSpan.FromMinutes(10);
 
         /// <summary>A frozen process holds RAM again that was moved out when its game was suspended, and it is time to move it out once more.</summary>
@@ -147,11 +150,13 @@ namespace Scarlett.Services
         /// <param name="left">What was left the last time, which can't be moved out; 0 when there was none.</param>
         /// <param name="forSleep">Frozen for a sleep: its memory stays in RAM on purpose (<see cref="SuspendedGame.FrozenForSleep"/>).</param>
         /// <param name="sinceWake">Since the last wake, or since Scarlett started when there was none.</param>
-        /// <param name="sinceLast">Since it was last moved out again, or null.</param>
-        internal static bool MoveOutAgain(long holds, long left, bool forSleep, bool displayOff, TimeSpan sinceWake, TimeSpan? sinceLast)
+        /// <param name="sinceChange">Since the last wake, or since a game started, was suspended or was resumed, whichever was later.</param>
+        /// <param name="last">How long ago it was last moved out again, and how many times since the change before that; null for never.</param>
+        internal static bool MoveOutAgain(long holds, long left, bool forSleep, bool displayOff, TimeSpan sinceWake, TimeSpan sinceChange, (TimeSpan Ago, int Times)? last)
         {
             if (forSleep || displayOff || sinceWake < MoveOutSettle || holds - left < CameBackBytes) return false;
-            return sinceLast is not { } last || last > sinceWake || last >= MoveOutEvery;
+            if (last is not { } moved || moved.Ago > sinceChange) return true;
+            return moved.Ago >= TimeSpan.FromMinutes(Math.Min(MoveOutEvery.TotalMinutes, Math.Pow(2, moved.Times - 1)));
         }
 
         // ── Room for the next game ──────────────────────────────────
