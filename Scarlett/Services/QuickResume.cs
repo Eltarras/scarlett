@@ -291,7 +291,12 @@ namespace Scarlett.Services
             if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) return;
             var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)entry.Pids[i]);
             if (h == IntPtr.Zero) return;
-            try { if (NtSuspendProcess(h) == 0) EmptyWorkingSet(h); }
+            try
+            {
+                if (NtSuspendProcess(h) != 0) return;
+                StopRunningThreads(entry, entry.Pids[i], h);
+                EmptyWorkingSet(h);
+            }
             finally { CloseHandle(h); }
         }
 
@@ -442,6 +447,7 @@ namespace Scarlett.Services
                     long workingSet = WorkingSet(h), commit = Commit(h);
                     if (NtSuspendProcess(h) != 0) { missed.Add(pid); continue; }
                     before += workingSet;
+                    StopRunningThreads(entry, pid, h); // before its memory goes: they would bring some back
                     entry.CommitBytes += commit; // only what is frozen counts as held by Quick Resume
                     if (!forSleep) EmptyWorkingSet(h); // hand the pages to Windows' modified/standby lists → written to the page file
                     after += WorkingSet(h);
@@ -961,7 +967,11 @@ namespace Scarlett.Services
                     try
                     {
                         int status = NtResumeProcess(h);
-                        if (status >= 0) return QuickResumeRules.Thaw.Running;
+                        if (status >= 0)
+                        {
+                            LetThreadsGo(entry, pid);
+                            return QuickResumeRules.Thaw.Running;
+                        }
                         why = $"0x{status:X8}";
                     }
                     finally { CloseHandle(h); }

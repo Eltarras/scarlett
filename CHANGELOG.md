@@ -37,6 +37,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
+  are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
+  those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
+  tried with a real game yet.
 
 ## 0.2.9.1 (2026-12-26)
 
