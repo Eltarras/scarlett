@@ -284,6 +284,8 @@ namespace Scarlett.Tests
         public void Moonlights_log_is_told_by_its_steps_and_error_numbers_only()
         {
             Assert.Equal("", MoonlightLog.Problems(["00:00:01 - SDL Info (0): Starting RTSP handshake...", "00:00:01 - SDL Info (0): done", "00:00:09 - SDL Error (0): Connection terminated: 0"]));
+            // Closed by the player.
+            Assert.Equal("", MoonlightLog.Problems(["00:00:05 - SDL Info (0): Starting input stream...", "00:00:05 - SDL Info (0): done", "00:00:17 - SDL Info (0): Stopping audio stream...", "00:00:17 - SDL Info (0): Control stream connection failed: 10004", "00:00:17 - SDL Info (0): done"]));
             string told = MoonlightLog.Problems(
             [
                 "00:00:00 - Qt Info: \"LIVING-ROOM\" is now online at \"192.168.1.20:47989\"",

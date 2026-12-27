@@ -117,8 +117,15 @@ namespace Scarlett.Services.Streaming
                     if (OwnEdge(process.Id)) ids.Add(process.Id);
             foreach (var process in Process.GetProcessesByName(MoonlightProcess))
                 using (process)
-                    if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add(process.Id);
+                    if (OwnMoonlight(process.Id, ProgramPath(process.Id)) && !Ended(process)) ids.Add(process.Id);
             return ids;
+        }
+
+        /// <summary>It has ended, though Windows still lists it: nothing more can be asked of it, so nothing waits for it.</summary>
+        private static bool Ended(Process process)
+        {
+            try { return process.HasExited; }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
         }
 
         /// <summary>The stream's window, or zero while there's none. Off the UI thread.</summary>

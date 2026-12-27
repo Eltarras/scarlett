@@ -371,14 +371,13 @@ namespace Scarlett.Services.Streaming
         {
             using var list = Moonlight.Start(MoonlightCommands.List(host.Address));
             ChildProcessJob.Add(list, "Moonlight, looking");
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            limit.CancelAfter(TimeSpan.FromSeconds(20));
             try
             {
-                await list.WaitForExitAsync(limit.Token);
+                // Asked, not waited for: one that has ended can stay behind without Windows ever saying so (seen in a VM), which took all of the time here.
+                for (var until = DateTime.UtcNow + TimeSpan.FromSeconds(20); !list.HasExited; await Task.Delay(150, ct))
+                    if (DateTime.UtcNow >= until) return false;
                 return list.ExitCode == 0;
             }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return false; }
             finally { await EndAsync(list); }
         }
 

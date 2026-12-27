@@ -18,6 +18,7 @@ namespace Scarlett.Services.Streaming
             foreach (string line in lines)
             {
                 if (Step().Match(line) is { Success: true } started) step = started.Groups[1].Value;
+                else if (Done().IsMatch(line)) step = "";
                 if (NotPaired().IsMatch(line)) Add("it isn't paired with Sunshine");
                 else if (NoConnection().IsMatch(line)) Add("it couldn't reach Sunshine");
                 else if (NoDesktop().IsMatch(line)) Add("Sunshine has no Desktop to stream");
@@ -57,7 +58,11 @@ namespace Scarlett.Services.Streaming
         [GeneratedRegex(@"Qt Critical: .*\bFailed to find application ")]
         private static partial Regex NoDesktop();
 
-        [GeneratedRegex(@"\bfailed: (-?\d{1,10})\s*$")]
+        [GeneratedRegex(@"\(\d+\): done\s*$")]
+        private static partial Regex Done();
+
+        // The step's own line only: closing a stream breaks off what still reads, which also ends in "failed: 10004".
+        [GeneratedRegex(@"\(\d+\): (?:Video stream start )?failed: (-?\d{1,10})\s*$")]
         private static partial Regex Failed();
 
         [GeneratedRegex(@"\bConnection terminated: (-?\d{1,10})\s*$")]
