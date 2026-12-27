@@ -29,6 +29,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Experimental: your installed Ubisoft Connect, EA app and Battle.net games are in the library.** Scarlett finds them by
+  itself and starts them through their launcher, which has to be installed and signed in. **Settings → Library** has a
+  switch for each. A game Steam, Epic or Xbox installed is listed once, as theirs, and one you already added yourself stays
+  as it is, with its art, play time and options. Uninstall opens the launcher's own uninstall, or its library for the EA
+  app: Scarlett doesn't delete these games itself. For Battle.net games, Quick Resume, Scarlett's frame limiter and Mouse
+  controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
+  games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
+  with the real launchers yet. Requested by yannak93 on Reddit.
 
 ## 0.2.9.1 (2026-12-26)
 
