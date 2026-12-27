@@ -29,8 +29,11 @@ namespace Scarlett.Services.Streaming
     internal sealed class PcHostStreams(Action changed)
     {
         private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(2), Listen = TimeSpan.FromSeconds(1.5), Quick = TimeSpan.FromSeconds(4);
-        /// <summary>How long a PC gets to wake up, and its Sunshine to be there once it has.</summary>
-        private static readonly TimeSpan WakeLimit = TimeSpan.FromSeconds(75), EngineLimit = TimeSpan.FromSeconds(25);
+        /// <summary>
+        /// How long a PC gets to wake up, and its Sunshine to answer once it has: Sunshine looks for controllers and encoders
+        /// first, which took it 30 to 45 seconds on a PC without ViGEmBus.
+        /// </summary>
+        private static readonly TimeSpan WakeLimit = TimeSpan.FromSeconds(75), EngineLimit = TimeSpan.FromSeconds(75);
         /// <summary>How long all the steps may take, and the download of Moonlight on its own.</summary>
         public static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(4), DownloadLimit = TimeSpan.FromMinutes(15);
         /// <summary>How long the loading screen says what the player should know before the stream opens.</summary>
