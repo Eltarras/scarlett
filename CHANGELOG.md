@@ -58,6 +58,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
   games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
   with the real launchers yet. Requested by yannak93 on Reddit.
+- **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
+  accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
+  installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and
+  offers **Hand over to Epic**, also under **≡ Options**: Scarlett writes the record Epic needs, and you choose **Scan for
+  installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
+  has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
+  Experimental channel only, and not tried with Epic's launcher yet.
 
 ## 0.2.9.1 (2026-12-26)
 

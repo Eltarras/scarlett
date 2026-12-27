@@ -123,6 +123,13 @@ namespace Scarlett.Services
         /// player added by hand stay as they are.
         /// </summary>
         LauncherGames,
+        /// <summary>
+        /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
+        /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and
+        /// started as any other; a record already written is still looked after, and can be taken back. That Epic starts,
+        /// updates and uninstalls the ones it has isn't part of it.
+        /// </summary>
+        EpicHandover,
     }
 
     internal static partial class ExperimentalFeatures

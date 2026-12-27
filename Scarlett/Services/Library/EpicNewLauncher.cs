@@ -80,7 +80,7 @@ namespace Scarlett.Services.Library
 
             Dictionary<string, CatalogItem>? catalog = null;
             // A finished install before an unfinished record of the same game: the first one is kept.
-            foreach (var install in Replay(ReadLines(log)).OrderByDescending(i => i.Complete))
+            foreach (var install in Installs(dataDir).OrderByDescending(i => i.Complete))
             {
                 if (install.AddOn || install.Dir.Length == 0 || install.AppName.Length == 0) continue;
                 if (!install.Complete && known?.Invoke(install.AppName) != true)
@@ -106,6 +106,13 @@ namespace Scarlett.Services.Library
                 games.Add(new InstalledGame(install.AppName, name.Trim(), install.Dir, install.Namespace, install.ItemId));
             }
             return games.GroupBy(game => game.AppName, StringComparer.OrdinalIgnoreCase).Select(group => group.First()).ToList();
+        }
+
+        /// <summary>Every install in the launcher's own list, finished or not; none when it has no list yet.</summary>
+        internal static List<Install> Installs(string dataDir)
+        {
+            var log = Path.Combine(dataDir, InstallLog);
+            return File.Exists(log) ? Replay(ReadLines(log)) : new();
         }
 
         // The launcher appends to the log while it runs, so read it without locking it.

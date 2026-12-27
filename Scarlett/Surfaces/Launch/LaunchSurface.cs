@@ -143,6 +143,8 @@ namespace Scarlett.Surfaces
             }
             // Not while its update is at its files. One that was cut off has some new files and some old ones: finish it first.
             if (KeptByItsUpdate(g, refused: false)) return;
+            // Rockstar's launcher closes again for a game Epic doesn't have: say so instead, and offer to hand it over.
+            if (EpicHandovers.StopsPlay(g)) { EpicHandoverPanel.Open(_host, g); return; }
             // Not while its saves are being put back: it would read half of them. A backup of them is cut off instead.
             if (!SaveBackupService.MayStart(g))
             {

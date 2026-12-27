@@ -24,7 +24,7 @@ namespace Scarlett.Services.Library
 
         internal static bool Supports(Game game)
         {
-            if (game.Source == GameSource.Epic) return Legendary.IsInstalled;
+            if (game.Source == GameSource.Epic) return Legendary.IsInstalled && !EpicHandovers.ThroughEpic(game);
             if (game.Source == GameSource.BattleNet) return false; // its program is Battle.net, which can't pass anything on
             return game.LaunchKind switch
             {

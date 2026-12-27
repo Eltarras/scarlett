@@ -223,6 +223,7 @@ namespace Scarlett.Services.Library
             var recorded = new List<(Game Game, bool Finished)>();
             foreach (var file in manifests)
             {
+                if (EpicHandovers.IsOwn(file)) continue; // written by Scarlett for Epic to find: Epic doesn't have the game yet
                 try
                 {
                     // Not finished: a first download, or an update of a game that was here before, which stays.
@@ -270,6 +271,7 @@ namespace Scarlett.Services.Library
                 };
             }
             foreach (var game in legendary.Values) yield return game;
+            EpicHandovers.Settle();
         }
 
         private static List<EpicNewLauncher.InstalledGame> EpicNewLauncherGames(HashSet<string> installed)

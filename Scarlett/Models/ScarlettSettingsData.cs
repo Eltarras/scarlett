@@ -310,6 +310,8 @@ namespace Scarlett.Models
         public long GameUpdatesCheckedAt { get; set; }
         /// <summary>What that check found, by Epic's app name.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> EpicUpdatesFound { get; set; } = new();
+        /// <summary>What Scarlett wrote to hand Epic games over to Epic's launcher, by app name, until Epic has them (EpicHandovers).</summary>
+        public Dictionary<string, Scarlett.Services.Library.EpicHandoverRecord> EpicHandovers { get; set; } = new();
         /// <summary>Updates the player skipped, by game key: out of the list until a newer version comes.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> UpdatesSkipped { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
