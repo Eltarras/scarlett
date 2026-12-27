@@ -161,7 +161,7 @@ namespace Scarlett.Services
             Refresh();
             if (_resolvedGame is { } game && game.Key == key && _last?.GameKey == key && GameControlsService.Chosen(key) == GameControls.Mouse
                 && GameControlsService.Known(key) is { Pid: > 0, Allowed: MouseControlsAllowed.AntiCheat })
-                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseControlsPillAntiCheat0", game.Name));
+                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), GameControlsService.OffNotice(key, game.Name));
         });
 
         private void OnForegroundChanged()
@@ -394,7 +394,7 @@ namespace Scarlett.Services
             if (result.On && mouseGame != null && GameControlsService.Known(mouseGame)?.Allowed == MouseControlsAllowed.AntiCheat)
             {
                 DebugLogger.Log($"[Desktop] toggle: {name} has anti-cheat, Mouse controls stay off");
-                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseControlsPillAntiCheat0", name));
+                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), GameControlsService.OffNotice(mouseGame, name));
                 return;
             }
             DebugLogger.Log($"[Desktop] turned {(result.On ? "on" : "off")} {(everywhere ? "until turned off" : $"in {name}")} by hand");

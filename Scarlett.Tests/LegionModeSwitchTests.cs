@@ -132,6 +132,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OneMissedAnswerDoesNotMakeItAnOlderFirmware()
+        {
+            Assert.True(LegionControllerReports.OlderFirmware(answeredBefore: false));
+            Assert.False(LegionControllerReports.OlderFirmware(answeredBefore: true));
+        }
+
+        [Fact]
         public void TheModeReadsAsTheGo2AnsweredIt()
         {
             // 04 00 03 0E 00 01 in XInput, … 02 on 61EC (Go 2, 2026-12-15): the data byte after the five-byte header.

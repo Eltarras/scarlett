@@ -184,7 +184,7 @@ namespace Scarlett.Services.MouseControls
                 if (programs.Count == 0) programs.Add(null);
                 var facts = new AntiCheatFacts
                 {
-                    Source = game.Source == GameSource.Manual && StartedBySteam(game) ? GameSource.Steam : game.Source,
+                    Source = game.Source == GameSource.Manual && StartedBySteam(game) ? GameSource.Steam : BattleNetClient.SourceOf(game),
                     SourceId = SteamApp(game) ?? game.SourceId, Folder = folder, 
                     // As it starts, afresh: the usual look is kept for the run, and Scarlett can run for days through an update.
                     Files = pid > 0 && !string.IsNullOrWhiteSpace(folder) ? AntiCheatCheck.ScanUncached(folder) : AntiCheatCheck.ScanFolder(folder),
@@ -203,6 +203,14 @@ namespace Scarlett.Services.MouseControls
             DebugLogger.Log($"[Controls] {game.Name}{(pid > 0 ? " (running)" : "")}: Mouse controls {allowed}, controller support {steam.Support}{(steam.Vac ? ", VAC" : "")}");
             return new GameCheck(pid, allowed, steam.Support);
         }
+
+        /// <summary>Why Mouse controls stay off in a game the check refused (<see cref="MouseControlsAllowed.AntiCheat"/>), for its options.</summary>
+        internal static string OffReason(Game game) => L10n.Get(BattleNetClient.Has(game) ? "MouseControlsBattleNet" : "MouseControlsAntiCheat");
+
+        /// <summary>The same as a short notice over the game.</summary>
+        internal static string OffNotice(string gameKey, string name) =>
+            L10n.Format(LibraryService.Games.FirstOrDefault(game => game.Key == gameKey) is { } game && BattleNetClient.Has(game)
+                ? "MouseControlsPillBattleNet0" : "MouseControlsPillAntiCheat0", name);
 
         private static string? ProgramOf(int pid)
         {

@@ -443,6 +443,9 @@ namespace Scarlett.Pages
             if (first) Services.Updates.GameUpdates.Init(DispatcherQueue);
             Lifetime.On(() => Services.Updates.GameUpdates.Changed += OnGameUpdatesChanged,
                 () => Services.Updates.GameUpdates.Changed -= OnGameUpdatesChanged, "GameUpdates.Changed");
+            Action<string> epicHasIt = appName => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("Epic0IsReady",
+                LibraryService.Games.FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
+            Lifetime.On(() => EpicHandovers.TakenOver += epicHasIt, () => EpicHandovers.TakenOver -= epicHasIt, "EpicHandovers.TakenOver");
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
             Services.Downloads.SteamInstaller.GameLaunching = () => LaunchUnderWay;

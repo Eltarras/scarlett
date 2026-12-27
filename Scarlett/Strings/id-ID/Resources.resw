@@ -780,8 +780,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
 <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>Seberapa dalam trigger harus ditekan</value>
+    <value>Seberapa dalam trigger ditarik hingga game menganggapnya ditekan penuh (dead zone luar)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Kontroler ini tidak memastikan bahwa pengaturan ini didukung. Coba di dalam game untuk melihat apakah berfungsi.</value>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>Tampilan game di Beranda. Anda dapat mengubahnya nanti di Pengaturan → Tampilan.</value>
@@ -10364,7 +10367,7 @@
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>Sebelum game dibekukan untuk tidur, controller beralih ke DirectInput, sehingga game melihat gamepad Xbox-nya pergi selagi masih berjalan, lalu kembali ke mode Xbox setelah game berjalan lagi. Untuk game yang kehilangan controller setelah tidur. Untuk membangunkan, tekan Legion L atau R, sentuh layar, atau gunakan keyboard. Ini mengubah pengaturan di controller setiap kali.</value>
+    <value>Sebelum game dibekukan untuk tidur, controller beralih ke DirectInput, sehingga game melihat gamepad Xbox-nya pergi selagi masih berjalan, lalu kembali ke mode Xbox setelah game berjalan lagi. Game yang ditangguhkan sebelumnya juga mendapatkannya saat Anda melanjutkannya setelah tidur, yang memakan waktu sekitar lima detik lebih lama. Untuk game yang kehilangan controller setelah tidur. Untuk membangunkan, tekan Legion L atau R, sentuh layar, atau gunakan keyboard. Ini mengubah pengaturan di controller setiap kali.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">
@@ -12786,5 +12789,145 @@
   <data name="MakerReturnNote" xml:space="preserve">
     <value>Pilih Scarlett lagi agar Armoury Crate kembali dengan sendirinya jika suatu saat kamu menghapus Scarlett (satu permintaan admin).</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
+  </data>
+  <data name="Open0" xml:space="preserve">
+    <value>Buka {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>Membuka {0} untuk menghapus instalannya di sana</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>Hapus instalan {0} di {1}, lalu kembali ke sini</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>Hapus instalannya dari {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>{0} belum terpasang</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>Ini game Battle.net: membekukannya dapat memutus koneksi atau dianggap curang</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>Ini game Battle.net. Input mouse dan keyboard dari sebuah program bisa dianggap sebagai kecurangan di sana.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Nonaktif: {0} adalah game Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>Serahkan ke Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>Menambahkan catatan untuk Epic. File gim tetap seperti semula.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>Sudah ditulis. Epic belum menemukannya</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>Gim ini hanya bisa dimulai dari Epic Games Launcher</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>Membuka Epic Games Launcher</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} dimulai lewat peluncur Rockstar, yang hanya menerima gim yang ada di daftar Epic Games Launcher. Gim ini diunduh oleh Scarlett, jadi Epic belum mengenalnya.
+
+Serahkan ke Epic, dan sejak itu Epic yang memulai, memperbarui, dan menghapusnya. Kamu tetap bisa memulainya dari Scarlett. Scarlett hanya menambahkan catatan untuk Epic: file gim tidak dipindahkan, diubah, atau dihapus.</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>Catatannya sudah ditulis. Sekarang biarkan Epic menemukannya:
+
+1. Buka pengaturan Epic di bawah, lalu masuk dengan akun yang memiliki {0}.
+2. Di bagian Pustaka, pilih pindai gim yang terpasang ("Scan for installed games").
+3. Setelah {0} tampil terpasang di Epic, kembali ke sini dan tekan Mainkan.
+
+Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>Buka pengaturan Epic</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>Buka Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>Batalkan penyerahan</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>Hanya menghapus catatan yang ditulis Scarlett. Gim tetap terpasang.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>Epic sudah punya pemasangan {0} yang belum selesai, jadi Scarlett tidak menyentuhnya. Periksa di Epic Games Launcher: setelah {0} tampil terpasang di sana, gim bisa dimainkan dari Scarlett.</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} hanya bisa dimulai dari Epic Games Launcher, yang belum terpasang di perangkat ini. Pasang dari epicgames.com, masuk, lalu coba lagi di sini.</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>Buka Epic Games Launcher sekali, biarkan memperbarui diri, lalu masuk. Setelah itu, {0} bisa diserahkan.</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} dimulai lewat peluncur Rockstar, yang hanya menerima gim yang dipasang oleh Epic Games Launcher. Jadi, pasang di sana. Setelah selesai, gim muncul di pustakamu di sini dan bisa dimulai dengan Mainkan.</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>Pasang di Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>Epic sudah memiliki {0}. Tekan Mainkan untuk memulainya.</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>{0} belum terpasang sepenuhnya. Selesaikan unduhan atau pembaruannya dulu.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>Scarlett tidak punya data yang dibutuhkan Epic untuk mengenali {0}. Tidak ada yang diubah.</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>Catatan untuk {0} tidak dapat ditulis. File gim tidak berubah.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>Catatan dihapus. {0} seperti semula.</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>Epic sudah memakai catatannya, atau catatan tidak dapat dihapus. Coba lagi sebentar lagi</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>Daftar gim Epic tidak dapat dibaca. Coba lagi sebentar lagi.</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>Konfirmasi di Epic Games Launcher untuk menghapus {0}.</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
 </root>

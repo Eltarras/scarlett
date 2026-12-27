@@ -41,6 +41,8 @@ namespace Scarlett.Services.FrameLimiter
         NotInBuild,
         SmartAppControl,
         AntiCheat,
+        /// <summary>A Battle.net game: left alone, with or without anti-cheat.</summary>
+        BattleNet,
         /// <summary>The game's folder isn't known or can't be read, so it can't be checked for anti-cheat: left alone, but not called anti-cheat.</summary>
         Unchecked,
         /// <summary>The game's process can't be opened (it runs as administrator, or is protected) or read.</summary>
@@ -116,8 +118,8 @@ namespace Scarlett.Services.FrameLimiter
             if (!f.LibraryInBuild) return new(LimiterAction.Refuse, LimiterReason.NotInBuild);
             if (f.SmartAppControlOn) return new(LimiterAction.Refuse, LimiterReason.SmartAppControl);
             if (f.AntiCheat.Refuse)
-                return new(LimiterAction.Refuse, f.AntiCheat.Fact is AntiCheatFact.FolderUnknown or AntiCheatFact.FolderUnreadable
-                    ? LimiterReason.Unchecked : LimiterReason.AntiCheat);
+                return new(LimiterAction.Refuse, f.AntiCheat.Fact is AntiCheatFact.FolderUnknown or AntiCheatFact.FolderUnreadable ? LimiterReason.Unchecked
+                    : f.AntiCheat.Fact == AntiCheatFact.BattleNet ? LimiterReason.BattleNet : LimiterReason.AntiCheat);
             if (f.Api is PresentApi.D3D9 or PresentApi.Other) return new(LimiterAction.Refuse, LimiterReason.Api);
             if (f.FailedBefore is LimiterReason failed) return new(LimiterAction.Refuse, failed);
             if (f.Api == PresentApi.NoneYet) return new(LimiterAction.Wait);
@@ -202,7 +204,7 @@ namespace Scarlett.Services.FrameLimiter
         {
             LimiterReason.SmartAppControl => "sac",
             LimiterReason.AntiCheat => "ac",
-            LimiterReason.Unchecked or LimiterReason.CantOpen or LimiterReason.NotX64 or LimiterReason.Api
+            LimiterReason.Unchecked or LimiterReason.BattleNet or LimiterReason.CantOpen or LimiterReason.NotX64 or LimiterReason.Api
                 or LimiterReason.OtherLimiter or LimiterReason.LoadFailed or LimiterReason.LibraryFailed => "no",
             // Not in this build: Settings says so on the switch; the tile keeps today's line.
             _ => null,

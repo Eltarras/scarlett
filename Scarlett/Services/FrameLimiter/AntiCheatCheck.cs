@@ -13,6 +13,8 @@ namespace Scarlett.Services.FrameLimiter
         None,
         /// <summary>The player marked the game as one Quick Resume must not freeze (an online game).</summary>
         PlayerMark,
+        /// <summary>A Battle.net game: most are online games, and their protection leaves nothing to find.</summary>
+        BattleNet,
         /// <summary>The game is on the bundled list of protected online games (by store id or program name).</summary>
         BundledList,
         /// <summary>An anti-cheat file or folder in the game's folder.</summary>
@@ -81,7 +83,7 @@ namespace Scarlett.Services.FrameLimiter
     /// can refuse to start it, kick the player or ban their account, so the rule refuses whenever any of these holds, and
     /// any doubt (a folder that can't be read, a folder that isn't known) counts as a refusal:
     /// 1. the player marked the game as one Quick Resume must not freeze (an online game);
-    /// 2. the game is on a bundled list of protected online games, a backstop for anti-cheat that leaves no files;
+    /// 2. it is a Battle.net game, or on a bundled list of protected online games, a backstop for anti-cheat that leaves no files;
     /// 3. the game's folder, up to three folders deep, has an anti-cheat file or folder;
     /// 4. an anti-cheat program is running (Vanguard's only for Riot's games: it runs from boot wherever one is installed);
     /// 5. after a permitted open, the game has an anti-cheat library loaded that the file check missed.
@@ -296,6 +298,7 @@ namespace Scarlett.Services.FrameLimiter
         public static AntiCheatVerdict Decide(AntiCheatFacts f)
         {
             if (f.PlayerMark) return new(true, null, AntiCheatFact.PlayerMark);
+            if (f.Source == GameSource.BattleNet) return new(true, "Battle.net", AntiCheatFact.BattleNet);
             if (ListEntry(f.Source, f.SourceId, f.Program) is { } listed) return new(true, listed.Name, AntiCheatFact.BundledList);
             switch (f.Files.Outcome)
             {

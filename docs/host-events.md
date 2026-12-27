@@ -96,7 +96,7 @@ The projected, plugin-safe view of a game (`GameInfo.From(Game, secondsPlayed)`)
 | --- | --- |
 | `Id` | Opaque and stable: `g-` and 16 hex digits of a SHA-256 of the library key. It's the same on every run and device, so a plugin can keep notes per game. |
 | `Title` | The name Scarlett shows. If the player renamed the game, it's their name. |
-| `Source` | `steam`, `xbox`, `epic`, `gog`, `manual`, `emulated`, or `unknown` for a game no longer in the library. |
+| `Source` | `steam`, `xbox`, `epic`, `gog`, `manual`, `emulated`, `ubisoft`, `ea`, `battlenet`, or `unknown` for a game no longer in the library. |
 | `Installed` | True for library games. |
 | `LastPlayed` | Null when the game has never been played. |
 | `Playtime` | Total time played, as PlayStats records it, or null when nothing is recorded. |

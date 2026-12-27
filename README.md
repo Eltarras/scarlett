@@ -40,6 +40,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
+  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app and Battle.net.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
   RetroBat, RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
   drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't
@@ -374,6 +375,8 @@ From 0.2.9, the Experimental channel adds:
 - your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
 - playing the games on your gaming PC or your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not
   tried on a device yet)
+- installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
+  launchers yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
