@@ -102,6 +102,63 @@ namespace Scarlett.Services
             return !stuck;
         }
 
+        /// <summary>
+        /// Stops the threads that run on in a frozen process. Only those nothing has stopped yet: the others, held by the
+        /// freeze or by the game itself, are left as they were. Looks again after stopping some, since one of them may have
+        /// started another; three times at most.
+        /// </summary>
+        /// <param name="threads">The threads there are now, by ID.</param>
+        /// <param name="stop">Stops one once more, and gives how many times it was stopped before; below 0 when it couldn't.</param>
+        /// <param name="letGo">Takes one of those stops back.</param>
+        /// <returns>Those that ran and were stopped, and how many couldn't be looked at the last time.</returns>
+        internal static (List<int> Stopped, int Failed) StopRunning(Func<IReadOnlyCollection<int>> threads, Func<int, int> stop, Func<int, int> letGo)
+        {
+            var stopped = new List<int>();
+            int failed = 0;
+            for (int look = 0; look < 3; look++)
+            {
+                int before = stopped.Count;
+                failed = 0;
+                foreach (int id in threads().Except(stopped).ToList())
+                {
+                    int times = stop(id);
+                    if (times == 0) stopped.Add(id);
+                    else if (times > 0) letGo(id);
+                    else failed++;
+                }
+                if (stopped.Count == before) break;
+            }
+            return (stopped, failed);
+        }
+
+        // ── Memory that comes back ──────────────────────────────────
+
+        /// <summary>How much of a frozen process has to be back in RAM before it is worth moving out again.</summary>
+        internal const long CameBackBytes = 256L << 20;
+
+        /// <summary>After a wake (or Scarlett's start) the memory is left alone this long: the player may be about to resume the game, and everything else is starting too.</summary>
+        internal static readonly TimeSpan MoveOutSettle = TimeSpan.FromSeconds(20);
+
+        /// <summary>
+        /// The longest wait between two times for the same process. It starts at a minute and doubles each time: a game that
+        /// starts takes graphics memory bit by bit, but where something keeps bringing the memory back, Scarlett doesn't fight it.
+        /// </summary>
+        internal static readonly TimeSpan MoveOutEvery = TimeSpan.FromMinutes(10);
+
+        /// <summary>A frozen process holds RAM again that was moved out when its game was suspended, and it is time to move it out once more.</summary>
+        /// <param name="holds">The RAM it holds now (bytes).</param>
+        /// <param name="left">What was left the last time, which can't be moved out; 0 when there was none.</param>
+        /// <param name="forSleep">Frozen for a sleep: its memory stays in RAM on purpose (<see cref="SuspendedGame.FrozenForSleep"/>).</param>
+        /// <param name="sinceWake">Since the last wake, or since Scarlett started when there was none.</param>
+        /// <param name="sinceChange">Since the last wake, or since a game started, was suspended or was resumed, whichever was later.</param>
+        /// <param name="last">How long ago it was last moved out again, and how many times since the change before that; null for never.</param>
+        internal static bool MoveOutAgain(long holds, long left, bool forSleep, bool displayOff, TimeSpan sinceWake, TimeSpan sinceChange, (TimeSpan Ago, int Times)? last)
+        {
+            if (forSleep || displayOff || sinceWake < MoveOutSettle || holds - left < CameBackBytes) return false;
+            if (last is not { } moved || moved.Ago > sinceChange) return true;
+            return moved.Ago >= TimeSpan.FromMinutes(Math.Min(MoveOutEvery.TotalMinutes, Math.Pow(2, moved.Times - 1)));
+        }
+
         // ── Room for the next game ──────────────────────────────────
 
         /// <summary>Commit kept free for the next game (big games commit 8–10 GB).</summary>
@@ -188,15 +245,16 @@ namespace Scarlett.Services
         /// <param name="switchedOff">The controller was switched off before the game was frozen for sleep.</param>
         /// <param name="missed">The game missed a device change while it was frozen.</param>
         /// <param name="reconnect">That was the built-in controller (<see cref="MarkMissed"/>).</param>
-        /// <param name="steamInput">
-        /// The game runs through Steam. Only Steam Input needs the reconnect. Other games (Xbox, Epic…) find the controller
-        /// through Windows on their own; their windows are only told again that devices changed.
+        /// <param name="takesReconnect">
+        /// The game runs through Steam (Steam Input needs the reconnect), or the device reconnects for every game
+        /// (<see cref="Devices.IControllerPower.ReconnectsEveryGame"/>). Elsewhere other games (Xbox, Epic…) find the
+        /// controller through Windows on their own; their windows are only told again that devices changed.
         /// </param>
         /// <param name="stillThere">The game has a window, or a process of it still runs. Asked only where it decides.</param>
-        internal static ControllerStep AfterResume(bool switchedOff, bool missed, bool reconnect, bool steamInput, Func<bool> stillThere)
+        internal static ControllerStep AfterResume(bool switchedOff, bool missed, bool reconnect, bool takesReconnect, Func<bool> stillThere)
         {
             if (switchedOff && stillThere()) return ControllerStep.SwitchOn;
-            if (reconnect && steamInput && stillThere()) return ControllerStep.Reconnect;
+            if (reconnect && takesReconnect && stillThere()) return ControllerStep.Reconnect;
             return missed ? ControllerStep.TellWindows : ControllerStep.Nothing;
         }
 

@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.SaveBackups;
 using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -225,6 +226,15 @@ namespace Scarlett.Surfaces
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
             });
+            // A Steam game in more than one version (single-player and online, DirectX 11 and 12): asked at Play, or always the same.
+            AddGameAction("steamVersion", 410, g => SteamVersionChoice.Question(g).Asks, g => new PadRow
+            {
+                Label = L10n.Get("SteamVersion"),
+                Detail = L10n.Get("SteamVersionDescription"),
+                Glyph = "\uE8FD",
+                Value = () => SteamVersionChoice.Always(g, SteamVersionChoice.Question(g))?.Label ?? L10n.Get("AskEachTime"),
+                Invoke = () => OpenSteamVersion(g),
+            });
             AddGameAction("automaticUpdates", 425, GameUpdates.CanUpdateItself, g => new PadRow
             {
                 Label = L10n.Get("AutomaticUpdates"),
@@ -256,6 +266,21 @@ namespace Scarlett.Surfaces
                 Glyph = "\uE8E5",
                 Invoke = () => { _host.CloseAllPanels(); _addGame.OpenAddPicker(g.IsApp, g); },
             });
+            AddGameAction("saveBackups", 560, g => SaveBackupService.On && SaveBackupRules.Covers(g), g => new PadRow
+            {
+                Label = L10n.Get("SaveBackups"),
+                Detail = L10n.Get("SaveBackupsGameDescription"),
+                Glyph = "\uE81C",
+                Invoke = () => OpenSaveBackups(g),
+            });
+            // A game Scarlett installed that only Epic's launcher can start. Play opens the same page.
+            AddGameAction("epicHandover", 570, EpicHandovers.HasPage, g => new PadRow
+            {
+                Label = L10n.Get("HandOverToEpic"),
+                Detail = L10n.Get(EpicHandovers.Waits(g.SourceId) ? "HandOverToEpicWaiting" : "OnlyEpicStartsIt"),
+                Glyph = "\uE8AB",
+                Invoke = () => { _host.CloseAllPanels(); EpicHandoverPanel.Open(_host, g); },
+            });
             AddGameAction("hide", 600, null, g =>
             {
                 bool isHidden = LibraryService.IsHidden(g);
@@ -278,9 +303,9 @@ namespace Scarlett.Surfaces
             AddGameAction("uninstall", 1100, Uninstaller.CanUninstall, g => new PadRow
             {
                 Label = L10n.Get("Uninstall"),
-                Detail = L10n.Get("DeletesTheGameFromThisDevice"),
+                Detail = LauncherGames.Of(g.Source) is { } launcher ? L10n.Format("UninstallOpens0", launcher.Name) : L10n.Get(EpicHandovers.ThroughEpic(g) ? "OpensTheEpicGamesLauncher" : "DeletesTheGameFromThisDevice"),
                 Glyph = "",
-                Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
+                Invoke = () => AskToUninstall(PanelSide.Right, g, L10n.Format("Uninstall0", g.Name)),
             });
 
             // A game of a store: play the copy installed, follow its download, or get it.
@@ -303,7 +328,7 @@ namespace Scarlett.Surfaces
                 };
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
-            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
         }
 
         /// <summary>

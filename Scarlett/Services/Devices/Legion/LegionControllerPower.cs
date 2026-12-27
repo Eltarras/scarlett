@@ -18,7 +18,7 @@ namespace Scarlett.Services.Devices
     /// interface 0 on a Go 2), the way Device Manager does, through tasks set up once with one admin prompt (Settings →
     /// Quick Resume, Controller reconnect after sleep, Gamepad only). The interface Legion L / R, the back buttons, the
     /// touchpad switch and the back-button remap use stays on. Without the tasks nothing is switched (<see cref="TurnOff"/>
-    /// says false), as there is no chip switch to fall back on (<see cref="IControllerPower.HasWholeSwitch"/> stays false).
+    /// says false), as there is no chip switch to fall back on; <see cref="ReconnectWhole"/> needs Switch controller mode.
     /// Gamepad only writes nothing to the controller; Switch controller mode (below) writes its gamepad mode setting.
     /// Safety: the switch-off only runs while Enhanced sleep is on (<see cref="PowerButtonService.Enabled"/>); Quick
     /// Resume's restart (<see cref="StartRestart"/>) does not need it. A flag file is written before the switch-off, so a
@@ -112,11 +112,60 @@ namespace Scarlett.Services.Devices
             try
             {
                 if (!PowerButtonService.Enabled) { DebugLogger.Log("[Legion] controller left on: Enhanced sleep is off"); return false; }
-                lock (_switch) return ModeOff();
+                lock (_switch) return ModeOff("before the freeze");
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Legion] switching the controller to DirectInput failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>With Switch controller mode chosen: a round trip through DirectInput (<see cref="ReconnectWhole"/>).</summary>
+        public bool HasWholeSwitch => ModeSwitchChosen;
+
+        /// <summary>The controller drops off the bus at every standby, so every frozen game misses it, whatever its store.</summary>
+        public bool ReconnectsEveryGame => ModeSwitchChosen;
+
+        /// <summary>It powers up in Xbox mode after a standby, also when it was switched to DirectInput before.</summary>
+        public bool AlreadyBack => ModeSwitchChosen && XInputOnBus();
+
+        /// <summary>
+        /// Quick Resume's reconnect, for a game that runs again after missing the controller going and coming back while it
+        /// was frozen: to DirectInput and back to Xbox mode, so the XInput gamepad leaves and arrives while the game runs,
+        /// as flipping the controller's FPS switch does. The flag and the retries of the switch for sleep cover it, so a
+        /// crash midway is undone at the next start. Like <see cref="StartRestart"/> it doesn't need Enhanced sleep. A
+        /// controller still away since the sleep is only brought back, which is the arrival the game waits for. False when
+        /// the controller isn't there in Xbox mode (detached halves, FPS mode) or didn't switch. Blocks for about five seconds.
+        /// </summary>
+        public bool ReconnectWhole()
+        {
+            if (!ModeSwitchChosen) return false;
+            try
+            {
+                lock (_switch)
+                {
+                    var flag = Flag;
+                    if (flag == LegionModeSwitchRules.Flag.Gamepad)
+                    {
+                        DebugLogger.Log("[Legion] controller not reconnected: its gamepad is switched off in Windows, and switching it on is what brings it back");
+                        return false;
+                    }
+                    if (flag == LegionModeSwitchRules.Flag.Mode)
+                    {
+                        bool away = !XInputOnBus();
+                        if (!ModeOn("for a resumed game")) return false;
+                        if (away) return true;
+                    }
+                    if (ModeOff("for a resumed game")) return ModeOn("reconnecting for a resumed game");
+                    // Left in between (the flag is still there): nothing frozen waits for this one, so it is settled now.
+                    if (Flag == LegionModeSwitchRules.Flag.Mode) ModeOn("the reconnect didn't go through");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Legion] reconnecting the controller failed: {ex.Message}");
                 return false;
             }
         }
@@ -149,16 +198,17 @@ namespace Scarlett.Services.Devices
         /// that went nowhere or was refused gives up at once; a gamepad that doesn't leave in time gets XInput written back
         /// (the write only, no wait), and the device sleeps without the switch. In both, a flag that stays counts as held
         /// (<see cref="_modeHeld"/>) until the thaw's <see cref="TurnOn"/> confirms the controller is back: looks meanwhile
-        /// only clear the flag, so nothing is written with the game frozen. Under <see cref="_switch"/>.
+        /// only clear the flag, so nothing is written with the game frozen. <see cref="ReconnectWhole"/> uses it too, for
+        /// the first half of its round trip. Under <see cref="_switch"/>.
         /// </summary>
-        private bool ModeOff()
+        private bool ModeOff(string why)
         {
             if (!XInputOnBus()) { DebugLogger.Log("[Legion] controller mode left as it is: the controller isn't on the bus in Xbox mode"); return false; }
             try { File.WriteAllText(StateFile, LegionModeSwitchRules.ModeFlag); }
             catch (Exception ex) { DebugLogger.Log($"[Legion] controller mode left as it is (flag not written): {ex.Message}"); return false; }
-            DebugLogger.Log("[Legion] switching the controller to DirectInput for the freeze (its XInput gamepad leaves the bus)");
+            DebugLogger.Log($"[Legion] switching the controller to DirectInput {why} (its XInput gamepad leaves the bus)");
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            bool? taken = LegionController.SetGamepadMode(xinput: false, "before the freeze");
+            bool? taken = LegionController.SetGamepadMode(xinput: false, why);
             bool? read = taken == false ? LegionController.ReadGamepadMode("the DirectInput write wasn't taken") : null;
             if (LegionModeSwitchRules.AfterDirectInputWrite(taken, read) == LegionModeSwitchRules.AfterWrite.GiveUp)
             {
@@ -177,7 +227,7 @@ namespace Scarlett.Services.Devices
             while (XInputOnBus() && clock.Elapsed < budget) System.Threading.Thread.Sleep(150);
             if (XInputOnBus())
             {
-                DebugLogger.Log($"[Legion] the XInput gamepad didn't leave the bus in {budget.TotalSeconds:0} s; writing XInput back and sleeping without the switch");
+                DebugLogger.Log($"[Legion] the XInput gamepad didn't leave the bus in {budget.TotalSeconds:0} s; writing XInput back and going on without the switch");
                 // The write only, no wait (the sleep screen has waited enough). Held until the thaw's TurnOn, which
                 // confirms it (as do the looks, which only clear the flag meanwhile): nothing is written with the game frozen.
                 _modeHeld = true;
@@ -195,7 +245,7 @@ namespace Scarlett.Services.Devices
                 if (left > TimeSpan.Zero) System.Threading.Thread.Sleep(left < DirectInputSettle ? left : DirectInputSettle);
                 DebugLogger.Log($"[Legion] controller in DirectInput after {clock.ElapsedMilliseconds} ms");
             }
-            else DebugLogger.Log($"[Legion] the DirectInput controller didn't show up within {budget.TotalSeconds:0} s; going on with the freeze");
+            else DebugLogger.Log($"[Legion] the DirectInput controller didn't show up within {budget.TotalSeconds:0} s; going on");
             return true;
         }
 
@@ -435,6 +485,8 @@ namespace Scarlett.Services.Devices
         {
             lock (_switch)
             {
+                // The mode switch reconnects instead (ReconnectWhole): Windows can refuse this one and apply it at the next standby.
+                if (ModeSwitchChosen) return false;
                 if (IsOff)
                 {
                     DebugLogger.Log("[Legion] gamepad not restarted: it is switched off, and switching it on is what brings it back");

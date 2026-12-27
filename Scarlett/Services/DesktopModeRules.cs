@@ -92,7 +92,36 @@ namespace Scarlett.Services
         /// never on there (<see cref="ForSwitch"/>, <see cref="ForXboxModeChange"/>).
         /// </summary>
         public static bool MayRunInBackground(bool onboarded, bool updateShowing, bool setupShowing, bool livingRoom, bool devMode) =>
-            onboarded && !updateShowing && !setupShowing && !livingRoom && !devMode;
+            MayHideForDesktop(onboarded, updateShowing, setupShowing, devMode) && !livingRoom;
+
+        /// <summary>
+        /// Whether Scarlett's window goes away when Xbox mode is left outside Scarlett (Windows' own switch, a shortcut). A
+        /// living-room PC too: its full-screen window would otherwise stay over the desktop the player just asked for. Only
+        /// Scarlett's own row there still closes it (<see cref="MayRunInBackground"/>), and Leave Xbox mode in Settings
+        /// keeps it up.
+        /// </summary>
+        public static bool MayHideForDesktop(bool onboarded, bool updateShowing, bool setupShowing, bool devMode) =>
+            onboarded && !updateShowing && !setupShowing && !devMode;
+
+        /// <summary>
+        /// Whether Back to Scarlett turns Xbox mode on first: not on a living-room PC, where Scarlett opens on the desktop
+        /// as a normal app when it is started there.
+        /// </summary>
+        public static bool ReturnEntersXboxMode(bool livingRoom) => !livingRoom;
+
+        /// <summary>
+        /// Whether a menu button press over anything but a library game opens Quick access rather than Scarlett's Home. A
+        /// living-room PC goes Home, but not from the background: there Quick access opens over the game or the desktop, as
+        /// on a handheld, with Back to Scarlett on it.
+        /// </summary>
+        public static bool QuickMenuOutside(bool livingRoom, bool active) => !livingRoom || active;
+
+        /// <summary>
+        /// Whether Windows' start at sign-in (the startup task) opens Scarlett: only on a living-room PC, and only when
+        /// Scarlett hasn't run since the player signed in. When a PC starts in Xbox mode, Windows holds startup apps back
+        /// until the first switch to the desktop, so the start arrives just as the player has left Scarlett.
+        /// </summary>
+        public static bool OpensAtSignIn(bool livingRoom, bool ranSinceSignIn) => livingRoom && !ranSinceSignIn;
 
         /// <summary>"Switch to desktop mode": the background state where it may be had and Xbox mode is on; otherwise the old way, closing.</summary>
         public static DesktopSwitch ForSwitch(bool mayRunInBackground, bool xboxModeOn) =>
@@ -102,14 +131,14 @@ namespace Scarlett.Services
         /// Windows says Xbox mode changed (by any route: Scarlett's own switch, Windows' own, a shortcut).
         /// <paramref name="switching"/>: Scarlett's own Leave or Enter is under way, which finishes the job itself, so the
         /// change is left to it and nothing happens twice. Otherwise: from on to off (<paramref name="wasOn"/>) while
-        /// Scarlett is up and may stay in the background → the background; on while in the background → Scarlett shows
-        /// again. Anything else already matches (a repeated "off" never hides a Scarlett that was shown on the desktop).
+        /// Scarlett is up and may hide (<paramref name="mayHide"/>, <see cref="MayHideForDesktop"/>) → the background; on
+        /// while in the background → Scarlett shows again. Anything else already matches (a repeated "off" never hides a Scarlett that was shown on the desktop).
         /// </summary>
-        public static DesktopChange ForXboxModeChange(bool wasOn, bool xboxModeOn, bool active, bool switching, bool mayRunInBackground)
+        public static DesktopChange ForXboxModeChange(bool wasOn, bool xboxModeOn, bool active, bool switching, bool mayHide)
         {
             if (switching) return DesktopChange.Nothing;
             if (xboxModeOn) return active ? DesktopChange.LeaveBackground : DesktopChange.Nothing;
-            return wasOn && !active && mayRunInBackground ? DesktopChange.EnterBackground : DesktopChange.Nothing;
+            return wasOn && !active && mayHide ? DesktopChange.EnterBackground : DesktopChange.Nothing;
         }
 
         /// <summary>

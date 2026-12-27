@@ -96,6 +96,35 @@ namespace Scarlett.Services.Power
             return Ioctl(DSTS, args, answerLength);
         }
 
+        /// <summary>
+        /// A fan's own curve in one of the firmware's modes, as it answers (<see cref="FanCurve.Read"/>), or null when the
+        /// call failed. Asked as the Linux asus-wmi driver does: the fan's id followed by the mode, with room for the 32 bytes
+        /// some models answer with.
+        /// </summary>
+        public static byte[]? ReadFanCurve(uint fan, int mode)
+        {
+            var args = new byte[8];
+            BitConverter.GetBytes(fan).CopyTo(args, 0);
+            BitConverter.GetBytes(mode).CopyTo(args, 4);
+            return Ioctl(DSTS, args, 32);
+        }
+
+        /// <summary>Write a fan's curve and return the firmware's answer (1 = accepted), or null when it wasn't sent or the call failed.</summary>
+        public static int? WriteFanCurve(uint fan, byte[] curve)
+        {
+            if (!FanCurve.MayWrite(fan, curve))
+            {
+                DebugLogger.Log($"[ACPI] fan curve 0x{fan:X8} = {Convert.ToHexString(curve)} refused: not a curve Scarlett writes");
+                return null;
+            }
+            var args = new byte[4 + curve.Length];
+            BitConverter.GetBytes(fan).CopyTo(args, 0);
+            curve.CopyTo(args, 4);
+            var r = Call(DEVS, args);
+            DebugLogger.Log($"[ACPI] set 0x{fan:X8} = {Convert.ToHexString(curve)} → {r?.ToString() ?? "no answer"}");
+            return r;
+        }
+
         public static bool IsPresent(uint device) => Get(device) is int v && (v & 0x00010000) != 0;
 
         public static bool Set(uint device, int value) => Write(device, value) == 1;

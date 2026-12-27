@@ -36,7 +36,7 @@
       <p class="label">Themes</p>
       <h1>What a theme can change</h1>
       <p class="lede">A theme changes how Scarlett looks: its colors and sizes, where things sit on each screen, and how items are drawn. This page says what that covers, what it doesn't, and where to start.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="what-a-theme-is">What a theme is</h2>
       <p>A theme is a handful of JSON files packed into one file whose name ends in <code>.scarlett-theme</code>. The files describe how Scarlett should look; Scarlett does the drawing. A theme is data only: it runs no code.</p>
@@ -59,10 +59,10 @@
       <h2 id="what-it-cannot-change">What a theme can't do</h2>
       <ul>
         <li><strong>Run code.</strong> A theme has no scripts. Adding behavior is what <a href="../plugins/">plugins</a> are for.</li>
-        <li><strong>Bring pictures, fonts or sounds.</strong> In Scarlett 0.2.6, <code>theme.json</code> has no way to name a picture or a font, so a theme can't use one. The checker leaves such files out of a package, and an import warns that nothing uses them.</li>
+        <li><strong>Bring pictures, fonts or sounds.</strong> In Scarlett 0.2.9, <code>theme.json</code> has no way to name a picture or a font, so a theme can't use one. The checker leaves such files out of a package, and an import warns that nothing uses them.</li>
         <li><strong>Change anything outside Scarlett:</strong> Windows, your games, or other apps.</li>
         <li><strong>Change the way back.</strong> Safe mode's page and the theme recovery panel are always drawn by Scarlett itself, never by a theme.</li>
-        <li><strong>Override the player's color choices.</strong> Settings → System → Colors has <strong>Accent color</strong>, <strong>Highlight color</strong> and <strong>Background</strong>. A theme that sets these colors adds a <strong>Theme</strong> choice to each. Highlight and Background show your theme's colors until the player picks something else for your theme; the accent is one choice for every theme, so your accent shows only once the player sets Accent color to Theme.</li>
+        <li><strong>Override the player's color choices.</strong> Settings → Appearance → Colors has <strong>Accent color</strong>, <strong>Highlight color</strong> and <strong>Background</strong>. A theme that sets these colors adds a <strong>Theme</strong> choice to each. Highlight and Background show your theme's colors until the player picks something else for your theme; the accent is one choice for every theme, so your accent shows only once the player sets Accent color to Theme.</li>
       </ul>
 
       <h2 id="official-themes">The two official themes</h2>
@@ -79,12 +79,12 @@
       <p>Leave <code>base</code> out and the theme builds on Scarlett Default. A theme you import can build only on an official theme, <code>scarlett.default</code> or <code>scarlett.blades</code>, never on another imported theme, so it keeps working when other themes are removed or updated. To start from someone else's theme, copy what you need from its files into yours.</p>
 
       <h2 id="how-players-use-a-theme">How players get and use a theme</h2>
-      <p>A theme travels as a file. Players find themes in Scarlett itself, under <strong>Settings → Appearance → Themes → Browse themes</strong>, and in the <a href="../../themes/">theme gallery</a> on this site; both show the same catalogue, and <a href="../../themes/upload.html">Upload a theme</a> is how yours gets into it. A theme can also go straight from its maker as a file: a player copies the <code>.scarlett-theme</code> file to the device and either opens <strong>Settings → Extensions → Import a theme</strong> (a file browser that works with the controller and starts in the Downloads folder) or opens the file in File Explorer. Scarlett checks it, shows what it is, and offers <strong>Install</strong>. After that the theme is listed under <strong>Themes</strong>, and <strong>Apply</strong> switches to it without restarting Scarlett.</p>
+      <p>A theme travels as a file. Players find themes in Scarlett itself, under <strong>Settings → Appearance → Themes → Browse themes</strong>, and in the <a href="../../themes/">theme gallery</a> on this site; both show the same catalogue, and <a href="../../themes/upload.html">Upload a theme</a> is how yours gets into it. A theme can also go straight from its maker as a file: a player copies the <code>.scarlett-theme</code> file to the device and either opens <strong>Settings → Appearance → Import a theme</strong> (a file browser that works with the controller and starts in the Downloads folder) or opens the file in File Explorer. Scarlett checks it, shows what it is, and offers <strong>Install</strong>. After that the theme is listed under <strong>Themes</strong>, and <strong>Apply</strong> switches to it without restarting Scarlett. Scarlett then asks whether to keep it; with no answer within 15 seconds, the theme before it comes back.</p>
       <p>Each theme's page in Settings also has <strong>Go back to version</strong> (Scarlett keeps the version before the current one) and <strong>Remove</strong>, and <strong>Reset theme</strong> goes back to Scarlett Default. <a href="check-and-share.html#sharing">Sharing a theme</a> has the details.</p>
 
       <h2 id="safety">Safety</h2>
       <ul>
-        <li>Every imported theme says <strong>Publisher not verified</strong>. Anyone can make a theme, and nobody checks who made one. The name in <strong>Made by</strong> is whatever the theme's maker wrote.</li>
+        <li>A theme that is in the Scarlett catalogue says <strong>From the Scarlett catalogue</strong>. Any other imported theme says <strong>Publisher not verified</strong>: anyone can make a theme, and nobody checks who made one. The name in <strong>Made by</strong> is whatever the theme's maker wrote.</li>
         <li>A theme can't run code, and Scarlett reads only the files the theme names. Before anything is written to disk, Scarlett checks the file itself (its size, every name in it, no links, nothing that leads outside the theme's folder) and then every JSON file in it.</li>
         <li>A theme can't lock the player out. Text and highlight colors must stay readable against the background, or the theme isn't installed. <strong>Reset theme</strong> in Settings, <strong>Restart in safe mode</strong>, and holding <kbd>View</kbd> and <kbd>Menu</kbd> together for three seconds all lead back to Scarlett Default, and if Scarlett fails to start properly twice in a row with a theme, it drops that theme by itself. <a href="check-and-share.html#getting-back">Getting back from a broken theme</a> explains each one.</li>
       </ul>

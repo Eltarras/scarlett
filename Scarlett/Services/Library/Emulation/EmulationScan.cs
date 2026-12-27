@@ -13,9 +13,9 @@ namespace Scarlett.Services.Library
     /// A game found on this device for an emulator.
     /// </summary>
     /// <param name="Path">What the emulator is given: the ROM or disc image, or a PS3 or Wii U game's program file.</param>
-    /// <param name="Origin">Where it was found, for the add list: "EmuDeck", "RetroArch", "Dolphin"…</param>
+    /// <param name="Origin">Where it was found, for the add list: "EmuDeck", "RetroBat", "RetroArch", "Dolphin"…</param>
     /// <param name="Emulator">The emulator it would start with ("dolphin", "retroarch:snes9x"), or null when none is installed.</param>
-    /// <param name="LocalCover">Box art already on disk (scraped by ES-DE or RetroArch), or null.</param>
+    /// <param name="LocalCover">Box art already on disk (scraped by ES-DE, RetroBat or RetroArch), or null.</param>
     internal sealed record FoundRom(
         string Name, EmuPlatform Platform, string Path, string Origin, string? Emulator, EmulatorCommand? Command, string? LocalCover)
     {
@@ -31,6 +31,8 @@ namespace Scarlett.Services.Library
         public List<string> EmulatorParents { get; } = new();
         /// <summary>Places EmuDeck may have written its settings.ps1.</summary>
         public List<string> EmuDeckSettings { get; } = new();
+        /// <summary>Folders that may be, or hold, a RetroBat folder (each drive, and its Games folder).</summary>
+        public List<string> RetroBatParents { get; } = new();
         /// <summary>Folders with one subfolder per system ("roms\psx", "roms\gba").</summary>
         public List<string> RomRoots { get; } = new();
         /// <summary>ES-DE "downloaded_media" folders (box art it scraped).</summary>
@@ -47,7 +49,7 @@ namespace Scarlett.Services.Library
     internal sealed record EmulationScanResult(List<InstalledEmulator> Emulators, List<FoundRom> Games, List<FoundCore> Cores);
 
     /// <summary>
-    /// Finds emulators and their games: EmuDeck's ROM folders, the game folders each emulator was set up with, and
+    /// Finds emulators and their games: EmuDeck's and RetroBat's ROM folders, the game folders each emulator was set up with, and
     /// RetroArch's playlists. Only reads; nothing is written, moved or downloaded.
     /// </summary>
     internal sealed class EmulationScan
@@ -64,6 +66,14 @@ namespace Scarlett.Services.Library
         private readonly List<RetroArchCopy> _retroArchs = new();
         /// <summary>Every RetroArch core by name, with the copy it belongs to. The first copy that has a core wins.</summary>
         private readonly Dictionary<string, (InstalledEmulator RetroArch, string Path)> _cores = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>
+        /// A RetroBat folder: roms\&lt;system&gt; beside emulators\&lt;emulator&gt;, on any drive. Its emulators are kept apart
+        /// from the others: its games start with them, and any other game only when nothing else can run it, so a RetroBat
+        /// on the device never changes what a game already in the library starts with.
+        /// </summary>
+        private sealed record RetroBatCopy(string Dir, List<InstalledEmulator> Emulators, RetroArchCopy? RetroArch);
+
+        private readonly List<RetroBatCopy> _retroBats = new();
         private readonly Dictionary<string, Dictionary<string, string>> _gamelists = new(StringComparer.OrdinalIgnoreCase);
 
         private EmulationScan(EmulationPlaces places) => _places = places;
@@ -74,7 +84,8 @@ namespace Scarlett.Services.Library
             scan.ReadEmuDeck();
             var every = Emulators.FindEvery(places.EmulatorDirs, places.EmulatorParents);
             foreach (var e in every) scan._emulators.TryAdd(e.Def.Id, e);
-            foreach (var copy in every.Where(e => e.Def.Id == Emulators.RetroArch)) scan.ReadRetroArch(copy);
+            foreach (var copy in every.Where(e => e.Def.Id == Emulators.RetroArch)) scan.UseRetroArch(copy);
+            foreach (var parent in places.RetroBatParents.Distinct(StringComparer.OrdinalIgnoreCase)) scan.Try(() => scan.FindRetroBat(parent));
             foreach (var root in places.RomRoots.Distinct(StringComparer.OrdinalIgnoreCase)) scan.Try(() => scan.ScanRomRoot(root));
             scan.Try(scan.ScanDolphin);
             scan.Try(() => scan.ScanGameList("pcsx2", "ps2", "PCSX2", "inis\\PCSX2.ini"));
@@ -85,6 +96,14 @@ namespace Scarlett.Services.Library
             scan.Try(scan.ScanRyujinx);
             scan.Try(scan.ScanXemu);
             scan.Try(scan.ScanRetroArchPlaylists);
+            // Last, so a game that was found another way keeps the emulator it has there.
+            scan.Try(scan.ScanRetroBats);
+            foreach (var bat in scan._retroBats)
+            {
+                foreach (var e in bat.Emulators) scan._emulators.TryAdd(e.Def.Id, e);
+                if (bat.RetroArch is { } ra)
+                    foreach (var (name, path) in ra.Cores) scan._cores.TryAdd(name, (ra.Program, path));
+            }
             var games = scan._games.Values
                 .OrderBy(g => g.Platform.Name, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var cores = scan._cores.Select(c => new FoundCore(c.Key, c.Value.Path, c.Value.RetroArch))
@@ -177,17 +196,87 @@ namespace Scarlett.Services.Library
             }
         }
 
+        // ── RetroBat ────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The RetroBat folders in <paramref name="parent"/>, or the folder itself: whatever holds retrobat.exe, and a folder
+        /// named RetroBat with only the games (moved to a memory card, say).
+        /// </summary>
+        private void FindRetroBat(string parent)
+        {
+            if (!Directory.Exists(parent)) return;
+            foreach (var dir in Directory.EnumerateDirectories(parent).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).Prepend(parent))
+            {
+                bool named = Path.GetFileName(dir).Equals("RetroBat", StringComparison.OrdinalIgnoreCase);
+                if (!File.Exists(Path.Combine(dir, "retrobat.exe")) && !(named && Directory.Exists(Path.Combine(dir, "roms")))) continue;
+                var emulators = Emulators.Find(Array.Empty<string>(), new[] { Path.Combine(dir, "emulators") });
+                var retroArch = emulators.FirstOrDefault(e => e.Def.Id == Emulators.RetroArch);
+                _retroBats.Add(new RetroBatCopy(dir, emulators, retroArch == null ? null : ReadRetroArch(retroArch)));
+            }
+        }
+
+        private void ScanRetroBats()
+        {
+            // RetroBat's guide to keeping games on another drive links roms, or one system's folder in it, to the real one:
+            // the real folder is used, once, so its games aren't listed under both paths.
+            var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var bat in _retroBats)
+                Try(() =>
+                {
+                    var roms = RealFolder(Path.Combine(bat.Dir, "roms"));
+                    if (!Directory.Exists(roms)) return;
+                    foreach (var folder in Directory.EnumerateDirectories(roms))
+                    {
+                        if (EmuPlatforms.FromFolder(Path.GetFileName(folder)) is not EmuPlatform platform) continue;
+                        Try(() =>
+                        {
+                            var real = RealFolder(folder);
+                            if (done.Add(real)) AddFolder(real, platform, "RetroBat", recursive: true, bat: bat);
+                        });
+                    }
+                });
+        }
+
+        /// <summary>Where a linked folder (a junction or symbolic link) leads, or the folder itself.</summary>
+        private static string RealFolder(string folder)
+        {
+            try { return Directory.ResolveLinkTarget(folder, returnFinalTarget: true)?.FullName ?? folder; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return folder; }
+        }
+
+        /// <summary>
+        /// What RetroBat's gamelist.xml, in the system's own ROM folder, says about its games, by path in that folder. Box art
+        /// is "thumbnail" there; "image" is usually a screenshot, so it isn't used.
+        /// </summary>
+        private static Dictionary<string, (string? Name, string? Cover)> RetroBatGamelist(string folder)
+        {
+            var games = new Dictionary<string, (string?, string?)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (path, game) in GamelistGames(Path.Combine(folder, "gamelist.xml")))
+            {
+                string? name = game.Element("name")?.Value.Trim();
+                string? cover = new[] { "thumbnail", "boxart" }
+                    .Select(tag => game.Element(tag)?.Value.Trim())
+                    .Where(file => !string.IsNullOrEmpty(file) && CoverTypes.Contains(Path.GetExtension(file).ToLowerInvariant()))
+                    .Select(file => Path.GetFullPath(Path.Combine(folder, InFolder(file!))))
+                    .FirstOrDefault(File.Exists);
+                games.TryAdd(path, (string.IsNullOrEmpty(name) ? null : name, cover));
+            }
+            return games;
+        }
+
         // ── A folder of games for one system ────────────────────────────
 
-        private void AddFolder(string folder, EmuPlatform platform, string origin, bool recursive, string? system = null)
+        private void AddFolder(string folder, EmuPlatform platform, string origin, bool recursive, string? system = null, RetroBatCopy? bat = null)
         {
             if (!Directory.Exists(folder)) return;
-            if (platform.Id == "ps3") { AddPs3Folder(folder, origin); return; }
+            var listing = bat == null ? null : RetroBatGamelist(folder);
+            if (platform.Id == "ps3") { AddPs3Folder(folder, origin, bat, listing); return; }
             var files = Files(folder, recursive ? 4 : 0);
             foreach (var file in RomNames.Launchable(files, platform, File.ReadLines))
             {
                 string name = RomNames.Clean(file);
                 string leaf = Path.GetFileName(file);
+                var scraped = listing?.GetValueOrDefault(Relative(folder, file)) ?? default;
                 if (leaf.EndsWith(".rpx", StringComparison.OrdinalIgnoreCase))
                 {
                     // An unpacked Wii U game: <Game>\code\game.rpx, with its title in <Game>\meta\meta.xml.
@@ -201,7 +290,7 @@ namespace Scarlett.Services.Library
                     name = RomNames.Clean(Path.GetFileName(Path.GetDirectoryName(file) ?? "") + ".x");
                 else if (system != null && GamelistName(system, folder, file) is string listed)
                     name = listed;
-                Add(name, platform, file, origin, cover: system == null ? null : MediaCover(system, file));
+                Add(scraped.Name ?? name, platform, file, origin, cover: system == null ? scraped.Cover : MediaCover(system, file), bat: bat);
             }
         }
 
@@ -209,13 +298,13 @@ namespace Scarlett.Services.Library
         /// PS3 games are folders: a disc dump has PS3_GAME\USRDIR\EBOOT.BIN, a downloaded game USRDIR\EBOOT.BIN, and the
         /// title is in PARAM.SFO beside USRDIR.
         /// </summary>
-        private void AddPs3Folder(string folder, string origin)
+        private void AddPs3Folder(string folder, string origin, RetroBatCopy? bat = null, Dictionary<string, (string? Name, string? Cover)>? listing = null)
         {
             foreach (var dir in Directory.EnumerateDirectories(folder).Prepend(folder).Take(2000))
-                AddPs3Game(dir, origin);
+                AddPs3Game(dir, origin, bat, listing?.GetValueOrDefault(Relative(folder, dir)).Cover);
         }
 
-        private bool AddPs3Game(string dir, string origin)
+        private bool AddPs3Game(string dir, string origin, RetroBatCopy? bat = null, string? cover = null)
         {
             foreach (var inner in new[] { Path.Combine(dir, "PS3_GAME"), dir })
             {
@@ -230,16 +319,20 @@ namespace Scarlett.Services.Library
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 var folderName = Path.GetFileName(dir.TrimEnd('\\'));
                 if (folderName.EndsWith(".ps3", StringComparison.OrdinalIgnoreCase)) folderName = folderName[..^4];
-                Add(title ?? RomNames.Clean(folderName + ".x"), EmuPlatforms.Get("ps3"), eboot, origin, cover: null);
+                Add(title ?? RomNames.Clean(folderName + ".x"), EmuPlatforms.Get("ps3"), eboot, origin, cover, bat: bat);
                 return true;
             }
             return false;
         }
 
-        private void Add(string name, EmuPlatform platform, string path, string origin, string? cover, string? core = null, RetroArchCopy? playlistOf = null)
+        private void Add(string name, EmuPlatform platform, string path, string origin, string? cover, string? core = null, RetroArchCopy? playlistOf = null, RetroBatCopy? bat = null)
         {
-            if (_games.ContainsKey(path)) return;
-            var (emulator, command) = Resolve(platform, path, core, playlistOf);
+            if (_games.TryGetValue(path, out var known))
+            {
+                if (known.LocalCover == null && cover != null) _games[path] = known with { LocalCover = cover };
+                return;
+            }
+            var (emulator, command) = Resolve(platform, path, core, playlistOf, bat);
             _games[path] = new FoundRom(name, platform, path, origin, emulator, command, cover);
         }
 
@@ -248,10 +341,14 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// The emulator for a game: the RetroArch core its playlist names, else the platform's standalone emulator, else a
         /// RetroArch core that runs the platform. A game from a playlist starts with the copy of RetroArch the playlist is
-        /// in when that copy can run it.
+        /// in when that copy can run it. A game in a RetroBat folder starts with that RetroBat's emulators, then another
+        /// RetroBat's; for any other game RetroBat's come last.
         /// </summary>
-        private (string? Emulator, EmulatorCommand? Command) Resolve(EmuPlatform platform, string rom, string? core, RetroArchCopy? playlistOf)
+        private (string? Emulator, EmulatorCommand? Command) Resolve(EmuPlatform platform, string rom, string? core, RetroArchCopy? playlistOf, RetroBatCopy? bat)
         {
+            if (bat != null)
+                foreach (var own in _retroBats.OrderByDescending(b => b == bat))
+                    if (ResolveIn(own, platform, rom) is { } start) return start;
             if (core != null && playlistOf != null && PlaylistCore(core, playlistOf) is { } chosen)
                 return ($"{Emulators.RetroArch}:{Emulators.CoreName(chosen.Path)}", Emulators.Command(chosen.RetroArch, rom, chosen.Path));
             foreach (var id in platform.Emulators)
@@ -263,7 +360,22 @@ namespace Scarlett.Services.Library
             foreach (var name in platform.Cores)
                 if (_cores.TryGetValue(name, out var any))
                     return ($"{Emulators.RetroArch}:{name}", Emulators.Command(any.RetroArch, rom, any.Path));
+            foreach (var other in _retroBats)
+                if (ResolveIn(other, platform, rom) is { } start) return start;
             return (null, null);
+        }
+
+        /// <summary>The emulator in one RetroBat folder that runs a game, or null.</summary>
+        private static (string? Emulator, EmulatorCommand? Command)? ResolveIn(RetroBatCopy bat, EmuPlatform platform, string rom)
+        {
+            foreach (var id in platform.Emulators)
+                if (bat.Emulators.FirstOrDefault(e => e.Def.Id == id) is { } emulator)
+                    return (id, Emulators.Command(emulator, rom));
+            if (bat.RetroArch is { } ra)
+                foreach (var name in platform.Cores)
+                    if (ra.Cores.TryGetValue(name, out var core))
+                        return ($"{Emulators.RetroArch}:{name}", Emulators.Command(ra.Program, rom, core));
+            return null;
         }
 
         /// <summary>
@@ -278,7 +390,15 @@ namespace Scarlett.Services.Library
             return Path.IsPathFullyQualified(core) && File.Exists(core) ? (playlistOf.Program, core) : null;
         }
 
-        private void ReadRetroArch(InstalledEmulator ra)
+        /// <summary>Read a copy of RetroArch and offer its cores to every game.</summary>
+        private void UseRetroArch(InstalledEmulator ra)
+        {
+            var copy = ReadRetroArch(ra);
+            foreach (var (name, path) in copy.Cores) _cores.TryAdd(name, (ra, path));
+            _retroArchs.Add(copy);
+        }
+
+        private RetroArchCopy ReadRetroArch(InstalledEmulator ra)
         {
             string cfg = ReadText(Path.Combine(ra.Dir, "retroarch.cfg"), 2 * 1024 * 1024) ?? "";
             var cores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -287,12 +407,9 @@ namespace Scarlett.Services.Library
                 Try(() =>
                 {
                     foreach (var dll in Directory.EnumerateFiles(dir, "*_libretro.dll"))
-                    {
                         cores.TryAdd(Emulators.CoreName(dll), dll);
-                        _cores.TryAdd(Emulators.CoreName(dll), (ra, dll));
-                    }
                 });
-            _retroArchs.Add(new RetroArchCopy(ra, cfg, cores));
+            return new RetroArchCopy(ra, cfg, cores);
         }
 
         // ── Emulators' own game folders ─────────────────────────────────
@@ -431,25 +548,36 @@ namespace Scarlett.Services.Library
             {
                 names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var root in _places.GamelistRoots)
-                {
-                    if (ReadText(Path.Combine(root, system, "gamelist.xml"), 32 * 1024 * 1024) is not string xml) continue;
-                    try
-                    {
-                        foreach (var game in XDocument.Parse(xml).Descendants("game"))
-                        {
-                            string? path = game.Element("path")?.Value.Trim(), name = game.Element("name")?.Value.Trim();
-                            if (!string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(name))
-                                names.TryAdd(path.Replace('\\', '/').TrimStart('.', '/'), name);
-                        }
-                    }
-                    catch (System.Xml.XmlException) { }
-                }
+                    foreach (var (path, game) in GamelistGames(Path.Combine(root, system, "gamelist.xml")))
+                        if (game.Element("name")?.Value.Trim() is { Length: > 0 } name) names.TryAdd(path, name);
                 _gamelists[system] = names;
             }
             if (names.Count == 0) return null;
-            string relative = Path.GetRelativePath(systemFolder, rom).Replace('\\', '/');
-            return names.GetValueOrDefault(relative);
+            return names.GetValueOrDefault(Relative(systemFolder, rom));
         }
+
+        /// <summary>The games in an EmulationStation gamelist.xml, each with its path in the system's ROM folder; none when it can't be read.</summary>
+        private static List<(string Path, XElement Game)> GamelistGames(string file)
+        {
+            var games = new List<(string, XElement)>();
+            if (ReadText(file, 32 * 1024 * 1024) is not string xml) return games;
+            try
+            {
+                foreach (var game in XDocument.Parse(xml).Descendants("game"))
+                    if (game.Element("path")?.Value.Trim() is { Length: > 0 } path) games.Add((InFolder(path), game));
+            }
+            catch (System.Xml.XmlException) { }
+            return games;
+        }
+
+        /// <summary>"./images/Game.png" → "images/Game.png". Only the "./" goes: ".hack" is a game's name.</summary>
+        private static string InFolder(string path)
+        {
+            path = path.Replace('\\', '/');
+            return path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path;
+        }
+
+        private static string Relative(string folder, string path) => Path.GetRelativePath(folder, path).Replace('\\', '/');
 
         // ── Files ───────────────────────────────────────────────────────
 
