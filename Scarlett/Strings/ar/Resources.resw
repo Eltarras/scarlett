@@ -12701,6 +12701,10 @@ X / Y · X / Y
     <value>تعذّر على Moonlight الاتصال بـ Sunshine على {0}. تحقق في Scarlett Host هناك من إعداد البث، ثم حاول مرة أخرى.</value>
     <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
   </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>لم تصل أي صورة من {0}. تحقق في Scarlett Host هناك من أن كل شيء جاهز، ثم حاول مرة أخرى.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
   <data name="Pc0DidntAnswer" xml:space="preserve">
     <value>لم يستجب {0}. تأكد من أنه قيد التشغيل ومسجّل الدخول إلى Windows وعلى هذه الشبكة.</value>
     <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>

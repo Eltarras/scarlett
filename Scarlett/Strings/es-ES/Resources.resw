@@ -6691,6 +6691,10 @@
     <value>Moonlight no pudo conectarse a Sunshine en {0}. Comprueba en Scarlett Host allí que el streaming esté configurado e inténtalo de nuevo.</value>
     <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
   </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>No llegó ninguna imagen de {0}. Comprueba en Scarlett Host allí que todo esté listo e inténtalo de nuevo.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
   <data name="Pc0DidntAnswer" xml:space="preserve">
     <value>{0} no respondió. Comprueba que esté encendido, con la sesión de Windows iniciada y en esta red.</value>
     <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>

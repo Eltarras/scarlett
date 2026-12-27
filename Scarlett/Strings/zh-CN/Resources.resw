@@ -12717,6 +12717,10 @@ X / Y · X / Y
     <value>Moonlight 无法连接到 {0} 上的 Sunshine。请在那台电脑的 Scarlett Host 中检查串流是否已设置，然后重试。</value>
     <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
   </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>没有收到来自 {0} 的画面。请在那台电脑的 Scarlett Host 中检查是否一切就绪，然后重试。</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
   <data name="Pc0DidntAnswer" xml:space="preserve">
     <value>{0} 没有响应。请确认它已开机、已登录 Windows 并连接到此网络。</value>
     <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>

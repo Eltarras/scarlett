@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -117,6 +118,21 @@ namespace Scarlett.Services.Streaming
             }
             return Process.Start(new ProcessStartInfo(Tool.Exe, arguments) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Tool.Folder })
                 ?? throw new InvalidOperationException("Moonlight didn't start");
+        }
+
+        /// <summary>What it wrote about a stream that failed (<see cref="MoonlightLog"/>); it keeps its log in the folder it is started in. Off the UI thread.</summary>
+        public static string Problems()
+        {
+            try
+            {
+                var last = new DirectoryInfo(Tool.Folder).EnumerateFiles("Moonlight-*.log").MaxBy(f => f.LastWriteTimeUtc);
+                if (last == null) return "it kept no log";
+                using var reader = new StreamReader(new FileStream(last.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+                var lines = new List<string>();
+                while (lines.Count < 20000 && reader.ReadLine() is { } line) lines.Add(line);
+                return MoonlightLog.Problems(lines) is { Length: > 0 } problems ? problems : "its log names no error";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return $"its log can't be read: {ex.GetType().Name}"; }
         }
     }
 }

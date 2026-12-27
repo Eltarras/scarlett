@@ -280,6 +280,21 @@ namespace Scarlett.Tests
         [Fact]
         public void A_screen_that_can_not_be_read_streams_at_720p() => Assert.Contains("1280x720", MoonlightCommands.Stream("192.168.1.20", 0, 0, 0));
 
+        [Fact]
+        public void Moonlights_log_is_told_by_its_steps_and_error_numbers_only()
+        {
+            Assert.Equal("", MoonlightLog.Problems(["00:00:01 - SDL Info (0): Starting RTSP handshake...", "00:00:01 - SDL Info (0): done", "00:00:09 - SDL Error (0): Connection terminated: 0"]));
+            string told = MoonlightLog.Problems(
+            [
+                "00:00:00 - Qt Info: \"LIVING-ROOM\" is now online at \"192.168.1.20:47989\"",
+                "00:00:01 - SDL Info (0): Resolving host name...", "00:00:01 - SDL Info (0): done",
+                "00:00:01 - SDL Info (0): Starting RTSP handshake...", "00:00:11 - SDL Info (0): failed: 10060",
+                "00:00:12 - Qt Warning: request to https://192.168.1.20:47984/launch?rikey=REDACTED failed: LIVING-ROOM",
+                "00:00:20 - SDL Error (0): Connection terminated: -100", "00:00:20 - SDL Error (0): Connection terminated: -100",
+            ]);
+            Assert.Equal("Starting RTSP handshake failed (10060); the connection ended (-100, no video came: its ports may be closed)", told);
+        }
+
         // ── The PIN ─────────────────────────────────────────────────────
 
         private static PinPad Press(params PadButton[] buttons)

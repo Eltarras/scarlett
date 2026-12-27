@@ -105,7 +105,13 @@ namespace Scarlett.Surfaces
                     StreamSession.Started(moonlight);
                     Say(L10n.Format("OpeningStreamFrom0", StreamRoutes.Describe(route)), 0.85);
                     window = await Step(PictureAsync(moonlight, stop.Token));
-                    if (window == IntPtr.Zero) PcHostStreams.StreamDidntOpen(route);
+                    if (window == IntPtr.Zero)
+                    {
+                        PcHostStreams.StreamDidntOpen(route);
+                        string how = moonlight.HasExited ? $"Moonlight ended ({moonlight.ExitCode})" : "Moonlight is still there";
+                        DebugLogger.Log($"[Stream] {title.Name}: no picture came; {how}; {await Task.Run(Moonlight.Problems)}");
+                        failure = L10n.Format("NoPictureFrom0", route.TargetName);
+                    }
                 }
                 else
                 {
@@ -124,7 +130,7 @@ namespace Scarlett.Surfaces
                     ReleaseLoadingWindow();
                     DebugLogger.Log($"[Stream] {title.Name} is up; handing over");
                     StreamRoutes.Remember(title, route);
-                    ReturnHomeWhenStreamCloses(title.Name, launchId);
+                    ReturnHomeWhenStreamCloses(title.Name, launchId, pc);
                     await Task.Delay(300);
                 }
             }
@@ -200,7 +206,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>When the stream's window closes, Scarlett comes up at Home if it is what the player was in, as after a game (<see cref="ReturnHomeRules"/>).</summary>
-        private async void ReturnHomeWhenStreamCloses(string name, int launchId)
+        private async void ReturnHomeWhenStreamCloses(string name, int launchId, bool pc)
         {
             try
             {
@@ -215,6 +221,7 @@ namespace Scarlett.Surfaces
                     playerIn = ReturnHomeRules.StillIn(playerIn, front, held: open);
                     if (front == TitleFront.Title) lastInFront = Environment.TickCount64;
                     if (open) continue;
+                    if (pc) DebugLogger.Log($"[Stream] {name}: Moonlight has closed; {await Task.Run(Moonlight.Problems)}");
                     bool home = ReturnHomeRules.GoHome(playerIn, front, _host.UsedSince(lastInFront));
                     DebugLogger.Log($"[Stream] {name} closed; {(home ? "returning to Home" : $"the player wasn't in it (in front: {front}): staying there")}");
                     if (!home) return;
