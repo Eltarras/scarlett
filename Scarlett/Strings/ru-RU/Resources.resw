@@ -5179,7 +5179,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="PairViaBluetooth" xml:space="preserve">
-    <value>Сопрязить по Bluetooth</value>
+    <value>Сопрячь по Bluetooth</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
   <data name="Checking" xml:space="preserve">
@@ -6823,7 +6823,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.Panels.cs. Device control: keeping an app running. Toast</comment>
   </data>
   <data name="KeepAppRunningDescription0" xml:space="preserve">
-    <value>При переключении управления {0} больше не закрывается, и Scarlett перестаёт спрашивать об этом. Активное приложение по-прежнему задаёт мощность, а Scarlett возвращает управление в режим геймпада, когда выходит на передний план.</value>
+    <value>При переключении управления {0} больше не закрывается, и Scarlett перестаёт спрашивать об этом. Мощность по-прежнему задаёт то приложение, которому передано управление. Когда Scarlett выходит на передний план, она возвращает управление в режим геймпада.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. {0} = G-Helper</comment>
   </data>
   <data name="KeepAppRunningUnscriptedDescription0" xml:space="preserve">
@@ -7059,7 +7059,7 @@ Menu · M    View · V</value>
     <comment></comment>
   </data>
   <data name="Included" xml:space="preserve">
-    <value>Включено</value>
+    <value>Входит в подписку</value>
     <comment></comment>
   </data>
   <data name="GamePassCountInstalled" xml:space="preserve">
@@ -8439,7 +8439,7 @@ Menu · M    View · V</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
-    <value>Экспериментально. «Авто» оставляет управление вентилятором прошивке Lenovo; «Полная скорость» держит его на максимуме. Кривые вентилятора для этой модели пока не предлагаются: неизвестно, как их читает прошивка. На Legion Go Scarlett пока не проверена.</value>
+    <value>Экспериментально. «Авто» оставляет управление вентилятором прошивке Lenovo; «Полная скорость» держит его на максимуме. Кривые вентилятора для этой модели пока не предлагаются: неизвестно, как их читает прошивка. Этот режим работы вентилятора пока не проверяли на Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go 2 or original Legion Go</comment>
   </data>
   <data name="LegionChargeLimitDescription" xml:space="preserve">
