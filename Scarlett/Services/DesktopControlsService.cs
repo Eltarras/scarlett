@@ -445,6 +445,22 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// The facts a window says about itself: its process, program and class, and whether it covers its screen. Nothing
+        /// about what Scarlett or the library makes of it. Any thread.
+        /// </summary>
+        internal static DesktopFacts WindowFacts(IntPtr window)
+        {
+            int pid = WindowProcessId(window);
+            return new DesktopFacts
+            {
+                ProcessId = pid,
+                ProgramPath = pid <= 4 ? null : ProgramPath(pid),
+                WindowClass = window != IntPtr.Zero ? ClassName(window) : "",
+                FullScreen = window != IntPtr.Zero && FullScreen(window),
+            };
+        }
+
+        /// <summary>
         /// The process a window belongs to, for people and for the library: a Store app's frame (ApplicationFrameHost)
         /// counts as the app inside it. 0 when there is none.
         /// </summary>
