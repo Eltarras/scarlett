@@ -34,8 +34,9 @@ namespace Scarlett.Services.Streaming
         /// first, which took it 30 to 45 seconds on a PC without ViGEmBus.
         /// </summary>
         private static readonly TimeSpan WakeLimit = TimeSpan.FromSeconds(75), EngineLimit = TimeSpan.FromSeconds(75);
-        /// <summary>How long all the steps may take, and the download of Moonlight on its own.</summary>
-        public static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(4), DownloadLimit = TimeSpan.FromMinutes(15);
+        /// <summary>How long all the steps may take, and the download of Moonlight on its own: long, for one that is slow but moves
+        /// (one that stops is given up by itself).</summary>
+        public static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(4), DownloadLimit = TimeSpan.FromMinutes(60);
         /// <summary>How long the loading screen says what the player should know before the stream opens.</summary>
         private static readonly TimeSpan NoteTime = TimeSpan.FromSeconds(4);
 
@@ -264,8 +265,8 @@ namespace Scarlett.Services.Streaming
             if (!Moonlight.Tool.Installed)
             {
                 allow(DownloadLimit);
-                say(L10n.Format("DownloadingMoonlight0", 0), 0.35);
-                try { await Moonlight.Tool.InstallAsync(percent => say(L10n.Format("DownloadingMoonlight0", percent), 0.35), ct); }
+                say(L10n.Format("DownloadingMoonlight0", 0), 0.2);
+                try { await Moonlight.Tool.InstallAsync(percent => say(L10n.Format("DownloadingMoonlight0", percent), 0.2 + percent * 0.003), ct); }
                 catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException)
                 {
                     DebugLogger.Log($"[Stream] Moonlight not installed: {ex.GetType().Name} {ex.Message}");
