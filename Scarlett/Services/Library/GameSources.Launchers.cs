@@ -30,6 +30,7 @@ namespace Scarlett.Services.Library
                     var found = (launcher.Source switch
                     {
                         GameSource.Ubisoft => ScanUbisoft(apps),
+                        GameSource.Ea => ScanEa(apps),
                         _ => Enumerable.Empty<Game>(),
                     }).ToList();
                     DebugLogger.Log($"[Library] {launcher.Name}: {found.Count} games");
@@ -58,6 +59,21 @@ namespace Scarlett.Services.Library
                 InstallDir = install.Folder,
                 LaunchKind = LaunchKind.Uri,
                 LaunchTarget = UbisoftInstalls.LaunchLink(install.Id),
+                Added = InstalledAt(install.Folder),
+            });
+
+        // ── The EA app ──────────────────────────────────────────────────────
+
+        private static IEnumerable<Game> ScanEa(List<WindowsApp> apps) =>
+            EaInstalls.Scan(apps).Select(install => new Game
+            {
+                Key = "ea:" + install.Id,
+                Source = GameSource.Ea,
+                SourceId = install.Id,
+                Name = Clean(install.Name),
+                InstallDir = install.Folder,
+                LaunchKind = LaunchKind.Uri,
+                LaunchTarget = EaInstalls.LaunchLink(install.Id),
                 Added = InstalledAt(install.Folder),
             });
 

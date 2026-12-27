@@ -809,6 +809,7 @@ namespace Scarlett.Surfaces
             GameSource.Xbox => Palette.Store.Xbox,
             GameSource.Epic => Palette.Store.Epic,
             GameSource.Gog => Palette.Store.Gog,
+            GameSource.Ea => Palette.Store.Ea,
             GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };

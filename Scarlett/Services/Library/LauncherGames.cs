@@ -28,6 +28,7 @@ namespace Scarlett.Services.Library
         internal static readonly IReadOnlyList<LauncherSource> All = new LauncherSource[]
         {
             new(GameSource.Ubisoft, "Ubisoft Connect", "uplay", (game, own) => own.Links.Any(link => UbisoftInstalls.IdFromLink(link) == game.SourceId)),
+            new(GameSource.Ea, "EA app", "origin2", (game, own) => own.Links.Any(link => EaInstalls.IdsFromLink(link).Contains(game.SourceId, StringComparer.OrdinalIgnoreCase))),
         };
 
         internal static LauncherSource? Of(GameSource source) => All.FirstOrDefault(launcher => launcher.Source == source);

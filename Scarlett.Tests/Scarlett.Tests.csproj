@@ -341,6 +341,7 @@
     <Compile Include="../Scarlett/Services/Library/GogInstalls.cs" Link="Library/GogInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/LauncherGames.cs" Link="Library/LauncherGames.cs" />
     <Compile Include="../Scarlett/Services/Library/WindowsApps.cs" Link="Library/WindowsApps.cs" />
+    <Compile Include="../Scarlett/Services/Library/EaInstalls.cs" Link="Library/EaInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/UbisoftInstalls.cs" Link="Library/UbisoftInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/PlaytimeRules.cs" Link="Library/PlaytimeRules.cs" />
     <Compile Include="../Scarlett/Services/Library/ScanTurns.cs" Link="Library/ScanTurns.cs" />

@@ -34,6 +34,7 @@ namespace Scarlett.Services.Downloads
             switch (g.Source)
             {
                 case GameSource.Ubisoft: await OpenAsync(UbisoftInstalls.UninstallLink(g.SourceId)); break;
+                case GameSource.Ea: await OpenAsync(EaInstalls.LibraryLink); break;
                 default: throw new InvalidOperationException(L10n.Get("ThisEntryCanOnlyBeRemovedFromTheLibrary"));
             }
 
