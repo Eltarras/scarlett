@@ -29,6 +29,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
+  turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
+  before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
+- **Experimental: choose which controller moves the right stick on a Legion Go 2.** With **Use gyro as right stick**,
+  **Gyro source** offers the left or the right controller; the right one stays the default. On the Experimental channel
+  only, and the left one hasn't been tried yet.
 
 ## 0.2.9.1 (2026-12-26)
 

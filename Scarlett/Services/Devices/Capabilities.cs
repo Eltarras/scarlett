@@ -425,6 +425,8 @@ namespace Scarlett.Services.Devices
         IBackButtonRemap? BackButtons { get; }
         /// <summary>Gyro moved onto the right stick by the controller itself, where Scarlett knows its command; null otherwise.</summary>
         IGyroStick? GyroStick => null;
+        /// <summary>The motion of detachable controllers with a gyroscope of their own, for gyro as mouse; null otherwise.</summary>
+        IControllerMotion? Motion => null;
     }
 
     /// <summary>
@@ -445,9 +447,33 @@ namespace Scarlett.Services.Devices
 
     /// <summary>
     /// Gyro on the right stick as gyro aiming's settings ask for it: while <paramref name="Hold"/> is held
-    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or not.
+    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or
+    /// not, from the right controller's motion or the left one's.
     /// </summary>
-    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal);
+    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal, bool LeftController = false);
+
+    /// <summary>
+    /// Detachable controllers as a motion source for gyro as mouse. Their motion is asked for only while a game wants it.
+    /// </summary>
+    internal interface IControllerMotion
+    {
+        /// <summary>The controllers in use can be followed, so the choice is shown.</summary>
+        bool Offered { get; }
+        /// <summary>Automatic follows the right controller while it is attached as well.</summary>
+        bool AttachedToo { get; }
+        ControllerMotion Left { get; }
+        ControllerMotion Right { get; }
+        /// <summary>A new reading, on the listener's thread.</summary>
+        event System.Action? Arrived;
+        /// <summary>New readings from each controller since the last call.</summary>
+        (int Left, int Right) TakeCounts();
+        /// <summary>Once, at start: put back what an earlier run left on, and ask again when the controller comes back.</summary>
+        void Start();
+        /// <summary>Whether the motion is needed now. Sent only on change, off the calling thread.</summary>
+        void Want(bool on, string why);
+        /// <summary>Off now, waiting for the controller (Scarlett is closing).</summary>
+        void OffNow(string why);
+    }
 
     /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>
     internal interface IDeviceButtons

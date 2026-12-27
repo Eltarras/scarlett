@@ -166,6 +166,7 @@
     <Compile Include="../Scarlett/Models/GamepadMapping.cs" Link="Models/GamepadMapping.cs" />
     <Compile Include="../Scarlett/Models/SecondaryFunction.cs" Link="Models/SecondaryFunction.cs" />
     <Compile Include="../Scarlett/Services/GyroAim.cs" Link="Services/GyroAim.cs" />
+    <Compile Include="../Scarlett/Services/GyroSourceRules.cs" Link="Services/GyroSourceRules.cs" />
     <Compile Include="../Scarlett/Services/SeparateTriggers.cs" Link="Services/SeparateTriggers.cs" />
     <Compile Include="../Scarlett/Models/GyroSettings.cs" Link="Models/GyroSettings.cs" />
     <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
@@ -206,6 +207,8 @@
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyFactoryLayout.cs" Link="Devices/Ally/AllyFactoryLayout.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionMotionFacts.cs" Link="Devices/Legion/LegionMotionFacts.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionMotionReports.cs" Link="Devices/Legion/LegionMotionReports.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperProtocol.cs" Link="Devices/LegionHelperProtocol.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerLevelRules.cs" Link="Devices/LegionPowerLevelRules.cs" />

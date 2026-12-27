@@ -50,6 +50,14 @@ namespace Scarlett.Services
         private static double _stickAt = double.NegativeInfinity, _faceAt = double.NegativeInfinity;
         private static int _stickUses; // how often the right stick left its middle. Under Lock.
 
+        /// <summary>
+        /// While gyro aiming listens: a button or trigger went down or came up, on the listener's thread. Gyro aiming reads
+        /// the controller at once then, not at its next look.
+        /// </summary>
+        internal static event Action? GyroButtonsChanged;
+
+        private static uint GyroMask(PadReading r) => GyroAim.PressedMask(PadButtonNumbers.ToXInput(r.Buttons), r.LeftTrigger, r.RightTrigger);
+
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
         private static int _logged;
@@ -256,12 +264,13 @@ namespace Scarlett.Services
                 if (xbox) Interlocked.Exchange(ref _xboxPressed, 1);
                 Volatile.Write(ref _xboxDown, xbox ? 1 : 0);
             }
-            bool wake;
+            bool wake, gyroButtons;
             lock (Lock)
             {
                 if (!_active) return PadUse.No;
                 bool known = Readings.Last(reports.Device, out var before);
                 wake = Readings.Store(reports.Device, reading);
+                gyroButtons = _gyroInput && GyroMask(reading) != (known ? GyroMask(before) : 0);
                 if (UsesRightStick(reading) && !(known && UsesRightStick(before))) _stickUses++;
                 // The report that lets go counts too: from there on the hand is free.
                 double now = Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
@@ -269,6 +278,7 @@ namespace Scarlett.Services
                 if (UsesFace(reading) || (known && UsesFace(before))) _faceAt = now;
             }
             if (wake && _desktopInput) Arrived.Set();
+            if (gyroButtons) GyroButtonsChanged?.Invoke();
             if (reading.InUse) UserActivity.Note();
             if (reading.InUse || Volatile.Read(ref _xboxDown) != 0) return PadUse.Yes;
             return full ? PadUse.No : PadUse.Maybe; // not every watch reads the sticks, triggers and D-pad

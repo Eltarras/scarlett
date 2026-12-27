@@ -44,6 +44,8 @@ namespace Scarlett.Tests
                 ExperimentalFeature.FanCurve, // after 0.2.9
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
                 ExperimentalFeature.Streaming,
+                ExperimentalFeature.GyroSource, // after 0.2.9.1
+                ExperimentalFeature.QuickerGyro,
             }, ExperimentalFeatures.All);
         }
 

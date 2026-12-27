@@ -1899,6 +1899,30 @@
     <value>Usar giroscopio como ratón</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
   </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>Origen del giroscopio</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>Automático usa la tableta, y el mando derecho cuando lo quitas.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>Automático</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>Mando izquierdo</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>Mando derecho</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>Tableta</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve"><value>Mientras se mueve el stick derecho</value></data>
   <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo.</value></data>
   <data name="GyroStickPause" xml:space="preserve"><value>Pausar giroscopio</value></data>

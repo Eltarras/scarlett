@@ -6464,6 +6464,30 @@ X / Y · X / Y
     <value>استخدام الجيروسكوب كماوس</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
   </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>مصدر الجيروسكوب</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>يستخدم الوضع التلقائي الجهاز اللوحي، ثم وحدة التحكم اليمنى عند فصلها.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>تلقائي</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>وحدة التحكم اليسرى</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>وحدة التحكم اليمنى</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>الجهاز اللوحي</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>أثناء تحريك العصا اليمنى</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
