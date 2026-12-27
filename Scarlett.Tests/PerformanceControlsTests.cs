@@ -12,7 +12,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(null, "auto")]
         [InlineData("", "auto")]
-        [InlineData("custom", "auto")] // a fan curve from a newer version: Automatic here
+        [InlineData("custom", "auto")] // the player's fan curve, where it isn't offered: Automatic
         [InlineData("silent", "silent")]
         [InlineData("turbo", "turbo")]
         public void UnknownFanChoicesAreAutomatic(string? saved, string expected) =>
@@ -42,6 +42,18 @@ namespace Scarlett.Tests
             // After Windows starts, nothing else sets the mode: left alone, the fans kept the one the firmware started in.
             Assert.Equal(policy, FanProfiles.ToWrite(FanProfiles.Automatic, limitMode, written: null));
             Assert.Equal(policy, FanProfiles.ToWrite(null, limitMode, written: null));
+        }
+
+        [Fact]
+        public void TheOwnCurveIsAChoiceOnlyWhereItIsOffered()
+        {
+            Assert.Equal("custom", FanProfiles.Normalize("custom", curve: true));
+            Assert.Equal("auto", FanProfiles.Normalize("later", curve: true));
+            Assert.Equal(new[] { "auto", "silent", "performance", "turbo" }, System.Linq.Enumerable.Select(FanProfiles.For(false), c => c.Id));
+            Assert.Equal(new[] { "auto", "silent", "performance", "turbo", "custom" }, System.Linq.Enumerable.Select(FanProfiles.For(true), c => c.Id));
+            // It holds no mode of its own: the limit's, which could cap the power otherwise.
+            Assert.Equal(1, FanProfiles.ToWrite("custom", "Turbo", written: 2));
+            Assert.Null(FanProfiles.ToWrite("custom", "Turbo", written: 1));
         }
 
         [Fact]

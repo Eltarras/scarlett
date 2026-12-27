@@ -444,7 +444,7 @@ namespace Scarlett.Surfaces
             _shelves.Visibility = Visibility.Collapsed;
             _results.Visibility = Visibility.Visible;
             _host.RefreshPresentation();
-            _results.SetColumns(6, 150, 232);
+            _results.SetCoverColumns(6);
             // One look at what's installed for the whole list, not one per result on every keystroke.
             var installed = GamePassFeed.InstalledIds();
             _results.SetItems(matches.Select(game => StoreCover(game, Badge(game, installed) ?? "")).ToList(),

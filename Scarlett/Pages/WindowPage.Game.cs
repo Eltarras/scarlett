@@ -40,10 +40,12 @@ namespace Scarlett.Pages
                 Progress = text => { if (!_closed) ShowBar(text); },
                 Say = Say,
                 Ask = (question, yes, then) => Ask(question, "", yes, L10n.Get("Cancel"), then),
+                PlayThere = game => _openThere(shell => ((IShellHost)shell).StartGame(game)),
             });
             // Notices about games meant for full screen's toasts, which nobody sees behind the window.
             _toastBefore = _session.ShowToast;
             _session.ShowToast = Say;
+            WindowMode.Say = Say;
             PowerService.Changed += RunningChanged;
             QuickResume.Changed += RunningChanged;
             StorageService.SizeMeasured += SizeMeasured;
@@ -61,6 +63,7 @@ namespace Scarlett.Pages
         {
             _launch?.Stop();
             _session.ShowToast = _toastBefore;
+            WindowMode.Say = null;
             PowerService.Changed -= RunningChanged;
             QuickResume.Changed -= RunningChanged;
             StorageService.SizeMeasured -= SizeMeasured;

@@ -97,6 +97,40 @@ namespace Scarlett.Services
         /// </summary>
         WindowsPower,
         /// <summary>
+        /// ROG Allys: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
+        /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
+        /// </summary>
+        FanCurve,
+        /// <summary>
+        /// Settings → Library → Save backups and the same row in the Options of a game added by hand. Off, nothing of it is
+        /// shown, Ludusavi is neither downloaded nor run, and copies already made stay where they are.
+        /// </summary>
+        SaveBackups,
+        /// <summary>
+        /// Streaming a game from the player's own Xbox (remote play) or Xbox Cloud Gaming (Streaming.StreamRoutes): the game
+        /// page's Stream button and Play on…, and Settings → Library → Streaming. Off, none of it is built, looked up on the
+        /// network or started.
+        /// </summary>
+        Streaming,
+        /// <summary>
+        /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
+        /// Off, they run on as before; those already stopped are still let go with their game.
+        /// </summary>
+        FullSuspend,
+        /// <summary>
+        /// Games installed by Ubisoft Connect, the EA app and Battle.net in the library (Library.LauncherGames), each with a
+        /// switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// player added by hand stay as they are.
+        /// </summary>
+        LauncherGames,
+        /// <summary>
+        /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
+        /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and
+        /// started as any other; a record already written is still looked after, and can be taken back. That Epic starts,
+        /// updates and uninstalls the ones it has isn't part of it.
+        /// </summary>
+        EpicHandover,
+        /// <summary>
         /// Living-room PC: Scarlett in a window on the desktop (WindowMode), its keys, and Settings → System → Scarlett opens
         /// in. Off, Scarlett is only ever full screen, whatever was chosen.
         /// </summary>

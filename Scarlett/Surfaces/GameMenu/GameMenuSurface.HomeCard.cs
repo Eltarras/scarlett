@@ -445,7 +445,7 @@ namespace Scarlett.Surfaces
         /// <summary>The model is over Home while <paramref name="build"/> runs (what the card's parts read), and closed again after.</summary>
         private void WhileOverHome(Action build)
         {
-            _model.OpenOverHome(null);
+            _model.OpenOverHome(MenuTab.Game); // the tab built ahead, whichever one the card opens on
             try { build(); }
             finally { _model.Closed(); }
         }
@@ -503,7 +503,7 @@ namespace Scarlett.Surfaces
             }
             string section = plan.Sections[warm.Next++];
             var closed = ClosedFields.Capture(this);
-            _model.OpenOverHome(null); // what the parts read, as in WhileOverHome
+            _model.OpenOverHome(MenuTab.Game); // what the parts read, as in WhileOverHome
             try
             {
                 _menuSidebarWidth = warm.Width;

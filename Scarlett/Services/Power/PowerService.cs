@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Concurrent;
@@ -298,6 +299,11 @@ namespace Scarlett.Services.Power
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
         public static Game? ForegroundGame { get; private set; }
         /// <summary>
+        /// Somebody is playing: a game runs, or a stream is open. What would get in the way (updates, scans, launchers started
+        /// ahead) asks this; what is about the game itself asks <see cref="ForegroundGame"/>.
+        /// </summary>
+        internal static bool Playing => ForegroundGame != null || StreamSession.Open;
+        /// <summary>
         /// The game whose profile applies (its Game preset, power limit and frame rate limit): the running one, or the one
         /// being started from when it is first seen until it is up, also while a launcher has it between two programs
         /// (<see cref="LaunchHold"/>). Everything that asks what runs reads <see cref="ForegroundGame"/>.
@@ -474,6 +480,8 @@ namespace Scarlett.Services.Power
             // helper the handoff installs (HelperNeedsRenewal).
             bool othersToTurnOff = again && !scarlett && apps.Any(app => app.Id != target && app.Running && app.Scripted && !ControlSoftware.IsKept(app, Kept));
             bool renew = scarlett && HelperNeedsRenewal;
+            // Taken by an older version and chosen again: go ahead, for the task that gives the device back (MakerReturnScripts).
+            if (scarlett && again && MakerReturn.TaskMissing) force = true;
             if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
@@ -513,7 +521,9 @@ namespace Scarlett.Services.Power
             // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
             string accessRun = FpsSetup.NewRun();
             string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
-            string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
+            // And the maker's software comes back by itself should Scarlett be uninstalled while it has the device.
+            string giveBack = MakerReturn.HandoffScript(scarlett, apps, owner);
+            string script = string.Join("\n", new[] { others, access, giveBack }.Where(part => part.Length > 0));
             bool makerOn = !scarlett && into.Maker;
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
@@ -728,8 +738,8 @@ namespace Scarlett.Services.Power
                 {
                     if (givesButtons && ControlSoftware.BeforeMakerStarts(marker)) BeginHandingButtons();
                 }
-                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: "", OnStep)
-                    ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false, onStep: OnStep));
+                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: MakerReturnScripts.RemoveScript, OnStep)
+                    ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false, MakerReturnScripts.RemoveScript, OnStep));
                 DebugLogger.Log($"[Power] turning {OemSoftware} back on after an unfinished switch: {(ok ? "done" : "failed")}");
                 if (!ok) return false;
                 if (givesButtons)
@@ -1979,6 +1989,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static List<int> GameProcessIds(Game g, bool exactManual = false)
         {
+            if (StreamSession.IsStream(g)) return StreamSession.ProcessIds(); // never the player's own Edge
             var ids = new List<int>();
             var dir = GameIdentity.Folder(g);
             var programs = GameIdentity.Programs(g);
@@ -2003,7 +2014,7 @@ namespace Scarlett.Services.Power
         /// <see cref="LaunchIdentity.IsRunning"/>). What closing, freezing and the clip recorder take is
         /// <see cref="GameProcessIds"/>, the wider set.
         /// </summary>
-        public static bool IsGameRunning(Game g) => RunningAmong(new[] { g }).Count > 0;
+        public static bool IsGameRunning(Game g) => StreamSession.IsStream(g) ? StreamSession.ProcessIds().Count > 0 : RunningAmong(new[] { g }).Count > 0;
 
         /// <summary>The keys of these games that are running (<see cref="IsGameRunning"/>), from one list of processes. Any thread.</summary>
         internal static HashSet<string> RunningAmong(IReadOnlyList<Game> games)
@@ -2027,11 +2038,12 @@ namespace Scarlett.Services.Power
         internal static Game? GameForForegroundProcess(int pid) => LibraryEntryForProcess(pid, LibraryService.Games);
 
         /// <summary>
-        /// The library game or app a process belongs to. Apps count here and nowhere else: the device buttons' maps
-        /// apply to them too, while performance, the in-game menu and the controller chip only follow games.
+        /// The library game or app a process belongs to, or the stream (StreamSession), which counts as an app. Apps count
+        /// here and nowhere else: the device buttons' maps apply to them too, while performance, the in-game menu and the
+        /// controller chip only follow games.
         /// </summary>
         internal static Game? GameOrAppForForegroundProcess(int pid) =>
-            LibraryEntryForProcess(pid, LibraryService.Games) ?? LibraryEntryForProcess(pid, LibraryService.Apps);
+            LibraryEntryForProcess(pid, LibraryService.Games) ?? LibraryEntryForProcess(pid, LibraryService.Apps) ?? StreamSession.Of(pid);
 
         private static Game? LibraryEntryForProcess(int pid, IReadOnlyList<Game> candidates)
         {
@@ -2100,7 +2112,8 @@ namespace Scarlett.Services.Power
                 uint flen = 256;
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
-                return (path, family);
+                // A stream's Edge is nobody's program: Edge in the library is the player's own, not this one.
+                return StreamSession.Owns(pid, path) ? (null, null) : (path, family);
             }
             finally { CloseHandle(h); }
         }

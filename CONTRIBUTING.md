@@ -67,13 +67,15 @@ Devices with a setup today:
 
 | Device | Detected as |
 |---|---|
+| ROG Xbox Ally X20 | `RC74X` |
 | ROG Xbox Ally X | `RC73X` |
 | ROG Xbox Ally | `RC73Y` |
 | ROG Ally X | `RC72L` |
 | ROG Ally | `RC71L` |
+| Lenovo Legion Go 2 | `83N0`, `83N1` |
 
-Scarlett also recognizes the Lenovo Legion Go, Go 2 and Go S as experimental, with power control and the
-Legion L and Legion R buttons. None of it has been confirmed on a device yet: see
+Scarlett also recognizes the original Lenovo Legion Go and the Legion Go S as experimental, with power control and the
+Legion L and Legion R buttons. None of it has been confirmed on those two yet: see
 [Lenovo Legion Go owners: what we need](#lenovo-legion-go-owners-what-we-need). Other devices use the
 generic "Another handheld" setup and can run Scarlett as a launcher.
 
@@ -101,7 +103,7 @@ Start with the first three. The rest are optional, and each is useful on its own
 3. **Guided tour pointers.** The tour points at the physical Menu, View and Command Center (or equivalent)
    buttons when the device is recognized and Scarlett is on its built-in screen. These positions come from the
    same `photo-highlights.json` entry. Also add the device's wording for where its Command Center-style button is
-   (`CommandCenterWhere()` in `Scarlett/Pages/ShellPage.Onboarding.cs`).
+   (`CommandCenterWhere()` in `Scarlett/Surfaces/Tour/WelcomeTourSurface.cs`).
 4. **Extra buttons.** Handhelds usually have buttons beyond a standard Xbox controller (Command Center, Library,
    Legion, Quick Access and so on). Map them to Scarlett's actions. For the Ally this is
    `Scarlett/Services/AllyButtons.cs`.
@@ -120,11 +122,11 @@ Start with the first three. The rest are optional, and each is useful on its own
 
 ### Lenovo Legion Go owners: what we need
 
-Legion Go, Legion Go 2 and Legion Go S support was written without a device, from what
+Scarlett is developed on a Legion Go 2, which is fully supported. Support for the original Legion Go and the Legion Go S
+was written without either device, from what
 [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) and
 [Handheld Daemon](https://github.com/hhd-dev/hhd) do on them; the helper, the fan curves and the charge limit
-follow [GoPilot](https://github.com/dlavia/GoPilot), which runs on the Legion Go S. The Legion Go 2's firmware
-has been read (not written) by Scarlett's developers. The README lists
+follow [GoPilot](https://github.com/dlavia/GoPilot), which runs on the Legion Go S. The README lists
 [what is there and what is missing](README.md#experimental-support). Before any of it can lose the
 "experimental" label, someone with the device has to try it. You don't need to write code: an issue with the
 answers below and your log is enough.
@@ -148,7 +150,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 
 **1. Recognition**
 
-- Does setup's first step name your model correctly? The log line is `[Device] experimental match: …`.
+- Does setup's first step name your model correctly? The log line is `[Device] Legion match: …`.
 - Does the drawing match your device? Say which buttons are in the wrong place, in the front or the top view.
 
 **2. Switching to Scarlett control** (setup, or Settings → Performance)
@@ -162,10 +164,10 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 **3. Power limits**
 
 - The log says how Scarlett reaches the firmware. `[Lenovo] firmware interface reachable …` means directly;
-  `[Lenovo] firmware reached through: Scarlett's helper (protocol 2)` means through its helper, and
+  `[Lenovo] firmware reached through: Scarlett's helper (protocol …)` means through its helper, and
   `[Lenovo] helper connected` follows once it runs. Which one do you get, and what follows it?
 - If you switched to Scarlett control with an older version, does choosing Scarlett again under
-  **Performance control** (one administrator prompt) update the helper? The log then says `protocol 2`.
+  **Performance control** (one administrator prompt) update the helper? The log then says a higher protocol number.
 - Set a low limit (10 W), a middle one (20 W) and the maximum, in a game that loads the device. Does the power
   draw follow each one? Scarlett's overlay shows the draw; a second tool's reading is even better.
 - Does a limit still hold after a few minutes, after sleep and wake, and after plugging in or unplugging?
@@ -180,7 +182,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 **4. Fan, charge limit and readings**
 
 - Full speed: does the fan go to full speed at once, and back to normal on Automatic?
-- Legion Go S only: do Quiet, Balanced and Performance change how loud the fan gets under load? Does Automatic
+- Legion Go S only: do Silent, Balanced and Turbo change how loud the fan gets under load? Does Automatic
   bring back the fan you had before?
 - After sleep and wake, and after Legion L + Y, is the fan setting still in force?
 - Charge limit 80%: does charging stop at 80% when plugged in? Does 100% charge fully again?
@@ -195,7 +197,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
   (`[AllyButtons] Legion: LegionL`). If a button does nothing, those lines say why. The Legion Go S is the
   least certain here.
 - Legion Go and Legion Go 2: what happens with one or both controllers detached, and in FPS mode?
-- The back buttons (Y1 to Y3, M1 to M3) and the wheel's click don't do anything yet, but each press should show
+- The back buttons (Y1 to Y3, M1 to M3) and the wheel's click do nothing until you set them, but each press should show
   in the log as `[AllyButtons] Legion: Y1` and so on. Which line does each button give?
 - For anything that shows no line, switch on the developer button log: create an empty file named
   `dev-button-log` (no extension) in
@@ -203,7 +205,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
   Every change in the controller's button bytes is then logged as `[AllyButtons] raw legion …`, with what
   Scarlett made of it. Press each button once, slowly, and send the log. Delete the file to switch it off.
 
-**5. Stick lighting and vibration**
+**6. Stick lighting and vibration**
 
 - Settings → System → Lights: do the colour, brightness and effect change the lights, through
   Windows (the default on the Legion Go 2) and with **Set the lights → On the controller**?
@@ -213,21 +215,19 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 - With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
   of the way?
 
-**6. Enhanced sleep** (Settings → Sleep → Enhanced sleep)
+**7. Enhanced sleep** (Settings → Sleep → Enhanced sleep)
 
 - Turn it on and approve the one-time setup (none is asked if Scarlett control already gave it). Then press the
   power button: does Scarlett's sleep screen show, does the device sleep, and does it wake with the power button?
   The first press still sleeps the Windows way: Scarlett listens to that one before it takes the button. Is the
   hint on the sleep screen under your power button?
-- Set **Controller reconnect after sleep** to **Gamepad only** (Settings → Sleep), start a Unity game such
-  as Hollow Knight: Silksong, and sleep from inside it. After waking, does the game come back with the controller
-  working, without crashing? The log lines start with `[Legion] switching the gamepad off` and `[Legion] gamepad on`.
-- While the gamepad is off around sleep, do Legion L, Legion R, the back buttons and the touchpad still work?
+- Start a Unity game such as Hollow Knight: Silksong and sleep from inside it. After waking, does the game come back
+  with the controller working, without crashing?
 - Download mode, Sleep when idle and Hibernate: do they behave as on the Ally?
 - The diagnostics script lists the Kernel-Power events around a power button press (Sleep and power button), and
   the XInput gamepad's collection with the interface Scarlett switches (Controllers).
 
-**7. Anything else**
+**8. Anything else**
 
 - Anything that felt wrong, slow or risky, even if you can't explain it. Screenshots of setup on the device
   are welcome.

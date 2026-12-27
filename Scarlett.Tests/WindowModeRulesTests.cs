@@ -39,6 +39,19 @@ namespace Scarlett.Tests
             Assert.False(WindowModeRules.StartsInWindow(false, (OpensIn)choice, leftInWindow, tab));
         }
 
+        [Theory]
+        [InlineData(0, false, "home", false)]     // full screen on the desktop: as it was
+        [InlineData(0, true, "home", true)]       // it was in the window before Xbox mode
+        [InlineData(0, true, null, true)]
+        [InlineData(0, true, "system", false)]    // a place only full screen has
+        [InlineData(1, false, "home", true)]      // started in Xbox mode, and the window is what is chosen for the desktop
+        [InlineData(2, false, "home", false)]
+        public void ComesBackToTheDesktopAsItWasThere(int choice, bool wasInWindow, string? tab, bool window)
+        {
+            Assert.Equal(window, WindowModeRules.ReturnsToWindow(true, (OpensIn)choice, false, wasInWindow, tab));
+            Assert.False(WindowModeRules.ReturnsToWindow(false, (OpensIn)choice, false, wasInWindow, tab));
+        }
+
         [Fact]
         public void ClosingAsksOnlyWhileAGameIsOpen()
         {

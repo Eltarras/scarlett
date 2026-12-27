@@ -453,6 +453,115 @@ namespace Scarlett.Tests
             Assert.Equal(pcsx2, game.LaunchTarget);
         }
 
+        // ── RetroBat ────────────────────────────────────────────────────
+
+        [Fact]
+        public void ScansARetroBatFolder()
+        {
+            using var temp = new TempFolder();
+            string Bat(params string[] parts) => Path.Combine(parts.Prepend("RetroBat").Prepend("Card").ToArray());
+            temp.File(Bat("retrobat.exe"));
+            string retroArch = temp.File(Bat("emulators", "retroarch", "retroarch.exe"));
+            string snes9x = temp.File(Bat("emulators", "retroarch", "cores", "snes9x_libretro.dll"));
+            string fbneo = temp.File(Bat("emulators", "retroarch", "cores", "fbneo_libretro.dll"));
+            string wswan = temp.File(Bat("emulators", "retroarch", "cores", "mednafen_wswan_libretro.dll"));
+            temp.File(Bat("emulators", "dolphin-triforce", "Dolphin.exe"));
+            string dolphin = temp.File(Bat("emulators", "dolphin-emu", "Dolphin.exe"));
+            string pcsx2 = temp.File(Bat("emulators", "pcsx2", "pcsx2-qt.exe"));
+            string rpcs3 = temp.File(Bat("emulators", "rpcs3", "rpcs3.exe"));
+
+            string zelda = temp.File(Bat("roms", "snes", "Legend of Zelda, The - A Link to the Past (USA).sfc"));
+            string fighter = temp.File(Bat("roms", "cps2", "ssf2t.zip"));
+            string fighterBox = temp.File(Bat("roms", "cps2", "images", "ssf2t-thumb.png"));
+            temp.File(Bat("roms", "cps2", "images", "ssf2t-image.png"));
+            temp.File(Bat("roms", "cps2", "gamelist.xml"),
+                "<gameList><game><path>./ssf2t.zip</path><name>Super Street Fighter II Turbo</name>" +
+                "<image>./images/ssf2t-image.png</image><thumbnail>./images/ssf2t-thumb.png</thumbnail></game></gameList>");
+            string hack = temp.File(Bat("roms", "ps2", ".hack Infection.iso"));
+            temp.File(Bat("roms", "ps2", "images", "hack-image.png"));
+            temp.File(Bat("roms", "ps2", "gamelist.xml"),
+                "<gameList><game><path>./.hack Infection.iso</path><name>.hack//Infection</name><image>./images/hack-image.png</image></game></gameList>");
+            string prime = temp.File(Bat("roms", "gamecube", "Metroid Prime (USA).rvz"));
+            string gunpey = temp.File(Bat("roms", "wswan", "Gunpey (Japan).ws"));
+            string souls = temp.File(Bat("roms", "ps3", "Demons Souls.ps3", "PS3_GAME", "USRDIR", "EBOOT.BIN"));
+            string soulsBox = temp.File(Bat("roms", "ps3", "images", "souls.jpg"));
+            temp.File(Bat("roms", "ps3", "gamelist.xml"),
+                "<gameList><game><path>./Demons Souls.ps3</path><name>Demons</name><thumbnail>./images/souls.jpg</thumbnail></game></gameList>");
+            string crash = temp.File(Bat("roms", "psx", "Crash Bandicoot (USA).chd"));
+            temp.File(Bat("roms", "windows", "Some Game.exe"));
+            temp.File(Bat("roms", "nes", "gamelist.xml"), "<gameList><game>"); // cut off: no names, nothing breaks
+
+            var places = new EmulationPlaces();
+            places.RetroBatParents.Add(temp.Path("Card"));
+            places.RetroBatParents.Add(temp.Path("Card", "Games")); // not there
+
+            var result = EmulationScan.Run(places);
+
+            Assert.Equal(new[] { "retroarch", "dolphin", "pcsx2", "rpcs3" }, result.Emulators.Select(e => e.Def.Id));
+            Assert.Equal(new[] { "fbneo", "mednafen_wswan", "snes9x" }, result.Cores.Select(c => c.Name));
+            var games = result.Games.ToDictionary(g => g.Path, StringComparer.OrdinalIgnoreCase);
+            Assert.Equal(new[] { zelda, fighter, hack, prime, gunpey, souls, crash }.OrderBy(p => p), games.Keys.OrderBy(p => p));
+            Assert.All(games.Values, g => Assert.Equal("RetroBat", g.Origin));
+
+            Assert.Equal("The Legend of Zelda: A Link to the Past", games[zelda].Name);
+            Assert.Equal(new EmulatorCommand(retroArch, $"-L \"{snes9x}\" \"{zelda}\" -f"), games[zelda].Command);
+            Assert.Equal(("Super Street Fighter II Turbo", "arcade", fighterBox), (games[fighter].Name, games[fighter].Platform.Id, games[fighter].LocalCover));
+            Assert.Equal(new EmulatorCommand(retroArch, $"-L \"{fbneo}\" \"{fighter}\" -f"), games[fighter].Command);
+            Assert.Equal((".hack//Infection", pcsx2), (games[hack].Name, games[hack].Command!.Exe));
+            Assert.Null(games[hack].LocalCover); // only a screenshot
+            Assert.Equal(dolphin, games[prime].Command!.Exe); // not the arcade Dolphin beside it
+            Assert.Equal(new EmulatorCommand(retroArch, $"-L \"{wswan}\" \"{gunpey}\" -f"), games[gunpey].Command);
+            Assert.Equal((rpcs3, soulsBox), (games[souls].Command!.Exe, games[souls].LocalCover));
+            Assert.False(games[crash].Playable); // no PlayStation emulator installed in it
+        }
+
+        [Fact]
+        public void ARetroBatFolderDoesNotChangeWhatOtherGamesStartWith()
+        {
+            using var temp = new TempFolder();
+            string ownArch = temp.File(Path.Combine("Programs", "RetroArch", "retroarch.exe"));
+            string swan = temp.File(Path.Combine("Programs", "RetroArch", "cores", "swanstation_libretro.dll"));
+            string batDuck = temp.File(Path.Combine("Card", "RetroBat", "emulators", "duckstation", "duckstation-qt-x64-ReleaseLTCG.exe"));
+            string batPpsspp = temp.File(Path.Combine("Card", "RetroBat", "emulators", "ppsspp", "PPSSPPWindows64.exe"));
+            temp.File(Path.Combine("Card", "RetroBat", "retrobat.exe"));
+            string spyro = temp.File(Path.Combine("Emulation", "roms", "psx", "Spyro the Dragon (USA).chd"));
+            string lumines = temp.File(Path.Combine("Emulation", "roms", "psp", "Lumines (USA).iso"));
+            string crash = temp.File(Path.Combine("Card", "RetroBat", "roms", "psx", "Crash Bandicoot (USA).chd"));
+
+            var places = new EmulationPlaces();
+            places.EmulatorParents.Add(temp.Path("Programs"));
+            places.RomRoots.Add(temp.Path("Emulation", "roms"));
+            places.RetroBatParents.Add(temp.Path("Card"));
+
+            var games = EmulationScan.Run(places).Games.ToDictionary(g => g.Path, StringComparer.OrdinalIgnoreCase);
+
+            Assert.Equal(new EmulatorCommand(ownArch, $"-L \"{swan}\" \"{spyro}\" -f"), games[spyro].Command);
+            Assert.Equal(batDuck, games[crash].Command!.Exe);       // RetroBat's game, RetroBat's emulator
+            Assert.Equal(batPpsspp, games[lumines].Command!.Exe);   // nothing else runs it
+        }
+
+        [Fact]
+        public void GamesInALinkedRetroBatFolderAreListedOnce()
+        {
+            using var temp = new TempFolder();
+            temp.File(Path.Combine("C", "RetroBat", "retrobat.exe"));
+            string snes9x = temp.File(Path.Combine("C", "RetroBat", "emulators", "retroarch", "cores", "snes9x_libretro.dll"));
+            string retroArch = temp.File(Path.Combine("C", "RetroBat", "emulators", "retroarch", "retroarch.exe"));
+            string metroid = temp.File(Path.Combine("D", "RetroBat", "roms", "snes", "Super Metroid (USA).sfc"));
+            // Making a link needs Developer Mode or an administrator on Windows (RetroBat's guide uses a junction, which doesn't).
+            try { Directory.CreateSymbolicLink(temp.Path("C", "RetroBat", "roms"), temp.Path("D", "RetroBat", "roms")); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
+
+            var places = new EmulationPlaces();
+            places.RetroBatParents.Add(temp.Path("C"));
+            places.RetroBatParents.Add(temp.Path("D"));
+
+            var game = Assert.Single(EmulationScan.Run(places).Games);
+
+            Assert.Equal(metroid, game.Path);
+            Assert.Equal(new EmulatorCommand(retroArch, $"-L \"{snes9x}\" \"{metroid}\" -f"), game.Command);
+        }
+
         [Fact]
         public void ReadsThePlaylistsOfEveryRetroArch()
         {

@@ -25,10 +25,21 @@ namespace Scarlett.Services.Power
             ("turbo", "Turbo", "Turbo"),
         };
 
-        /// <summary>A saved choice, or Automatic for anything unknown (nothing saved yet, or a setting from a newer version).</summary>
-        public static string Normalize(string? id) => Choices.Any(c => c.Id == id) ? id! : Automatic;
+        /// <summary>The player's own curve (<see cref="FanCurve"/>). The mode follows the power limit, as under Automatic: it can cap the power.</summary>
+        public const string Custom = "custom";
 
-        public static string KeyFor(string? id) => Choices.First(c => c.Id == Normalize(id)).Key;
+        private static readonly (string Id, string Mode, string Key)[] WithCurve = Choices.Append((Custom, "", "Custom")).ToArray();
+
+        /// <summary>The choices where the fans can follow a curve of the player's (<paramref name="curve"/>), or without one.</summary>
+        public static (string Id, string Mode, string Key)[] For(bool curve) => curve ? WithCurve : Choices;
+
+        /// <summary>
+        /// A saved choice, or Automatic for anything unknown: nothing saved yet, a setting from a newer version, or the
+        /// player's curve where it isn't offered (<paramref name="curve"/>).
+        /// </summary>
+        public static string Normalize(string? id, bool curve = false) => For(curve).Any(c => c.Id == id) ? id! : Automatic;
+
+        public static string KeyFor(string? id, bool curve = false) => For(curve).First(c => c.Id == Normalize(id, curve)).Key;
 
         /// <summary>The firmware's value for one of Armoury Crate's modes (<see cref="PowerService.ModeFor(int)"/> names them), or null for another name.</summary>
         public static int? PolicyForMode(string mode) => mode switch

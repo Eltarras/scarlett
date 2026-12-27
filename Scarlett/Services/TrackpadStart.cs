@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Services.FrameLimiter;
+using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -119,7 +120,7 @@ namespace Scarlett.Services
                     var running = games.Select(game =>
                     {
                         string? folder = GameIdentity.Folder(game);
-                        return new AntiCheatFacts { Source = game.Source, SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
+                        return new AntiCheatFacts { Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
                     }).ToArray();
                     facts = facts with
                     {

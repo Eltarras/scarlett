@@ -65,11 +65,25 @@ namespace Scarlett
                 SwitchToFullScreen();
                 _windowAfterXboxMode = true;
             }
-            else if (!on && _windowAfterXboxMode)
-            {
-                _windowAfterXboxMode = false;
-                SwitchToWindow();
-            }
+            // Left outside Scarlett, DesktopMode has gone back to it already, or hidden Scarlett. This is Leave Xbox mode in Settings.
+            else if (!on && !DesktopMode.Active) BackToWindow();
+        }
+
+        /// <summary>Back to the window Xbox mode took Scarlett out of. False when there is none, or something keeps full screen.</summary>
+        private bool BackToWindow()
+        {
+            if (_shuttingDown || !_windowAfterXboxMode || !SwitchToWindow()) return false;
+            _windowAfterXboxMode = false;
+            return true;
+        }
+
+        /// <summary>Scarlett shows again on the desktop, from the background Xbox mode left it in: true when that is in its window.</summary>
+        private bool ReturnsToWindow(string? tab)
+        {
+            bool wasInWindow = _windowAfterXboxMode;
+            _windowAfterXboxMode = false;
+            var data = SettingsStore.Data;
+            return WindowModeRules.ReturnsToWindow(WindowMode.Offered, WindowModeRules.Read(data.OpensIn), data.LeftInWindow, wasInWindow, tab) && SwitchToWindow();
         }
 
         /// <summary>
@@ -273,7 +287,7 @@ namespace Scarlett
         private bool AskBeforeClosing()
         {
             if (!WindowMode.Active || _windowPage is not { } page) return false;
-            bool open = QuickResume.HasSuspendedGames || PowerService.RunningGames().Length > 0;
+            bool open = QuickResume.HasSuspendedGames || PowerService.RunningGames().Length > 0 || Services.Streaming.StreamSession.Open;
             if (WindowModeRules.OnClose(open) == WindowClose.Close)
             {
                 KeepWindowPlace();

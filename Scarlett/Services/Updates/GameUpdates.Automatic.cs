@@ -98,7 +98,7 @@ namespace Scarlett.Services.Updates
             var going = AutomaticJobs;
             if (going.Count == 0 && !SettingsStore.Data.AutomaticGameUpdates && !SettingsStore.Data.GameAutoUpdate.ContainsValue(true)) return;
 
-            bool playing = PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true;
+            bool playing = PowerService.Playing || SteamInstaller.GameLaunching?.Invoke() == true;
             if (woke || playing) _busyUntil = now;
             // What is cheap to know comes first: Windows is asked about the connection only when that decides it.
             bool may = !playing && PowerService.Source == PowerSource.Plugged
@@ -163,7 +163,7 @@ namespace Scarlett.Services.Updates
                     start.Where(s => LeftToLaunch(s.Game)).Select(s => s.Game.Key).ToHashSet(),
                     start.Where(s => RoomFor(s.Game, s.Update)).Select(s => s.Game.Key).ToHashSet()));
                 // Someone may have begun to play or to download something meanwhile: then the next look decides.
-                if (metered || BatterySaver() || PowerService.ForegroundGame != null || SteamInstaller.GameLaunching?.Invoke() == true || PowerService.Source != PowerSource.Plugged || !Free()) return;
+                if (metered || BatterySaver() || PowerService.Playing || SteamInstaller.GameLaunching?.Invoke() == true || PowerService.Source != PowerSource.Plugged || !Free()) return;
                 foreach (var (game, _) in start)
                 {
                     if (!Wanted(game) || IsOpen(game.Key) || game.Source == GameSource.Steam && !steam || left.Contains(game.Key)) continue;
@@ -239,7 +239,7 @@ namespace Scarlett.Services.Updates
 
         /// <summary>The games Scarlett can update by itself: Steam's, and Epic's installed through Scarlett. None on Stable.</summary>
         public static bool CanUpdateItself(Game game) => AutomaticOffered
-            && (game.Source == GameSource.Steam || game.Source == GameSource.Epic && Legendary.IsInstalled);
+            && (game.Source == GameSource.Steam || game.Source == GameSource.Epic && Legendary.IsInstalled && !EpicHandovers.ThroughEpic(game));
 
         /// <summary>The game's own choice (≡ Options → Automatic updates); null: as the setting says.</summary>
         public static bool? OwnChoice(Game game) => SettingsStore.Data.GameAutoUpdate.TryGetValue(game.Key, out bool own) ? own : null;

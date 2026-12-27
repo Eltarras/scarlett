@@ -37,7 +37,7 @@ namespace Scarlett.Services.Library
                 new[] { "famicom", "fds" }, With(Zip, ".nes", ".unf", ".unif", ".fds"), "Nintendo - Nintendo Entertainment System",
                 None, new[] { "mesen", "nestopia", "fceumm" }),
             new("snes", "Super Nintendo", "snes",
-                new[] { "sfc", "snesna", "superfamicom" }, With(Zip, ".sfc", ".smc", ".swc", ".fig", ".bs"), "Nintendo - Super Nintendo Entertainment System",
+                new[] { "sfc", "snesna", "superfamicom", "satellaview", "snes-msu1" }, With(Zip, ".sfc", ".smc", ".swc", ".fig", ".bs"), "Nintendo - Super Nintendo Entertainment System",
                 None, new[] { "snes9x", "bsnes", "bsnes_hd_beta", "snes9x2010" }),
             new("n64", "Nintendo 64", "n64",
                 None, With(Zip, ".z64", ".n64", ".v64"), "Nintendo - Nintendo 64",
@@ -86,7 +86,7 @@ namespace Scarlett.Services.Library
 
             // Sega
             new("genesis", "Sega Genesis", "genesis",
-                new[] { "megadrive", "megadrivejp" }, With(Zip, ".md", ".gen", ".smd", ".bin", ".sgd"), "Sega - Mega Drive - Genesis",
+                new[] { "megadrive", "megadrivejp", "megadrive-msu" }, With(Zip, ".md", ".gen", ".smd", ".bin", ".sgd"), "Sega - Mega Drive - Genesis",
                 None, new[] { "genesis_plus_gx", "picodrive", "blastem" }),
             new("mastersystem", "Sega Master System", "sms",
                 new[] { "sms" }, With(Zip, ".sms"), "Sega - Master System - Mark III",
@@ -117,7 +117,7 @@ namespace Scarlett.Services.Library
 
             // Others
             new("arcade", "Arcade", "arcade",
-                new[] { "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3" }, Zip, "MAME",
+                new[] { "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3", "cave" }, Zip, "MAME",
                 new[] { "mame" }, new[] { "mame", "fbneo", "mame2003_plus", "mame2010" }),
             new("neogeo", "Neo Geo", "arcade",
                 None, Zip, "SNK - Neo Geo",
@@ -141,7 +141,7 @@ namespace Scarlett.Services.Library
                 new[] { "ngpc" }, With(Zip, ".ngp", ".ngc", ".ngpc"), "SNK - Neo Geo Pocket Color",
                 None, new[] { "mednafen_ngp", "race" }),
             new("wonderswan", "WonderSwan", "mini-grey",
-                new[] { "wonderswancolor" }, With(Zip, ".ws", ".wsc"), "Bandai - WonderSwan Color",
+                new[] { "wonderswancolor", "wswan", "wswanc" }, With(Zip, ".ws", ".wsc"), "Bandai - WonderSwan Color",
                 None, new[] { "mednafen_wswan" }),
             new("virtualboy", "Virtual Boy", "mini-grey",
                 None, With(Zip, ".vb", ".vboy"), "Nintendo - Virtual Boy",
