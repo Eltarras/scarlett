@@ -161,7 +161,11 @@ namespace Scarlett.Services.Library
         public const string AppsFolder = @"shell:AppsFolder\";
 
         /// <summary>The steam://rungameid/ link in an Internet Shortcut (.url) file, or null.</summary>
-        public static string? SteamUrl(string file)
+        public static string? SteamUrl(string file) =>
+            ShortcutUrl(file) is string url && url.StartsWith("steam://rungameid/", StringComparison.OrdinalIgnoreCase) ? url : null;
+
+        /// <summary>The link in an Internet Shortcut (.url) file, or null.</summary>
+        internal static string? ShortcutUrl(string file)
         {
             try
             {
@@ -171,8 +175,7 @@ namespace Scarlett.Services.Library
                 {
                     var line = raw.Trim();
                     if (!line.StartsWith("URL=", StringComparison.OrdinalIgnoreCase)) continue;
-                    var url = line[4..].Trim();
-                    return url.StartsWith("steam://rungameid/", StringComparison.OrdinalIgnoreCase) ? url : null;
+                    return line[4..].Trim();
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Manual] can't read {Path.GetFileName(file)}: {ex.Message}"); }

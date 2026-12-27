@@ -12908,4 +12908,36 @@ X / Y · X / Y
     <value>اختر Scarlett مرة أخرى ليعود Armoury Crate تلقائيًا إذا ألغيت تثبيت Scarlett يومًا ما (مطالبة مسؤول واحدة).</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
+  <data name="Open0" xml:space="preserve">
+    <value>فتح {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>يفتح {0} لإلغاء تثبيتها من هناك</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>ألغِ تثبيت {0} من {1}، ثم عُد إلى هنا</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>يجب إلغاء تثبيتها من {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>لم يتم تثبيت {0}</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>إنها لعبة Battle.net، وقد يؤدي تجميدها إلى قطع اتصالك أو اعتباره غشًا</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>هذه لعبة Battle.net، وقد يُعدّ إدخال الماوس ولوحة المفاتيح من برنامج غشًا فيها.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>متوقف: {0} لعبة على Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
 </root>

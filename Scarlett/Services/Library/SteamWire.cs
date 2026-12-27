@@ -140,6 +140,12 @@ namespace Scarlett.Services.Library
 
         public string? Text(int field) => Bytes(field) is { } bytes ? Encoding.UTF8.GetString(bytes.Span) : null;
 
+        /// <summary>Every message in a repeated field as it came, not looked into: one that is broken doesn't end the rest.</summary>
+        public IEnumerable<ReadOnlyMemory<byte>> Parts(int field)
+        {
+            foreach (var f in _fields) if (f.Field == field && f.Kind == 2) yield return f.Bytes;
+        }
+
         /// <summary>Every message in a repeated field.</summary>
         public IEnumerable<ProtoFields> Many(int field)
         {

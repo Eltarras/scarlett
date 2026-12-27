@@ -117,6 +117,12 @@ namespace Scarlett.Services
         /// Off, they run on as before; those already stopped are still let go with their game.
         /// </summary>
         FullSuspend,
+        /// <summary>
+        /// Games installed by Ubisoft Connect, the EA app and Battle.net in the library (Library.LauncherGames), each with a
+        /// switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// player added by hand stay as they are.
+        /// </summary>
+        LauncherGames,
     }
 
     internal static partial class ExperimentalFeatures

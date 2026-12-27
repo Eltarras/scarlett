@@ -99,7 +99,7 @@ namespace Scarlett.Surfaces
         private List<PadRow> GameControlsRows(Game game)
         {
             GameControlsService.GameCheck? Known() => GameControlsService.Known(game.Key);
-            string? AntiCheat() => Known()?.Allowed == MouseControlsAllowed.AntiCheat ? L10n.Get("MouseControlsAntiCheat") : null;
+            string? AntiCheat() => Known()?.Allowed == MouseControlsAllowed.AntiCheat ? GameControlsService.OffReason(game) : null;
             static string? Notes(params string?[] notes) => string.Join("\n", notes.Where(note => note != null)) is { Length: > 0 } text ? text : null;
             string Tick(GameControls choice) => GameControlsService.InUse(game) == choice ? "✓" : "";
 

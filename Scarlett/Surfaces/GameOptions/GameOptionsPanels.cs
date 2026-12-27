@@ -295,9 +295,9 @@ namespace Scarlett.Surfaces
             AddGameAction("uninstall", 1100, Uninstaller.CanUninstall, g => new PadRow
             {
                 Label = L10n.Get("Uninstall"),
-                Detail = L10n.Get("DeletesTheGameFromThisDevice"),
+                Detail = LauncherGames.Of(g.Source) is { } launcher ? L10n.Format("UninstallOpens0", launcher.Name) : L10n.Get("DeletesTheGameFromThisDevice"),
                 Glyph = "",
-                Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
+                Invoke = () => AskToUninstall(PanelSide.Right, g, L10n.Format("Uninstall0", g.Name)),
             });
 
             // A game of a store: play the copy installed, follow its download, or get it.

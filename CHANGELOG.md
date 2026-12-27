@@ -41,7 +41,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
   those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
   tried with a real game yet.
-
 - **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
   disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
   back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
@@ -51,6 +50,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   resume it. The setting could also stop working until Scarlett restarted, after the controllers were taken off and put
   back on; that is fixed too. Megabonk may still not take the controller back if you suspended it before the sleep. Not
   tried on a handheld yet.
+- **Experimental: your installed Ubisoft Connect, EA app and Battle.net games are in the library.** Scarlett finds them by
+  itself and starts them through their launcher, which has to be installed and signed in. **Settings → Library** has a
+  switch for each. A game Steam, Epic or Xbox installed is listed once, as theirs, and one you already added yourself stays
+  as it is, with its art, play time and options. Uninstall opens the launcher's own uninstall, or its library for the EA
+  app: Scarlett doesn't delete these games itself. For Battle.net games, Quick Resume, Scarlett's frame limiter and Mouse
+  controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
+  games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
+  with the real launchers yet. Requested by yannak93 on Reddit.
 
 ## 0.2.9.1 (2026-12-26)
 

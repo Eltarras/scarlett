@@ -35,7 +35,7 @@ namespace Scarlett.Services.Library
                     if (name == "Steam") all.AddRange(last.Where(g => g.Source == GameSource.Steam));
                 }
             }
-            return all;
+            return ScanLaunchers(all, last);
         }
 
         // ── Steam ───────────────────────────────────────────────────────────

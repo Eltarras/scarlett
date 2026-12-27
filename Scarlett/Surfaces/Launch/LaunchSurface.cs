@@ -220,7 +220,7 @@ namespace Scarlett.Surfaces
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = _model.Stage;
-                }, reason => Volatile.Write(ref refusedAs, (int)reason), version);
+                }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && _launching);
                 monitor = new LaunchMonitor(g, started, launchedAt) { AsksForVersion = versions.SteamAsks, WindowsBefore = windowsBefore };
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
