@@ -39,6 +39,20 @@ namespace Scarlett.Controls
         internal static int Drawn(double width, double itemWidth, double spacing, int most) =>
             Math.Clamp((int)Math.Floor((width + spacing) / (itemWidth + spacing)), 1, Math.Max(1, most));
 
+        /// <summary>
+        /// How high a cover's tile is in a grid that shows <paramref name="columns"/>: <paramref name="fullHeight"/>, the
+        /// design's, while the tiles are at least <paramref name="minWidth"/> wide. Narrower ones (a larger Interface size)
+        /// get lower with their width, so the art, <paramref name="insets"/> smaller than its tile each way, keeps the
+        /// shape of a cover (<paramref name="aspect"/>, its width over its height) and its sides aren't cut off.
+        /// </summary>
+        internal static double CoverHeight(double width, int columns, double minWidth, double spacing, double fullHeight, double insets, double aspect)
+        {
+            if (!(width > 0) || double.IsInfinity(width)) return fullHeight;
+            double cell = Cell(width, Math.Max(1, columns), spacing);
+            if (cell >= minWidth || cell <= insets) return fullHeight;
+            return Math.Min(fullHeight, Math.Round((cell - insets) / aspect + insets));
+        }
+
         private static double Cell(double width, int columns, double spacing) => (width - spacing * (columns - 1)) / columns;
     }
 }

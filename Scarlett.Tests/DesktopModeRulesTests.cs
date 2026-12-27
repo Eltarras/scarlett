@@ -22,6 +22,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AStartHeldBackUntilTheSwitchToTheDesktopDoesNotReopenScarlett()
+        {
+            Assert.True(DesktopModeRules.OpensAtSignIn(livingRoom: true, ranSinceSignIn: false));
+            Assert.False(DesktopModeRules.OpensAtSignIn(livingRoom: true, ranSinceSignIn: true));
+            Assert.False(DesktopModeRules.OpensAtSignIn(livingRoom: false, ranSinceSignIn: false));
+        }
+
+        [Fact]
         public void SwitchToDesktopStaysInTheBackgroundOnlyWhereItMayAndXboxModeIsOn()
         {
             Assert.Equal(DesktopSwitch.Background, DesktopModeRules.ForSwitch(mayRunInBackground: true, xboxModeOn: true));
@@ -36,25 +44,56 @@ namespace Scarlett.Tests
         public void XboxModeTurnedOffOutsideScarlettPutsItInTheBackground()
         {
             Assert.Equal(DesktopChange.EnterBackground,
-                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: false, switching: false, mayRunInBackground: true));
-            // Not where Scarlett may not stay in the background (it stays as it is).
+                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: false, switching: false, mayHide: true));
+            // Not during first-run setup, an update or the dev modes (it stays as it is).
             Assert.Equal(DesktopChange.Nothing,
-                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: false, switching: false, mayRunInBackground: false));
+                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: false, switching: false, mayHide: false));
             // Not twice, and not on a repeated "off" (a Scarlett shown on the desktop isn't hidden).
             Assert.Equal(DesktopChange.Nothing,
-                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: true, switching: false, mayRunInBackground: true));
+                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: true, switching: false, mayHide: true));
             Assert.Equal(DesktopChange.Nothing,
-                DesktopModeRules.ForXboxModeChange(wasOn: false, xboxModeOn: false, active: false, switching: false, mayRunInBackground: true));
+                DesktopModeRules.ForXboxModeChange(wasOn: false, xboxModeOn: false, active: false, switching: false, mayHide: true));
+        }
+
+        [Fact]
+        public void ALivingRoomPcHidesWhenWindowsLeavesXboxMode()
+        {
+            // Its own "Close Scarlett" still closes it rather than hiding it...
+            Assert.False(DesktopModeRules.MayRunInBackground(onboarded: true, updateShowing: false, setupShowing: false, livingRoom: true, devMode: false));
+            // ...but Windows' own switch doesn't leave the full-screen window over the desktop.
+            bool mayHide = DesktopModeRules.MayHideForDesktop(onboarded: true, updateShowing: false, setupShowing: false, devMode: false);
+            Assert.Equal(DesktopChange.EnterBackground,
+                DesktopModeRules.ForXboxModeChange(wasOn: true, xboxModeOn: false, active: false, switching: false, mayHide: mayHide));
+            Assert.False(DesktopModeRules.MayHideForDesktop(onboarded: false, updateShowing: false, setupShowing: false, devMode: false));
+            Assert.False(DesktopModeRules.MayHideForDesktop(onboarded: true, updateShowing: true, setupShowing: false, devMode: false));
+            Assert.False(DesktopModeRules.MayHideForDesktop(onboarded: true, updateShowing: false, setupShowing: true, devMode: false));
+            Assert.False(DesktopModeRules.MayHideForDesktop(onboarded: true, updateShowing: false, setupShowing: false, devMode: true));
+        }
+
+        [Fact]
+        public void ALivingRoomPcComesBackOnTheDesktop()
+        {
+            Assert.False(DesktopModeRules.ReturnEntersXboxMode(livingRoom: true));
+            Assert.True(DesktopModeRules.ReturnEntersXboxMode(livingRoom: false));
+        }
+
+        [Fact]
+        public void HiddenOnTheDesktopTheMenuButtonOpensQuickAccess()
+        {
+            Assert.True(DesktopModeRules.QuickMenuOutside(livingRoom: true, active: true));
+            Assert.False(DesktopModeRules.QuickMenuOutside(livingRoom: true, active: false)); // Scarlett's Home, as before
+            Assert.True(DesktopModeRules.QuickMenuOutside(livingRoom: false, active: false));
+            Assert.True(DesktopModeRules.QuickMenuOutside(livingRoom: false, active: true));
         }
 
         [Fact]
         public void XboxModeTurnedOnOutsideScarlettBringsItBack()
         {
             Assert.Equal(DesktopChange.LeaveBackground,
-                DesktopModeRules.ForXboxModeChange(wasOn: false, xboxModeOn: true, active: true, switching: false, mayRunInBackground: true));
+                DesktopModeRules.ForXboxModeChange(wasOn: false, xboxModeOn: true, active: true, switching: false, mayHide: true));
             // Already up: nothing to do.
             Assert.Equal(DesktopChange.Nothing,
-                DesktopModeRules.ForXboxModeChange(wasOn: false, xboxModeOn: true, active: false, switching: false, mayRunInBackground: true));
+                DesktopModeRules.ForXboxModeChange(wasOn: false, xboxModeOn: true, active: false, switching: false, mayHide: true));
         }
 
         [Fact]
@@ -63,7 +102,7 @@ namespace Scarlett.Tests
             foreach (bool on in new[] { true, false })
                 foreach (bool active in new[] { true, false })
                     Assert.Equal(DesktopChange.Nothing,
-                        DesktopModeRules.ForXboxModeChange(wasOn: !on, xboxModeOn: on, active: active, switching: true, mayRunInBackground: true));
+                        DesktopModeRules.ForXboxModeChange(wasOn: !on, xboxModeOn: on, active: active, switching: true, mayHide: true));
         }
 
         [Fact]

@@ -160,6 +160,24 @@ namespace Scarlett.Tests
             Assert.Equal(Bytes((0, 0x5A), (1, 0xD1), (2, 0x05), (3, 0x04), (5, 35), (7, 80)), Reports.TriggerRanges(left: 35, right: 80));
 
         [Theory]
+        [InlineData(100, 100, 0, false)]
+        [InlineData(100, 85, 0, true)]
+        [InlineData(85, 100, 0, true)]
+        [InlineData(100, 100, 1, true)] // a game has its own: every other place gets the default back
+        public void ATriggerRangeIsSetOnceItIsShortOfAFullPressOrAGameHasItsOwn(int left, int right, int games, bool set) =>
+            Assert.Equal(set, Scarlett.Models.TriggerRange.EverSet(new() { Left = left, Right = right }, games));
+
+        [Theory]
+        // The chip doesn't confirm it (user calibration): what G-Helper or Armoury Crate set stays until set here...
+        [InlineData(false, false, false, false)]
+        [InlineData(false, true, false, true)]
+        // ...and a full press is written once more after that, to undo it.
+        [InlineData(false, false, true, true)]
+        [InlineData(true, false, false, true)]
+        public void AnUnconfirmedChipOnlyGetsTriggerRangesSetInScarlett(bool confirmed, bool everSet, bool shortened, bool written) =>
+            Assert.Equal(written, Scarlett.Models.TriggerRange.MayWrite(confirmed, everSet, shortened));
+
+        [Theory]
         [InlineData(0x0B05, 0x1ABE, true)]  // ROG Ally
         [InlineData(0x0B05, 0x1B4C, true)]  // Ally X and the Xbox Allys
         [InlineData(0x045E, 0x1B4C, false)] // the same number from another maker

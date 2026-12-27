@@ -60,6 +60,13 @@ namespace Scarlett.Services
         internal static bool StartsInWindow(bool offered, OpensIn choice, bool leftInWindow, string? tab) =>
             offered && ShowsInWindow(tab) && (choice == OpensIn.Window || choice == OpensIn.AsLeft && leftInWindow);
 
+        /// <summary>
+        /// Whether Scarlett shows in the window as it comes back to the desktop from the background (DesktopMode): when it was
+        /// in the window before Xbox mode, and otherwise as it would start.
+        /// </summary>
+        internal static bool ReturnsToWindow(bool offered, OpensIn choice, bool leftInWindow, bool wasInWindow, string? tab) =>
+            offered && wasInWindow && ShowsInWindow(tab) || StartsInWindow(offered, choice, leftInWindow, tab);
+
         /// <summary>The places the window has: the games. The rest (Settings, the Store, Friends) opens full screen for now.</summary>
         internal static bool ShowsInWindow(string? tab) => tab is null or "home" or "library";
 

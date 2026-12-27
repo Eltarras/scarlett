@@ -56,7 +56,8 @@ namespace Scarlett.Services
     /// Crate's sleep lighting was switched off). So while the rings are off it is sent before their reports with them
     /// lit only while awake (the awake bit stays set: the look alone makes them dark then). Once they are on again it is
     /// sent once with them lit in every state (ASUS's default), to undo that, and otherwise left as the user or Armoury
-    /// Crate set it (<see cref="LitStatesNeedSending"/>). On the ROG Xbox Ally X20 its fifth bit is the
+    /// Crate set it (<see cref="LitStatesNeedSending"/>). Lights while asleep switched off in Settings asks for the same
+    /// with the rings on (<see cref="AwakeOnly"/>). On the ROG Xbox Ally X20 its fifth bit is the
     /// Xbox button's light, which the chip forgets when it restarts (it comes back from sleep dark) and Armoury Crate
     /// sends again each time: with Scarlett in control that is <see cref="XboxButtonLight"/>'s to send. Bits as G-Helper
     /// (ApplyAllyPower) and Handheld Daemon (rog_ally) send them on every Ally.</para>
@@ -221,22 +222,28 @@ namespace Scarlett.Services
         public const byte PowerBoot = 0x01, PowerAwake = 0x02, PowerSleep = 0x04, PowerShutdown = 0x08, PowerXboxButton = 0x10;
         /// <summary>The rings lit in every state: the low bits Armoury Crate was seen to send, with and without the Xbox button's.</summary>
         public const byte PowerRingsAlways = PowerBoot | PowerAwake | PowerSleep | PowerShutdown;
-        /// <summary>The rings lit only while awake: what is sent while they are set to off.</summary>
+        /// <summary>The rings lit only while awake: what is sent while they are set to off, or are to be dark asleep.</summary>
         public const byte PowerRingsAwakeOnly = PowerAwake;
 
         /// <summary>
+        /// Whether the rings are to be lit only while awake: set to off, or Lights while asleep switched off
+        /// (<paramref name="darkAsleep"/>), also before Scarlett ever set their look (<paramref name="lighting"/> null).
+        /// </summary>
+        public static bool AwakeOnly(StickLighting? lighting, bool darkAsleep) => darkAsleep || (lighting != null && IsOff(lighting));
+
+        /// <summary>
         /// Whether a write of the rings sends the power-state mask, whose rings' bits are then "only while awake" exactly
-        /// when <paramref name="ringsOff"/>. <paramref name="sentAwakeOnly"/>: Scarlett's last mask had them awake-only
+        /// when <paramref name="awakeOnly"/> (<see cref="AwakeOnly"/>). <paramref name="sentAwakeOnly"/>: Scarlett's last mask had them awake-only
         /// (saved: the chip can't be read). <paramref name="sentWithButton"/>: the mask was just sent with the X20's Xbox
         /// button bit, with the rings' bits as <paramref name="sentAwakeOnly"/> says.
         /// <list type="bullet">
-        /// <item>Off: sent each time, so a chip that forgot it (a restart, Armoury Crate) is dark asleep again; on the X20
+        /// <item>Awake-only: sent each time, so a chip that forgot it (a restart, Armoury Crate) is dark asleep again; on the X20
         /// only when it changes, as the button's mask already carried it.</item>
-        /// <item>On: sent only to undo Scarlett's own awake-only. Otherwise the user's or Armoury Crate's setting stays.</item>
+        /// <item>Otherwise: sent only to undo Scarlett's own awake-only. If there is none, the user's or Armoury Crate's setting stays.</item>
         /// </list>
         /// </summary>
-        public static bool LitStatesNeedSending(bool ringsOff, bool sentAwakeOnly, bool sentWithButton) =>
-            ringsOff != sentAwakeOnly || (ringsOff && !sentWithButton);
+        public static bool LitStatesNeedSending(bool awakeOnly, bool sentAwakeOnly, bool sentWithButton) =>
+            awakeOnly != sentAwakeOnly || (awakeOnly && !sentWithButton);
 
         /// <summary>
         /// The power-state mask. With the rings lit in every state and the Xbox button's light on or off it is

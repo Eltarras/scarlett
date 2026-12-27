@@ -5,16 +5,162 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Scarlett in a window, for a living-room PC at a desk (experimental).** An ordinary window for mouse and keyboard, beside
-  the full screen: your games as a list you can sort by its columns, or as covers, with the Library's sections on the left
-  and a search box. **F11** or **Alt+Enter** switches between the two, as do the button at the window's top right and
-  **Settings → System → Switch to window**. **Scarlett opens in**, next to it, says which one Scarlett starts with; full
-  screen stays the default. The window never pauses a game, keeps its size and place, and asks once whether to go to full
-  screen when you pick up a controller. In Xbox mode there is no window. A double click or Enter plays a game, a right
-  click opens its options, and the picked game's details show on the right when the window is wide enough. While a game
-  runs, a bar at the bottom goes back to it, suspends it or closes it. **Downloads** has the same queue and buttons as full
-  screen. Settings, the Store, Game Pass, Friends and a game's own page still open in full screen. Only on the Experimental
-  channel and with the Living-room PC profile.
+- **Scarlett in a window, for a living-room PC at a desk (experimental).** An ordinary window for mouse and keyboard,
+  beside the full screen: your games as a list you can sort by its columns, or as covers, with the Library's sections on
+  the left and a search box. **F11** or **Alt+Enter** switches between the two, as do the button at the window's top
+  right and **Settings → System → Switch to window**. **Scarlett opens in**, next to it, says which one Scarlett starts
+  with; full screen stays the default. The window never pauses a game, keeps its size and place, and asks once whether
+  to go to full screen when you pick up a controller. In Xbox mode there is no window; if you were in it, it is back
+  when you leave Xbox mode. A double click or Enter plays a game, a right click opens its options, and the picked game's
+  details show on the right when the window is wide enough. While a game runs, a bar at the bottom goes back to it,
+  suspends it or closes it. **Downloads** has the same queue and buttons as full screen. Settings, the Store, Game Pass,
+  Friends and a game's own page still open in full screen. Only on the Experimental channel and with the Living-room PC
+  profile.
+- **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
+  over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
+  **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick
+  access or the widget outside a game, the overlay shows for a few seconds so you can see the change. Contributed by
+  [eugenebond88](https://github.com/eugenebond88).
+- **Armoury Crate comes back if you uninstall Scarlett.** While Scarlett controls performance, Armoury Crate's services are
+  switched off, and they stayed off when Scarlett was uninstalled: Armoury Crate then went into an installation loop. Now
+  they are switched back on by themselves, a few minutes after the next start or sign-in once Scarlett is gone. The same
+  goes for Legion Space on a Legion Go. If you gave Scarlett control with an older version, choose Scarlett once more under
+  **Settings → Performance → Performance control** to get this (one admin prompt). Not tried on a handheld yet. Reported by
+  Mr.ADAO on Discord.
+- **Change artwork shows all of SteamGridDB's art for a game.** It stopped at the first 50 images, and at 12 after a search.
+  It now shows up to 500, with covers in every size SteamGridDB has, and its joke art. Animated art is still left out.
+  The first ones show at once, and the rest come in below them.
+- **Choose the right game on SteamGridDB.** Searching by name in Change artwork mixed the art of several games. When more
+  than one matches, Scarlett now lists them with the year they came out, and shows the art of the one you choose. Reported
+  by ByrGod on Discord.
+- **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
+  your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
+  Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
+  Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
+  now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
+  Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
+  Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
+- **ROG Allys: keep the stick lights dark while asleep.** The controller lights the sticks by itself while the device
+  sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
+  battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
+  changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
+  suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
+  7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
+  are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
+  those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
+  tried with a real game yet.
+- **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
+  disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
+  back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
+  sleep, and not when the controller was back before that game ran again. Now a game you suspended earlier gets the
+  controller reconnected when you resume it, whatever store it is from, and so does the game in front. That resume
+  takes about five seconds longer. Your other suspended games miss the reconnect, so each of them gets its own when you
+  resume it. The setting could also stop working until Scarlett restarted, after the controllers were taken off and put
+  back on; that is fixed too. Megabonk may still not take the controller back if you suspended it before the sleep. Not
+  tried on a handheld yet.
+- **Experimental: your installed Ubisoft Connect, EA app and Battle.net games are in the library.** Scarlett finds them by
+  itself and starts them through their launcher, which has to be installed and signed in. **Settings → Library** has a
+  switch for each. A game Steam, Epic or Xbox installed is listed once, as theirs, and one you already added yourself stays
+  as it is, with its art, play time and options. Uninstall opens the launcher's own uninstall, or its library for the EA
+  app: Scarlett doesn't delete these games itself. For Battle.net games, Quick Resume, Scarlett's frame limiter and Mouse
+  controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
+  games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
+  with the real launchers yet. Requested by yannak93 on Reddit.
+- **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
+  accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
+  installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and
+  offers **Hand over to Epic**, also under **≡ Options**: Scarlett writes the record Epic needs, and you choose **Scan for
+  installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
+  has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
+  Experimental channel only, and not tried with Epic's launcher yet.
+- **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
+  which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
+  outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and
+  on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
+  trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
+  whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
+  to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
+  read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+
+## 0.2.9.1 (2026-12-26)
+
+The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update
+channel offers it. Little of it has been tried on a real handheld or PC yet, so please tell us on Discord how it goes.
+
+- **Experimental: play the games on your own Xbox from Scarlett, or from Xbox Cloud Gaming.** When a game is on your
+  console or in the cloud catalog, its page has a **Stream** button beside Play, and **Play on…** lists every place you
+  can play it. Scarlett wakes the console, starts the game and opens Xbox's own player full screen in a Microsoft Edge
+  window that is separate from your browser; sign in to Xbox there the first time. If the console can't be reached,
+  remote play still opens. Your consoles show once you're signed in to Xbox under **Settings → Accounts**, and
+  **Settings → Library → Streaming** turns either off. On the Experimental channel only, and not tried with a real console yet.
+  Streaming from your gaming PC is listed there as coming soon. Requested by Psychological-Let330 on Reddit.
+- **A Switch Pro Controller works on Scarlett's screens.** Windows listed it, but its presses never reached Scarlett once
+  the controller was sending its full reports. Scarlett now reads those itself. Buttons go by their letters: A is A.
+  Tried with a Nyko controller that Windows sees as a Switch Pro Controller, not with Nintendo's own yet. Contributed by
+  [Grifulkin](https://github.com/Grifulkin), who also reported it
+  ([#480](https://github.com/Eltarras/scarlett/issues/480)).
+- **Library covers keep their shape at a larger Interface size.** With Settings → Appearance → Interface size at 110% or
+  125%, the covers got narrower but not lower, so their sides were cut off. They now keep a cover's shape, with as many
+  in a row as before; the same goes for Game Pass's search results and lists. Nothing changes at 100% and below.
+  Reported by ByrGod on Discord.
+- **Save backups for games you added yourself.** **Experimental channel**, off until you turn it on in **Settings → Library →
+  Back up saves**. When a game you added by hand closes, Scarlett backs up its saves in the background and keeps the last five
+  versions, or as many as you choose. Only a failure shows a notice. If Scarlett wasn't open when the game closed, it does it at
+  the next start. **≡ Options → Save backups** lists a game's backups by date, with **Back up now** and restore. Restoring asks
+  first, showing both dates, and backs up the saves you have now to a place of their own; if that doesn't work, nothing is
+  restored. Saves are left alone while the game is open or in Quick Resume, and older saves don't replace a newer backup by
+  themselves. Where a game keeps its saves comes from the list of [Ludusavi](https://github.com/mtkennerly/ludusavi), a free
+  program Scarlett downloads when you turn this on. If the game's name isn't clearly one in the list, Scarlett asks, and for a
+  game that isn't listed you can choose its save folder. Backups go to **Scarlett Save Backups** in your user folder and stay
+  there if you remove Scarlett; you can choose another folder, such as one in OneDrive. Tried with pretend games only, not on
+  a handheld yet. Suggested by surdas13b on Reddit.
+- **Scarlett asks which version of a Steam game to play.** Some Steam games come in more than one version, such as
+  Batman: Arkham Origins with its single-player game and its online one. Steam asked which in a window of its own, and
+  the loading screen hid it. Scarlett now asks before the game starts. **Always start the one I pick** keeps the answer,
+  and **≡ Options → Version** changes it. When Scarlett can't tell the versions apart, or the game has launch options of
+  its own in Scarlett, Steam asks as before. Not tried with a real game yet. Reported by CowpokeMorgan on Reddit.
+- **A question from Steam or another launcher is easier to notice while a game starts.** The loading screen now says
+  "Steam needs you", with a button that shows the window, after about three seconds. Before, it was one small line after
+  fifteen. The windows launchers open at every start, such as Steam's "Launching…", don't count.
+- **Add a whole folder of games at once.** Library → Add a game → **Scan a folder for games**: open the folder your
+  games are in with the controller, choose Scan this folder, and Scarlett lists the games in it and its subfolders.
+  Add all takes every one, or A adds one and stays in the list for the next. Each game folder is one game, named after
+  the folder and started with the program that looks most like the game; uninstallers, redistributables and crash
+  reporters are left out, and games already in the library, from a store or added by hand, say so. If it picked the
+  wrong program, ≡ Options → Change program sets another. Not tried on a handheld yet. Requested by KI FUSEDGHOST on
+  Discord.
+- **Emulated games: RetroBat's games are found too.** **Library → Emulated → Add emulated games** now finds a RetroBat
+  folder on any drive, a memory card included: `RetroBat` on the drive itself or in its `Games` folder, or any folder
+  there with `retrobat.exe` in it. Its games come from its `roms` folders, with the names and box art RetroBat has
+  downloaded, and start in RetroBat's own emulators. Games you moved to another drive with a linked folder are listed
+  once. Games already in your library keep the emulator they start with. They start in the emulator directly, not
+  through RetroBat, so options set in RetroBat for one game don't apply. For the systems Scarlett knows; not tried with
+  a real RetroBat yet. Suggested by xmeng on Discord.
+- **ROG Ally: set your own fan curve.** **Experimental channel**, on models whose firmware has fan curves. Choose **Custom** as the
+  fan mode, in Settings → Performance, on Command Center or in a game's preset, and shape the curve in **Fan curve** under it:
+  a graph with the fans' speed at eight temperatures and a line at the temperature now. ←/→ pick a point and ↑/↓ move it, or
+  drag it by touch or mouse. It starts from your device's own Balanced curve and applies to both fans; every game set to Custom
+  uses the same one. The fans can stay off while the chip is cool, but from 60 °C there is a lowest speed that rises with the
+  temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. Needs Scarlett to control
+  performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
+- **Different lights on battery.** With **Settings → System → Lights → Different lights on battery** on, the stick lights,
+  and the Xbox button's on the ROG Xbox Ally X20, have one set for plugged in and one for battery, such as everything lit on the
+  charger and only the Xbox button on battery. Scarlett switches as the charger goes in or out. **Lights for** picks
+  which set the rows change; Command Center's stick lighting changes the one showing. Off by default. Not tried on a handheld yet. Suggested
+  by KingMonke90 on Discord.
+- **Quick access can open on the last tab you used.** Turn on **Settings → In game → Open on the last tab**, and Quick
+  access opens where you left it, over a game and on Home, instead of on the Game tab. After Scarlett restarts it opens on the
+  Game tab once. The full in-game menu still opens on the Game tab. Off by default, as A resumes the game right away
+  on the Game tab. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Living-room PC: Scarlett no longer opens again when you go to the desktop.** On a PC that starts in Xbox mode,
+  Windows holds startup apps back until you first switch to the desktop. With Start Scarlett at sign-in on, that
+  opened Scarlett full screen just after you had left it, or brought it back to the front. That late start is now
+  ignored once Scarlett has run since you signed in; signing in to the desktop still opens Scarlett. Not tried on a PC
+  yet. Reported by KI FUSEDGHOST on Discord.
 - **Experimental: the Xbox button's set-up no longer refuses when no other app uses HidHide.** On the ROG Xbox Allys,
   **Settings → In game → Use the Xbox button for Scarlett** said another app already uses HidHide on devices where none
   did. HidHide's own tool, which Scarlett reads the settings with, adds itself to HidHide's program list each time it
@@ -23,6 +169,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   **Remove Scarlett's set-up** now also uninstalls HidHide, as intended, when nothing else uses it.
   When another app's entries really are there, Scarlett still changes nothing, but now names them, so you can see which
   app it is. Not tried on a device yet. Reported by Shadow on Discord.
+- **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** `ringSpeed` or `scrollSpeed` at 0 closed it
+  as it started, and `tileSpeed` at 0 gave an error on every move along Home. 0 now means no animation.
 
 ## 0.2.9 (2026-12-24)
 

@@ -9,12 +9,17 @@ namespace Scarlett.Surfaces
     // (ControllerPages.cs) and the in-game menu's Controller tab.
     internal sealed partial class ControllerPages
     {
-        /// <summary>Whether this Ally's controller chip takes trigger actuation points.</summary>
+        /// <summary>Whether trigger actuation points can be set on this device's controller.</summary>
         internal static bool TriggersAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.TriggerRanges == true;
 
+        /// <summary>Said with the settings where the controller itself doesn't confirm that it takes them: the meter can't show it, only a game can. Else null.</summary>
+        internal static string? TriggersUnconfirmed =>
+            Services.Devices.Handheld.Current.ControllerConfig is { TriggerRangesConfirmed: false } ? L10n.Get("TriggerActuationNotConfirmed") : null;
+
         /// <summary>
-        /// Trigger actuation, on Allys whose controller chip takes it: how far each trigger is pulled before it counts as
-        /// fully pressed, for a map (null: the default map). A game's map copies the default the first time it's changed.
+        /// Trigger actuation (what G-Helper and Armoury Crate call the trigger's outer dead zone), on the Allys: how far each
+        /// trigger is pulled before it counts as fully pressed, for a map (null: the default map). A game's map copies the
+        /// default the first time it's changed.
         /// </summary>
         private static IEnumerable<PadRow> TriggerRows(Game? map)
         {
@@ -36,7 +41,7 @@ namespace Scarlett.Surfaces
         {
             Label = L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"),
             Glyph = "",
-            PreviewDetail = L10n.Get("HowFarPullBeforeTriggerCounts"),
+            PreviewDetail = L10n.Get("HowFarPullBeforeTriggerCounts") + (TriggersUnconfirmed is { } unconfirmed ? "\n\n" + unconfirmed : ""),
             Stepper = true,
             Value = () => TriggerValue(map, left),
             Fraction = () => (left ? TriggerPoints(map).Left : TriggerPoints(map).Right) / 100.0,

@@ -36,11 +36,11 @@
       <p class="label">Plugins</p>
       <h1>Your first plugin</h1>
       <p class="lede">Start from an empty folder and end with a tab in Quick access that rolls dice, flips a coin, remembers your choices and counts the games you start today. On the way you check the plugin, pack it, import it on your device, approve it and update it.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="what-you-need">What you need</h2>
       <ul>
-        <li><strong>A Windows device with Scarlett 0.2.6 or later</strong>, to import the plugin and try it.</li>
+        <li><strong>A Windows device with Scarlett 0.2.9 or later</strong>, to import the plugin and try it.</li>
         <li><strong>A text editor.</strong> Any editor that saves plain text as UTF-8 will do. Scarlett refuses a script that isn't UTF-8.</li>
         <li><strong>To check and pack the plugin:</strong> the <a href="https://dotnet.microsoft.com/download/dotnet/9.0">.NET 9 SDK</a> and a copy of Scarlett's source code, from <a href="https://github.com/Eltarras/scarlett">GitHub</a>. The source includes the checker, <code>theme-check</code>, in <code>tools/theme-check</code>. It checks plugins with the same code Scarlett uses when you import one, and it packs them. It is a plain .NET console program, so you can run it on the device or on another computer.</li>
       </ul>
@@ -138,7 +138,7 @@ scarlett.log("Dice and Coin is running.");</code></pre></figure>
           <p>If you had left out the <code>kind</code> line, you would see this instead:</p>
           <pre><code>manifest.json: $.kind: error: A plugin's manifest says "kind": "plugin".
 The plugin: 1 error, 0 warnings.</code></pre>
-          <p>The checker reads the manifest and makes sure the script is JavaScript that parses. It doesn't run the script, so a mistake such as calling <code>addTab</code> without the <code>quickaccess.tab</code> permission only shows once the plugin runs on the device. <a href="debug-and-share.html#where-errors-show">Debug and share</a> shows where.</p>
+          <p>The checker reads the manifest and makes sure the script is JavaScript that parses. It doesn't run the script, but it does warn when the script calls something the manifest has no permission for, and when the manifest asks for a permission the script never uses. Other mistakes only show once the plugin runs on the device. <a href="debug-and-share.html#where-errors-show">Debug and share</a> shows where.</p>
         </li>
 
         <li>
@@ -162,8 +162,8 @@ tar.exe -c --format=zip -f ..\example.dice-and-coin-0.1.0.scarlett-plugin *</cod
 
         <li>
           <h3 id="import-it">Import it</h3>
-          <p>In Scarlett, open Settings, then <strong>Extensions</strong>. Under <strong>Plugins</strong>, choose <strong>Import a plugin</strong> (&ldquo;From a .scarlett-plugin file. A plugin comes in turned off&rdquo;). Scarlett's file browser, <strong>Choose a plugin file</strong>, opens in Downloads and lists only <code>.scarlett-plugin</code> files. Go <strong>Up</strong> to reach other folders and drives. Press <kbd>A</kbd> on your file.</p>
-          <p>You can also open the file from File Explorer on the device: Windows opens <code>.scarlett-plugin</code> files with Scarlett, which goes to Settings &rarr; Extensions and checks the file the same way.</p>
+          <p>In Scarlett, open Settings, then <strong>Plugins</strong>, and choose <strong>Import a plugin</strong> (&ldquo;From a .scarlett-plugin file. A plugin comes in turned off&rdquo;). Scarlett's file browser, <strong>Choose a plugin file</strong>, opens in Downloads and lists only <code>.scarlett-plugin</code> files. Go <strong>Up</strong> to reach other folders and drives. Press <kbd>A</kbd> on your file.</p>
+          <p>You can also open the file from File Explorer on the device: Windows opens <code>.scarlett-plugin</code> files with Scarlett, which goes to Settings &rarr; Plugins and checks the file the same way.</p>
           <p>Scarlett shows <strong>Checking the plugin&hellip;</strong>, then the import page. Nothing is installed yet. For this plugin the page shows:</p>
           <ul>
             <li><strong>Ready to install</strong></li>
@@ -456,7 +456,7 @@ scarlett.events.on("game.started", ({ game }) =&gt; {
             <li>The event can come while the tab isn't on screen. <code>tab.refresh()</code> asks Scarlett to fetch the rows again. It does so at once if the tab is showing, and otherwise the next time it opens.</li>
             <li>A <code>text</code> row is a line of smaller text that the controller doesn't stop on.</li>
           </ul>
-          <p>Check, pack and import it. Because version 1.0.0 asks for a permission 0.3.0 didn't, the import page adds a line: <strong>Asks for more than the installed version: See which game starts, ends, is suspended or resumed, and its play time</strong>. Approve it, start a game from Scarlett, then open the menu over the game and go to the Dice tab: <strong>Games started</strong> is 1, and <strong>Last one</strong> names the game.</p>
+          <p>Check, pack and import it. Because version 1.0.0 asks for a permission 0.3.0 didn't, the import page adds a line: <strong>Asks for more than the installed version: See your games and their play time, and which game starts, ends, is suspended or resumed</strong>. Approve it, start a game from Scarlett, then open the menu over the game and go to the Dice tab: <strong>Games started</strong> is 1, and <strong>Last one</strong> names the game.</p>
           <p>That is the whole plugin. The files of every stage are in Scarlett's repository, under <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/plugins">docs/make/examples/plugins</a>.</p>
         </li>
       </ol>
@@ -478,13 +478,13 @@ scarlett.events.on("game.started", ({ game }) =&gt; {
         <li>The new version needs approving before it runs, even if it asks for nothing new. A plugin that was on stays on, with the status <strong>Waiting for your approval</strong>, until you choose <strong>Turn on</strong> and approve it. A plugin that was off stays off.</li>
         <li>Its stored data stays as it is. The new version reads what the old one saved.</li>
         <li>Scarlett keeps the version you replaced. The plugin's page offers <strong>Go back to version &hellip;</strong>, which brings it back with the approval you gave it. Only one earlier version is kept.</li>
-        <li>Importing the files of that kept version also switches back to it with its approval. In 0.2.6 the plugin doesn't start again on its own after that: turn it off and on, or restart Scarlett. <strong>Go back to version</strong> starts it at once.</li>
+        <li>Importing the files of that kept version also switches back to it with its approval. It starts at once, as <strong>Go back to version</strong> does.</li>
       </ul>
 
       <h2 id="when-it-goes-wrong">When it goes wrong</h2>
       <ul>
         <li><strong>The import page lists errors.</strong> Each is a message about one file. The same messages come from the checker. <a href="debug-and-share.html#check-messages">Debug and share</a> lists the common ones with fixes.</li>
-        <li><strong>The tab doesn't appear, or shows old rows.</strong> Open the plugin's page in Settings &rarr; Extensions and look at <strong>Last error</strong>.</li>
+        <li><strong>The tab doesn't appear, or shows old rows.</strong> Open the plugin's page in Settings &rarr; Plugins and look at <strong>Last error</strong>.</li>
         <li><strong>The plugin turned itself off.</strong> It broke its limits three times, for example a <code>rows</code> function that took longer than 250 ms. See <a href="debug-and-share.html#errors-and-strikes">Errors and strikes</a>.</li>
       </ul>
 
@@ -494,7 +494,7 @@ scarlett.events.on("game.started", ({ game }) =&gt; {
         <li><a class="card" href="package.html"><h3>Package and permissions</h3><p>Every manifest key, what each permission allows, and the rules for sites.</p></a></li>
         <li><a class="card" href="debug-and-share.html"><h3>Debug and share</h3><p>Find out what went wrong, test before you share, and release updates.</p></a></li>
       </ul>
-      <p>For a longer plugin to read, see the sample in Scarlett's repository, <a href="https://github.com/Eltarras/scarlett/tree/main/samples/plugins/session-timer">Session Timer</a>. It uses all four game events, the sleep and wake events, a toggle, a timer and a toast.</p>
+      <p>For a longer plugin to read, see the sample in Scarlett's repository, <a href="https://github.com/Eltarras/scarlett/tree/main/samples/plugins/session-timer">Session Timer</a>. It uses all four game events, the sleep and wake events, a toggle, a timer and a toast. <a href="https://github.com/Eltarras/scarlett/tree/main/samples/plugins/recently-played">Recently Played</a> adds a Settings page, a shelf on Home, a collection in the Library and a row in a game's Options.</p>
 
     </article>
     <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>

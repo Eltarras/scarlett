@@ -29,6 +29,12 @@ namespace Scarlett.Services.Power
         /// <summary>The watts whose mode Automatic follows: the last full apply's (<see cref="SwitchModeThenApplyAsync"/>), 0 before one.</summary>
         private volatile int _fanWatts;
         private readonly Lazy<bool> _fanProfiles;
+        /// <summary>The player's curve in the firmware now, or null while it runs the mode's own (<see cref="FanCurve"/>).</summary>
+        private volatile int[]? _curveWritten;
+        /// <summary>The player's curve the firmware last didn't take, not tried again until it changes, the device slept or control changed hands; or null.</summary>
+        private volatile int[]? _curveRefused;
+        /// <summary>The fans' own curves in the firmware's Balanced mode, read once: which fans take a curve, and where the player's starts.</summary>
+        private readonly Lazy<(uint[] Fans, int[] Start)> _fanCurves;
 
         private AllyPower(AllyModel model)
         {
@@ -42,6 +48,18 @@ namespace Scarlett.Services.Power
                 var status = AsusAcpi.Get(AsusAcpi.PerformanceMode);
                 DebugLogger.Log($"[Power] fan profiles: {(present ? "available" : "not offered by this device")} (mode setting 0x{AsusAcpi.PerformanceMode:X8} status {(status is int s ? "0x" + s.ToString("X8") : "no answer")})");
                 return present;
+            });
+            _fanCurves = new(() =>
+            {
+                if (_preview) return (new[] { FanCurve.CpuFan, FanCurve.GpuFan }, FanCurve.Start());
+                if (!_fanProfiles.Value) return (Array.Empty<uint>(), FanCurve.Start()); // the mode is what takes a curve off again
+                var own = new[] { FanCurve.CpuFan, FanCurve.GpuFan }.Select(fan =>
+                {
+                    var answer = AsusAcpi.ReadFanCurve(fan, mode: 0);
+                    DebugLogger.Log($"[Power] fan 0x{fan:X8}'s own curve: {(answer == null ? "no answer" : Convert.ToHexString(answer))}{(FanCurve.Read(answer) == null ? " (not a curve)" : "")}");
+                    return (Fan: fan, Curve: FanCurve.Read(answer));
+                }).Where(fan => fan.Curve != null).ToArray();
+                return (own.Select(fan => fan.Fan).ToArray(), FanCurve.Start(own.Select(fan => fan.Curve).ToArray()));
             });
         }
 
@@ -137,11 +155,12 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The limits again, or a way's move, without the full path. The fan mode goes first only when it may have been lost
-        /// (<see cref="Woke"/>); Restore and ControlChanged are followed by a full apply, which writes it anyway.
+        /// (<see cref="Woke"/>) or the player's curve isn't the one in the firmware; Restore and ControlChanged are followed by a
+        /// full apply, which writes it anyway.
         /// </summary>
         private Task QueueEnforce(BoostLimits limits, int floor)
         {
-            if (_fanStale && _fanWatts > 0) QueueWriteFanMode(_fanWatts);
+            if (_fanWatts > 0 && (_fanStale || FanCurve.Due(Devices.AllyThermal.CurveWanted, _curveWritten, _curveRefused))) QueueWriteFanMode(_fanWatts);
             return QueueWriteLimits(limits, floor);
         }
 
@@ -149,12 +168,17 @@ namespace Scarlett.Services.Power
         /// The firmware may have gone back to the mode it starts in (after hibernate it has started again): the fan mode is
         /// written with the next limits, a few seconds later so the firmware is up first, as the lights wait too.
         /// </summary>
-        public void Woke() => _ = Task.Delay(3000).ContinueWith(_ => _fanStale = true, TaskScheduler.Default);
+        public void Woke() => _ = Task.Delay(3000).ContinueWith(_ =>
+        {
+            _curveRefused = null;
+            _fanStale = true;
+        }, TaskScheduler.Default);
 
         public void ControlChanged()
         {
             _planBeforeScarlett = null;
             // The software that had the device in between may have set its own mode: the fan mode is written again.
+            _curveRefused = null;
             _fanStale = true;
         }
 
@@ -169,13 +193,36 @@ namespace Scarlett.Services.Power
         {
             if (!FanProfilesAvailable) return "This device doesn't offer fan profiles";
             if (!PowerService.ScarlettControl) return "Fan mode needs Scarlett to control performance";
-            string choice = FanProfiles.Normalize(id);
-            if (FanProfiles.Normalize(SettingsStore.Data.FanMode) == choice) return null;
+            string choice = FanProfiles.Normalize(id, Devices.AllyThermal.CurveOffered);
+            if (Devices.AllyThermal.Chosen == choice) return null;
             SettingsStore.Data.FanMode = choice;
             SettingsStore.Save();
             DebugLogger.Log($"[Power] fan mode → {choice}");
             PowerService.Reapply();
             return null;
+        }
+
+        /// <summary>Whether the firmware has fan curves Scarlett can set, and the mode setting that puts its own back.</summary>
+        internal static bool FanCurvesAvailable => PowerService.Backend is AllyPower ally && ally._fanCurves.Value.Fans.Length > 0;
+
+        /// <summary>Where the player's curve starts: the device's own.</summary>
+        internal static int[] OwnFanCurve => PowerService.Backend is AllyPower ally ? ally._fanCurves.Value.Start : FanCurve.Start();
+
+        /// <summary>The firmware didn't take the player's curve: the fans follow its own.</summary>
+        internal static bool FanCurveRefused => PowerService.Backend is AllyPower ally && ally._curveRefused != null;
+
+        /// <summary>How long after the last step of a speed the curve is written: once, not at every step.</summary>
+        private const int CurveStepsEndMs = 800;
+        private static int _curveSteps;
+
+        /// <summary>The player changed the curve (already saved): written once the steps stop, if it is the fan mode chosen.</summary>
+        internal static void FanCurveChanged()
+        {
+            int step = Interlocked.Increment(ref _curveSteps);
+            _ = Task.Delay(CurveStepsEndMs).ContinueWith(_ =>
+            {
+                if (step == Volatile.Read(ref _curveSteps) && Devices.AllyThermal.CurveWanted != null) PowerService.Reapply();
+            }, TaskScheduler.Default);
         }
 
         // Scarlett's widget stays in Game Bar's device slot unless Armoury Crate itself gets the device (ChangeScript).
@@ -193,29 +240,76 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The fan mode, written before the limits that follow it: writing the firmware's mode can load that mode's own
         /// limits, which the limits written next replace. Under Automatic it is the mode <paramref name="watts"/> stands
-        /// for (<see cref="FanProfiles.ToWrite"/>).
+        /// for (<see cref="FanProfiles.ToWrite"/>), and so it is under the player's curve, which is written after it: a mode
+        /// brings its own curves with it. That also takes a curve off that is no longer wanted.
         /// </summary>
         private void WriteFanMode(int watts)
         {
             if (!_fanProfiles.Value) return;
-            string choice = FanProfiles.Normalize(SettingsStore.Data.FanMode);
+            string choice = Devices.AllyThermal.Chosen;
+            var curve = Devices.AllyThermal.CurveWanted;
             string mode = PowerService.ModeFor(watts);
             // Taken back before the write, so a wake while it is under way still counts.
             bool stale = _fanStale;
             _fanStale = false;
-            if (FanProfiles.ToWrite(choice, mode, _fanWritten, stale) is not int policy) return;
+            bool curveOff = curve == null && _curveWritten != null;
+            if (curve == null) _curveRefused = null;
+            if (FanProfiles.ToWrite(choice, mode, _fanWritten, stale || curveOff) is not int policy)
+            {
+                WriteFanCurve(curve);
+                return;
+            }
             var answer = AsusAcpi.Write(AsusAcpi.PerformanceMode, policy);
-            string what = choice == FanProfiles.Automatic ? $"automatic, following {mode}" : choice;
+            string what = choice is FanProfiles.Automatic or FanProfiles.Custom ? $"{(curve == null ? "automatic" : "own curve")}, following {mode}" : choice;
             if (answer == 1)
             {
                 _fanWritten = policy;
+                _curveWritten = null; // the mode's own curves are in force with it
                 DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, firmware took it");
+                WriteFanCurve(curve);
                 return;
             }
             // Not taken: leave what was remembered, so the next change asks again (the next check, after a wake).
             if (stale) _fanStale = true;
             DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, not taken ({answer?.ToString() ?? "no answer"})");
         }
+
+        /// <summary>
+        /// The player's curve to every fan that takes one, after its mode, unless it is there already. One the firmware
+        /// doesn't take, by either fan, is taken off both again: the fans run by the mode's own curves, and the page says so.
+        /// </summary>
+        private void WriteFanCurve(int[]? curve)
+        {
+            if (curve == null || !FanCurve.Due(curve, _curveWritten, _curveRefused)) return;
+            var bytes = FanCurve.Bytes(curve);
+            var answers = _fanCurves.Value.Fans.Select(fan => AsusAcpi.WriteFanCurve(fan, bytes)).ToArray();
+            if (answers.Length > 0 && answers.All(answer => answer == 1))
+            {
+                _curveWritten = curve;
+                _curveRefused = null;
+                DebugLogger.Log($"[Power] fan curve {string.Join("/", curve)}: firmware took it");
+                return;
+            }
+            _curveRefused = curve;
+            _curveWritten = null;
+            var back = _fanWritten is int policy ? AsusAcpi.Write(AsusAcpi.PerformanceMode, policy) : null;
+            if (back != 1) _fanStale = true; // the mode is written again with the next limits
+            DebugLogger.Log($"[Power] fan curve {string.Join("/", curve)}: not taken ({string.Join(", ", answers.Select(a => a?.ToString() ?? "no answer"))}); "
+                + $"the mode's own curves put back: {(back == 1 ? "ok" : "not taken, tried again")}");
+        }
+
+        /// <summary>The player's curve taken off before the device goes to other software: its mode written again brings the mode's own back.</summary>
+        private void QueueTakeCurveOff() => _writes = _writes.ContinueWith(_ =>
+        {
+            if (_curveWritten == null) return;
+            try
+            {
+                if (_fanWritten is not int policy || AsusAcpi.Write(AsusAcpi.PerformanceMode, policy) != 1) return;
+                _curveWritten = null;
+                DebugLogger.Log("[Power] the fan curve is taken off: the mode's own is back");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] taking the fan curve off failed: {ex.Message}"); }
+        }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
         private void WriteLimits(BoostLimits limits, int floor)
         {
@@ -306,7 +400,9 @@ namespace Scarlett.Services.Power
         public void Restore()
         {
             // A limit write still queued must not land after the plan that hands power back (rare, and a few ms at most).
-            // Where Armoury Crate is switched off, nothing sets limits of its own after this: no boost is left behind.
+            // Where Armoury Crate is switched off, nothing sets limits of its own after this: no boost is left behind. The
+            // player's fan curve goes first, as the mode written for it can bring limits of its own.
+            if (!_preview) QueueTakeCurveOff();
             try { (_preview ? _writes : TakeBoostOff()).Wait(250); } catch { }
             // Whatever takes the power back may set its own mode: the fan mode is written again next time.
             _fanStale = true;

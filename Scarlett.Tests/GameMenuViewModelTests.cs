@@ -89,6 +89,56 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void QuickAccessOpensOnTheLastTabWhereThatIsChosen()
+        {
+            string? last = null;
+            bool chosen = true;
+            var plugins = new List<string> { "a.timer/tab" };
+            var hidden = new List<string>();
+            var model = new GameMenuViewModel(() => new List<SuspendedGame>(), () => null, () => true, (_, _) => { },
+                pluginTabs: _ => plugins, arrangement: () => new QuickTabArrangement(null, hidden),
+                lastTab: () => chosen ? last : null, tabPicked: key => last = key);
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(MenuTab.Game, model.Tab); // none used yet
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance);
+            model.Closed();
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal((MenuTab.Performance, 0), (model.Tab, model.Cursor));
+            model.Closed();
+            // Over Home it is the same card, but a tab asked for (the header's power button) comes first and isn't remembered.
+            model.OpenOverHome(MenuTab.System);
+            Assert.Equal(MenuTab.System, model.Tab);
+            model.Closed();
+            model.OpenOverHome(null);
+            Assert.Equal(MenuTab.Performance, model.Tab);
+            model.Closed();
+            // The full menu keeps its own way, and what is picked there isn't Quick access's.
+            model.OpenOverGame("steam:a");
+            Assert.Equal(MenuTab.Game, model.Tab);
+            model.Run(GameMenuViewModel.NextTab);
+            model.Closed();
+            Assert.Equal(GameMenuEntries.TabId(MenuTab.Performance), last);
+            // A tab hidden since, or a plugin's that is gone: the Game tab.
+            hidden.Add(GameMenuEntries.TabId(MenuTab.Performance));
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            model.Run(GameMenuViewModel.SelectTab, "a.timer/tab");
+            model.Closed();
+            model.OpenQuick("", fullMenu: false);
+            Assert.Equal("a.timer/tab", model.PluginTab);
+            model.Closed();
+            plugins.Clear();
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            // Not chosen: the Game tab every time.
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.System);
+            model.Closed();
+            chosen = false;
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(MenuTab.Game, model.Tab);
+        }
+
+        [Fact]
         public void ATabTheContextLeavesOutOpensOnItsFirstTab()
         {
             // A context without the Game tab (a theme's or a plugin's tabs, later) opens on its first.
@@ -294,6 +344,33 @@ namespace Scarlett.Tests
             // (Home and, in desktop mode, Back to Scarlett) share a place, and so its hint.
             foreach (var hints in new[] { GameMenuEntries.Tabs.Select(e => e.Order), GameMenuEntries.Actions.Select(e => e.Order).Distinct(), GameMenuEntries.Tiles.Select(e => e.Order) })
                 Assert.All(hints.Zip(hints.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 100));
+        }
+
+        [Fact]
+        public void AGameWithoutAchievementsHasNoAchievementsTab()
+        {
+            var none = new HashSet<string> { "steam:none" };
+            var model = new GameMenuViewModel(Array.Empty<SuspendedGame>, () => null, () => false, (_, _) => { },
+                lastTab: () => "achievements", withoutAchievements: none.Contains);
+            var without = new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+
+            model.OpenQuick("steam:none", fullMenu: true);
+            Assert.Equal(without, model.Tabs);
+            Assert.Equal(MenuTab.Game, model.Tab); // the last tab isn't here
+            // Known otherwise while it is open: nothing moves until it opens again.
+            none.Clear();
+            model.RefreshPluginTabs();
+            Assert.Equal(without, model.Tabs);
+            model.OpenQuick("steam:none", fullMenu: true);
+            Assert.Contains(MenuTab.Achievements, model.Tabs);
+            Assert.Equal(MenuTab.Achievements, model.Tab);
+
+            // The full menu too; the tour's preview keeps every tab.
+            none.Add("steam:none");
+            model.OpenOverGame("steam:none");
+            Assert.Equal(without, model.Tabs);
+            model.Preview("steam:none");
+            Assert.Contains(MenuTab.Achievements, model.Tabs);
         }
 
         [Fact]

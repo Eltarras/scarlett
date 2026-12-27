@@ -362,6 +362,7 @@ namespace Scarlett.Surfaces
             GamePageOverlay.IsHitTestVisible = true;
             GamePageOverlay.Opacity = 1;
             _ = GameTimesService.RefreshAsync();
+            LookForStreams();
             UiSound.Play(ElementSoundKind.Show);
             t = Lap("page:open:show", t);
 
@@ -603,6 +604,7 @@ namespace Scarlett.Surfaces
         {
             if (!_model.IsOpen) return;
             if (!_host.Launching) _model.RefreshEntry(); // an install finished, or the library changed
+            ShowStreams();
             var c = CurrentCopy;
             var copies = _model.Copies;
             var job = CurrentJob;
@@ -665,7 +667,7 @@ namespace Scarlett.Surfaces
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
                         ? L10n.Format("LowestPrice0On1", lo.PriceText, StoreName(lo.Source)) + (lo.RegularText != null && lo.RegularText != lo.PriceText ? L10n.Format("Was0", lo.RegularText) : "")
                         : L10n.Format("AvailableOn0", string.Join(", ", copies.Select(x => StoreName(x.Source)).Distinct())),
-                    _ => L10n.Get("NotAvailableOnYourStores"),
+                    _ => L10n.Get(_model.MainButton == GamePageButton.Stream ? "NotOnThisDeviceButYouCanStreamIt" : "NotAvailableOnYourStores"),
                 };
 
             // Who made it, when, and what it is: from the record the description came from, once that is in.
@@ -694,6 +696,7 @@ namespace Scarlett.Surfaces
                 GamePageButton.InstallWithGamePass => L10n.Get("InstallWithGamePass"),
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
+                GamePageButton.Stream => StreamLabel(),
                 _ => L10n.Get("NotAvailable"),
             };
 
@@ -708,6 +711,8 @@ namespace Scarlett.Surfaces
             {
                 GpStoreText.Text = StoreName(c.Source) + (c == cheapest && copies.Count(x => x.State == CopyState.NotOwned) > 1 ? L10n.Get("Lowest") : "")
                                    + (copies.Count > 1 ? L10n.Format("0Options", copies.Count) : "");
+                // A launcher has no icon here: its name takes the place.
+                GpStoreIcon.Visibility = LauncherGames.Of(c.Source) == null ? Visibility.Visible : Visibility.Collapsed;
                 // The icon it shows is the store's: the same store keeps it (it was looked up and set for that store),
                 // rather than blanking it and looking it up again on every refresh.
                 if (_storeIconFor != c.Source || GpStoreIcon.Source == null)
@@ -804,6 +809,9 @@ namespace Scarlett.Surfaces
             GameSource.Xbox => Palette.Store.Xbox,
             GameSource.Epic => Palette.Store.Epic,
             GameSource.Gog => Palette.Store.Gog,
+            GameSource.Ea => Palette.Store.Ea,
+            GameSource.BattleNet => Palette.Store.BattleNet,
+            GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };
 
@@ -980,7 +988,11 @@ namespace Scarlett.Surfaces
         private async Task PagePrimaryAsync()
         {
             var c = CurrentCopy;
-            if (c == null) return;
+            if (c == null)
+            {
+                if (_model.MainButton == GamePageButton.Stream) StreamQuick();
+                return;
+            }
             switch (c.State)
             {
                 case CopyState.Installed when c.Game != null && QuickResume.IsSuspended(c.Game.Key):

@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Downloads
 {
-    /// <summary>Uninstalls games without opening their store app.</summary>
+    /// <summary>Uninstalls games without opening their store app. A launcher's game (<see cref="LauncherGames"/>) is the launcher's to uninstall.</summary>
     public static class Uninstaller
     {
         public static bool CanUninstall(Game g) => !g.IsApp && g.Source is not (GameSource.Manual or GameSource.Emulated);
@@ -22,6 +22,28 @@ namespace Scarlett.Services.Downloads
             try { await UninstallFromStoreAsync(g); }
             finally { Uninstalling = null; }
             await LibraryService.ForceRefreshAsync();
+        }
+
+        /// <summary>
+        /// Open the launcher's own way to uninstall one of its games. The launcher asks and deletes; nothing here does, and
+        /// when it is done isn't known: the library is read again when the player comes back.
+        /// </summary>
+        internal static async Task OpenInLauncherAsync(Game g)
+        {
+            DebugLogger.Log($"[Uninstall] {g.Key} ({g.Name}): opening its launcher");
+            switch (g.Source)
+            {
+                case GameSource.Ubisoft: await OpenAsync(UbisoftInstalls.UninstallLink(g.SourceId)); break;
+                case GameSource.Ea: await OpenAsync(EaInstalls.LibraryLink); break;
+                case GameSource.BattleNet: BattleNetClient.OpenUninstall(g); break;
+                default: throw new InvalidOperationException(L10n.Get("ThisEntryCanOnlyBeRemovedFromTheLibrary"));
+            }
+
+            async Task OpenAsync(string link)
+            {
+                if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(link)))
+                    throw new InvalidOperationException(L10n.Format("UninstallItIn0", LauncherGames.Of(g.Source)!.Name));
+            }
         }
 
         private static async Task UninstallFromStoreAsync(Game g)
@@ -94,7 +116,15 @@ namespace Scarlett.Services.Downloads
         {
             if (!File.Exists(Legendary.Exe) || !await Legendary.IsSignedInAsync())
                 throw new InvalidOperationException(L10n.Get("SignInToEpicGamesInSettingsFirst"));
-            await Legendary.RunAsync("-y egl-sync --one-shot"); // make sure Legendary knows games the Epic launcher installed
+            if (EpicHandovers.IsRockstar(g.SourceId))
+            {
+                // Once Epic's launcher has begun with it, its files are Epic's to delete.
+                if (EpicHandovers.ThroughEpic(g) || await Task.Run(() => EpicHandovers.EpicHas(g)))
+                    throw new InvalidOperationException(L10n.Get("UninstallItInTheEpicGamesLauncher"));
+                // Handed over, and Epic hasn't looked yet: the record goes first, so Epic never finds one without a game.
+                if (!await EpicHandovers.TakeBackAsync(g.SourceId)) throw new InvalidOperationException(L10n.Get("EpicRecordStays"));
+            }
+            if (!EpicHandovers.RecordsOut) await Legendary.RunAsync("-y egl-sync --one-shot"); // make sure Legendary knows games the Epic launcher installed
             // The new Epic launcher keeps its installs where egl-sync doesn't look, so Legendary never has those games,
             // and its uninstall then says "not installed" and exits with 0: Scarlett said the game was uninstalled while
             // every file stayed. Such a game is the launcher's to uninstall.
@@ -105,7 +135,7 @@ namespace Scarlett.Services.Downloads
             }
             var (code, output) = await Legendary.RunAsync($"-y uninstall {g.SourceId}");
             if (code != 0) throw new InvalidOperationException(output.Trim().Split('\n')[^1].Trim());
-            await Legendary.RunAsync("-y egl-sync --one-shot");
+            if (!EpicHandovers.RecordsOut) await Legendary.RunAsync("-y egl-sync --one-shot");
         }
 
         private static async Task XboxAsync(Game g)

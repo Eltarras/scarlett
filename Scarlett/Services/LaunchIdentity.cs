@@ -89,7 +89,7 @@ namespace Scarlett.Services
         /// and download mode froze the download itself.
         /// </summary>
         private static bool StartedByStoreTool(Game game, string target) =>
-            game.Source is GameSource.Steam or GameSource.Xbox or GameSource.Epic or GameSource.Gog
+            game.Source is not (GameSource.Manual or GameSource.Emulated)
             && !string.IsNullOrEmpty(game.InstallDir)
             && !target.StartsWith(game.InstallDir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
 
