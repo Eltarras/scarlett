@@ -7269,6 +7269,14 @@ Menu · M    View · V</value>
     <value>La luce nel tasto Xbox. Scarlett la riaccende dopo l'avvio o la riattivazione dell'handheld.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Luci durante la sospensione</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Se disattivata, le levette restano spente mentre l'handheld è sospeso, si avvia o è spento.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>Luci diverse con la batteria</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>

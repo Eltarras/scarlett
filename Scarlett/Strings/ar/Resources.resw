@@ -6156,6 +6156,14 @@ X / Y · X / Y
     <value>الضوء في زر Xbox. يعيد Scarlett تشغيله بعد بدء تشغيل الجهاز المحمول أو استيقاظه من السكون.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>الإضاءة أثناء السكون</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>عند الإيقاف تبقى العصا مظلمة أثناء سكون الجهاز المحمول أو بدء تشغيله أو إيقاف تشغيله.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>إضاءة مختلفة على البطارية</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>

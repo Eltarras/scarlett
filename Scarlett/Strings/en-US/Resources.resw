@@ -6232,6 +6232,14 @@
     <value>The light in the Xbox button. Scarlett turns it on again after the handheld starts or wakes.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Lights while asleep</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Off keeps the sticks dark while the handheld sleeps, starts up or is turned off.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>Different lights on battery</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>

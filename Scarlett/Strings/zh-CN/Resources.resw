@@ -6156,6 +6156,14 @@ X / Y · X / Y
     <value>Xbox 键内的灯光。掌机启动或唤醒后，Scarlett 会重新点亮它。</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>睡眠时亮灯</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>关闭后，掌机睡眠、启动或关机时摇杆灯保持熄灭。</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>使用电池时用不同灯光</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>

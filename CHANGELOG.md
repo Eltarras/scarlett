@@ -24,6 +24,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
   Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
   Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
+- **ROG Allys: keep the stick lights dark while asleep.** The controller lights the sticks by itself while the device
+  sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
+  battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
+  changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
 
 ## 0.2.9.1 (2026-12-26)
 

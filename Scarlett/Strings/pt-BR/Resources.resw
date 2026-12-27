@@ -6155,6 +6155,14 @@ Menu · M    Exibir · V</value>
     <value>A luz do botão Xbox. O Scarlett a acende de novo depois que o portátil liga ou desperta.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Luzes durante a suspensão</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Desativado, os analógicos ficam apagados enquanto o portátil está suspenso, iniciando ou desligado.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>Luzes diferentes na bateria</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
