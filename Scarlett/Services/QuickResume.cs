@@ -590,6 +590,7 @@ namespace Scarlett.Services
                 added = !SettingsStore.Data.Suspended.Any(s => s.Key == entry.Key);
                 if (added) SettingsStore.Data.Suspended.Add(entry);
             }
+            GamesChanged();
             if (!added)
             {
                 // Already there (suspended twice at once): this freeze came on top of the first, so undo it.
@@ -607,6 +608,7 @@ namespace Scarlett.Services
         private static bool Remove(SuspendedGame entry)
         {
             lock (_gate) if (!SettingsStore.Data.Suspended.Remove(entry)) return false;
+            GamesChanged();
             SettingsStore.Save();
             Changed?.Invoke();
             return true;
@@ -666,6 +668,7 @@ namespace Scarlett.Services
         /// </summary>
         public static async Task MakeRoomAsync()
         {
+            GamesChanged(); // one is about to start
             Prune();
             await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), CloseSuspendedAsync, DebugLogger.Log);
         }
