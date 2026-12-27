@@ -11,6 +11,7 @@ namespace Scarlett.Services.Devices
     {
         public bool HardwareRemapping => GameControllerMapping.HardwareRemappingAvailable;
         public bool TriggerRanges => GameControllerMapping.TriggerRangesAvailable && AllyController.Present;
+        public bool TriggerRangesConfirmed => AllyController.TriggersConfirmed;
         public bool Feel => GameControllerMapping.ControllerFeelAvailable && AllyController.Present;
         public bool IsBackButton(GamepadInputId id) => AllyController.IsBackButton(id);
         public bool IsBuiltInGamepad(ushort vendorId, ushort productId) => AllyController.IsBuiltInGamepad(vendorId, productId);

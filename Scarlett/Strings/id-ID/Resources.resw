@@ -783,6 +783,9 @@
     <value>Seberapa dalam trigger ditarik hingga game menganggapnya ditekan penuh (dead zone luar)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Kontroler ini tidak memastikan bahwa pengaturan ini didukung. Coba di dalam game untuk melihat apakah berfungsi.</value>
+  </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>Tampilan game di Beranda. Anda dapat mengubahnya nanti di Pengaturan → Tampilan.</value>
     <comment>OnboardingPage.xaml.cs</comment>

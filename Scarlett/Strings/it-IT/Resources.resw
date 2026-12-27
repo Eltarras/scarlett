@@ -869,6 +869,9 @@
     <value>Programmi installati ({0})</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
   </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Questo controller non conferma di accettare questa impostazione. Provala in un gioco per vedere se funziona.</value>
+  </data>
   <data name="ProgramGroupPrograms" xml:space="preserve">
     <value>Programmi</value>
     <comment>AddGamePanels.cs — group of a program in the list of programs to add</comment>

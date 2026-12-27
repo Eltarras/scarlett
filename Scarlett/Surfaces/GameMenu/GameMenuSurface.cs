@@ -5087,6 +5087,7 @@ namespace Scarlett.Surfaces
                     }
                     void Actuation(StackPanel body)
                     {
+                        if (!ControllerMap.LeftToMaker && ControllerPages.TriggersUnconfirmed is { } unconfirmed) Note(body, unconfirmed, noteColor);
                         foreach (var left in new[] { true, false })
                             Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
                                 dir => ControllerPages.AdjustTrigger(tgame, left, dir),

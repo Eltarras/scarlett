@@ -801,6 +801,9 @@
     <value>扳机扣到多深，游戏才算完全按下（外死区）</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>此手柄没有确认支持这项设置。请在游戏中试一试是否有效。</value>
+  </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>主页上游戏的显示方式。您可以稍后在 设置 → 外观 中更改。</value>
     <comment>OnboardingPage.xaml.cs</comment>
