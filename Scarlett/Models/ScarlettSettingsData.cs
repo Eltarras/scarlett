@@ -167,8 +167,14 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? XboxButtonLightBattery { get; set; }
         /// <summary>
-        /// Scarlett last sent the Ally's stick lights lit only while awake (dark asleep, at boot, shut down), for rings set
-        /// to off (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
+        /// Settings → System → Lights → Lights while asleep, switched off: the Ally's sticks are lit only while awake (dark
+        /// asleep, at boot, shut down), also with their lights on. Off (the default): as the device or Armoury Crate has it.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool StickLightsDarkAsleep { get; set; }
+        /// <summary>
+        /// Scarlett last sent the Ally's stick lights lit only while awake, for rings set to off or
+        /// <see cref="StickLightsDarkAsleep"/> (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
         /// they are on again, and leaves the chip's own setting alone otherwise.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

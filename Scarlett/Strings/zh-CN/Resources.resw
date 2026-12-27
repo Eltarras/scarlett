@@ -6156,6 +6156,14 @@ X / Y · X / Y
     <value>Xbox 键内的灯光。掌机启动或唤醒后，Scarlett 会重新点亮它。</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>睡眠时亮灯</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>关闭后，掌机睡眠、启动或关机时摇杆灯保持熄灭。</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>使用电池时用不同灯光</value>
     <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
@@ -13052,5 +13060,17 @@ X / Y · X / Y
   <data name="SaveFolderTooWide" xml:space="preserve">
     <value>请选择仅包含此游戏存档的文件夹。</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>使用我自己的图片</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>无法使用该图片，请试试 PNG 或 JPG。</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>再次选择 Scarlett，这样以后卸载 Scarlett 时 Armoury Crate 会自动恢复（需一次管理员确认）。</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
 </root>

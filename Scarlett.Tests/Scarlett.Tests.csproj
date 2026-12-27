@@ -45,6 +45,7 @@
     <Compile Include="../Scarlett/Services/Library/IconTileMath.cs" Link="Library/IconTileMath.cs" />
     <Compile Include="../Scarlett/Services/Library/RowIconQueue.cs" Link="Library/RowIconQueue.cs" />
     <Compile Include="../Scarlett/Services/Library/SgdbPick.cs" Link="Library/SgdbPick.cs" />
+    <Compile Include="../Scarlett/Services/Library/OwnArt.cs" Link="Library/OwnArt.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />
@@ -218,6 +219,7 @@
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />
+    <Compile Include="../Scarlett/Services/Power/MakerReturnScripts.cs" Link="Power/MakerReturnScripts.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
     <Compile Include="../Scarlett/Services/FrameTimeGraph.cs" Link="Services/FrameTimeGraph.cs" />
     <Compile Include="../Scarlett/Services/OverlayItemRules.cs" Link="Services/OverlayItemRules.cs" />

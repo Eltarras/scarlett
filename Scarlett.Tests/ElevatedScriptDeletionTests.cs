@@ -26,7 +26,7 @@ namespace Scarlett.Tests
                 ElevatedScripts.Normal(Statement) == removal.Statement && (When == null || removal.Before.Contains(When, StringComparison.Ordinal)) && (In == null || In == removal.Function);
         }
 
-        private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs";
+        private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs", MakerReturn = "MakerReturnScripts.cs";
         private const string GameBarSlot = @"Remove-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration' OEMGameBarWidget -ErrorAction SilentlyContinue";
 
         private const string Empty = "@(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) {";
@@ -35,6 +35,11 @@ namespace Scarlett.Tests
         [
             new("ArmouryCrateScripts.cs", GameBarSlot, "Game Bar's device slot, one value, where the maker has no widget to put back"),
             new("LegionScripts.cs", GameBarSlot, "the same value on a Legion Go"),
+            new(MakerReturn, GameBarSlot, "the same value on a Legion Go, while Scarlett's widget is still in it"),
+            new(MakerReturn, @"Unregister-ScheduledTask -TaskName 'ScarlettReturnDevice' -TaskPath '\' -Confirm:$false", "the return's own task"),
+            new(MakerReturn, "Remove-Item -LiteralPath $returnFolder -Recurse -Force -ErrorAction SilentlyContinue", "the folder of the return's script, once the device is given back"),
+            new(MakerReturn, "Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue", "the folder the return's script itself is in"),
+            new(MakerReturn, "Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue", @"Program Files\Scarlett, only when it is empty", When: Empty),
             new("LegionScripts.cs", "Remove-Item -LiteralPath $helper -Force -ErrorAction SilentlyContinue", "Scarlett's own helper script, one file"),
             new("LegionScripts.cs", "Unregister-ScheduledTask -TaskName 'ScarlettLegionPower' -Confirm:$false", "the helper's own task"),
             new("GamepadRestartScript.cs", "Unregister-ScheduledTask -TaskName $t -Confirm:$false", "the three tasks that switch the gamepad"),
@@ -103,6 +108,12 @@ namespace Scarlett.Tests
         private static readonly Dictionary<string, Dictionary<string, string[]>> Values = new()
         {
             ["LegionScripts.cs"] = new() { ["helper"] = new[] { @"'C:\Program Files\Scarlett\legion-power.ps1'" } },
+            [MakerReturn] = new()
+            {
+                ["returnFolder"] = new[] { @"Join-Path $env:ProgramFiles 'Scarlett\ReturnDevice'" },
+                ["folder"] = new[] { "$PSScriptRoot" },
+                ["parent"] = new[] { "Split-Path $folder" },
+            },
             ["GamepadRestartScript.cs"] = new() { ["t"] = new[] { "in 'ScarlettRestartController', 'ScarlettControllerOff', 'ScarlettControllerOn'" } },
             ["FpsSetup.cs"] = TraceRule,
             [PowerButton] = new(TraceRule)
@@ -350,6 +361,7 @@ namespace Scarlett.Tests
             ["Scarlett/Services/Power/ArmouryCrateServices.cs"] = false,
             ["Scarlett/Services/Power/ControlSoftware.cs"] = true,
             ["Scarlett/Services/Power/LegionScripts.cs"] = true,
+            ["Scarlett/Services/Power/MakerReturnScripts.cs"] = true,
             ["Scarlett/Services/Power/ServiceScripts.cs"] = true,
             ["Scarlett/Services/Sleep/PanelOffSetup.cs"] = false,
             ["Scarlett/Services/Sleep/PanelOffSetupScript.cs"] = true,

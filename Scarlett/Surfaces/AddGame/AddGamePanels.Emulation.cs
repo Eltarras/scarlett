@@ -359,9 +359,10 @@ namespace Scarlett.Surfaces
         /// <paramref name="startIn"/> when that folder exists (Settings → Appearance's theme import opens in Downloads),
         /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file. <paramref name="folderRow"/> adds
         /// a row to every folder for picking the folder itself (Scan a folder for games); it gets this page too.
+        /// With <paramref name="pictures"/> the files are pictures, and each row shows its own.
         /// </summary>
         internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,
-            string? startIn = null, string? pickHint = null, Func<string, PadPanel, PadRow>? folderRow = null)
+            string? startIn = null, string? pickHint = null, Func<string, PadPanel, PadRow>? folderRow = null, bool pictures = false)
         {
             bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, subtitle, settingsRows: inSettings);
@@ -392,11 +393,14 @@ namespace Scarlett.Surfaces
                             string path = dir;
                             rows.Add(new PadRow { Label = Path.GetFileName(dir), Glyph = "\uE8B7", Invoke = () => Show(path) });
                         }
-                        foreach (var file in Directory.EnumerateFiles(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                        var files = Directory.EnumerateFiles(folder).Where(accepts).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+                        foreach (var file in files)
                         {
-                            if (!accepts(file) || (File.GetAttributes(file) & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                            var attributes = File.GetAttributes(file);
+                            if ((attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
                             string path = file;
-                            rows.Add(new PadRow { Label = Path.GetFileName(file), Glyph = "\uE7C3", Invoke = () => picked(path, p) });
+                            rows.Add(new PadRow { Label = Path.GetFileName(file), Glyph = pictures ? "\uE8B9" : "\uE7C3",
+                                ImageUrl = pictures && OwnArt.Shows(attributes, files.Count) ? path : null, Invoke = () => picked(path, p) });
                         }
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

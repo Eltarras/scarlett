@@ -72,7 +72,7 @@ namespace Scarlett.Tests
             ["HideGamePass"] = false, ["HideStore"] = false, ["HideFriends"] = false, ["HidePlayStats"] = false,
             ["AchievementPopups"] = "auto", ["AchievementPopupStyle"] = "capsule", ["AchievementPopupPosition"] = "bottom",
             // Null: Scarlett leaves the device's own value alone until the player picks one.
-            ["StickLighting"] = null, ["XboxButtonLight"] = null, ["SeparateBatteryLights"] = false, ["DefaultDeadZones"] = null, ["DefaultVibration"] = null,
+            ["StickLighting"] = null, ["XboxButtonLight"] = null, ["SeparateBatteryLights"] = false, ["StickLightsDarkAsleep"] = false, ["DefaultDeadZones"] = null, ["DefaultVibration"] = null,
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
