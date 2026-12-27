@@ -26,7 +26,7 @@ namespace Scarlett.Services
     /// The list of suspended games is changed on the UI thread, under <see cref="_gate"/>; anything that reads it from
     /// another thread takes the lock too. What it decides is in <see cref="QuickResumeRules"/>, where the tests check it.
     /// </remarks>
-    public static class QuickResume
+    public static partial class QuickResume
     {
         /// <summary>
         /// How long a game closed to make room gets to save and end. It first reads its memory back from the page file,
@@ -78,6 +78,7 @@ namespace Scarlett.Services
                 if (SettingsStore.Data.Suspended.Count == 0) return;
                 Prune();
                 FrozenGameTrace.CheckAll(Snapshot());
+                LookAtMemoryWhenDue();
             };
             _watch.Start();
         }
@@ -95,6 +96,7 @@ namespace Scarlett.Services
         {
             _wakeAt = Stopwatch.GetTimestamp();
             FrozenGameTrace.CheckAll(Snapshot(), "wake");
+            LookAtMemory("wake");
         });
 
         private static void OnGamepadChanged(Gamepad gamepad, bool arrived)
@@ -271,8 +273,10 @@ namespace Scarlett.Services
             _ui?.TryEnqueue(() =>
             {
                 if (on && _displayOff) _wakeAt = Stopwatch.GetTimestamp();
-                if (on == _displayOff) FrozenGameTrace.CheckAll(Snapshot(), on ? "screen on" : "screen off");
+                bool changed = on == _displayOff;
+                if (changed) FrozenGameTrace.CheckAll(Snapshot(), on ? "screen on" : "screen off");
                 _displayOff = !on;
+                if (changed) LookAtMemory(on ? "screen on" : "screen off");
             });
         }
 
@@ -586,6 +590,7 @@ namespace Scarlett.Services
                 added = !SettingsStore.Data.Suspended.Any(s => s.Key == entry.Key);
                 if (added) SettingsStore.Data.Suspended.Add(entry);
             }
+            GamesChanged();
             if (!added)
             {
                 // Already there (suspended twice at once): this freeze came on top of the first, so undo it.
@@ -603,6 +608,7 @@ namespace Scarlett.Services
         private static bool Remove(SuspendedGame entry)
         {
             lock (_gate) if (!SettingsStore.Data.Suspended.Remove(entry)) return false;
+            GamesChanged();
             SettingsStore.Save();
             Changed?.Invoke();
             return true;
@@ -662,6 +668,7 @@ namespace Scarlett.Services
         /// </summary>
         public static async Task MakeRoomAsync()
         {
+            GamesChanged(); // one is about to start
             Prune();
             await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), CloseSuspendedAsync, DebugLogger.Log);
         }
