@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Library
 {
@@ -78,6 +79,23 @@ namespace Scarlett.Services.Library
         /// </summary>
         public static bool AnotherPage(int read, int fresh, int have, int? total, int most) =>
             read < most && fresh > 0 && (total is not int all || have < all);
+
+        /// <summary>
+        /// The images of a game a page at a time, each once: <paramref name="page"/> gets a page by its number, and gives null
+        /// when there is no answer, which ends it. The next page is only asked for when the reader wants it, so one that has
+        /// gone (another search, the picker closed) stops the asking.
+        /// </summary>
+        public static async IAsyncEnumerable<List<SgdbImage>> PagesAsync(Func<int, Task<(List<SgdbImage> Images, int? Total)?>> page, int most)
+        {
+            var urls = new HashSet<string>(StringComparer.Ordinal);
+            for (int read = 0; ;)
+            {
+                if (await page(read) is not { } answer) yield break;
+                var fresh = answer.Images.Where(image => urls.Add(image.Url)).ToList();
+                if (fresh.Count > 0) yield return fresh;
+                if (!AnotherPage(++read, fresh.Count, urls.Count, answer.Total, most)) yield break;
+            }
+        }
 
         /// <summary>
         /// The games of a search as the player chooses from them: the ones with exactly the name searched for first, the

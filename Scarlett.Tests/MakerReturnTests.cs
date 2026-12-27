@@ -19,22 +19,44 @@ namespace Scarlett.Tests
         private static string Add(string? package = "Scarlett") => MakerReturnScripts.AddScript(ArmouryCrateScripts.Services, package, Widget, ArmouryCrateScripts.ArmouryCrateWidget);
         private static string Return() => MakerReturnScripts.ReturnScript(ArmouryCrateScripts.Services, "Scarlett", Widget, ArmouryCrateScripts.ArmouryCrateWidget);
 
-        public static IEnumerable<object[]> Handoffs()
+        private static string Handoff(bool toScarlett, ControlAppState owner, params ControlAppState[] apps) =>
+            MakerReturnScripts.Handoff(toScarlett, apps, owner, maker => "add " + maker.Id);
+
+        [Fact]
+        public void TakingTheDeviceFromTheMakerRegistersTheTask()
         {
-            yield return new object[] { true, ArmouryCrate, true };
-            yield return new object[] { false, ArmouryCrate, false }; // given back by hand
-            yield return new object[] { true, GHelper, false }; // Armoury Crate was off before Scarlett
-            yield return new object[] { true, ArmouryCrate with { Installed = false }, false }; // nothing to give it back to
+            Assert.Equal("add armoury-crate", Handoff(true, ArmouryCrate, ArmouryCrate, GHelper));
+            // Nothing to give it back to.
+            Assert.Equal("", Handoff(true, ArmouryCrate with { Installed = false }, ArmouryCrate with { Installed = false }));
         }
 
-        [Theory]
-        [MemberData(nameof(Handoffs))]
-        internal void OnlyWhatScarlettTookFromTheMakerIsGivenBack(bool toScarlett, object owner, bool wanted)
+        [Fact]
+        public void GivingTheDeviceAwayTakesTheTaskAway()
         {
-            Assert.Equal(wanted, MakerReturnScripts.Wanted(toScarlett, (ControlAppState)owner));
-            // An older version took the device without the task: said in Settings until it is there.
-            Assert.Equal(wanted, MakerReturnScripts.Missing(toScarlett, (ControlAppState)owner, registered: false));
-            Assert.False(MakerReturnScripts.Missing(toScarlett, (ControlAppState)owner, registered: true));
+            Assert.Equal(MakerReturnScripts.RemoveScript, Handoff(false, ArmouryCrate, ArmouryCrate));
+            Assert.Equal(MakerReturnScripts.RemoveScript, Handoff(false, GHelper, ArmouryCrate, GHelper));
+        }
+
+        [Fact]
+        public void TakingTheDeviceBackFromGHelperKeepsATaskThatIsThere()
+        {
+            // Scarlett had turned Armoury Crate off; G-Helper was opened and Scarlett chosen again. Off before Scarlett ever
+            // had the device looks the same, and then there is no task to keep.
+            Assert.Equal("", Handoff(true, GHelper, ArmouryCrate, GHelper));
+        }
+
+        [Fact]
+        public void ArmouryCrateStillOnBesideGHelperIsGivenBackToo() =>
+            Assert.Equal("add armoury-crate", Handoff(true, GHelper, ArmouryCrate with { Off = false }, GHelper));
+
+        [Fact]
+        public void ATaskAnOlderVersionDidntRegisterIsMissed()
+        {
+            Assert.True(MakerReturnScripts.Missing(true, ArmouryCrate, registered: false));
+            Assert.False(MakerReturnScripts.Missing(true, ArmouryCrate, registered: true));
+            Assert.False(MakerReturnScripts.Missing(false, ArmouryCrate, registered: false));
+            Assert.False(MakerReturnScripts.Missing(true, GHelper, registered: false));
+            Assert.False(MakerReturnScripts.Missing(true, ArmouryCrate with { Installed = false }, registered: false));
         }
 
         [Fact]

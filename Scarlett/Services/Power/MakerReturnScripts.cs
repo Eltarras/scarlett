@@ -1,4 +1,6 @@
 using Scarlett.Services.Devices;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Scarlett.Services.Power
@@ -22,17 +24,31 @@ namespace Scarlett.Services.Power
         private const string GamingKey = @"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration";
 
         /// <summary>
-        /// Whether a switch of control leaves something to give back: Scarlett takes the device from the maker's software.
-        /// Not when it comes from another app (G-Helper): there the maker's services were off before Scarlett. Nor when the
-        /// maker's software was removed.
+        /// The maker's software a switch to Scarlett turns off, so it is to be given back: it had the device, or another app
+        /// did (G-Helper) while the maker's services were still on. Null when they were off already, or it was removed.
         /// </summary>
-        public static bool Wanted(bool toScarlett, ControlAppState owner) => toScarlett && owner is { Maker: true, Installed: true };
+        public static ControlAppState? TakenFrom(IReadOnlyList<ControlAppState> apps, ControlAppState owner)
+        {
+            if (owner.Maker) return owner.Installed ? owner : null;
+            foreach (var app in apps) if (app is { Maker: true, Installed: true, Off: false }) return app;
+            return null;
+        }
+
+        /// <summary>
+        /// The part of a handoff that sees to the task. Scarlett takes the device: <paramref name="add"/> when it takes it
+        /// from the maker's software, else nothing. A task that is there then stays: the maker's services can be off because
+        /// an earlier handoff to Scarlett turned them off (G-Helper was opened since, and Scarlett chosen again). The device
+        /// goes to another app: the task goes.
+        /// </summary>
+        public static string Handoff(bool toScarlett, IReadOnlyList<ControlAppState> apps, ControlAppState owner, Func<ControlAppState, string> add) =>
+            !toScarlett ? RemoveScript : TakenFrom(apps, owner) is { } maker ? add(maker) : "";
 
         /// <summary>
         /// Scarlett has the device from the maker's software without the task being there (taken by an older version):
         /// choosing Scarlett again under Performance control registers it.
         /// </summary>
-        public static bool Missing(bool scarlettControls, ControlAppState owner, bool registered) => Wanted(scarlettControls, owner) && !registered;
+        public static bool Missing(bool scarlettControls, ControlAppState owner, bool registered) =>
+            scarlettControls && owner is { Maker: true, Installed: true } && !registered;
 
         /// <summary>
         /// What the handoff to Scarlett runs, in the same prompt: writes the script and registers its task. Empty when
@@ -64,7 +80,7 @@ namespace Scarlett.Services.Power
                 """;
         }
 
-        /// <summary>What every other handoff runs: the device is no longer Scarlett's, so there is nothing to give back.</summary>
+        /// <summary>What a handoff to another app runs: the device is no longer Scarlett's, so there is nothing to give back.</summary>
         internal static string RemoveScript => $$"""
             # Nothing of the maker's is left for Scarlett to give back: never part of the handoff's result.
             try {

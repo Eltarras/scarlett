@@ -522,7 +522,7 @@ namespace Scarlett.Services.Power
             string accessRun = FpsSetup.NewRun();
             string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
             // And the maker's software comes back by itself should Scarlett be uninstalled while it has the device.
-            string giveBack = MakerReturn.HandoffScript(scarlett, owner);
+            string giveBack = MakerReturn.HandoffScript(scarlett, apps, owner);
             string script = string.Join("\n", new[] { others, access, giveBack }.Where(part => part.Length > 0));
             bool makerOn = !scarlett && into.Maker;
             bool renews = scarlett && HelperNeedsRenewal;

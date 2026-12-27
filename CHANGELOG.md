@@ -13,6 +13,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Mr.ADAO on Discord.
 - **Change artwork shows all of SteamGridDB's art for a game.** It stopped at the first 50 images, and at 12 after a search.
   It now shows up to 500, with covers in every size SteamGridDB has, and its joke art. Animated art is still left out.
+  The first ones show at once, and the rest come in below them.
 - **Choose the right game on SteamGridDB.** Searching by name in Change artwork mixed the art of several games. When more
   than one matches, Scarlett now lists them with the year they came out, and shows the art of the one you choose. Reported
   by ByrGod on Discord.

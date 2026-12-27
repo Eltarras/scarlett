@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Collections.Generic;
 
 namespace Scarlett.Services.Power
 {
@@ -8,11 +9,13 @@ namespace Scarlett.Services.Power
     /// </summary>
     internal static class MakerReturn
     {
-        /// <summary>The part of a handoff that registers the task, or takes it away. <paramref name="owner"/>: who has the device, or gets it back.</summary>
-        internal static string HandoffScript(bool toScarlett, ControlAppState owner)
+        /// <summary>The part of a handoff that registers the task, or takes it away (<see cref="MakerReturnScripts.Handoff"/>).</summary>
+        internal static string HandoffScript(bool toScarlett, IReadOnlyList<ControlAppState> apps, ControlAppState owner) =>
+            MakerReturnScripts.Handoff(toScarlett, apps, owner, AddScript);
+
+        private static string AddScript(ControlAppState maker)
         {
-            if (!MakerReturnScripts.Wanted(toScarlett, owner)) return MakerReturnScripts.RemoveScript;
-            bool legion = owner.Id == ControlSoftware.LegionSpace;
+            bool legion = maker.Id == ControlSoftware.LegionSpace;
             string add = MakerReturnScripts.AddScript(legion ? LegionScripts.Services : ArmouryCrateScripts.Services, PackageName,
                 ArmouryCrateServices.WidgetFamily, legion ? null : ArmouryCrateScripts.ArmouryCrateWidget);
             if (add.Length == 0) DebugLogger.Log("[Power] the package name isn't known: uninstalling Scarlett won't give the device back by itself");

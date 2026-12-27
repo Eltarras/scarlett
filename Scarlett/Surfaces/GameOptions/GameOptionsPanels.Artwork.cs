@@ -157,40 +157,42 @@ namespace Scarlett.Surfaces
                 sgdbNote.Visibility = Visibility.Collapsed;
                 try
                 {
-                    var (choices, sgdb) = await ArtworkService.GetChoicesAsync(g, kind, game?.Name ?? query, game?.Id);
-                    if (request != searchRequest || !_host.IsPanelOpen(p)) return;
-                    var note = sgdb switch
+                    // SteamGridDB's art comes a page at a time: the first shows at once, the rest goes below it. Leaving the
+                    // loop (another search, another game chosen, the picker closed) stops the asking.
+                    bool first = true;
+                    await foreach (var (choices, sgdb) in ArtworkService.GetChoicesAsync(g, kind, game?.Name ?? query, game?.Id))
                     {
-                        SgdbSearchState.NoKey => L10n.Get("ArtworkSgdbNoKey"),
-                        SgdbSearchState.KeyRejected => L10n.Get("ArtworkSgdbKeyRejected"),
-                        SgdbSearchState.Unreachable => L10n.Get("ArtworkSgdbUnreachable"),
-                        _ => null,
-                    };
-                    sgdbNote.Text = note ?? "";
-                    sgdbNote.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
-                    var items = new List<CoverItem>();
-                    foreach (var choice in choices)
-                    {
-                        var item = new CoverItem
+                        if (request != searchRequest || !_host.IsPanelOpen(p)) return;
+                        if (!first) { grid.AddItems(choices.Select(Tile)); continue; }
+                        first = false;
+                        var note = sgdb switch
                         {
-                            Tag = choice,
-                            Badge = choice.Label,
-                            Artwork = () => ArtworkService.GetUrlAsync(choice.ThumbUrl, ArtCacheNames.ForUrl(choice.ThumbUrl)),
-                            DecodeWidth = kind == ArtKind.Cover ? 300 : 600,
-                            ArtStretch = kind == ArtKind.Landscape || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
+                            SgdbSearchState.NoKey => L10n.Get("ArtworkSgdbNoKey"),
+                            SgdbSearchState.KeyRejected => L10n.Get("ArtworkSgdbKeyRejected"),
+                            SgdbSearchState.Unreachable => L10n.Get("ArtworkSgdbUnreachable"),
+                            _ => null,
                         };
-                        items.Add(item);
+                        sgdbNote.Text = note ?? "";
+                        sgdbNote.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
+                        grid.SetItems(choices.Select(Tile), L10n.Get("NoArtworkFoundTryAnotherName"));
                     }
-                    grid.SetItems(items, L10n.Get("NoArtworkFoundTryAnotherName"));
                 }
                 catch (Exception ex)
                 {
                     DebugLogger.Log($"[Art] picker search failed: {ex.Message}");
-                    if (request == searchRequest && _host.IsPanelOpen(p))
+                    if (request == searchRequest && _host.IsPanelOpen(p) && grid.Items.Count == 0)
                         grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("CouldntLoadArtworkSearchAgain"));
                 }
             }
 
+            CoverItem Tile(ArtChoice choice) => new()
+            {
+                Tag = choice,
+                Badge = choice.Label,
+                Artwork = () => ArtworkService.GetUrlAsync(choice.ThumbUrl, ArtCacheNames.ForUrl(choice.ThumbUrl)),
+                DecodeWidth = kind == ArtKind.Cover ? 300 : 600,
+                ArtStretch = kind == ArtKind.Landscape || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
+            };
         }
 
         private void OpenArtworkSearch(string current, Action<string?> search, string? title = null, string? subtitle = null)
