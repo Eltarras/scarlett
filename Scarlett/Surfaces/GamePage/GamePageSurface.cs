@@ -810,6 +810,7 @@ namespace Scarlett.Surfaces
             GameSource.Epic => Palette.Store.Epic,
             GameSource.Gog => Palette.Store.Gog,
             GameSource.Ea => Palette.Store.Ea,
+            GameSource.BattleNet => Palette.Store.BattleNet,
             GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };

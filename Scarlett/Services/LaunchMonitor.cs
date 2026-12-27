@@ -300,7 +300,8 @@ namespace Scarlett.Services
                 return new LaunchStage(L10n.Get("UpdateFailed"), 0, IntPtr.Zero, null,
                     Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
             bool updating = update != null;
-            if (updating) _lastNewsAt = DateTime.UtcNow;
+            // Battle.net is still coming up and hasn't been asked for the game yet: its minute starts after that.
+            if (updating || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
 
             // Nothing of the game after a while, but the Xbox app is there: Xbox sent the launch to the game's page in the
             // app instead of starting it (seen for every Xbox game on one Xbox Ally X with the new Xbox app), and the page

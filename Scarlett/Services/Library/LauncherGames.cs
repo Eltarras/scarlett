@@ -9,7 +9,8 @@ namespace Scarlett.Services.Library
     /// <param name="Name">Its own name, the same in every language; also how its switch is saved (DisabledSources).</param>
     /// <param name="Link">The kind of link it registers with Windows, which starts its games.</param>
     /// <param name="SameStart">Whether a title added by hand starts this game through the launcher.</param>
-    internal sealed record LauncherSource(GameSource Source, string Name, string Link, Func<Game, OwnTitle, bool> SameStart);
+    /// <param name="SharesFolders">Several of its games can be in one folder; without it, two records of a folder are one game.</param>
+    internal sealed record LauncherSource(GameSource Source, string Name, string Link, Func<Game, OwnTitle, bool> SameStart, bool SharesFolders = false);
 
     /// <summary>What a title added by hand starts, with shortcuts followed.</summary>
     /// <param name="Programs">The programs it runs as.</param>
@@ -29,6 +30,7 @@ namespace Scarlett.Services.Library
         {
             new(GameSource.Ubisoft, "Ubisoft Connect", "uplay", (game, own) => own.Links.Any(link => UbisoftInstalls.IdFromLink(link) == game.SourceId)),
             new(GameSource.Ea, "EA app", "origin2", (game, own) => own.Links.Any(link => EaInstalls.IdsFromLink(link).Contains(game.SourceId, StringComparer.OrdinalIgnoreCase))),
+            new(GameSource.BattleNet, "Battle.net", "battlenet", (game, own) => BattleNetInstalls.Starts(game.SourceId, own), SharesFolders: true),
         };
 
         internal static LauncherSource? Of(GameSource source) => All.FirstOrDefault(launcher => launcher.Source == source);
@@ -55,8 +57,9 @@ namespace Scarlett.Services.Library
         {
             var stores = found.Where(game => Of(game.Source) == null).Select(game => Folder(game.InstallDir)).OfType<string>().ToList();
             var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            return found.Where(game => Of(game.Source) == null || Folder(game.InstallDir) is not { } folder
-                || (!stores.Any(store => Within(folder, store) || Within(store, folder)) && taken.Add(folder))).ToList();
+            return found.Where(game => Of(game.Source) is not { } launcher || Folder(game.InstallDir) is not { } folder
+                || (!stores.Any(store => Within(folder, store) || Within(store, folder))
+                    && taken.Add(launcher.SharesFolders ? $"{folder}|{game.SourceId}" : folder))).ToList();
         }
 
         /// <summary>

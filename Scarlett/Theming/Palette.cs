@@ -108,6 +108,7 @@ namespace Scarlett.Theming
             public static Color Gog { get; } = Rgb(0xB388FF);
             public static Color Epic { get; } = Rgb(0xE5E5E5);
             public static Color Ea { get; } = Rgb(0xFF6B5E);
+            public static Color BattleNet { get; } = Rgb(0x2FA8E0);
             public static Color Ubisoft { get; } = Rgb(0x4C8DFF);
         }
 

@@ -353,6 +353,7 @@ namespace Scarlett.Services
         public static string? Blocker(Game g)
         {
             if (SettingsStore.Data.NoSuspend.Contains(g.Key)) return L10n.Get("YouTurnedQuickResumeOffForThisGame");
+            if (BattleNetClient.Has(g)) return L10n.Get("BattleNetGameNotFrozen");
             // The anti-cheat file rule Scarlett's frame limiter uses too, so the two never disagree about a game's files.
             // Only something found refuses here: a folder that can't be read (or isn't known) still freezes, as before.
             if (AntiCheatCheck.ScanFolder(g.InstallDir) is { Outcome: FolderOutcome.Found } scan)

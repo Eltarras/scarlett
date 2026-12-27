@@ -265,7 +265,12 @@ namespace Scarlett.Services.Library
         /// after this returns, on another thread. Not called for a game the Epic launcher can start instead: that is tried.
         /// </param>
         /// <param name="version">The version of a Steam game to start (<see cref="SteamVersionChoice"/>); null: as Steam starts it.</param>
-        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null, SteamVersion? version = null)
+        /// <param name="wanted">
+        /// Whether the player still waits for the game: Battle.net can take a minute to come up before it can be asked for one.
+        /// Asked from another thread; null: always.
+        /// </param>
+        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null, SteamVersion? version = null,
+            Func<bool>? wanted = null)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -352,6 +357,9 @@ namespace Scarlett.Services.Library
                     break;
                 case LaunchKind.Aumid:
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
+                    break;
+                case LaunchKind.Exe when game.Source == GameSource.BattleNet:
+                    BattleNetClient.Start(game, wanted ?? (() => true));
                     break;
                 case LaunchKind.Exe:
                     // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →

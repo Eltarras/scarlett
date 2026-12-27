@@ -6906,4 +6906,20 @@
     <value>Desinstálalo desde {0}</value>
     <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
   </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>{0} no está instalado</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>Es un juego de Battle.net: congelarlo puede desconectarte o parecer una trampa</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>Es un juego de Battle.net. Allí las entradas de ratón y teclado enviadas por un programa podrían tomarse por trampa.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Desactivados: {0} es un juego de Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
 </root>

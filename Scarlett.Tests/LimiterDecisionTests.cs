@@ -133,6 +133,7 @@ namespace Scarlett.Tests
         [InlineData((int)LimiterReason.SmartAppControl, "sac")]
         [InlineData((int)LimiterReason.AntiCheat, "ac")]
         [InlineData((int)LimiterReason.Unchecked, "no")]
+        [InlineData((int)LimiterReason.BattleNet, "no")]
         [InlineData((int)LimiterReason.CantOpen, "no")]
         [InlineData((int)LimiterReason.NotX64, "no")]
         [InlineData((int)LimiterReason.Api, "no")]

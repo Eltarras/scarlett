@@ -31,6 +31,7 @@ namespace Scarlett.Services.Library
                     {
                         GameSource.Ubisoft => ScanUbisoft(apps),
                         GameSource.Ea => ScanEa(apps),
+                        GameSource.BattleNet => ScanBattleNet(apps, last),
                         _ => Enumerable.Empty<Game>(),
                     }).ToList();
                     DebugLogger.Log($"[Library] {launcher.Name}: {found.Count} games");
@@ -76,6 +77,27 @@ namespace Scarlett.Services.Library
                 LaunchTarget = EaInstalls.LaunchLink(install.Id),
                 Added = InstalledAt(install.Folder),
             });
+
+        // ── Battle.net ──────────────────────────────────────────────────────
+
+        private static IEnumerable<Game> ScanBattleNet(List<WindowsApp> apps, IReadOnlyList<Game> last)
+        {
+            if (BattleNetClient.Exe() is not { } exe) return Enumerable.Empty<Game>();
+            var known = last.Where(game => game.Source == GameSource.BattleNet).Select(game => game.SourceId).ToHashSet();
+            return BattleNetInstalls.Scan(apps, known).Select(install => new Game
+            {
+                Key = "battlenet:" + install.Code,
+                Source = GameSource.BattleNet,
+                SourceId = install.Code,
+                Name = install.Name,
+                InstallDir = install.Folder,
+                LaunchKind = LaunchKind.Exe,
+                LaunchTarget = exe,
+                LaunchArgs = BattleNetInstalls.Arguments(install.Code),
+                WorkingDir = Path.GetDirectoryName(exe),
+                Added = InstalledAt(install.Folder),
+            });
+        }
 
         private static long InstalledAt(string folder) => Directory.Exists(folder) ? ToUnix(Directory.GetCreationTimeUtc(folder)) : 0;
     }

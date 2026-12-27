@@ -12634,4 +12634,20 @@
     <value>Hapus instalannya dari {0}</value>
     <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
   </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>{0} belum terpasang</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>Ini game Battle.net: membekukannya dapat memutus koneksi atau dianggap curang</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>Ini game Battle.net. Input mouse dan keyboard dari sebuah program bisa dianggap sebagai kecurangan di sana.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Nonaktif: {0} adalah game Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
 </root>

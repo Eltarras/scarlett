@@ -100,7 +100,7 @@ namespace Scarlett.Tests
         public void EveryStoreHasAStableSourceName()
         {
             Assert.Equal(
-                new[] { "steam", "xbox", "epic", "gog", "manual", "emulated", "ubisoft", "ea" },
+                new[] { "steam", "xbox", "epic", "gog", "manual", "emulated", "ubisoft", "ea", "battlenet" },
                 Enum.GetValues<GameSource>().Select(GameInfo.SourceName));
         }
 

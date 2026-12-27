@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Scarlett.Models
 {
-    public enum GameSource { Steam, Xbox, Epic, Gog, Manual, Emulated, Ubisoft, Ea }
+    public enum GameSource { Steam, Xbox, Epic, Gog, Manual, Emulated, Ubisoft, Ea, BattleNet }
 
     public enum LaunchKind { Uri, Aumid, Exe }
 
@@ -12,7 +12,7 @@ namespace Scarlett.Models
         /// <summary>Stable unique key, e.g. "steam:1030300".</summary>
         public string Key { get; set; } = "";
         public GameSource Source { get; set; }
-        /// <summary>Store-specific id: Steam appid, Xbox package family name, Epic AppName, GOG id, Ubisoft's number, EA's content ID; an emulated game's ROM path.</summary>
+        /// <summary>Store-specific id: Steam appid, Xbox package family name, Epic AppName, GOG id, Ubisoft's number, EA's content ID, Battle.net's launch code; an emulated game's ROM path.</summary>
         public string SourceId { get; set; } = "";
         public string Name { get; set; } = "";
         /// <summary>The store's own name when you renamed the game (see GameNames); null when not renamed.</summary>
@@ -67,6 +67,7 @@ namespace Scarlett.Models
             GameSource.Gog => "GOG",
             GameSource.Manual => IsApp ? "App" : "Added by you",
             GameSource.Emulated => "Emulated",
+            GameSource.BattleNet => "Battle.net",
             GameSource.Ea => "EA app",
             GameSource.Ubisoft => "Ubisoft Connect",
             _ => Source.ToString()
