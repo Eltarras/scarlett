@@ -485,7 +485,7 @@ namespace Scarlett.Surfaces
             {
                 // Mouse input can count as cheating where a game has anti-cheat, so the wheel stays still there (SecondaryWheel.Allowed).
                 string? AntiCheat() => map is { } played && GameControlsService.Known(played.Key)?.Allowed == MouseControlsAllowed.AntiCheat
-                    ? L10n.Get("MouseControlsAntiCheat") : null;
+                    ? GameControlsService.OffReason(played) : null;
                 rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
                 foreach (var way in new[] { MouseLayouts.WheelUp, MouseLayouts.WheelDown })
                     rows.Add(new PadRow

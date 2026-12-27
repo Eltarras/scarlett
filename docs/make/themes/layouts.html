@@ -36,7 +36,7 @@
       <p class="label">Themes</p>
       <h1>Layouts</h1>
       <p class="lede">A layout file says where everything on one screen goes and how the cursor moves between its pieces. After this page you can read any of Scarlett's own layouts, change one, and write your own.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="what-a-layout-is">What a layout is</h2>
       <p>Scarlett draws each of its screens from a <strong>layout</strong>: a JSON file that describes the screen as a tree of <strong>nodes</strong>. A node is one box on the screen. Some nodes hold other nodes (a grid, a stack), some show something (a line of text, a picture), and some are pieces Scarlett builds itself and the layout only places (the Play button, the Library's grid of covers).</p>
@@ -67,7 +67,7 @@
           <tr><td><code>quick-access</code></td><td><code>layouts/quickaccess.json</code></td><td>Quick access, the card beside a game</td></tr>
         </tbody>
       </table></div>
-      <p>The checks also accept <code>livingroom</code> and <code>tour</code> as screen IDs, but nothing in Scarlett 0.2.6 draws a layout for either, so a layout for them has no effect.</p>
+      <p>The checks also accept <code>livingroom</code> and <code>tour</code> as screen IDs, but nothing in Scarlett 0.2.9 draws a layout for either, so a layout for them has no effect.</p>
 
       <h2 id="the-file">The layout file</h2>
       <p>A layout file is one JSON object with these keys:</p>
@@ -225,7 +225,7 @@
         </tbody>
       </table></div>
       <p>That is the whole grammar. A <code>when</code> names exactly one of <code>feed</code> and <code>field</code>; both, or neither, is an error. There are no <code>and</code>, <code>or</code>, comparisons other than "equals", expressions or scripts. To combine two conditions, put one <code>when</code> on a container and the other on a node inside it.</p>
-      <p>Some feeds hold one of a few words, and then <code>is</code> must be one of them. In 0.2.6 there is one: <code>home.quick-resume.placement</code> is <code>row</code>, <code>strip</code> or <code>dock</code>, whichever the player picked for Quick Resume.</p>
+      <p>Some feeds hold one of a few words, and then <code>is</code> must be one of them. In 0.2.9 there is one: <code>home.quick-resume.placement</code> is <code>row</code>, <code>strip</code> or <code>dock</code>, whichever the player picked for Quick Resume.</p>
       <pre><code class="lang-json">{ "type": "stack", "when": { "feed": "home.quick-resume.placement", "is": "strip" }, "children": [] }</code></pre>
       <pre><code class="lang-json">{ "type": "text", "text": "Nothing suspended", "when": { "feed": "home.quick-resume", "not": true } }</code></pre>
       <ul>
@@ -240,14 +240,14 @@
       <p>Nodes come in three kinds:</p>
       <ul>
         <li><strong>Plain nodes</strong> (the code calls them basic primitives): <code>grid</code>, <code>stack</code>, <code>layer</code>, <code>scroll</code>, <code>text</code>, <code>image</code>, <code>shape</code>, <code>spacer</code>, <code>button</code> and <code>template</code>. Scarlett draws them entirely from what your layout says.</li>
-        <li><strong>Smart primitives</strong>: <code>carousel</code>, <code>list</code>, <code>coverGrid</code>, <code>shelves</code>, <code>padList</code>, <code>rail</code>, <code>searchBar</code>, <code>tabStrip</code>, <code>tabPanel</code>, <code>clock</code>, <code>statusArea</code> and <code>hints</code>. Controls with their own motion and controller handling. A <code>list</code>, and a <code>carousel</code> that isn't Home's own row of games, are drawn from a template of yours. The others are, in 0.2.6, one screen's own control: the layout places them, and their properties can only take the values that screen uses.</li>
+        <li><strong>Smart primitives</strong>: <code>carousel</code>, <code>list</code>, <code>coverGrid</code>, <code>shelves</code>, <code>padList</code>, <code>rail</code>, <code>searchBar</code>, <code>tabStrip</code>, <code>tabPanel</code>, <code>clock</code>, <code>statusArea</code> and <code>hints</code>. Controls with their own motion and controller handling. A <code>list</code>, and a <code>carousel</code> that isn't Home's own row of games, are drawn from a template of yours. The others are, in 0.2.9, one screen's own control: the layout places them, and their properties can only take the values that screen uses.</li>
         <li><strong>Parts</strong>: a <code>part</code> node places a piece of one screen that Scarlett builds itself, named by <code>name</code>, such as <code>home.hero.buttons</code> (Play and Options) or <code>gamepage.media</code> (a game's screenshots and trailers). You choose where a part goes and how big it is; what it shows and how it behaves is Scarlett's.</li>
       </ul>
       <p>Rules for parts:</p>
       <ul>
         <li>A part works only on its own screen. A part of another screen, or a name that isn't a part, is an error.</li>
         <li>A part can be placed once in a variant.</li>
-        <li>No part takes properties of its own in 0.2.6: only the keys every node has. Anything else is a warning.</li>
+        <li>Only <code>home.hero.media</code> takes keys of its own (<code>limit</code> and <code>showLabel</code>, see <a href="screens.html#home">Home</a>); on any other part, any other key is ignored with a warning.</li>
         <li>Some parts are named for later and can't be placed yet; placing one is an error. The <a href="screens.html">Screen reference</a> marks them.</li>
         <li>Each screen has its own rules about what its layout must contain. The frame must place every one of its parts and its tab strip, battery, clock and hints exactly once; other screens need particular <code>id</code>s or a particular start. Those lists are per screen in the <a href="screens.html">Screen reference</a>: <a href="screens.html#shell">shell</a>, <a href="screens.html#home">home</a>, <a href="screens.html#library">library</a>, <a href="screens.html#game-pass">game-pass</a>, <a href="screens.html#store">store</a>, <a href="screens.html#friends">friends</a>, <a href="screens.html#game-page">game-page</a>, <a href="screens.html#media-viewer">media-viewer</a>, <a href="screens.html#launch">launch</a>, <a href="screens.html#settings">settings</a>, <a href="screens.html#panel">panel</a>, <a href="screens.html#game-menu">game-menu</a>, <a href="screens.html#quick-access">quick-access</a>.</li>
       </ul>
@@ -269,7 +269,7 @@
       <p>This is how Scarlett Default's row of games on Home moves up: to Quick Resume's strip if it is showing, otherwise to Play and Options if the row's pick is a game (not the Full library tile).</p>
       <p>How a move is decided:</p>
       <ol>
-        <li>If the region names the move, the cursor goes to the first target that is showing and whose own <code>when</code> holds.</li>
+        <li>If the region names the move, the cursor goes to the first target that is showing and whose own <code>when</code> holds. A <code>list</code> or drawn <code>carousel</code> with no items, and no <code>trailing</code>, is passed by; only <code>back</code> still lands on it.</li>
         <li>If the region doesn't name the move and the variant is spatial (below), the cursor goes to the nearest showing region in that direction.</li>
         <li>Otherwise (or when none of the named targets can be taken), the same move is tried from the frame's <code>shell.content</code> region, by the frame's moves. In Scarlett Default, <code>shell.content</code> has <code>"up": "power"</code>, which is why Up from the top of any screen reaches the header.</li>
         <li>A move that finds nothing leaves the cursor where it is.</li>
@@ -392,13 +392,13 @@
         <tbody>
           <tr><td><code>selected</code></td><td>The item is its list's or carousel's pick.</td></tr>
           <tr><td><code>focused</code></td><td>The item is the pick and its list or carousel has the cursor. A <code>template</code> node inside a <code>button</code> is <code>focused</code> while the button has the cursor.</td></tr>
-          <tr><td><code>pressed</code>, <code>disabled</code></td><td>Accepted and checked, but nothing turns them on in 0.2.6.</td></tr>
+          <tr><td><code>pressed</code>, <code>disabled</code></td><td>Accepted and checked, but nothing turns them on in 0.2.9.</td></tr>
         </tbody>
       </table></div>
       <p>A state has <code>set</code>, an object from a node's <code>id</code> in the template to the properties it changes on that node, and optionally <code>duration</code> (milliseconds, or a duration token; left out, the change is instant). A state can change <code>opacity</code>, <code>color</code>, <code>size</code>, <code>weight</code>, <code>text</code>, <code>fill</code>, <code>stroke</code>, <code>strokeWidth</code> and <code>radius</code>, each only on a node type that has that property. Only <code>opacity</code> moves smoothly over the duration; every other change happens at once. When several states are on, each property follows the last of <code>selected</code>, <code>focused</code>, <code>pressed</code>, <code>disabled</code> that changes it; with none on, it goes back to the template's own value. A state name Scarlett doesn't know is a warning; an <code>id</code> the template doesn't have is an error.</p>
 
       <h3 id="built-in-templates">Built-in templates</h3>
-      <p>Scarlett Default lists six template names as <code>"builtIn"</code>: <code>home-tile</code>, <code>game-card</code>, <code>pad-row</code>, <code>panel</code>, <code>toast</code> and <code>empty-state</code>. They are drawn by Scarlett's own controls, not from JSON, so a <code>list</code>, a drawn <code>carousel</code> or a <code>template</code> node can't use them. <code>"builtIn"</code> for any other name is an error. A theme may give one of these names a file of its own, but in 0.2.6 no Scarlett control draws your file in its place: only your own nodes can use it. Your templates are inherited by themes that build on yours, like layouts.</p>
+      <p>Scarlett Default lists six template names as <code>"builtIn"</code>: <code>home-tile</code>, <code>game-card</code>, <code>pad-row</code>, <code>panel</code>, <code>toast</code> and <code>empty-state</code>. They are drawn by Scarlett's own controls, not from JSON, so a <code>list</code>, a drawn <code>carousel</code> or a <code>template</code> node can't use them. <code>"builtIn"</code> for any other name is an error. A theme may give one of these names a file of its own, but in 0.2.9 no Scarlett control draws your file in its place: only your own nodes can use it. Your templates are inherited by themes that build on yours, like layouts.</p>
 
       <h2 id="limits">Limits</h2>
       <div class="scroll"><table class="keys">

@@ -44,6 +44,13 @@ namespace Scarlett.Tests
                     yield return new("ArmouryCrateScripts.cs", $"Armoury Crate {(on ? "on" : "off")}, {name}", ArmouryCrateScripts.ChangeScript(on, slot));
                     yield return new("LegionScripts.cs", $"Legion Space {(on ? "on" : "off")}, {name}", LegionScripts.ChangeScript(on, User, LegionHelper, "", slot, fullFanOff: on));
                 }
+            foreach (var (name, services, widget) in new[] { ("Armoury Crate", ArmouryCrateScripts.Services, ArmouryCrateScripts.ArmouryCrateWidget), ("Legion Space", LegionScripts.Services, (string?)null) })
+            {
+                string giveBack = MakerReturnScripts.ReturnScript(services, "Scarlett", Widget, widget);
+                yield return new("MakerReturnScripts.cs", $"{name}'s return, set up", Without(MakerReturnScripts.AddScript(services, "Scarlett", Widget, widget), giveBack));
+                yield return new("MakerReturnScripts.cs", $"{name}'s return, after an uninstall", giveBack);
+            }
+            yield return new("MakerReturnScripts.cs", "the return taken away", MakerReturnScripts.RemoveScript);
             foreach (var model in LegionModel.Models)
                 yield return new("LegionScripts.cs", $"the helper on the {model.Name}", LegionScripts.HelperScript(new LegionScripts.HelperSettings(
                     LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, model.MaxWatts, model.FanCurveFloor)));

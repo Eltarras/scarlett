@@ -54,7 +54,7 @@ namespace Scarlett.Services.Drivers
         }
 
         private static bool MayFetchNow() => DriverChecks.MayFetch(
-            gameRunning: PowerService.ForegroundGame != null,
+            gameRunning: PowerService.Playing,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             downloading: DownloadManager.ActiveJobs.Any(),
             busy: Installing,

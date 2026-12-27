@@ -47,6 +47,35 @@ namespace Scarlett.Tests
             Assert.Equal(TimeSpan.FromMilliseconds(1), Motion.Scaled(1600));
         });
 
+        [Theory]
+        [InlineData(0, 1, 1000)]      // 0 means no animation, not a tile or ring that never arrives.
+        [InlineData(-5, 1, 1000)]
+        [InlineData(0, 0, 1000)]
+        [InlineData(13, 1, 13)]
+        [InlineData(13, 2, 6.5)]
+        [InlineData(1e-12, 1, Motion.SlowestSpeed)]
+        [InlineData(13, 1e9, Motion.SlowestSpeed)]
+        public void AThemesSpeedAlwaysGivesARealDuration(double rate, double scale, double speed) => With(false, () =>
+        {
+            var (tile, ring, scroll, themeScale) = (Motion.TileRate, Motion.RingRate, Motion.ScrollRate, Motion.ThemeScale);
+            try
+            {
+                Motion.TileRate = Motion.RingRate = Motion.ScrollRate = rate;
+                Motion.ThemeScale = scale;
+                foreach (double read in new[] { Motion.TileSpeed, Motion.RingSpeed, Motion.ScrollSpeed })
+                {
+                    Assert.Equal(speed, read, 9);
+                    // How Home's row turns a speed into a duration (HomeRowMotion): nine time constants. The compositor
+                    // takes a millisecond to 24 days.
+                    Assert.InRange(TimeSpan.FromSeconds(9 / read), TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(24));
+                }
+            }
+            finally
+            {
+                (Motion.TileRate, Motion.RingRate, Motion.ScrollRate, Motion.ThemeScale) = (tile, ring, scroll, themeScale);
+            }
+        });
+
         [Fact]
         public void ChangedIsRaisedWhenReduceMotionChanges() => With(false, () =>
         {

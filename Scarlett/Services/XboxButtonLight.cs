@@ -27,8 +27,8 @@ namespace Scarlett.Services
 
         public static bool Supported => AllyModel.Current?.BoardPrefix == AllyModel.XboxAllyX20Board;
 
-        /// <summary>What Settings shows: on until the user switches it off.</summary>
-        public static bool On => SettingsStore.Data.XboxButtonLight ?? true;
+        /// <summary>Wanted on now, on battery or plugged in: on until the user switches it off.</summary>
+        public static bool On => LightsBySource.XboxButton(SettingsStore.Data, AllyLighting.OnBattery);
 
         /// <summary>The user switched the light (already saved): write it now, then the rings as Armoury Crate does.</summary>
         public static void Changed() => _ = Task.Run(() =>

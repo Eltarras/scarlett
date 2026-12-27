@@ -189,6 +189,7 @@ GoPilot is licensed **MIT**:
 | Component | Use | License |
 |---|---|---|
 | [Legendary](https://github.com/legendary-gl/legendary) | Installing and launching Epic Games Store games | GPL-3.0. Downloaded from its official GitHub releases as a separate program; Scarlett only runs it, it is not linked into or distributed with Scarlett. |
+| [Ludusavi](https://github.com/mtkennerly/ludusavi), with its [list of games](https://github.com/mtkennerly/ludusavi-manifest) | Finding, backing up and restoring game saves | MIT, Copyright (c) 2020 Matthew T. Kennerly. Downloaded from its official GitHub releases as a separate program; Scarlett only runs it, it is not linked into or distributed with Scarlett. The list's data comes largely from [PCGamingWiki](https://www.pcgamingwiki.com). |
 
 ## Online services
 

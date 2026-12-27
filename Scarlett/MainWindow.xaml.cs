@@ -122,7 +122,7 @@ namespace Scarlett
 
             _hwnd = WindowNative.GetWindowHandle(this);
             _keyboardShortcuts = new LivingRoomHotkeys(_hwnd,
-                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: !DeviceProfile.IsLivingRoom, keyboard: true)),
+                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(QuickMenuOutside, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
             if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
@@ -196,6 +196,7 @@ namespace Scarlett
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();
             DiscordPresence.Start(DispatcherQueue);
+            Services.SaveBackups.SaveBackupService.Start(DispatcherQueue, (text, kind) => ShellPageControl.ShowShellToast(text, kind));
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -565,7 +566,7 @@ namespace Scarlett
             if (psTapFired) DebugLogger.Log("[Shortcut] PS button tap fired");
             if (!xboxPressed && !psTapFired) return;
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
-            HandleMenuRequest(quickMenuOutside: false);
+            HandleMenuRequest(QuickMenuOutside);
         }
 
         private void FinishOnboarding()
@@ -1894,15 +1895,23 @@ namespace Scarlett
         /// </summary>
         private static bool InGameMenuNow => SettingsStore.Data.InGameMenu && DesktopModeRules.FullMenuAllowed(DesktopMode.Active || WindowMode.Active);
 
+        /// <summary>A menu press over anything but a library game opens Quick access here and now (DesktopModeRules.QuickMenuOutside).</summary>
+        private static bool QuickMenuOutside => DesktopModeRules.QuickMenuOutside(DeviceProfile.IsLivingRoom, DesktopMode.Active);
+
         private void OnWidgetMenuRequested()
         {
-            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(quickMenuOutside: false);
+            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(QuickMenuOutside);
             else OnAllyButton(AllyButtons.CommandCenterPress);
         }
 
         private void ReturnLivingRoomHome()
         {
             if (_shuttingDown || !DeviceProfile.IsLivingRoom) return;
+            if (DesktopMode.Active)
+            {
+                _ = DesktopMode.ReturnAsync("home"); // hidden on the desktop: its window only shows once that ends
+                return;
+            }
             ShowShell("home");
             App.ForceForeground();
             HomeGameHold.WatchFocus();

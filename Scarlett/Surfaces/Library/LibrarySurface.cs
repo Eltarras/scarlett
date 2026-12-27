@@ -845,7 +845,7 @@ namespace Scarlett.Surfaces
             {
                 case GridCells.Squares: _grid.SetAspectColumns(5, 1); break;
                 case GridCells.Icons: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, Metrics.CoverGrid.IconTileHeight); break;
-                default: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, 232); break;
+                default: _grid.SetCoverColumns(6); break;
             }
             return true;
         }

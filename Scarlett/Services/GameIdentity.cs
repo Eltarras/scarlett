@@ -39,6 +39,11 @@ namespace Scarlett.Services
         /// <summary>The program a shortcut points at (read once per shortcut), or null.</summary>
         public static string? ResolveShortcut(string lnk) => Shortcuts.GetOrAdd(lnk, ShortcutTarget.Resolve);
 
+        private static readonly ConcurrentDictionary<string, string?> ShortcutOptions = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>What a shortcut passes on to its program (read once per shortcut), or null.</summary>
+        public static string? ShortcutArguments(string lnk) => ShortcutOptions.GetOrAdd(lnk, ShortcutTarget.Arguments);
+
         /// <summary>The folder the title's processes run from, or null when it isn't known or is shared with other programs.</summary>
         public static string? Folder(Game game) => LaunchIdentity.InstallDir(game, ResolveShortcut, SteamFolder, IsShared);
 

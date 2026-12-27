@@ -161,7 +161,7 @@ namespace Scarlett.Services
             Refresh();
             if (_resolvedGame is { } game && game.Key == key && _last?.GameKey == key && GameControlsService.Chosen(key) == GameControls.Mouse
                 && GameControlsService.Known(key) is { Pid: > 0, Allowed: MouseControlsAllowed.AntiCheat })
-                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseControlsPillAntiCheat0", game.Name));
+                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), GameControlsService.OffNotice(key, game.Name));
         });
 
         private void OnForegroundChanged()
@@ -394,7 +394,7 @@ namespace Scarlett.Services
             if (result.On && mouseGame != null && GameControlsService.Known(mouseGame)?.Allowed == MouseControlsAllowed.AntiCheat)
             {
                 DebugLogger.Log($"[Desktop] toggle: {name} has anti-cheat, Mouse controls stay off");
-                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseControlsPillAntiCheat0", name));
+                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), GameControlsService.OffNotice(mouseGame, name));
                 return;
             }
             DebugLogger.Log($"[Desktop] turned {(result.On ? "on" : "off")} {(everywhere ? "until turned off" : $"in {name}")} by hand");
@@ -442,6 +442,22 @@ namespace Scarlett.Services
             if (name.Length == 0) name = app.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app[..^4] : app;
             Names[key] = name;
             return name;
+        }
+
+        /// <summary>
+        /// The facts a window says about itself: its process, program and class, and whether it covers its screen. Nothing
+        /// about what Scarlett or the library makes of it. Any thread.
+        /// </summary>
+        internal static DesktopFacts WindowFacts(IntPtr window)
+        {
+            int pid = WindowProcessId(window);
+            return new DesktopFacts
+            {
+                ProcessId = pid,
+                ProgramPath = pid <= 4 ? null : ProgramPath(pid),
+                WindowClass = window != IntPtr.Zero ? ClassName(window) : "",
+                FullScreen = window != IntPtr.Zero && FullScreen(window),
+            };
         }
 
         /// <summary>
@@ -644,7 +660,8 @@ namespace Scarlett.Services
             if (pid != _resolvedPid)
             {
                 _resolvedPid = pid;
-                _resolvedGame = PowerService.GameForForegroundProcess(pid);
+                // A stream is played with the controller too, so it isn't turned into a mouse there.
+                _resolvedGame = PowerService.GameForForegroundProcess(pid) ?? Streaming.StreamSession.Of(pid);
             }
             return _resolvedGame;
         }

@@ -74,7 +74,7 @@ namespace Scarlett.Services.Library
         public static string StoreName(GameSource s) => s switch
         {
             GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG",
-            GameSource.Emulated => L10n.Get("Emulated"), _ => L10n.Get("AddedByYou"),
+            GameSource.Emulated => L10n.Get("Emulated"), _ when LauncherGames.Of(s) is { } launcher => launcher.Name, _ => L10n.Get("AddedByYou"),
         };
 
         private static bool Blocked(string host) => BlockedUntil.TryGetValue(host, out var until) && DateTime.UtcNow < until;

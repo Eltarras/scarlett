@@ -632,7 +632,7 @@ namespace Scarlett.Plugins
         }
 
         /// <summary>The stores a row can be limited to, by their GameInfo source names.</summary>
-        internal static readonly string[] Sources = { "steam", "xbox", "epic", "gog", "manual", "emulated" };
+        internal static readonly string[] Sources = { "steam", "xbox", "epic", "gog", "manual", "emulated", "ubisoft", "ea", "battlenet" };
 
         public void RunAction(string actionId, GameInfo game)
         {

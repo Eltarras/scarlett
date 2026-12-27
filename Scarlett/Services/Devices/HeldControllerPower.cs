@@ -87,6 +87,9 @@ namespace Scarlett.Services.Devices
             return Inner.ReconnectWhole();
         }
 
+        public bool ReconnectsEveryGame => Inner.ReconnectsEveryGame;
+        public bool AlreadyBack => !_held() && Inner.AlreadyBack;
+
         /// <summary>Nothing while the hold is on: the device's own follow-up (a Legion's switch-on retry) would bring the built-in back.</summary>
         public void DevicesChanged()
         {

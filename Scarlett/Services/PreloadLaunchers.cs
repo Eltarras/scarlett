@@ -41,15 +41,15 @@ namespace Scarlett.Services
             // Ubisoft documents no quiet start: its own entry in Windows' start-up list is used where there is one (StartUpArguments).
             new("ubisoft", "Ubisoft Connect", new[] { "upc", "UbisoftConnect", "UplayWebCore" }, UbisoftExe, ""),
             // As in its own entry in Windows' start-up list, read on a Legion Go 2 (2026-12-23).
-            new("ea", "EA app", new[] { "EADesktop", "EALauncher", "EACefSubProcess" }, () => FromLink("link2ea", "EALauncher.exe"), "-silentOs"),
+            new("ea", "EA app", new[] { "EADesktop", "EALauncher", "EACefSubProcess" }, () => WindowsApps.LinkProgram("link2ea", "EALauncher.exe"), "-silentOs"),
             // The switches of the next three are what players report (Epic's a guess), not what the makers document. None was seen working by us.
             // Scarlett starts Epic's games through its own downloader where that is installed; the launcher isn't needed then.
             new("epic", "Epic Games Launcher", new[] { "EpicGamesLauncher", "EpicWebHelper" },
-                () => Legendary.IsInstalled || Off("Epic") ? null : FromLink("com.epicgames.launcher"), "-silent"),
+                () => Legendary.IsInstalled || Off("Epic") ? null : WindowsApps.LinkProgram("com.epicgames.launcher"), "-silent"),
             // GOG's games start by themselves unless the player has them go through Galaxy.
             new("gog", "GOG Galaxy", new[] { "GalaxyClient", "GalaxyClient Helper" },
-                () => !SettingsStore.Data.LaunchGogViaGalaxy || Off("GOG") ? null : FromLink("goggalaxy", "GalaxyClient.exe"), "/launchViaAutoStart"),
-            new("battlenet", "Battle.net", new[] { "Battle.net", "Battle.net Launcher" }, () => FromLink("battlenet", "Battle.net.exe"), "--autostarted"),
+                () => !SettingsStore.Data.LaunchGogViaGalaxy || Off("GOG") ? null : WindowsApps.LinkProgram("goggalaxy", "GalaxyClient.exe"), "/launchViaAutoStart"),
+            new("battlenet", "Battle.net", new[] { "Battle.net", "Battle.net Launcher" }, () => WindowsApps.LinkProgram("battlenet", "Battle.net.exe"), "--autostarted"),
         };
 
         private static readonly TimeSpan Tick = TimeSpan.FromSeconds(5), TickWaiting = TimeSpan.FromSeconds(20);
@@ -219,7 +219,7 @@ namespace Scarlett.Services
         {
             if (_started is not { } launcher || _watch is not { } watch) return;
             // A game started meanwhile: the loading screen and the game deal with every window themselves.
-            if (_launching() || PowerService.ForegroundGame != null) { EndWatch(); return; }
+            if (_launching() || PowerService.Playing) { EndWatch(); return; }
             var (window, permission) = await Task.Run(() => (WindowOf(launcher.Processes), Running("consent")));
             var at = TimeSpan.FromMilliseconds(Environment.TickCount64 - _startedAt);
             switch (watch.Look(at, window != IntPtr.Zero, permission))
@@ -251,31 +251,11 @@ namespace Scarlett.Services
             _nextAt = Environment.TickCount64 + (long)PreloadRules.Apart.TotalMilliseconds;
         }
 
-        private static bool Busy() => _launching() || PowerService.ForegroundGame != null || SleepCoordinator.Active || DownloadManager.ActiveJobs.Any();
+        private static bool Busy() => _launching() || PowerService.Playing || SleepCoordinator.Active || DownloadManager.ActiveJobs.Any();
 
         // ── The launchers ───────────────────────────────────────────────
 
         private static bool Off(string source) => SettingsStore.Data.DisabledSources.Contains(source);
-
-        /// <summary>
-        /// A launcher's program from the kind of link it opens ("battlenet://"), which each registers as it installs, wherever
-        /// that is. <paramref name="name"/>: the launcher itself, where a helper beside it opens the links.
-        /// </summary>
-        private static string? FromLink(string link, string? name = null)
-        {
-            try
-            {
-                using var key = Registry.ClassesRoot.OpenSubKey($@"{link}\shell\open\command");
-                if (key?.GetValue(null) is not string command || StartUpEntry.Program(command) is not string program) return null;
-                var exe = name == null ? program : Path.Combine(Path.GetDirectoryName(program) ?? "", name);
-                return File.Exists(exe) ? exe : null;
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Preload] looking for what opens {link} links: {ex.Message}");
-                return null;
-            }
-        }
 
         private static string? SteamExe() =>
             GameSources.SteamPath() is string steam && SteamInstaller.SteamExe(steam) is string exe && File.Exists(exe) ? exe : null;
