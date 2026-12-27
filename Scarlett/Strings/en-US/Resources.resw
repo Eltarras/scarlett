@@ -798,8 +798,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>How far you need to press on the trigger</value>
+    <value>How far you pull before games see a full press (the outer dead zone)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>This controller doesn't confirm that it takes this setting. Try it in a game to see if it works.</value>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>How the games on Home look. You can change it later in Settings → Appearance.</value>

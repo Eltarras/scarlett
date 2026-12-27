@@ -65,6 +65,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
   has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
   Experimental channel only, and not tried with Epic's launcher yet.
+- **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
+  which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
+  outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and
+  on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
+  trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
+  whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
+  to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
+  read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
 
 ## 0.2.9.1 (2026-12-26)
 

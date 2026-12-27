@@ -230,7 +230,10 @@
   <data name="HomeBackground" xml:space="preserve"><value>Fondo de Inicio</value></data>
   <data name="HomeOnly" xml:space="preserve"><value>Solo Inicio</value></data>
   <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve"><value>Fila de Inicio en Cuadrado y Cuadrado fijo</value></data>
-  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar el gatillo</value></data>
+  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar para que los juegos lo vean pulsado del todo (la zona muerta exterior)</value></data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Este mando no confirma que admita este ajuste. Pruébalo en un juego para ver si funciona.</value>
+  </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve"><value>Cómo se ven los juegos en Inicio. Puedes cambiarlo más tarde en Ajustes → Apariencia.</value></data>
   <data name="HowItWorks" xml:space="preserve"><value>Cómo funciona</value></data>
   <data name="HowShouldQuickResumeWork" xml:space="preserve"><value>¿Cómo debe funcionar Quick Resume?</value></data>

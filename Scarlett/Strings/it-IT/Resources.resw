@@ -786,7 +786,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>  
 <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>Quanto a fondo premere il grilletto prima che venga registrata la corsa completa.</value>
+    <value>Quanto premere il grilletto prima che i giochi vedano la corsa completa (la zona morta esterna)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  
 <data name="HowGamesOnHomeLookCan" xml:space="preserve">
@@ -868,6 +868,9 @@
 <data name="InstalledPrograms0" xml:space="preserve">
     <value>Programmi installati ({0})</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Questo controller non conferma di accettare questa impostazione. Provala in un gioco per vedere se funziona.</value>
   </data>
   <data name="ProgramGroupPrograms" xml:space="preserve">
     <value>Programmi</value>

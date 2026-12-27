@@ -798,8 +798,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>مدى الضغط المطلوب على الزناد</value>
+    <value>مدى السحب قبل أن تراه الألعاب ضغطًا كاملًا (المنطقة الميتة الخارجية)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>لا تؤكد وحدة التحكم هذه أنها تدعم هذا الإعداد. جرّبه في لعبة لترى إن كان يعمل.</value>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>شكل الألعاب في الرئيسية. يمكنك تغييره لاحقًا من الإعدادات ← المظهر.</value>

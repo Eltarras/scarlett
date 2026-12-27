@@ -422,6 +422,8 @@ namespace Scarlett.Services.Devices
         bool HardwareRemapping { get; }
         /// <summary>The chip takes trigger actuation points (may ask the chip the first time).</summary>
         bool TriggerRanges { get; }
+        /// <summary>The chip itself says it takes them. False: it is offered all the same, and the settings say so (may ask the chip the first time).</summary>
+        bool TriggerRangesConfirmed => true;
         /// <summary>The chip takes dead zones and vibration strength (may ask the chip the first time).</summary>
         bool Feel { get; }
         /// <summary>One of the controller's back buttons.</summary>

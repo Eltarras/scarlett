@@ -798,8 +798,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>Quanto você precisa apertar o gatilho</value>
+    <value>Quanto você puxa até os jogos verem o gatilho totalmente pressionado (a zona morta externa)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Este controle não confirma que aceita este ajuste. Teste em um jogo para ver se funciona.</value>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>A aparência dos jogos no Início. Você pode mudar depois em Configurações → Aparência.</value>
