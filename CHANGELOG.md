@@ -34,6 +34,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the trigger's outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, and in the LT
   and RT menus. On a controller that doesn't say so, trigger dead zones set in G-Helper or Armoury Crate stay until you
   set one in Scarlett. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
+  to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
+  read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
 
 ## 0.2.9.1 (2026-12-26)
 

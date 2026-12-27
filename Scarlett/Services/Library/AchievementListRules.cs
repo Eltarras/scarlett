@@ -18,6 +18,12 @@ namespace Scarlett.Services.Library
             : failed ? AchievementListState.Failed
             : AchievementListState.None;
 
+        /// <summary>
+        /// Whether a store has said the game has no achievements: signed in, its last answer came through and was empty.
+        /// Signed out, not asked yet or a failed read isn't that. An answer being asked for again still counts.
+        /// </summary>
+        public static bool KnownNone(bool signedIn, bool answered, bool failed, int count) => signedIn && answered && !failed && count == 0;
+
         /// <summary>How long an answer is kept before the store is asked again: a failure (offline) only a minute, so trying again soon works.</summary>
         public static TimeSpan KeepFor(bool failed) => failed ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(10);
     }

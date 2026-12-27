@@ -273,13 +273,20 @@ namespace Scarlett.Services.Library
                         StartSteamWatch(w);
                         break;
                     case WatchedStore.Epic:
-                        if (await FetchEpicAchievementsAsync(w.Game, how: "Epic, at the start") is { } list) _epic[w.App] = (DateTime.UtcNow, list);
+                        // "None" is kept too: the menu leaves its Achievements tab out from the first press.
+                        var list = await FetchEpicAchievementsAsync(w.Game, how: "Epic, at the start");
+                        if (list == null && !EpicLinked) break; // signed out meanwhile: no answer to keep
+                        _epic[w.App] = (DateTime.UtcNow, list);
+                        _listFailed.TryRemove(w.Game.Key, out _);
                         break;
                     case WatchedStore.Xbox:
                         await XboxFriends.SignInReadAsync();
                         if (XboxFriends.Xuid is not string xuid) break;
                         lock (w) w.Account ??= XboxLedgerAccount(xuid);
-                        if (await FetchXboxAchievementsAsync(w.Game, xuid, how: "Xbox, at the start") is { } xboxList) _xbox[w.App] = (xuid, DateTime.UtcNow, xboxList);
+                        var xboxList = await FetchXboxAchievementsAsync(w.Game, xuid, how: "Xbox, at the start");
+                        if (xboxList == null && !XboxFriends.SignedIn) break;
+                        _xbox[w.App] = (xuid, DateTime.UtcNow, xboxList);
+                        _listFailed.TryRemove(w.Game.Key, out _);
                         break;
                 }
             }
@@ -298,7 +305,11 @@ namespace Scarlett.Services.Library
                 try { list = ReadSteamAchievements(w.App, schema, mine); }
                 catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {w.App}: {ex.Message}"); }
             if (list != null) Check(w, list, "Steam stats file, at the start");
-            else lock (w) lock (_ledgerLock) w.Known ??= new HashSet<string>(AchievementLedger.UnlockedIds(Ledger, w.Account, w.GameKey));
+            else
+            {
+                lock (w) lock (_ledgerLock) w.Known ??= new HashSet<string>(AchievementLedger.UnlockedIds(Ledger, w.Account, w.GameKey));
+                Achievements(w.Game); // kept as "none", for the menu's Achievements tab
+            }
 
             var dir = Path.GetDirectoryName(mine)!;
             if (!Directory.Exists(dir)) return;

@@ -309,6 +309,34 @@ namespace Scarlett.Services.Library
             _ => AchievementListState.None,
         };
 
+        /// <summary>
+        /// Whether the game is known to have no achievements (the menu leaves its Achievements tab out then). Reads no
+        /// file: what isn't known, or is old, is looked up in the background for the next time.
+        /// </summary>
+        public static bool KnownWithoutAchievements(Game g)
+        {
+            switch (g.Source)
+            {
+                case GameSource.Epic:
+                    EpicAchievements(g);
+                    return _epic.TryGetValue(g.SourceId, out var epic)
+                        && AchievementListRules.KnownNone(EpicLinked, epic.Fetched != default, _listFailed.ContainsKey(g.Key), epic.List?.Count ?? 0);
+                case GameSource.Xbox:
+                    XboxAchievementList(g);
+                    return XboxFriends.Xuid is string xuid && _xbox.TryGetValue(g.SourceId, out var xbox) && xbox.Xuid == xuid
+                        && AchievementListRules.KnownNone(XboxFriends.SignedIn, xbox.Fetched != default, _listFailed.ContainsKey(g.Key), xbox.List?.Count ?? 0);
+                default:
+                    var (known, fresh, list) = CachedAchievements(g);
+                    if (!fresh)
+                        _ = Task.Run(() =>
+                        {
+                            try { Achievements(g); }
+                            catch (Exception ex) { DebugLogger.Log($"[Achievements] {g.Name}: {ex.GetType().Name} {ex.Message}"); }
+                        });
+                    return known && list is not { Count: > 0 };
+            }
+        }
+
         /// <summary>Scarlett has an Epic sign-in (Legendary's), valid or not.</summary>
         private static bool EpicLinked => File.Exists(Path.Combine(Downloads.Legendary.ConfigDir, "user.json"));
 
