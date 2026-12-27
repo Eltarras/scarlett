@@ -30,6 +30,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
 
+- **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
+  disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
+  back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
+  sleep, and not when the controller was back before that game ran again. Now a game you suspended earlier gets the
+  controller reconnected when you resume it, whatever store it is from, and so does the game in front. That resume
+  takes about five seconds longer. Your other suspended games miss the reconnect, so each of them gets its own when you
+  resume it. The setting could also stop working until Scarlett restarted, after the controllers were taken off and put
+  back on; that is fixed too. Megabonk may still not take the controller back if you suspended it before the sleep. Not
+  tried on a handheld yet.
+
 ## 0.2.9.1 (2026-12-26)
 
 The first experimental build: new features and fixes to try before the next stable release. Only the Experimental update

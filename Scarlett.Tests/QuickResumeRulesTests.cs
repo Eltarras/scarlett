@@ -219,7 +219,7 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        // switched off for sleep, missed a change, it was the controller, a Steam game, still there
+        // switched off for sleep, missed a change, it was the controller, a Steam game (or a device that reconnects for all), still there
         [InlineData(true, true, true, true, true, ControllerStep.SwitchOn)]      // never a reconnect on top
         [InlineData(true, false, false, false, true, ControllerStep.SwitchOn)]
         [InlineData(false, true, true, true, true, ControllerStep.Reconnect)]
@@ -228,15 +228,15 @@ namespace Scarlett.Tests
         [InlineData(false, false, false, true, true, ControllerStep.Nothing)]
         [InlineData(true, true, true, true, false, ControllerStep.TellWindows)]  // the game ended as it woke
         [InlineData(true, false, false, true, false, ControllerStep.Nothing)]
-        public void AResumedGameGetsWhatItsControllerNeeds(bool switchedOff, bool missed, bool reconnect, bool steam, bool there, object step) =>
-            Assert.Equal((ControllerStep)step, AfterResume(switchedOff, missed, reconnect, steam, () => there));
+        public void AResumedGameGetsWhatItsControllerNeeds(bool switchedOff, bool missed, bool reconnect, bool takesReconnect, bool there, object step) =>
+            Assert.Equal((ControllerStep)step, AfterResume(switchedOff, missed, reconnect, takesReconnect, () => there));
 
         [Fact]
         public void WhetherTheGameIsStillThereIsOnlyAskedWhereItDecides()
         {
             // Asking looks at each of its processes, and logs those that have ended.
-            Assert.Equal(ControllerStep.TellWindows, AfterResume(false, true, true, steamInput: false, () => throw new InvalidOperationException("asked")));
-            Assert.Equal(ControllerStep.Nothing, AfterResume(false, false, false, steamInput: true, () => throw new InvalidOperationException("asked")));
+            Assert.Equal(ControllerStep.TellWindows, AfterResume(false, true, true, takesReconnect: false, () => throw new InvalidOperationException("asked")));
+            Assert.Equal(ControllerStep.Nothing, AfterResume(false, false, false, takesReconnect: true, () => throw new InvalidOperationException("asked")));
         }
 
         [Theory]

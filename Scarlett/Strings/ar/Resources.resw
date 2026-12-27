@@ -10660,7 +10660,7 @@ X / Y · X / Y
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>قبل تجميد اللعبة للسكون، تبدّل وحدة التحكم نفسها إلى DirectInput، فترى اللعبة ذراع Xbox وهو يُفصل أثناء تشغيلها، ثم تعود إلى وضع Xbox بعد أن تعمل اللعبة مجددًا. للألعاب التي تفقد وحدة التحكم بعد السكون. للاستيقاظ، اضغط Legion L أو R، أو المس الشاشة، أو استخدم لوحة المفاتيح. يغيّر هذا إعدادًا في وحدة التحكم في كل مرة.</value>
+    <value>قبل تجميد اللعبة للسكون، تبدّل وحدة التحكم نفسها إلى DirectInput، فترى اللعبة ذراع Xbox وهو يُفصل أثناء تشغيلها، ثم تعود إلى وضع Xbox بعد أن تعمل اللعبة مجددًا. ويحدث الأمر نفسه للعبة عُلّقت قبل ذلك عندما تستأنفها بعد السكون، ويستغرق ذلك نحو خمس ثوانٍ إضافية. للألعاب التي تفقد وحدة التحكم بعد السكون. للاستيقاظ، اضغط Legion L أو R، أو المس الشاشة، أو استخدم لوحة المفاتيح. يغيّر هذا إعدادًا في وحدة التحكم في كل مرة.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">

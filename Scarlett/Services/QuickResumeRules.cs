@@ -188,15 +188,16 @@ namespace Scarlett.Services
         /// <param name="switchedOff">The controller was switched off before the game was frozen for sleep.</param>
         /// <param name="missed">The game missed a device change while it was frozen.</param>
         /// <param name="reconnect">That was the built-in controller (<see cref="MarkMissed"/>).</param>
-        /// <param name="steamInput">
-        /// The game runs through Steam. Only Steam Input needs the reconnect. Other games (Xbox, Epic…) find the controller
-        /// through Windows on their own; their windows are only told again that devices changed.
+        /// <param name="takesReconnect">
+        /// The game runs through Steam (Steam Input needs the reconnect), or the device reconnects for every game
+        /// (<see cref="Devices.IControllerPower.ReconnectsEveryGame"/>). Elsewhere other games (Xbox, Epic…) find the
+        /// controller through Windows on their own; their windows are only told again that devices changed.
         /// </param>
         /// <param name="stillThere">The game has a window, or a process of it still runs. Asked only where it decides.</param>
-        internal static ControllerStep AfterResume(bool switchedOff, bool missed, bool reconnect, bool steamInput, Func<bool> stillThere)
+        internal static ControllerStep AfterResume(bool switchedOff, bool missed, bool reconnect, bool takesReconnect, Func<bool> stillThere)
         {
             if (switchedOff && stillThere()) return ControllerStep.SwitchOn;
-            if (reconnect && steamInput && stillThere()) return ControllerStep.Reconnect;
+            if (reconnect && takesReconnect && stillThere()) return ControllerStep.Reconnect;
             return missed ? ControllerStep.TellWindows : ControllerStep.Nothing;
         }
 
