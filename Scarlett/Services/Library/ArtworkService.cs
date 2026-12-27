@@ -766,8 +766,8 @@ namespace Scarlett.Services.Library
                     // Whatever the store keeps on disk (e.g. Xbox splash screens)
                     if (LocalSource(game, kind) is string local && CopyLocal(local, file + "_local")) return file + "_local";
 
-                    // A game you added yourself that has no art anywhere: its own icon
-                    return game.Source == GameSource.Manual ? await IconTileAsync(game, kind, file) : null;
+                    // A game you added yourself, or a launcher's, that has no art anywhere: its own icon
+                    return game.Source == GameSource.Manual || LauncherGames.Of(game.Source) != null ? await IconTileAsync(game, kind, file) : null;
                 }
                 finally
                 {

@@ -44,6 +44,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.FanCurve, // after 0.2.9
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
                 ExperimentalFeature.Streaming,
+                ExperimentalFeature.LauncherGames, // after 0.2.9.1
             }, ExperimentalFeatures.All);
         }
 

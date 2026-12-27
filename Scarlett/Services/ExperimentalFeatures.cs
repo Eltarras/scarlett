@@ -112,6 +112,12 @@ namespace Scarlett.Services
         /// network or started.
         /// </summary>
         Streaming,
+        /// <summary>
+        /// Games installed by Ubisoft Connect, the EA app and Battle.net in the library (Library.LauncherGames), each with a
+        /// switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// player added by hand stay as they are.
+        /// </summary>
+        LauncherGames,
     }
 
     internal static partial class ExperimentalFeatures

@@ -12900,4 +12900,20 @@ X / Y · X / Y
     <value>اختر Scarlett مرة أخرى ليعود Armoury Crate تلقائيًا إذا ألغيت تثبيت Scarlett يومًا ما (مطالبة مسؤول واحدة).</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
   </data>
+  <data name="Open0" xml:space="preserve">
+    <value>فتح {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>يفتح {0} لإلغاء تثبيتها من هناك</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>ألغِ تثبيت {0} من {1}، ثم عُد إلى هنا</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>يجب إلغاء تثبيتها من {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
 </root>

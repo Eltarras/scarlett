@@ -209,7 +209,11 @@ namespace Scarlett.Services
             if (game.Source == GameSource.Manual)
                 DebugLogger.Log($"[Launch] {game.Name} was added by hand: folder {_dir ?? "unknown"}, package {package ?? "none"}, "
                     + $"programs {(_programs.Count > 0 ? string.Join(", ", _programs) : "unknown")}, started process {rootProcess?.ToString() ?? "none"}");
-            foreach (var p in Snapshot()) if (p.Launcher != null) _baseline.Add(p.Pid);
+            // A launcher's own game starts by starting the launcher: one that came up with this launch counts as started by it,
+            // though it is there already at this first look.
+            bool startsLauncher = LauncherGames.Of(game.Source) != null;
+            foreach (var p in Snapshot())
+                if (p.Launcher != null && !(startsLauncher && p.Started >= _launchedAt)) _baseline.Add(p.Pid);
         }
 
         public TimeSpan Elapsed => DateTime.UtcNow - _started;
@@ -378,7 +382,8 @@ namespace Scarlett.Services
                 case GameSource.Xbox:
                     return new LaunchStage(_xboxScreen ? L10n.Format("XboxIsGetting0Ready", _game.Name) : L10n.Get("StartingTheGame"), 0.35, IntPtr.Zero, prompt);
                 default:
-                    return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
+                    return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher)
+                        : LauncherGames.Of(_game.Source) is { } launcher ? L10n.Format("WaitingFor0", launcher.Name) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
             }
         }
 

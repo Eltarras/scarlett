@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Downloads
 {
-    /// <summary>Uninstalls games without opening their store app.</summary>
+    /// <summary>Uninstalls games without opening their store app. A launcher's game (<see cref="LauncherGames"/>) is the launcher's to uninstall.</summary>
     public static class Uninstaller
     {
         public static bool CanUninstall(Game g) => !g.IsApp && g.Source is not (GameSource.Manual or GameSource.Emulated);
@@ -22,6 +22,26 @@ namespace Scarlett.Services.Downloads
             try { await UninstallFromStoreAsync(g); }
             finally { Uninstalling = null; }
             await LibraryService.ForceRefreshAsync();
+        }
+
+        /// <summary>
+        /// Open the launcher's own way to uninstall one of its games. The launcher asks and deletes; nothing here does, and
+        /// when it is done isn't known: the library is read again when the player comes back.
+        /// </summary>
+        internal static async Task OpenInLauncherAsync(Game g)
+        {
+            DebugLogger.Log($"[Uninstall] {g.Key} ({g.Name}): opening its launcher");
+            switch (g.Source)
+            {
+                case GameSource.Ubisoft: await OpenAsync(UbisoftInstalls.UninstallLink(g.SourceId)); break;
+                default: throw new InvalidOperationException(L10n.Get("ThisEntryCanOnlyBeRemovedFromTheLibrary"));
+            }
+
+            async Task OpenAsync(string link)
+            {
+                if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(link)))
+                    throw new InvalidOperationException(L10n.Format("UninstallItIn0", LauncherGames.Of(g.Source)!.Name));
+            }
         }
 
         private static async Task UninstallFromStoreAsync(Game g)

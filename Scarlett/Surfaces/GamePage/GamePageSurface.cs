@@ -711,6 +711,8 @@ namespace Scarlett.Surfaces
             {
                 GpStoreText.Text = StoreName(c.Source) + (c == cheapest && copies.Count(x => x.State == CopyState.NotOwned) > 1 ? L10n.Get("Lowest") : "")
                                    + (copies.Count > 1 ? L10n.Format("0Options", copies.Count) : "");
+                // A launcher has no icon here: its name takes the place.
+                GpStoreIcon.Visibility = LauncherGames.Of(c.Source) == null ? Visibility.Visible : Visibility.Collapsed;
                 // The icon it shows is the store's: the same store keeps it (it was looked up and set for that store),
                 // rather than blanking it and looking it up again on every refresh.
                 if (_storeIconFor != c.Source || GpStoreIcon.Source == null)
@@ -807,6 +809,7 @@ namespace Scarlett.Surfaces
             GameSource.Xbox => Palette.Store.Xbox,
             GameSource.Epic => Palette.Store.Epic,
             GameSource.Gog => Palette.Store.Gog,
+            GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };
 
