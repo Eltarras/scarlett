@@ -3,7 +3,7 @@ using System;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Whether a resumed Steam game, frozen while the built-in controller went away and came back, still needs the
+    /// Whether a resumed game, frozen while the built-in controller went away and came back, still needs the
     /// controller reconnected for it (QuickResume). Steam Input in the game only picks the controller up from a reconnect
     /// it sees while running, so the question is whether the controller came back after the game was unfrozen. Pure: the
     /// tests check it.
@@ -19,10 +19,33 @@ namespace Scarlett.Services
         /// </summary>
         internal static readonly TimeSpan SteamLogLag = TimeSpan.FromSeconds(3);
 
+        /// <summary>
+        /// How long after the thaw the controller has to be seen arriving to count as arriving while the game ran. A game
+        /// waiting for the first press after a wake is unfrozen within milliseconds of the controller's return, as only
+        /// the controller can give that press, and Windows can tell Scarlett of the same return once more a moment later.
+        /// On a Go 2, returns 23 ms to 0.8 s before the thaw were missed, and those about 4 s after it were not
+        /// (2026-12-17 to 26).
+        /// </summary>
+        internal static readonly TimeSpan RunningFrom = TimeSpan.FromSeconds(1);
+
+        /// <summary>The controller arrived with the game running.</summary>
+        /// <param name="arrivalBeforeThaw">As in <see cref="Decide"/>.</param>
+        internal static bool CameBackRunning(TimeSpan? arrivalBeforeThaw) => arrivalBeforeThaw is { } before && before <= -RunningFrom;
+
+        /// <summary>
+        /// The controller was switched off before the game was frozen for sleep, but came back by itself before the game
+        /// ran, so switching it on connected nothing and the game still waits for it: reconnect.
+        /// </summary>
+        /// <param name="alreadyBack">It was there before it was switched on (<see cref="Devices.IControllerPower.AlreadyBack"/>).</param>
+        /// <param name="arrivalBeforeThaw">As in <see cref="Decide"/>.</param>
+        internal static bool MissedReturn(bool alreadyBack, TimeSpan? arrivalBeforeThaw) => alreadyBack && !CameBackRunning(arrivalBeforeThaw);
+
         internal enum Return
         {
             /// <summary>The controller came back with the game running in front: nothing to do.</summary>
             InFront,
+            /// <summary>Not a Steam game, and the controller came back with it running: nothing to do.</summary>
+            Running,
             /// <summary>Steam opened the controller after the game was unfrozen: nothing to do.</summary>
             SteamFound,
             /// <summary>
@@ -40,9 +63,11 @@ namespace Scarlett.Services
         /// How long before the thaw Scarlett last saw the built-in controller arrive (negative: after it), or null when it
         /// never did.
         /// </param>
-        internal static Return Decide(bool returnedInFront, bool steamOpened, TimeSpan? arrivalBeforeThaw)
+        /// <param name="steamGame">False for a game without Steam, whose log then says nothing about it.</param>
+        internal static Return Decide(bool returnedInFront, bool steamOpened, TimeSpan? arrivalBeforeThaw, bool steamGame = true)
         {
             if (returnedInFront) return Return.InFront;
+            if (!steamGame) return CameBackRunning(arrivalBeforeThaw) ? Return.Running : Return.Reconnect;
             if (!steamOpened) return Return.Reconnect;
             if (arrivalBeforeThaw is { } before && before > TimeSpan.Zero && before <= SteamLogLag) return Return.SteamLate;
             return Return.SteamFound;

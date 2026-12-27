@@ -10662,7 +10662,7 @@ X / Y · X / Y
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>在游戏因睡眠被冻结之前，控制器会切换到 DirectInput，让游戏在仍在运行时看到 Xbox 手柄离开；游戏再次运行后切回 Xbox 模式。适用于睡眠后丢失控制器的游戏。唤醒时请按 Legion L 或 R、触摸屏幕或使用键盘。每次都会更改控制器中的一项设置。</value>
+    <value>在游戏因睡眠被冻结之前，控制器会切换到 DirectInput，让游戏在仍在运行时看到 Xbox 手柄离开；游戏再次运行后切回 Xbox 模式。之前已挂起的游戏，在睡眠后恢复时也会这样切换一次，恢复时间会多约五秒。适用于睡眠后丢失控制器的游戏。唤醒时请按 Legion L 或 R、触摸屏幕或使用键盘。每次都会更改控制器中的一项设置。</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">

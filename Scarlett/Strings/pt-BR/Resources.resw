@@ -10470,7 +10470,7 @@ Menu · M    Exibir · V</value>
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>Antes de um jogo ser congelado para o modo de suspensão, o controle muda para DirectInput, para que o jogo veja o controle Xbox sair enquanto ainda está rodando, e volta ao modo Xbox quando o jogo está rodando de novo. Para jogos que perdem o controle depois da suspensão. Para acordar, aperte Legion L ou R, toque na tela ou use o teclado. Isso muda uma configuração do controle a cada vez.</value>
+    <value>Antes de um jogo ser congelado para o modo de suspensão, o controle muda para DirectInput, para que o jogo veja o controle Xbox sair enquanto ainda está rodando, e volta ao modo Xbox quando o jogo está rodando de novo. O mesmo acontece com um jogo suspenso antes, quando você o retoma depois de uma suspensão, o que leva uns cinco segundos a mais. Para jogos que perdem o controle depois da suspensão. Para acordar, aperte Legion L ou R, toque na tela ou use o teclado. Isso muda uma configuração do controle a cada vez.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">

@@ -228,6 +228,17 @@ namespace Scarlett.Services.Devices
         /// </summary>
         bool ReconnectWhole() => false;
         /// <summary>
+        /// Every game that was frozen while the controller left and came back gets the reconnect, not only Steam's: this
+        /// controller leaves Windows at every standby, and games of any store were seen without it afterwards. A Legion
+        /// with Switch controller mode chosen.
+        /// </summary>
+        bool ReconnectsEveryGame => false;
+        /// <summary>
+        /// The controller is connected with its gamepad now, whatever <see cref="IsOff"/> says: a Legion's comes back from
+        /// a standby in Xbox mode by itself, so <see cref="TurnOn"/> then connects nothing. Takes a few milliseconds.
+        /// </summary>
+        bool AlreadyBack => false;
+        /// <summary>
         /// Windows said devices changed (any thread). Must return at once: a device with work to do then queues it.
         /// </summary>
         void DevicesChanged() { }
