@@ -339,6 +339,7 @@ namespace Scarlett.Tests
             {
                 [GamepadInputId.A] = 0x0D, [GamepadInputId.B] = 0x1B, [GamepadInputId.X] = 0x2E,
                 [GamepadInputId.DPadUp] = 0x26, [GamepadInputId.DPadDown] = 0x28, [GamepadInputId.DPadLeft] = 0x25, [GamepadInputId.DPadRight] = 0x27,
+                [GamepadInputId.LB] = 0x25, [GamepadInputId.RB] = 0x27,
             };
             foreach (var id in DesktopMap.Buttons)
                 Assert.Equal(keys.TryGetValue(id, out int key) ? key : 0, DesktopMap.Get(s, id).Key);
