@@ -139,6 +139,31 @@ namespace Scarlett.Surfaces
             _host.ShowToast(hidden ? L10n.Format("Hid0FindItUnderLibraryHidden", g.Name) : L10n.Format("0IsBackInYourLibrary", g.Name));
         }
 
+        /// <summary>
+        /// Moves a title to Apps, or to the games: every installed copy of it. It then counts as what it is listed as, so a game
+        /// held behind Scarlett is let go. A suspended one has to be resumed or closed first: nothing resumes an app.
+        /// </summary>
+        private void MoveKind(Game g)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            bool toApps = !g.IsApp;
+            var copies = LibraryCatalog.MovedTogether(g, LibraryService.Apps, game => _libraryFeed.EntryFor(game).Games);
+            if (copies.Any(c => QuickResume.IsSuspended(c.Key)))
+            {
+                _host.ShowToast(L10n.Format("MoveSuspended0", g.Name));
+                return;
+            }
+            foreach (var c in copies) HomeGameHold.ReleaseGame(c.Key, "it is moved between Games and Apps");
+            _gamePage.Close();
+            _host.CloseAllPanels();
+            LibraryService.MoveTo(copies, toApps);
+            // Art found for a game isn't an app's, nor the other way round; a store's game keeps its own.
+            foreach (var c in copies.Where(c => !toApps || TitleKinds.ShownByIcon(c))) ArtworkService.Forget(c);
+            _homeSurface.ForgetHeroArt();
+            _host.Rebuild();
+            _host.ShowToast(L10n.Format(toApps ? "MovedToApps0" : "MovedToGames0", g.Name));
+        }
+
         private void SaveRename(List<Game> copies, string? name)
         {
             name = name?.Trim();

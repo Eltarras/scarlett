@@ -25,6 +25,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Move a title between Games and Apps.** Scarlett goes by what Steam calls a title, or by how you added it, and that can
+  put a program among your games or a game among your apps. **≡ Options → Move to Apps** or **Move to Games** moves it, and
+  it stays there after a restart or a library refresh. Move it back and Scarlett decides again. An app isn't on Home and has
+  no time played, game preset, Quick Resume or save backups; what a game had of those is kept for when you move it back. A
+  store's game keeps its art, its updates and Uninstall as an app. Emulated games can't be moved. Suggested by Reba on
+  Discord.
 - **Games you buy on Steam show up without Refresh library.** Scarlett read the list of games you own when it started, and a
   handheld that sleeps rather than restarts doesn't start it again for days. Now the list is also read again when you come
   back to Scarlett or wake the device there, at most every 15 minutes, and never while a game is running. It needs your

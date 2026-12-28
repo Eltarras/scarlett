@@ -283,6 +283,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameBehindScarlett { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
+        /// <summary>Titles you moved between Games and Apps (by game key): true, to Apps. Replaced, never changed in place (TitleKinds).</summary>
+        public Dictionary<string, bool> TitlesMoved { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>

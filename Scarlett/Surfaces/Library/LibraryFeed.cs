@@ -58,7 +58,7 @@ namespace Scarlett.Surfaces
 
         private List<LibraryEntry> BuildEntries()
         {
-            var hidden = LibraryService.Hidden;
+            var hidden = LibraryCatalog.NotListedAsOwned(LibraryService.Hidden, LibraryService.Apps);
             var visible = LibraryService.Games.Where(g => !LibraryService.IsHidden(g));
             return LibraryCatalog.Build(visible, hidden, _owned);
         }
@@ -144,7 +144,10 @@ namespace Scarlett.Surfaces
         public static async Task<string?> CoverArtAsync(Game game) =>
             await ArtworkService.GetAsync(game, ArtKind.Cover) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
 
-        /// <summary>An app's tile where apps are shown as icons (Library → Apps): its own icon alone, or null (a game has none).</summary>
-        public static Task<string?> IconArtAsync(Game game) => ArtworkService.GetAsync(game, ArtKind.Icon);
+        /// <summary>
+        /// An app's tile where apps are shown as icons (Library → Apps): its own icon alone, or the art of a game moved there
+        /// that has none. Null for a game.
+        /// </summary>
+        public static Task<string?> IconArtAsync(Game game) => ArtworkService.AppIconOrArtAsync(game);
     }
 }
