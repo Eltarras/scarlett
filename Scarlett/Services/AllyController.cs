@@ -23,7 +23,7 @@ namespace Scarlett.Services
     /// (<see cref="TriggersConfirmed"/>). The chip forgets them when it resets, like the mappings.
     /// Commands 0x04 (stick dead zones), 0x06 and 0x1C (vibration strength) are built in <see cref="ControllerFeel"/>.
     /// </summary>
-    internal static class AllyController
+    internal static partial class AllyController
     {
         private const int ReportLength = AllyChipReports.ReportLength;
         private const byte ReportId = AllyChipReports.ReportId, CodePage = AllyChipReports.CodePage;
@@ -314,6 +314,7 @@ namespace Scarlett.Services
         /// </summary>
         private static bool? SwitchOff()
         {
+            LetGoOfLights();
             using var h = OpenConfig();
             if (h == null) return null;
             if (HidD_SetFeature(h, AllyChipReports.Switch(off: true), ReportLength)) return true;
@@ -591,37 +592,36 @@ namespace Scarlett.Services
             return HidD_GetFeature(h, reply, reply.Length) && reply[2] == cmd ? reply : null;
         }
 
-        private static bool Ready(SafeFileHandle h)
-        {
-            for (int i = 0; i < 6; i++)
+        private static readonly AllyReadiness Readiness = new();
+
+        private static bool Ready(SafeFileHandle h) => Readiness.Check(
+            () =>
             {
-                var buf = new byte[ReportLength];
-                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdCheckReady; buf[3] = 1;
-                if (HidD_SetFeature(h, buf, buf.Length))
-                {
-                    var reply = new byte[ReportLength];
-                    reply[0] = ReportId;
-                    if (HidD_GetFeature(h, reply, reply.Length) && reply[2] == CmdCheckReady) return true;
-                }
-                System.Threading.Thread.Sleep(2);
-            }
-            return false;
-        }
+                var greeting = StickLightingReports.Greeting(ReportId);
+                if (!HidD_SetFeature(h, greeting, greeting.Length))
+                    DebugLogger.Log($"[Ally] ASUS greeting failed: {Marshal.GetLastWin32Error()}");
+            },
+            () => Query(h, CmdCheckReady) != null, System.Threading.Thread.Sleep);
 
         private static SafeFileHandle? OpenConfig()
         {
             foreach (var path in DevicePaths())
+                if (OpenConfigAt(path) is { } h) return h;
+            return null;
+        }
+
+        /// <summary>The device at this path, if it opens and is the configuration collection.</summary>
+        private static SafeFileHandle? OpenConfigAt(string path)
+        {
+            var h = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h.IsInvalid) { h.Dispose(); return null; }
+            if (HidD_GetPreparsedData(h, out var pd))
             {
-                var h = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
-                if (h.IsInvalid) { h.Dispose(); continue; }
-                if (HidD_GetPreparsedData(h, out var pd))
-                {
-                    HidP_GetCaps(pd, out var caps);
-                    HidD_FreePreparsedData(pd);
-                    if (caps.UsagePage == 0xFF31 && caps.Usage == 0x76 && caps.FeatureReportByteLength == ReportLength) return h;
-                }
-                h.Dispose();
+                HidP_GetCaps(pd, out var caps);
+                HidD_FreePreparsedData(pd);
+                if (caps.UsagePage == 0xFF31 && caps.Usage == 0x76 && caps.FeatureReportByteLength == ReportLength) return h;
             }
+            h.Dispose();
             return null;
         }
 

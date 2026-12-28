@@ -4454,6 +4454,38 @@
     <value>Efek</value>
     <comment>Settings → System — stick lighting effect</comment>
   </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Ikuti Layar dalam Game</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>Dalam game, lampu mengambil warnanya dari gambar, tertinggal sekitar setengah detik. Di tempat lain lampu menampilkan pilihan Anda, begitu juga saat baterai di bawah 20% atau Penghemat energi aktif. Lampu yang terus berubah dapat mengganggu sebagian orang.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Mati dengan sendirinya: kontroler bermasalah saat lampu berubah. Aktifkan untuk mencoba lagi</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Memerlukan {0} pada “{1}”</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Sisi</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Setiap stik dapat mengikuti separuh gambarnya, atau keduanya berbagi satu warna.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Kiri dan Kanan Terpisah</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Satu Warna</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>Statis</value>
     <comment>Settings → System — stick lighting effect: one steady colour</comment>
@@ -5109,6 +5141,38 @@
   <data name="0IsBackInYourLibrary" xml:space="preserve">
     <value>{0} kembali ke pustaka Anda</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>Pindahkan ke Aplikasi</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>Untuk sesuatu yang bukan game. Aplikasi tidak tampil di Beranda dan tidak punya waktu bermain, preset game, atau Quick Resume.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>Pindahkan ke Game</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>Menampilkannya di Beranda dan bersama game Anda, dengan waktu bermain, preset game, dan Quick Resume.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>Anda memindahkannya ke sini. Ini mengembalikannya ke tempat semula.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>{0} dipindahkan. Temukan di “Pustaka → Aplikasi”.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} kini ada bersama game Anda</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} sedang ditangguhkan. Lanjutkan atau tutup dulu, lalu pindahkan.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
   </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>Nama tidak berubah</value>
@@ -10022,6 +10086,30 @@
     <value>Mengunduh penginstal terverifikasi terbaru dan menginstal ulang Scarlett. Penginstal akan bertanya sebelum mengganti file.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Hapus widget Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Lakukan ini sebelum mencopot pemasangan Scarlett. Jika tidak, Windows meninggalkan widgetnya.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>Hapus widget Scarlett dari Game Bar? Pembaruan berikutnya atau Perbaiki Scarlett akan mengembalikannya.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Menghapus widget…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>Widget Game Bar telah dihapus</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>Widget tidak dapat dihapus. Copot pemasangan Scarlett Command Center di Pengaturan Windows → Aplikasi → Aplikasi yang diinstal.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Atur Tab</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
@@ -11870,6 +11958,10 @@
     <value>Game dari GOG, Ubisoft, EA, dan Battle.net, serta game Epic yang dipasang dengan peluncur Epic sendiri, diperbarui oleh peluncurnya dan tidak tampil di sini.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher juga memperbarui game-nya sendiri.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Tutup atau tangguhkan game Anda dulu, lalu periksa pembaruan.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -12738,6 +12830,10 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>{0} dimulai lewat peluncur Rockstar, yang hanya menerima gim yang dipasang oleh Epic Games Launcher. Jadi, pasang di sana. Setelah selesai, gim muncul di pustakamu di sini dan bisa dimulai dengan Mainkan.</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic sedang memasang gim ini</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Pasang di Epic Games Launcher</value>
     <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
@@ -12773,5 +12869,29 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="EpicUninstallThere0" xml:space="preserve">
     <value>Konfirmasi di Epic Games Launcher untuk menghapus {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>Hibernasi</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>Mematikan daya setelah sekitar satu menit agar baterai tidak terkuras. Memulai lagi perlu waktu sedikit lebih lama.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>Mematikan daya agar baterai tidak terkuras. Memulai lagi perlu waktu sedikit lebih lama.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>Hibernasikan perangkat?</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>Terakhir kali perangkat Anda tidak dapat kembali dari hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>Hibernasi tidak berhasil</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
   </data>
 </root>

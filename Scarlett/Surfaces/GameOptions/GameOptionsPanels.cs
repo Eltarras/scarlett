@@ -148,7 +148,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The library's copy of a store game, when it is installed.</summary>
-        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
+        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g =>
             (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
             (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
 
@@ -281,6 +281,14 @@ namespace Scarlett.Surfaces
                 Glyph = "\uE8AB",
                 Invoke = () => { _host.CloseAllPanels(); EpicHandoverPanel.Open(_host, g); },
             });
+            // Steam's own word, or how you added it, decides at first; this is for the titles that end up in the wrong list.
+            AddGameAction("moveKind", 590, TitleKinds.CanMove, g => new PadRow
+            {
+                Label = L10n.Get(g.IsApp ? "MoveToGames" : "MoveToApps"),
+                Detail = L10n.Get(TitleKinds.IsMoved(g) ? "MovedByYouDetail" : g.IsApp ? "MoveToGamesDetail" : "MoveToAppsDetail"),
+                Glyph = "\uE8DE",
+                Invoke = () => MoveKind(g),
+            });
             AddGameAction("hide", 600, null, g =>
             {
                 bool isHidden = LibraryService.IsHidden(g);
@@ -328,7 +336,9 @@ namespace Scarlett.Surfaces
                 };
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
-            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            // Epic's launcher is installing it: said here, and the launcher is where to look at it.
+            AddStoreAction("epicInstalling", 350, t => t.Installed == null && EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("OpenEpicLauncher"), Detail = L10n.Get("EpicIsInstalling"), Glyph = "\uE8A7", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true } && !EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
         }
 
         /// <summary>

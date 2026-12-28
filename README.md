@@ -40,7 +40,10 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
-  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app and Battle.net.
+  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app, Battle.net and
+  RecompLauncher.
+  A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
+  **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
   RetroBat, RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
   drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't
@@ -77,6 +80,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Waking from hibernation takes a little longer than waking from standby. While the device hibernates, its screen is
   black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, Scarlett
   says so at the next start and turns Hibernate off.
+  On the Experimental channel, a **Hibernate** button beside Sleep in the menu and Quick access does it once, whatever the
+  setting says. It isn't on ROG Allys yet.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the last game
   each friend played, with that game ready to play or open. Read and answer Xbox messages there; Steam and Epic
   messages are on the Experimental channel. Epic doesn't share who is online, so its friends show when they were last
@@ -92,7 +97,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   close a game and adjust performance, display and controller settings. The menu can pause the current game while it
   is open. Over other apps, and over games with the in-game menu off, Command Center opens Quick access, in place of
   Game Bar: a card beside the game, which keeps running, opening on the game's Resume, Home, Suspend and Close game,
-  what else is open and what you played lately, with its achievements and Command Center's tiles on the next tabs.
+  what else is open and what you played lately, with Command Center's tiles and the game's achievements on the next tabs.
   Brightness and volume are sliders down its left side. In Scarlett, Command Center or View opens the same Quick
   access card over Home, on what is open and what you played lately, with Command Center's tiles, controller, sound,
   power and Settings one tab along. Command Center's tiles are a board you can edit: move them, make them wide or
@@ -377,6 +382,7 @@ From 0.2.9, the Experimental channel adds:
   console yet)
 - installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
   launchers yet)
+- games installed by RecompLauncher in the library (after 0.2.9; not tried with the real launcher yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
@@ -392,6 +398,8 @@ From 0.2.9, the Experimental channel adds:
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
 - games that update by themselves while you charge (off until you turn it on)
+- ROG Allys: stick lights that take their colours from the screen in games (after 0.2.9; off until you turn it on, not
+  tried on one yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
   while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
@@ -419,8 +427,13 @@ run this, and restart:
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up
 when the app is uninstalled, so otherwise a disabled virtual display driver, two scheduled tasks, a folder in
-Program Files and the driver signer's certificate among the trusted publishers stay behind. Then uninstall Scarlett
-from Windows Settings → **Apps → Installed apps**.
+Program Files and the driver signer's certificate among the trusted publishers stay behind.
+
+Windows also leaves the Game Bar widget behind. Remove it first too: **Settings → Updates and about →
+Remove the Game Bar widget**. Then uninstall Scarlett from Windows Settings → **Apps → Installed apps**.
+
+If you already uninstalled Scarlett and the widget is still in Game Bar, uninstall **Scarlett Command Center** in the same
+list.
 
 ## Build from source
 
