@@ -241,6 +241,23 @@ namespace Scarlett.Services.Power
             status.Scarlett && status.Conflicts.Any(conflict => conflict.Resource == ControlResource.Controller);
 
         /// <summary>
+        /// Whether a switch ends with an Ally's controls put in gamepad mode. The maker's software has a mouse mode for the
+        /// desktop, and switching it off or on can leave the controls in it: Scarlett's screens then get no gamepad. Not
+        /// when a third-party app gets the device (it sets the mode itself), nor when the maker's software gets the buttons
+        /// too (<paramref name="givesButtons"/>): nothing may be written after it then.
+        /// </summary>
+        public static bool SwitchSetsGamepad(bool toScarlett, bool toMaker, bool givesButtons) => toScarlett || (toMaker && !givesButtons);
+
+        /// <summary>
+        /// Whether the gamepad mode is still to be set: <paramref name="owed"/> by a switch during first-run setup, when
+        /// nothing may be written to the controller, or by a start with Scarlett in control on an Ally whose mapping it
+        /// doesn't write (the mapping sets the mode itself). Only once setup is finished, not while another app has the
+        /// controller's mapping (<paramref name="appHasMapping"/>), and not in a safe start.
+        /// </summary>
+        public static bool GamepadDue(bool owed, bool setupDone, bool appHasMapping, bool safeStart) =>
+            owed && setupDone && !appHasMapping && !safeStart;
+
+        /// <summary>
         /// The steps a switch of the device to <paramref name="target"/> (null = Scarlett) goes through, in order. It
         /// mirrors what the handoff does: the maker's software and G-Helper are switched off whenever they are on this PC
         /// and aren't the target, because either could have been started since. <paramref name="allyControls"/>: the

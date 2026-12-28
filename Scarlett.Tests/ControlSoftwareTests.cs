@@ -490,5 +490,22 @@ namespace Scarlett.Tests
         [InlineData(null, null)]
         public void ControllerModeIsReadFromGHelpersSettings(string? config, int? mode) =>
             Assert.Equal(mode, GHelperScripts.ControllerMode(config));
+
+        [Theory]
+        [InlineData(true, false, false, true)]   // Scarlett takes the device from Armoury Crate or G-Helper
+        [InlineData(false, true, false, true)]   // to Armoury Crate, the buttons stay Scarlett's (or it's an X20)
+        [InlineData(false, true, true, false)]   // Armoury Crate gets the buttons too: nothing is written after it
+        [InlineData(false, false, false, false)] // G-Helper or Handheld Companion sets the mode itself
+        public void ASwitchEndsWithTheControlsAsAGamepad(bool toScarlett, bool toMaker, bool givesButtons, bool sets) =>
+            Assert.Equal(sets, ControlSoftware.SwitchSetsGamepad(toScarlett, toMaker, givesButtons));
+
+        [Theory]
+        [InlineData(true, true, false, false, true)]
+        [InlineData(false, true, false, false, false)] // done, or never needed
+        [InlineData(true, false, false, false, false)] // first-run setup isn't finished: nothing is written
+        [InlineData(true, true, true, false, false)]   // G-Helper has the controller, or Armoury Crate the buttons
+        [InlineData(true, true, false, true, false)]   // a safe start leaves the controller alone
+        public void TheGamepadModeWaitsForSetupAndForNobodyElseHavingTheController(bool owed, bool setupDone, bool appHasMapping, bool safeStart, bool due) =>
+            Assert.Equal(due, ControlSoftware.GamepadDue(owed, setupDone, appHasMapping, safeStart));
     }
 }
