@@ -5494,6 +5494,10 @@ Menu · M    View · V</value>
     <value>Windows не позволила Scarlett заморозить игру</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>Игра запущена от имени администратора. Отключите это для игры и её лаунчера: щёлкните файл .exe правой кнопкой мыши, затем Свойства → Совместимость → Запускать эту программу от имени администратора.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows не запустила Scarlett Setup.</value>
     <comment>UpdateCheck.cs</comment>

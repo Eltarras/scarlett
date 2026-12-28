@@ -1595,6 +1595,7 @@
   <data name="ItUsesAntiCheatFrozenGameAsTampering" xml:space="preserve"><value>Usa antitrampas, que puede tratar un juego congelado como manipulación</value></data>
   <data name="TheGameIsNotRunning" xml:space="preserve"><value>El juego no se está ejecutando</value></data>
   <data name="WindowsDidnTAllowScarlettToFreeze" xml:space="preserve"><value>Windows no permitió que Scarlett congelara el juego</value></data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve"><value>El juego se ejecuta como administrador. Desactívalo en el juego y en su launcher: haz clic derecho en el .exe y ve a Propiedades → Compatibilidad → Ejecutar este programa como administrador.</value></data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve"><value>Windows no inició el instalador de Scarlett.</value></data>
   <data name="ScarlettSetupIsLargerThanExpected" xml:space="preserve"><value>El instalador de Scarlett es más grande de lo esperado.</value></data>
   <data name="SetupDownloadCouldNotBeVerified" xml:space="preserve"><value>No se pudo verificar la descarga del instalador de Scarlett.</value></data>

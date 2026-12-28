@@ -6729,6 +6729,10 @@ Menu · M    View · V</value>
     <value>Accedi a Epic Games nelle impostazioni prima</value>
     <comment>Uninstaller.cs</comment>
   </data>
+<data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>Il gioco viene eseguito come amministratore. Disattivalo per il gioco e per il suo launcher: fai clic destro sul file .exe, poi Proprietà → Compatibilità → Esegui questo programma come amministratore.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+</data>
   <data name="LaunchersSection" xml:space="preserve">
     <value>Launcher</value>
     <comment>LibrarySettingsRows.cs — section over Preload game launchers</comment>

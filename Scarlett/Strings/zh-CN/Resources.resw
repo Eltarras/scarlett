@@ -5392,6 +5392,10 @@ X / Y · X / Y
     <value>Windows 不允许 Scarlett 冻结这个游戏</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>游戏正以管理员身份运行。请为游戏及其启动器关闭此选项：右键点击 .exe 文件，然后依次选择 属性 → 兼容性 → 以管理员身份运行此程序。</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows 未能启动 Scarlett 安装程序。</value>
     <comment>UpdateCheck.cs</comment>

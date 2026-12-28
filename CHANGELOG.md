@@ -34,6 +34,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Scarlett says when a game can't be suspended because it runs as administrator,** and how to turn that off. It only said
+  that Windows didn't allow it. When Scarlett can't tell, it still says that. Reported by sgbuslover1234 on Discord.
 - **Report a problem sends everything you wrote.** What you added was cut off after 200 characters. The report now carries
   up to 4,000, with names, addresses and keys taken out of all of it as before. Found through app reports that ended in the
   middle of a sentence.
