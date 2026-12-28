@@ -7,8 +7,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Home runs at its normal refresh rate while a game waits behind it.** With a game preset that sets a lower refresh rate,
   such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
-  to the normal rate while you are on Home and sets the game's again when you return to it. This should also stop a Legion
-  Go 2 screen from staying at 30 Hz after such a game is closed from Home. Not tried on a handheld yet.
+  to the normal rate while you are on Home and sets the game's again when you return to it. Not tried on a
+  handheld yet.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick
