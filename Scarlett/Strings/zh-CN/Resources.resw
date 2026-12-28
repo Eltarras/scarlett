@@ -8416,7 +8416,15 @@ X / Y · X / Y
     <value>增强触控板（实验性）</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>快速轻扫从一开始就能移动指针。Windows 会忽略每次滑动的开头，因此短促的轻扫可能毫无反应；在 Scarlett 自己的界面上、Windows 中以及其他程序中，Scarlett 会补上缺少的部分。不用于游戏（使用鼠标操控的游戏除外），也不用于以管理员身份运行的程序；带反作弊的游戏打开时，不会发送任何内容。</value>
+    <value>快速轻扫从一开始就能移动指针。Windows 会忽略每次滑动的开头，因此短促的轻扫可能毫无反应；在 Scarlett 自己的界面上、Windows 中以及其他程序中，Scarlett 会补上缺少的部分。在游戏中，仅在使用鼠标操控或您在该游戏的“操控方式”中开启时生效；不用于以管理员身份运行的程序；带反作弊的游戏打开时，不会发送任何内容。</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>在此游戏中，快速轻扫也从一开始就生效。Scarlett 会像鼠标一样发送 Windows 忽略的移动。</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett 无法检查此游戏是否带有反作弊，因此保持关闭。</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
   <data name="TrackpadSpeed" xml:space="preserve">
     <value>触控板速度</value>

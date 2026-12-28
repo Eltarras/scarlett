@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Library;
+using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -139,6 +140,8 @@ namespace Scarlett.Services
             var facts = new TrackpadStartFacts(SettingsStore.Data.EnhancedTrackpad, ExperimentalFeatures.Channel, Device,
                 SettingsStore.Data.EnhancedTrackpad ? Front(front) : ScarlettScreens.IsScreen(front) ? TrackpadFront.Scarlett : TrackpadFront.Unknown,
                 DesktopControlsService.Active, own ? false : null, null);
+            var inFront = facts.Front == TrackpadFront.Game ? DesktopControlsService.LibraryGame((int)pid) : null;
+            facts = facts with { ChosenInGame = GameTrackpads.Of(inFront?.Key).Enhanced };
             if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
             {
                 Apply(facts);
@@ -147,7 +150,8 @@ namespace Scarlett.Services
             // Another program in front: nothing over it before it has been looked at. Over Scarlett it may go on meanwhile.
             if (started || (!own && !waits)) Apply(facts);
             Interlocked.Exchange(ref _lookedAt, Environment.TickCount64);
-            var games = PowerService.RunningGames().Where(game => !game.IsApp).ToArray();
+            // The one in front among them even if Scarlett hasn't noticed its start yet.
+            var games = PowerService.RunningGames().Where(game => !game.IsApp).Concat(inFront != null ? [inFront] : []).DistinctBy(game => game.Key).ToArray();
             // Before the look, so that a game let go meanwhile makes it worthless.
             int ticket = TrackpadStartInput.Ticket;
             Func<bool>? suspended = null;
@@ -161,12 +165,13 @@ namespace Scarlett.Services
                         string? folder = GameIdentity.Folder(game);
                         return new AntiCheatFacts { Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
                     }).ToArray();
+                    bool vac = games.Any(HasVac);
                     facts = facts with
                     {
                         AntiCheat = TrackpadStartGate.AntiCheatNear(running,
-                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)),
+                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase), vac),
                     };
-                    if (TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
+                    if (!vac && TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
                     {
                         suspended = () => OnlySuspended(running);
                         facts = facts with { AntiCheatSuspended = suspended() };
@@ -176,6 +181,10 @@ namespace Scarlett.Services
                 dispatcher.TryEnqueue(() => { if (ask == Volatile.Read(ref _ask)) Apply(facts, ticket, suspended); });
             });
         }
+
+        /// <summary>Steam lists the game with Valve's anti-cheat (kept in memory; read from Steam's file the first time). Any thread.</summary>
+        private static bool HasVac(Models.Game game) =>
+            GameControlsService.SteamApp(game) is { } app && GameDisplayName.Apps()?.TryGetValue(app, out var record) == true && record.Controls.Vac;
 
         /// <summary>What the window in front is. A lookup and a few questions to Windows, as desktop controls ask them on every change.</summary>
         private static TrackpadFront Front(IntPtr window)
