@@ -50,6 +50,7 @@ namespace Scarlett
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
         private readonly GyroAimService _gyroAim;
+        private readonly Services.ScreenLights.ScreenLightsService _screenLights;
         private readonly DesktopControlsService _desktopControls;
         private readonly Controls.AchievementPopup _achievementPopup;
         private readonly DispatcherQueueTimer _menuShortcut;
@@ -172,6 +173,7 @@ namespace Scarlett
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
+            _screenLights = new Services.ScreenLights.ScreenLightsService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
             DesktopControlsService.ActionRequested += OnDesktopAction;
             TrackpadStart.Start(DispatcherQueue);
@@ -269,6 +271,7 @@ namespace Scarlett
             Run("the controller's mapping", GameControllerMapping.WriteAfterSafeStart);
             // Writes the rings and the Xbox button light ("start") once it has looked for the control apps.
             Run("the lighting", AllyLighting.Start);
+            Run("the lights that match the screen", Services.ScreenLights.ScreenLightsService.MenuContextChanged);
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
             Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
@@ -938,6 +941,7 @@ namespace Scarlett
             // The built-in controls back on if they were off for another controller: before the controller mapping's exit
             // write, which then goes to the controller as it is left.
             ExternalControllerSwitch.ShutDown();
+            _screenLights.Dispose(); // the chosen lights back, before the controller's last write
             _controllerMapping.Dispose();
             _gyroAim.Dispose();
             // After the controller mapping: its exit write already puts the paddles back from desktop controls' stand-in keys.

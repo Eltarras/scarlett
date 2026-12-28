@@ -233,6 +233,7 @@ namespace Scarlett.Services
 
         private static bool Run(string task)
         {
+            ScreenLights.ScreenLightsService.ControllerSwitched();
             int code = Schtasks.Run(out string output, TaskLimit, "/run", "/tn", task);
             if (code != 0) DebugLogger.Log($"[Controller] task {task} didn't start: exit {code}{(output.Length > 0 ? " (" + output + ")" : "")}");
             return code == 0;

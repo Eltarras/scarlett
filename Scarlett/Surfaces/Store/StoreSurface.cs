@@ -311,6 +311,7 @@ namespace Scarlett.Surfaces
             if (entry?.Installed == true) return L10n.Get("Installed");
             var job = g.Offers.Select(o => o.Item).Where(i => i != null).Select(i => DownloadManager.Find(i!)).FirstOrDefault(j => j is { Active: true });
             if (job != null) return job.Badge;
+            if (entry?.Owned.Any(EpicHandovers.EpicInstalls) == true) return L10n.Get("DownloadBadgeInstalling");
             if (entry?.Owned.Count > 0) return L10n.Get("Owned");
             var best = g.Cheapest;
             if (best == null) return null;
