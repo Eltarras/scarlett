@@ -55,7 +55,7 @@ namespace Scarlett.Surfaces
 
         private List<LibraryEntry> BuildEntries()
         {
-            var hidden = LibraryService.Hidden;
+            var hidden = LibraryCatalog.NotListedAsOwned(LibraryService.Hidden, LibraryService.Apps);
             var visible = LibraryService.Games.Where(g => !LibraryService.IsHidden(g));
             return LibraryCatalog.Build(visible, hidden, _owned);
         }

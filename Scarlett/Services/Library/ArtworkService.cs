@@ -724,7 +724,8 @@ namespace Scarlett.Services.Library
                     if (game.IsApp && game.Source == GameSource.Steam)
                         return await SteamAppArtAsync(game, kind, file) ?? await IconTileAsync(game, kind, file);
                     // Apps you added aren't games: looking them up by name only finds some game's art. They get their own icon.
-                    if (game.IsApp) return await IconTileAsync(game, kind, file);
+                    // (A store's game moved to Apps is still that game, and keeps its art.)
+                    if (TitleKinds.ShownByIcon(game)) return await IconTileAsync(game, kind, file);
 
                     bool landscape = kind == ArtKind.Landscape;
                     if (landscape && game.Source == GameSource.Steam && game.LocalLandscape is string header
@@ -766,8 +767,8 @@ namespace Scarlett.Services.Library
                     // Whatever the store keeps on disk (e.g. Xbox splash screens)
                     if (LocalSource(game, kind) is string local && CopyLocal(local, file + "_local")) return file + "_local";
 
-                    // A game you added yourself, or a launcher's, that has no art anywhere: its own icon
-                    return game.Source == GameSource.Manual || LauncherGames.Of(game.Source) != null ? await IconTileAsync(game, kind, file) : null;
+                    // A game you added yourself, a launcher's, or a title you moved, that has no art anywhere: its own icon
+                    return game.Source == GameSource.Manual || LauncherGames.Of(game.Source) != null || TitleKinds.IsMoved(game) ? await IconTileAsync(game, kind, file) : null;
                 }
                 finally
                 {
@@ -1083,7 +1084,7 @@ namespace Scarlett.Services.Library
         internal static async Task<string?> SteamAppIdAsync(Game game)
         {
             if (game.Source == GameSource.Steam) return game.SourceId;
-            if (game.IsApp) return null;
+            if (TitleKinds.ShownByIcon(game)) return null;
             if (SteamShortcutAppId(game.LaunchTarget) is string shortcut) return shortcut;
             if (ApiKey == null || await SgdbGameIdAsync(game.MatchName, single: true) is not int gid)
                 return await SteamTitleAppIdAsync(game.MatchName);

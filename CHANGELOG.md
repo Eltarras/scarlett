@@ -25,6 +25,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Move a title between Games and Apps.** Scarlett goes by what Steam calls a title, or by how you added it, and that can
+  put a program among your games or a game among your apps. **≡ Options → Move to Apps** or **Move to Games** moves it, and
+  it stays there after a restart or a library refresh. Move it back and Scarlett decides again. An app isn't on Home and has
+  no time played, game preset, Quick Resume or save backups; what a game had of those is kept for when you move it back. A
+  store's game keeps its art, its updates and Uninstall as an app. Emulated games can't be moved. Suggested by Reba on
+  Discord.
 - **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
   Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to

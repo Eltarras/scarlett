@@ -23,8 +23,10 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore]
         public string MatchName => Source is GameSource.Manual or GameSource.Emulated ? Name : StoreName ?? Name;
-        /// <summary>True for manually added apps (shown under Library → Apps instead of games).</summary>
+        /// <summary>Listed under Library → Apps instead of games: Steam's software, apps you added, and titles you moved there (see TitleKinds).</summary>
         public bool IsApp { get; set; }
+        /// <summary>What Scarlett found the title to be when you moved it between Games and Apps yourself (see TitleKinds); null when you didn't.</summary>
+        public bool? FoundAsApp { get; set; }
         /// <summary>Microsoft Store product id (Xbox games), used to match Game Pass entries.</summary>
         public string? StoreId { get; set; }
         public string? InstallDir { get; set; }
