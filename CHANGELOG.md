@@ -215,6 +215,12 @@ tell us on Discord how it goes.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.
+- **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
+  turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
+  before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
+- **Experimental: choose which controller moves the right stick on a Legion Go 2.** With **Use gyro as right stick**,
+  **Gyro source** offers the left or the right controller; the right one stays the default. On the Experimental channel
+  only. Not tried on a handheld yet.
 
 ## 0.2.9.1 (2026-12-26)
 

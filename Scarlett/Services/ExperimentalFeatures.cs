@@ -148,6 +148,17 @@ namespace Scarlett.Services
         /// there; Settings → Sleep → Hibernate isn't part of it.
         /// </summary>
         HibernateTile,
+        /// <summary>
+        /// Gyro aiming's Gyro source: which controller moves the right stick (Legion Go 2), and as mouse the controllers or
+        /// the tablet (Legion Go and Go 2). Off, the right controller moves the stick and the mouse follows the tablet,
+        /// whatever was chosen.
+        /// </summary>
+        GyroSource,
+        /// <summary>
+        /// Gyro as mouse with less delay: sent as a reading or the hold button arrives, no smoothing in fast turns, late
+        /// readings bridged for longer (GyroOutput.Quicker). Off, it works as in 0.2.9.
+        /// </summary>
+        QuickerGyro,
     }
 
     internal static partial class ExperimentalFeatures

@@ -32,8 +32,8 @@ namespace Scarlett.Services.Devices
     {
         public const byte Get = 0x0D, Set = 0x0E;
         public const byte SubOutput = 0x02, SubSettings = 0x03, SubActivation = 0x05;
-        /// <summary>The right controller's gyro (3 is the left one's).</summary>
-        public const byte RightController = 0x04;
+        /// <summary>Each controller has a gyro of its own. Only the right one's sets have been sent by Scarlett so far; the left one's reads answered.</summary>
+        public const byte LeftController = 0x03, RightController = 0x04;
         /// <summary>Sub 0x02's values.</summary>
         public const byte OutputNothing = 1, OutputRightStick = 3;
         /// <summary>Sub 0x03's length, and its bytes Scarlett changes.</summary>
@@ -43,31 +43,39 @@ namespace Scarlett.Services.Devices
         /// <summary>The firmware's booleans here: 1 no, 2 yes.</summary>
         public const byte No = 1, Yes = 2;
 
-        private static byte[] Report(byte cmd, byte sub, params byte[] data)
+        private static byte[] Report(byte controller, byte cmd, byte sub, params byte[] data)
         {
             var buf = new byte[LegionControllerReports.Length];
             buf[0] = LegionControllerReports.GoReportId;
             buf[1] = 0x00;
             buf[2] = cmd;
             buf[3] = sub;
-            buf[4] = RightController;
+            buf[4] = controller;
             data.CopyTo(buf, 5);
             return buf;
         }
 
-        private static LegionCommand Command(string name, byte cmd, byte sub, params byte[] data) =>
-            new(name, Report(cmd, sub, data), cmd, sub, ReplyDevice: RightController);
+        private static LegionCommand Command(byte controller, string name, byte cmd, byte sub, params byte[] data) =>
+            new(name, Report(controller, cmd, sub, data), cmd, sub, ReplyDevice: controller);
 
-        public static LegionCommand ReadOutput() => Command("read the right gyro's output", Get, SubOutput);
-        public static LegionCommand ReadSettings() => Command("read the right gyro's settings", Get, SubSettings);
-        public static LegionCommand ReadActivation() => Command("read the right gyro's activation buttons", Get, SubActivation);
+        /// <summary>"left" or "right", for the log.</summary>
+        public static string Name(byte controller) => controller == LeftController ? "left" : "right";
 
-        public static LegionCommand SetOutput(byte output) =>
-            Command(output == OutputRightStick ? "right gyro to the right stick" : $"right gyro's output back to {output}", Set, SubOutput, output);
+        public static LegionCommand ReadOutput(byte controller = RightController) =>
+            Command(controller, $"read the {Name(controller)} gyro's output", Get, SubOutput);
+        public static LegionCommand ReadSettings(byte controller = RightController) =>
+            Command(controller, $"read the {Name(controller)} gyro's settings", Get, SubSettings);
+        public static LegionCommand ReadActivation(byte controller = RightController) =>
+            Command(controller, $"read the {Name(controller)} gyro's activation buttons", Get, SubActivation);
 
-        public static LegionCommand SetSettings(byte[] settings) => Command("right gyro's settings", Set, SubSettings, settings);
+        public static LegionCommand SetOutput(byte output, byte controller = RightController) =>
+            Command(controller, output == OutputRightStick ? $"{Name(controller)} gyro to the right stick" : $"{Name(controller)} gyro's output back to {output}", Set, SubOutput, output);
 
-        public static LegionCommand SetActivation(byte[] data) => Command("right gyro's activation buttons", Set, SubActivation, data);
+        public static LegionCommand SetSettings(byte[] settings, byte controller = RightController) =>
+            Command(controller, $"{Name(controller)} gyro's settings", Set, SubSettings, settings);
+
+        public static LegionCommand SetActivation(byte[] data, byte controller = RightController) =>
+            Command(controller, $"{Name(controller)} gyro's activation buttons", Set, SubActivation, data);
 
         /// <summary>Whether a read of sub 0x02 is an output the firmware has (1–4; 0 would be "unknown").</summary>
         public static bool IsOutput(byte value) => value is >= 1 and <= 4;

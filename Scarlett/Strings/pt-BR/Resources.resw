@@ -6541,6 +6541,30 @@ Menu · M    Exibir · V</value>
     <value>Usar giroscópio como mouse</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
   </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>Fonte do giroscópio</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>O modo automático usa o tablet, e o controle direito quando você o solta.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>Automático</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>Controle esquerdo</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>Controle direito</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>Tablet</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>Enquanto o analógico direito se move</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>

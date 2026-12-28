@@ -378,6 +378,8 @@ From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
 - your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
+- quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
+  (after 0.2.9; not tried on a handheld yet)
 - playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
   console yet)
 - installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
