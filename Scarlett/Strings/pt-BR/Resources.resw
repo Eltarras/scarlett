@@ -8398,7 +8398,15 @@ Menu · M    Exibir · V</value>
     <value>Touchpad aprimorado (experimental)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Gestos rápidos movem o ponteiro desde o primeiro instante. O Windows deixa de fora o começo de cada movimento, então um gesto curto pode não fazer nada; o Scarlett acrescenta o que falta, nas próprias telas, no Windows e em outros programas. Não funciona em jogos, exceto nos que usam controles de mouse, nem sobre programas executados como administrador, e nada é enviado enquanto um jogo com anti-cheat está aberto.</value>
+    <value>Gestos rápidos movem o ponteiro desde o primeiro instante. O Windows deixa de fora o começo de cada movimento, então um gesto curto pode não fazer nada; o Scarlett acrescenta o que falta, nas próprias telas, no Windows e em outros programas. Em jogos, só funciona com controles de mouse ou onde você ligar nos controles do jogo; não funciona sobre programas executados como administrador, e nada é enviado enquanto um jogo com anti-cheat está aberto.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Gestos rápidos contam desde o primeiro instante neste jogo também. O Scarlett envia o movimento que o Windows deixa de fora, como um mouse faria.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>O Scarlett não consegue verificar se este jogo tem anti-cheat, então isto continua desligado.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rejeição da palma pelo Scarlett (experimental)</value>

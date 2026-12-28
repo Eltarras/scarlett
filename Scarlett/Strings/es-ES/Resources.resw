@@ -2692,7 +2692,15 @@
     <value>Panel táctil mejorado (experimental)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett añade lo que falta, en sus propias pantallas, en Windows y en otros programas. No funciona en los juegos, salvo en los que usan controles de ratón, ni sobre programas que se ejecutan como administrador, y no se envía nada mientras hay abierto un juego con antitrampas.</value>
+    <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett añade lo que falta, en sus propias pantallas, en Windows y en otros programas. En los juegos solo funciona con controles de ratón o donde lo actives en los controles del juego, no funciona sobre programas que se ejecutan como administrador, y no se envía nada mientras hay abierto un juego con antitrampas.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Los gestos rápidos también cuentan desde el primer momento en este juego. Scarlett envía el movimiento que Windows omite, como lo haría un ratón.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett no puede comprobar si este juego tiene antitrampas, así que esto sigue desactivado.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rechazo de la palma de Scarlett (experimental)</value>

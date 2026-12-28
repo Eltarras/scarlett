@@ -113,6 +113,8 @@ namespace Scarlett.Services
             var facts = new TrackpadStartFacts(SettingsStore.Data.EnhancedTrackpad, ExperimentalFeatures.Channel, Device,
                 SettingsStore.Data.EnhancedTrackpad ? Front(front) : ScarlettScreens.IsScreen(front) ? TrackpadFront.Scarlett : TrackpadFront.Unknown,
                 DesktopControlsService.Active, own ? false : null, null);
+            var inFront = facts.Front == TrackpadFront.Game ? DesktopControlsService.LibraryGame((int)pid) : null;
+            facts = facts with { ChosenInGame = GameTrackpads.Of(inFront?.Key).Enhanced };
             if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
             {
                 Apply(facts);
@@ -121,7 +123,8 @@ namespace Scarlett.Services
             // Another program in front: nothing over it before it has been looked at. Over Scarlett it may go on meanwhile.
             if (started || (!own && !waits)) Apply(facts);
             Interlocked.Exchange(ref _lookedAt, Environment.TickCount64);
-            var games = PowerService.RunningGames().Where(game => !game.IsApp).ToArray();
+            // The one in front among them even if Scarlett hasn't noticed its start yet.
+            var games = PowerService.RunningGames().Where(game => !game.IsApp).Concat(inFront != null ? [inFront] : []).DistinctBy(game => game.Key).ToArray();
             // Before the look, so that a game let go meanwhile makes it worthless.
             int ticket = TrackpadStartInput.Ticket;
             Func<bool>? suspended = null;

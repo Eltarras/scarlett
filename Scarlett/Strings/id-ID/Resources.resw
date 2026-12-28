@@ -6628,7 +6628,15 @@
     <value>Touchpad lanjutan (eksperimental)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, dan di program lain. Tidak di game, kecuali yang memakai kontrol mouse, tidak di atas program yang berjalan sebagai administrator, dan tidak ada yang dikirim selama game dengan anti-cheat terbuka.</value>
+    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, dan di program lain. Di game hanya dengan kontrol mouse atau jika Anda mengaktifkannya di Kontrol game itu, tidak di atas program yang berjalan sebagai administrator, dan tidak ada yang dikirim selama game dengan anti-cheat terbuka.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Sapuan cepat juga dihitung sejak saat pertama di game ini. Scarlett mengirim gerakan yang dilewatkan Windows, seperti mouse.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett tidak dapat memeriksa anti-cheat di game ini, jadi ini tetap nonaktif.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
