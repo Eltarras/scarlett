@@ -598,7 +598,7 @@ namespace Scarlett.Services.SaveBackups
 
         private static SaveBackupGame Entry(Game game)
         {
-            lock (Gate) return State.For(game.Key, game.Name, key => LibraryService.Games.Any(g => g.Key == key));
+            lock (Gate) return State.For(game.Key, game.Name, key => LibraryService.Games.Concat(LibraryService.Apps).Any(g => g.Key == key));
         }
 
         private static void Edit(Game game, Action<SaveBackupGame> edit)

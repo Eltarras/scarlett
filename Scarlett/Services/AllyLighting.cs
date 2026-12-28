@@ -1,5 +1,6 @@
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
+using Scarlett.Services.ScreenLights;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -76,6 +77,46 @@ namespace Scarlett.Services
 
         /// <summary>The controller lights the sticks by itself while asleep, and can be told not to (Lights while asleep).</summary>
         public static bool AsleepSupported => Writer is { Supported: true, HasLitStates: true };
+
+        /// <summary>This controller's lights for Match the screen in games, or null where they can't change that often.</summary>
+        internal static IScreenLights? ForScreen => Supported ? Writer?.ForScreen : null;
+
+        /// <summary>The lights show the screen's colours in a game (ScreenLights.ScreenLightsService): what the player chose isn't written then.</summary>
+        private static volatile bool _screenShows;
+
+        /// <summary>Download mode has the screen and the lights off.</summary>
+        internal static bool Dark => _dark;
+
+        /// <summary>What the player chose was asked for while the screen's colours show (a wake, a controller reset): they are due again instead. Any thread.</summary>
+        internal static event Action? ScreenColoursDue;
+
+        /// <summary>
+        /// From now until <see cref="ScreenEnds"/> the lights are the screen's. Everything it writes goes through
+        /// <see cref="WriteScreen"/>.
+        /// </summary>
+        internal static void ScreenBegins()
+        {
+            lock (_gate) _screenShows = true;
+        }
+
+        /// <summary>
+        /// A change of the lights to the screen's colours, never in the middle of another write and never after the lights
+        /// went dark or to another app. Left out (Busy) rather than waiting its turn.
+        /// </summary>
+        internal static LightWrite WriteScreen(Func<LightWrite> write)
+        {
+            if (!Monitor.TryEnter(_gate)) return LightWrite.Busy;
+            try { return _screenShows && !_dark && _mayWrite ? write() : LightWrite.Busy; }
+            finally { Monitor.Exit(_gate); }
+        }
+
+        /// <summary>The lights go back to what the player chose. Blocks for a few milliseconds.</summary>
+        internal static void ScreenEnds(string why)
+        {
+            lock (_gate) _screenShows = false;
+            // As a change of the player's: written also when the same look went out a moment ago.
+            WriteNow(why, user: true, verify: false);
+        }
 
         /// <summary>Something for the rings to write: a look the user set, or when they are lit (also to undo that).</summary>
         private static bool RingsWanted => SettingsStore.Data is var d && (d.StickLighting != null || d.StickLightsDarkAsleep || d.StickLightsAwakeOnly);
@@ -278,6 +319,11 @@ namespace Scarlett.Services
                     // even while Windows Dynamic Lighting has them awake, so "off" there needs it too.
                     Writer?.SendLitStates(wanted, why);
                     if (wanted is not { } lighting) return; // only when they are lit was set: the look stays as it is
+                    if (_screenShows && !_dark)
+                    {
+                        ScreenColoursDue?.Invoke();
+                        return;
+                    }
                     if (path == StickLightingPath.LampArray)
                     {
                         if (AllyLampArray.Show(StickLightingLamps.LookFor(lighting, _dark), why)) return;

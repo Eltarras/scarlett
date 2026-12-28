@@ -136,9 +136,7 @@ namespace Scarlett.Services
             int held;
             lock (Lock) held = _held?.Pid ?? 0;
             if (pid == held || PowerService.IsRunningGameProcess(pid)) return HomeFront.Game;
-            var process = ProcessName(pid);
-            if (WidgetPress.IsGameBar(process)) return HomeFront.GameBar;
-            return MenuFrontRules.LookUnder(process, ClassName(window)) ? HomeFront.Passing : HomeFront.Other;
+            return HomeHoldRules.FrontOf(ProcessName(pid), ClassName(window));
         }
 
         private static string? ProcessName(int pid)

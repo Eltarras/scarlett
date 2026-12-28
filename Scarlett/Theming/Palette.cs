@@ -110,6 +110,7 @@ namespace Scarlett.Theming
             public static Color Ea { get; } = Rgb(0xFF6B5E);
             public static Color BattleNet { get; } = Rgb(0x2FA8E0);
             public static Color Ubisoft { get; } = Rgb(0x4C8DFF);
+            public static Color RecompLauncher { get; } = Rgb(0x34D6CE);
         }
 
         /// <summary>Initials background for friends without a picture. Identity colors: each friend keeps theirs.</summary>
