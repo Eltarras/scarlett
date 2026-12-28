@@ -89,6 +89,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
   has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
   Experimental channel only, and not tried with Epic's launcher yet.
+- **A game's page is up to date when you come back to Scarlett.** If a game finished installing in another program while its
+  page was open behind it, the page still offered to install it until you left it.
 - **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
   which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
   outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and
