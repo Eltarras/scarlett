@@ -1058,10 +1058,13 @@ namespace Scarlett.Services
 
         private static string FirstLine(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
 
-        /// <summary>This Xbox game's update in Windows' install queue: progress, or the error it stopped with. Null when none.</summary>
+        /// <summary>
+        /// This Xbox game's update in Windows' install queue: progress, or the error it stopped with. Null when none, and
+        /// when the player chose the Store's tool: it can't show the queue, and Scarlett leaves it alone then.
+        /// </summary>
         private (double Percent, int? Error)? XboxUpdate()
         {
-            if (_game.Source != GameSource.Xbox) return null;
+            if (_game.Source != GameSource.Xbox || Scarlett.Services.Downloads.XboxStoreTool.Chosen) return null;
             try
             {
                 _installs ??= new Windows.ApplicationModel.Store.Preview.InstallControl.AppInstallManager();

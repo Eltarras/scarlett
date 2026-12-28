@@ -7036,4 +7036,28 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Confirma en Epic Games Launcher para desinstalar {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Usar la herramienta de la Tienda de Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>La propia herramienta de Microsoft instala y actualiza los juegos de Xbox, en lugar de que Scarlett se lo pida a Windows. No puedes pausar estas descargas, se cancelan en Microsoft Store y las actualizaciones no se muestran mientras se inicia un juego.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>La herramienta de la Tienda de Microsoft no está en este PC o es demasiado antigua. Actualiza Microsoft Store para obtenerla.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows aún no ha empezado la descarga. Puede que empiece más tarde: consulta las descargas en Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>En pausa en Microsoft Store o en la aplicación Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>Estas descargas no se pueden pausar en Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
 </root>

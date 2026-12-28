@@ -130,6 +130,12 @@ namespace Scarlett.Services
         /// updates and uninstalls the ones it has isn't part of it.
         /// </summary>
         EpicHandover,
+        /// <summary>
+        /// Xbox games installed and updated by Microsoft's own Store tool (Downloads.XboxStoreTool): by choice under Settings →
+        /// Library → Xbox, or by itself where Windows refuses Scarlett. Off, only Scarlett's own way is there, whatever was
+        /// chosen.
+        /// </summary>
+        XboxStoreTool,
     }
 
     internal static partial class ExperimentalFeatures

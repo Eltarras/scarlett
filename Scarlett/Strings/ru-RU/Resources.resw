@@ -13210,4 +13210,28 @@ Menu · M    View · V</value>
   <data name="EpicUninstallThere0" xml:space="preserve">
     <value>Подтвердите удаление игры {0} в Epic Games Launcher.</value>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Использовать инструмент Store от Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>Игры Xbox устанавливает и обновляет собственный инструмент Microsoft, а не Scarlett через Windows. Эти загрузки нельзя приостановить, отменить их можно в Microsoft Store, а обновления не показываются при запуске игры.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>Инструмента Store от Microsoft нет на этом ПК, или он слишком старый. Обновите Microsoft Store, чтобы получить его.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows ещё не начала загрузку. Она ещё может начаться: проверьте загрузки в Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>Приостановлено в Microsoft Store или приложении Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>Эти загрузки нельзя приостановить в Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
 </root>

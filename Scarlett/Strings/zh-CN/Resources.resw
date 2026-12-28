@@ -13068,4 +13068,28 @@ X / Y · X / Y
     <value>请在 Epic Games 启动器中确认卸载 {0}。</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>使用 Microsoft 的商店工具</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>由 Microsoft 自己的工具安装和更新 Xbox 游戏，而不是由 Scarlett 向 Windows 发出请求。这些下载无法暂停，需要在 Microsoft Store 中取消，游戏启动时也不会显示更新进度。</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>这台电脑上没有 Microsoft 的商店工具，或版本过旧。请更新 Microsoft Store 以获取它。</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows 尚未开始下载。它之后仍可能开始：请在 Microsoft Store 中查看下载。</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>已在 Microsoft Store 或 Xbox 应用中暂停</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>无法在 Scarlett 中暂停这些下载</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
 </root>
