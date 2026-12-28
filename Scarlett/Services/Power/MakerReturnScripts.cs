@@ -125,8 +125,9 @@ namespace Scarlett.Services.Power
                 {{ArmouryCrateScripts.SlotScript(scarlett: false, widgetInstalled: false, widgetFamily, makersWidget)}}
             }
             # Scarlett's own Game Bar widget, for every user: it does nothing without Scarlett.
+            $widget = '{{Quote(widgetFamily)}}'
             try {
-                Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq '{{Quote(widgetFamily)}}' } | Remove-AppxPackage -AllUsers -ErrorAction Stop
+                Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq $widget } | Remove-AppxPackage -AllUsers -ErrorAction Stop
             } catch { }
             if ($failed) { exit 1 }
             Unregister-ScheduledTask -TaskName '{{ReturnTask}}' -TaskPath '\' -Confirm:$false -ErrorAction SilentlyContinue

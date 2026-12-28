@@ -115,7 +115,8 @@ namespace Scarlett.Tests
             int remove = script.IndexOf("Remove-AppxPackage", StringComparison.Ordinal);
             Assert.True(missing > 0 && missing < remove, $"{missing} {remove}");
             // Scarlett's own widget by its whole family name, publisher included, and nothing else.
-            Assert.Contains($"Where-Object {{ $_.PackageFamilyName -eq '{Widget}' }} |", script);
+            Assert.Contains($"$widget = '{Widget}'", script);
+            Assert.Contains("Where-Object { $_.PackageFamilyName -eq $widget } | Remove-AppxPackage", script);
             Assert.Equal(remove, script.LastIndexOf("Remove-AppxPackage", StringComparison.Ordinal));
             // A widget that can't be removed keeps neither the maker's services nor the task's own clean-up waiting.
             Assert.True(script.IndexOf("Set-Service", StringComparison.Ordinal) < remove && remove < script.IndexOf("Unregister-ScheduledTask", StringComparison.Ordinal));

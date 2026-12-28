@@ -37,7 +37,7 @@ namespace Scarlett.Tests
             new("LegionScripts.cs", GameBarSlot, "the same value on a Legion Go"),
             new(MakerReturn, GameBarSlot, "the same value on a Legion Go, while Scarlett's widget is still in it"),
             new(MakerReturn, @"Unregister-ScheduledTask -TaskName 'ScarlettReturnDevice' -TaskPath '\' -Confirm:$false", "the return's own task"),
-            new(MakerReturn, "Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq 'ScarlettWidget_33vtajdqryaqa' } | Remove-AppxPackage -AllUsers -ErrorAction Stop",
+            new(MakerReturn, "Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq $widget } | Remove-AppxPackage -AllUsers -ErrorAction Stop",
                 "Scarlett's own Game Bar widget, by its whole package family name, once Scarlett is uninstalled for every user"),
             new(MakerReturn, "Remove-Item -LiteralPath $returnFolder -Recurse -Force -ErrorAction SilentlyContinue", "the folder of the return's script, once the device is given back"),
             new(MakerReturn, "Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue", "the folder the return's script itself is in"),
@@ -112,6 +112,7 @@ namespace Scarlett.Tests
             ["LegionScripts.cs"] = new() { ["helper"] = new[] { @"'C:\Program Files\Scarlett\legion-power.ps1'" } },
             [MakerReturn] = new()
             {
+                ["widget"] = new[] { "'ScarlettWidget_33vtajdqryaqa'" },
                 ["returnFolder"] = new[] { @"Join-Path $env:ProgramFiles 'Scarlett\ReturnDevice'" },
                 ["folder"] = new[] { "$PSScriptRoot" },
                 ["parent"] = new[] { "Split-Path $folder" },
