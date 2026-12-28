@@ -90,8 +90,6 @@ namespace Scarlett.Services
         internal static void Set(bool send, bool count = false, PlaceLeave? place = null, bool inGame = false)
         {
             _inGame = inGame;
-            bool asked = _asking;
-            _asking = false;
             var way = send ? Way.Send : place != null ? Way.Place : Way.Off;
             lock (PlaceGate)
             {
@@ -102,12 +100,15 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_quit) return;
-                if (_wanted == way && _count == count)
+                bool same = _wanted == way && _count == count, asked = _asking;
+                // The answer before the end of the wait for it: what waited looks at it, and a "no" must not let it out.
+                (_wanted, _count) = (way, count);
+                _asking = false;
+                if (same)
                 {
                     if (asked && _window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
                     return;
                 }
-                (_wanted, _count) = (way, count);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
                 else if ((way != Way.Off || count) && _thread == null)
                 {
@@ -373,6 +374,7 @@ namespace Scarlett.Services
         /// <summary>Move the pointer on: sent as movement, or placed where that wouldn't go as far.</summary>
         private static void Move(int right, int below, int x, int y)
         {
+            if (_wanted != Way.Send) return; // not allowed any more, and this thread hasn't followed yet
             if (!(_placing ? PlaceBy(right, below, x, y) : GameSession.MoveMouse(x, y, Mark))) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
