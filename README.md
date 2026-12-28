@@ -423,8 +423,13 @@ run this, and restart:
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up
 when the app is uninstalled, so otherwise a disabled virtual display driver, two scheduled tasks, a folder in
-Program Files and the driver signer's certificate among the trusted publishers stay behind. Then uninstall Scarlett
-from Windows Settings → **Apps → Installed apps**.
+Program Files and the driver signer's certificate among the trusted publishers stay behind.
+
+Windows also leaves the Game Bar widget behind. Remove it first too: **Settings → Updates and about →
+Remove the Game Bar widget**. Then uninstall Scarlett from Windows Settings → **Apps → Installed apps**.
+
+If you already uninstalled Scarlett and the widget is still in Game Bar, uninstall **Scarlett Command Center** in the same
+list.
 
 ## Build from source
 
