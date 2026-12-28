@@ -39,7 +39,7 @@ namespace Scarlett.Services.Library
         /// <summary>Every game: scanned from stores, plus ones added by hand and emulated games.</summary>
         public static IReadOnlyList<Game> Games => Current().Games;
 
-        /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
+        /// <summary>Apps (Library → Apps): software installed through Steam, apps added by hand, and titles moved there.</summary>
         public static IReadOnlyList<Game> Apps => Current().Apps;
 
         /// <summary>What the last scan (or the cache) found in the stores.</summary>
@@ -57,7 +57,7 @@ namespace Scarlett.Services.Library
         // game again, which looks at the registry and Steam's files. They are now made once per change and handed out
         // read-only until then. A change is: the generation, bumped after anything here changes the library (a scan, a
         // game added, removed, hidden, renamed or launched); the counts of the hand-added and emulated lists and of the
-        // hidden and renamed games, which catch a change made without going through here; and the names' version
+        // hidden, renamed and moved games, which catch a change made without going through here; and the names' version
         // (GameDisplayName: the language and Steam's appinfo.vdf).
 
         private static long _generation;
@@ -65,15 +65,24 @@ namespace Scarlett.Services.Library
         private static readonly object ListsGate = new();
 
         /// <summary>What the lists were made from (see above): equal inputs make equal lists.</summary>
-        private readonly record struct ListInputs(long Generation, long Names, int Manual, int Emulated, int Hidden, int Renamed);
+        private readonly record struct ListInputs(long Generation, long Names, int Manual, int Emulated, int Hidden, int Renamed, int Moved);
 
-        private sealed record Lists(ListInputs From, IReadOnlyList<Game> Games, IReadOnlyList<Game> Apps, IReadOnlyList<Game> Hidden);
+        private sealed record Lists(ListInputs From, IReadOnlyList<Game> Games, IReadOnlyList<Game> Apps, IReadOnlyList<Game> Hidden,
+            IReadOnlyDictionary<string, Game> ByHand);
+
+        /// <summary>
+        /// The launcher whose game a title is (<see cref="LauncherGames"/>), also when it was added by hand and the
+        /// launcher's own copy isn't listed for that; null for every other title.
+        /// </summary>
+        internal static GameSource? LauncherOf(Game game) =>
+            LauncherGames.Of(game.Source) != null ? game.Source
+            : game.Source == GameSource.Manual && Current().ByHand.TryGetValue(game.Key, out var found) ? found.Source : null;
 
         private static ListInputs Inputs()
         {
             var settings = SettingsStore.Data;
             return new ListInputs(Interlocked.Read(ref _generation), GameDisplayName.Version(), ManualLibrary.Entries.Count,
-                EmulatedLibrary.Entries.Count, settings.HiddenGames.Count, settings.GameNames.Count);
+                EmulatedLibrary.Entries.Count, settings.HiddenGames.Count, settings.GameNames.Count, settings.TitlesMoved.Count);
         }
 
         private static Lists Current()
@@ -87,13 +96,17 @@ namespace Scarlett.Services.Library
                 if (_lists is { } made && made.From == inputs) return made;
                 // Tagged with the inputs read before making them: a change while they're made shows on the next call.
                 var scanned = _games;
+                TitleKinds.Apply(scanned.Concat(ManualLibrary.Entries), SettingsStore.Data.TitlesMoved);
+                // A launcher's game the player had added by hand already: theirs stays, and the found one waits behind it.
+                var byHand = LauncherGames.AddedByHand(scanned, ManualLibrary.Entries);
+                if (byHand.Count > 0) scanned = scanned.Except(byHand.Values).ToList();
                 var all = scanned.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).ToList();
                 GameNames.Apply(all);
                 ApplyLearnedPrograms(all);
                 var games = scanned.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).Concat(EmulatedLibrary.Entries).ToList();
                 var apps = scanned.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList();
                 var hidden = all.Where(IsHidden).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-                var fresh = new Lists(inputs, games.AsReadOnly(), apps.AsReadOnly(), hidden.AsReadOnly());
+                var fresh = new Lists(inputs, games.AsReadOnly(), apps.AsReadOnly(), hidden.AsReadOnly(), byHand);
                 _lists = fresh;
                 return fresh;
             }
@@ -116,6 +129,22 @@ namespace Scarlett.Services.Library
                 if (hidden) list.Add(g.Key);
             }
             SettingsStore.Save();
+            Notify();
+        }
+
+        /// <summary>Move titles to Apps, or to the games. Kept across refreshes; moved back to where they were found, Scarlett decides again.</summary>
+        internal static void MoveTo(IReadOnlyCollection<Game> games, bool apps)
+        {
+            var data = SettingsStore.Data;
+            data.TitlesMoved = TitleKinds.Move(data.TitlesMoved, games, apps);
+            foreach (var g in games)
+            {
+                TitleKinds.Apply(g, data.TitlesMoved); // the page's copy may be from before the last scan
+                DebugLogger.Log($"[Library] {g.Key} moved to {(apps ? "Apps" : "the games")}{(TitleKinds.IsMoved(g) ? "" : ", where it was found")}");
+            }
+            SettingsStore.Save();
+            TitleKinds.Apply(_games, data.TitlesMoved);
+            Save();
             Notify();
         }
 
@@ -176,8 +205,16 @@ namespace Scarlett.Services.Library
             EmulatedLibrary.Remove(g.Key);
             SaveBackups.SaveBackupService.Removed(g);
             if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key) | SettingsStore.Data.GameBehindScarlett.Remove(g.Key)
-                | SettingsStore.Data.GameSteamVersions.Remove(g.Key)) SettingsStore.Save();
+                | SettingsStore.Data.GameSteamVersions.Remove(g.Key) | Forget(g.Key)) SettingsStore.Save();
             Notify();
+
+            static bool Forget(string key)
+            {
+                var data = SettingsStore.Data;
+                if (!data.TitlesMoved.ContainsKey(key)) return false;
+                data.TitlesMoved = data.TitlesMoved.Where(moved => moved.Key != key).ToDictionary(moved => moved.Key, moved => moved.Value);
+                return true;
+            }
         }
 
         /// <summary>Re-scan and always notify (used after settings change which stores are scanned).</summary>
@@ -193,6 +230,8 @@ namespace Scarlett.Services.Library
             {
                 _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
                 _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
+                _games = LauncherGames.Allowed(_games);
+                TitleKinds.Apply(_games, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
@@ -217,14 +256,17 @@ namespace Scarlett.Services.Library
             try
             {
                 var sw = Stopwatch.StartNew();
+                var epicInstalling = EpicHandovers.Unfinished;
                 var scanned = await Task.Run(() => GameSources.ScanAll(_games));
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
+                TitleKinds.Apply(scanned, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(scanned);
                 ApplyLearnedPrograms(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
-                bool changed = !LibraryCatalog.SameScan(_games, scanned);
+                // Epic beginning with a game, or dropping it, changes how a game shows that isn't installed yet.
+                bool changed = !LibraryCatalog.SameScan(_games, scanned) || !epicInstalling.SetEquals(EpicHandovers.Unfinished);
                 _games = scanned;
                 Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
@@ -252,9 +294,22 @@ namespace Scarlett.Services.Library
         /// after this returns, on another thread. Not called for a game the Epic launcher can start instead: that is tried.
         /// </param>
         /// <param name="version">The version of a Steam game to start (<see cref="SteamVersionChoice"/>); null: as Steam starts it.</param>
-        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null, SteamVersion? version = null)
+        /// <param name="wanted">
+        /// Whether the player still waits for the game: Battle.net can take a minute to come up before it can be asked for one.
+        /// Asked from another thread; null: always.
+        /// </param>
+        internal static async Task<int?> LaunchAsync(Game game, Action<string>? say = null, Action<Downloads.LegendaryRefusal>? refused = null, SteamVersion? version = null,
+            Func<bool>? wanted = null)
         {
             var options = GameLaunchOptions.Get(game);
+            // A game that only Epic's launcher can start goes straight to it. Its link takes no options.
+            bool throughEpic = EpicHandovers.ThroughEpic(game);
+            if (throughEpic && options != null)
+            {
+                DebugLogger.Log($"[Library] {game.Key} starts through Epic's launcher, without its launch options");
+                options = null;
+            }
+            bool viaLegendary = game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled && !throughEpic;
             if (options != null && !GameLaunchOptions.Supports(game))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
             if (EmulatedLibrary.Problem(game) != null)
@@ -274,12 +329,12 @@ namespace Scarlett.Services.Library
             LibraryCatalog.MarkPlayed(game, _games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries), now);
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
-            PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
+            PlayStats.Started(game, viaLegendary: viaLegendary);
             // Record who started whom from the moment of the launch: a launcher that hands over and exits between two
             // polls is otherwise gone before anything can follow it (ProcessLineage).
             ProcessLineage.EnsureRecording();
 
-            if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
+            if (viaLegendary)
             {
                 bool asItIs = Updates.GameUpdates.TakePlayAnyway(game); // without looking for a newer version
 #if DEBUG
@@ -339,6 +394,9 @@ namespace Scarlett.Services.Library
                     break;
                 case LaunchKind.Aumid:
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
+                    break;
+                case LaunchKind.Exe when game.Source == GameSource.BattleNet:
+                    BattleNetClient.Start(game, wanted ?? (() => true));
                     break;
                 case LaunchKind.Exe:
                     // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →

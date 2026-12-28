@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using Scarlett.Services.ScreenLights;
 
 namespace Scarlett.Services
 {
@@ -17,8 +19,17 @@ namespace Scarlett.Services
         public string Colour { get; set; } = StickLightingReports.DefaultColour;
         /// <summary>An id from <see cref="StickLightingReports.Effects"/>.</summary>
         public string Effect { get; set; } = StickLightingReports.Static;
+        /// <summary>Match the screen in games: in them the lights take their colours from the picture (ScreenLights.ScreenLightsService).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool MatchScreen { get; set; }
+        /// <summary>With <see cref="MatchScreen"/>: both sticks in one colour, instead of each in that of its half of the picture.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ScreenOneColour { get; set; }
 
-        public StickLighting Copy() => new() { On = On, Brightness = Brightness, Colour = Colour, Effect = Effect };
+        public StickLighting Copy() => new()
+        {
+            On = On, Brightness = Brightness, Colour = Colour, Effect = Effect, MatchScreen = MatchScreen, ScreenOneColour = ScreenOneColour,
+        };
     }
 
     /// <summary>One colour of the short palette Settings offers.</summary>
@@ -266,6 +277,53 @@ namespace Scarlett.Services
 
         public static byte[] Effect(Look look) =>
             Report(ReportId, CmdEffect, ZoneAll, look.Effect, look.R, look.G, look.B, look.Effect == 0x00 ? (byte)0 : SpeedNormal, 0x00);
+
+        // ── Match the screen in games (ScreenLights.ScreenLightsService) ──────────
+
+        /// <summary>
+        /// The rings' halves as the chip numbers them (Handheld Daemon's zones): 1 and 2 are the left ring's, 3 and 4 the
+        /// right one's. 0 is all of them.
+        /// </summary>
+        private static readonly byte[] LeftZones = { 1, 2 }, RightZones = { 3, 4 };
+
+        /// <summary>A steady colour for one zone. Never followed by "apply" here: nothing of a game's colours goes to the chip's memory.</summary>
+        public static byte[] ZoneColour(byte zone, LightBytes c) => Report(ReportId, CmdEffect, zone, 0x00, c.R, c.G, c.B, 0x00, 0x00);
+
+        /// <summary>Show what was sent. Whether the chip needs it after every colour isn't known; Handheld Daemon only sends it as it starts.</summary>
+        public static byte[] Set() => Report(ReportId, CmdSet);
+
+        /// <summary>
+        /// The reports that take the rings from the colours they show to others, as few as there are: none for a side that
+        /// stays, one when both become the same.
+        /// </summary>
+        public static IReadOnlyList<byte[]> ScreenChange((LightBytes Left, LightBytes Right)? shown, LightBytes left, LightBytes right)
+        {
+            var reports = new List<byte[]>(4);
+            bool leftChanges = shown?.Left != left, rightChanges = shown?.Right != right;
+            if (left == right && (leftChanges || rightChanges))
+            {
+                reports.Add(ZoneColour(ZoneAll, left));
+                return reports;
+            }
+            if (leftChanges) foreach (byte zone in LeftZones) reports.Add(ZoneColour(zone, left));
+            if (rightChanges) foreach (byte zone in RightZones) reports.Add(ZoneColour(zone, right));
+            return reports;
+        }
+
+        /// <summary>
+        /// The first colours of a game: like <see cref="Reports"/>, without "apply". The chip's own level goes to its maximum
+        /// after the colour, as the colours are dimmed already and a rainbow the player has set may have left it lower.
+        /// </summary>
+        public static IReadOnlyList<byte[]> ScreenStart(LightBytes left, LightBytes right)
+        {
+            var reports = new List<byte[]> { Greeting() };
+            reports.AddRange(ScreenChange(null, left, right));
+            reports.Add(Set());
+            reports.Add(Brightness(MaxLevel));
+            reports.Add(Greeting(AuraReportId));
+            reports.Add(Brightness(MaxLevel, AuraReportId));
+            return reports;
+        }
 
         private static byte[] Report(byte reportId, params byte[] body)
         {

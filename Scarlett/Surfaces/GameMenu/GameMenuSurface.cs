@@ -14,6 +14,7 @@ using Scarlett.Plugins;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.Sleep;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -151,7 +152,8 @@ namespace Scarlett.Surfaces
                 QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key),
                 where => plugins.Tabs(where, IsTabHidden).Select(t => t.Key).ToList(),
                 () => new QuickTabArrangement(SettingsStore.Data.QuickTabOrder, SettingsStore.Data.QuickTabsHidden),
-                () => SettingsStore.Data.QuickAccessOpensLastTab ? _lastQuickTab : null, key => _lastQuickTab = key);
+                () => SettingsStore.Data.QuickAccessOpensLastTab ? _lastQuickTab : null, key => _lastQuickTab = key,
+                key => _menuGame is { } game && game.Key == key && PlayStats.KnownWithoutAchievements(game));
             // Plugins add and take tabs while the menu is open; the tab on screen is told when it leaves, the page too.
             host.Lifetime.On(() => plugins.TabsChanged += OnPluginTabsChanged, () => plugins.TabsChanged -= OnPluginTabsChanged, "PluginHost.TabsChanged");
             host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
@@ -276,7 +278,7 @@ namespace Scarlett.Surfaces
         {
             MenuTab.Game => MenuText("Game"),
             MenuTab.Achievements => MenuText("Achievements"),
-            MenuTab.Performance => MenuText("Performance"),
+            MenuTab.Performance => MenuText("PerformanceSection"),
             MenuTab.System => MenuText("System"),
             _ => MenuText("Controller"),
         };
@@ -1063,7 +1065,7 @@ namespace Scarlett.Surfaces
         public void ShowTourPreview(Border host)
         {
             _tourMenuShowing = true;
-            _menuGame = new Game { Key = "tour:trailbound", Name = "Trailbound", Source = GameSource.Steam };
+            _menuGame = new Game { Key = "tour:sample", Name = SampleGames.Main, Source = GameSource.Steam };
             _model.Preview(_menuGame.Key); // the preview shows the menu as it is over a game
             _menuState = null;
             BuildGameMenu(host);
@@ -1440,6 +1442,42 @@ namespace Scarlett.Surfaces
                 HideGameMenu();
                 act();
             }, game ? Palette.Danger : null);
+        }
+
+        /// <summary>Hibernate's icon, drawn, because Windows' icon font has no snowflake.</summary>
+        private const string Snowflake = "M12,2 L12,22 M3.3,7 L20.7,17 M20.7,7 L3.3,17 M9.5,3.5 L12,6 L14.5,3.5 M9.5,20.5 L12,18 L14.5,20.5";
+
+        private static FrameworkElement SnowflakeIcon()
+        {
+            var icon = ControllerMapPreview.Shape(Snowflake, null, Paint(Palette.Text), 1.5, round: true);
+            icon.Stretch = Stretch.Uniform;
+            icon.Width = icon.Height = TypeRamp.Title;
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            return icon;
+        }
+
+        /// <summary>
+        /// The Hibernate tile: at once, as Sleep does. It only asks after a hibernate the device couldn't come back from, until
+        /// one has worked again.
+        /// </summary>
+        private void MenuHibernate()
+        {
+            if (!SettingsStore.Data.HibernateAskFirst)
+            {
+                Hibernate();
+                return;
+            }
+            AskInMenu(L10n.Get("HibernateTheDevice"), L10n.Get("HibernateFailedLastTime"), L10n.Get("Hibernate"), Hibernate);
+
+            // The menu goes the same ways as for Sleep (the Power card).
+            void Hibernate()
+            {
+                if (_menuInQuickWindow) CloseQuickMenu("hibernate", giveBack: true, atOnce: true);
+                else if (_menuHome) HideGameMenu();
+                else if (SleepCoordinator.RequestHibernate()) return; // it closes the menu itself (CloseForSleep)
+                else HideGameMenu();
+                CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "hibernate" });
+            }
         }
 
         /// <summary>
@@ -3554,7 +3592,7 @@ namespace Scarlett.Surfaces
         {
             var g = _menuGame!;
             var others = _tourMenuShowing
-                ? new List<SuspendedGame> { new() { Key = "tour:fablewood", Name = "Fablewood", At = DateTime.Now.AddMinutes(-14) } }
+                ? new List<SuspendedGame> { new() { Key = "tour:suspended", Name = SampleGames.Building, At = DateTime.Now.AddMinutes(-14) } }
                 : _model.SwitchTargets(g.Key);
             bool shelf = others.Count > 0;
             bool rail = _menuRail;
@@ -3694,6 +3732,7 @@ namespace Scarlett.Surfaces
                     // The clip (first frame frozen, plays when highlighted); without one, the game's art.
                     string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
                     var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", SuspendedFor(DateTime.Now - other.At)), null, out var words);
+                    if (_tourMenuShowing) card.Background = ShellPreview.TileArt(other.Name);
                     if (art == null && game != null) _ = FillCardArtAsync(card, game);
                     if (SettingsStore.Data.ClipsInMenu && other.Clip != null)
                     {
@@ -3732,7 +3771,7 @@ namespace Scarlett.Surfaces
         private Border MenuGameThumb(Game g)
         {
             Brush? art = _tourMenuShowing
-                ? new ImageBrush { ImageSource = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill }
+                ? ShellPreview.TileArt(SampleGames.Main)
                 : g.LocalCover is { } cover ? ClipSheet.ArtBrush(cover, 240) : ClipSheet.ArtBrush(g.LocalLandscape ?? g.LocalHero);
             var thumb = new Border
             {
@@ -4748,11 +4787,17 @@ namespace Scarlett.Surfaces
                     foreach (var t in tiles) Row(host, RowKind.Button, t.Label, _ => "", t.Run, null, t.Detail);
                     return;
                 }
-                var grid = new Grid { ColumnSpacing = 8 };
+                // Side by side while the names fit; four with a longer name (in Russian, say) stand two by two.
+                const double gap = 8;
+                int across = tiles.Length;
+                if (across > 3 && tiles.Any(t => NameWidth(t.Label) > (inner - gap * (across - 1)) / across - 2 * Shape.FocusRingThicknessLarge.Left)) across = 2;
+                int down = (tiles.Length + across - 1) / across;
+                var grid = new Grid { ColumnSpacing = gap, RowSpacing = gap };
+                for (int i = 0; i < across; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+                for (int i = 0; i < down; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 for (int i = 0; i < tiles.Length; i++)
                 {
                     var t = tiles[i];
-                    grid.ColumnDefinitions.Add(new ColumnDefinition());
                     // One line with "…"; on the lit tile a name that doesn't fit scrolls (the tile can't grow).
                     var name = new FitText
                     {
@@ -4765,10 +4810,11 @@ namespace Scarlett.Surfaces
                         Child = new StackPanel
                         {
                             Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-                            Children = { new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
+                            Children = { t.Icon == Snowflake ? SnowflakeIcon() : new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
                         },
                     };
-                    Grid.SetColumn(tile, i);
+                    Grid.SetColumn(tile, i % across);
+                    Grid.SetRow(tile, i / across);
                     grid.Children.Add(tile);
                     var item = AddItem(tile, 0, 0, t.Run).Fit(name);
                     item.Tile = true;
@@ -4776,7 +4822,14 @@ namespace Scarlett.Surfaces
                     item.Detail = t.Detail;
                 }
                 host.Children.Add(grid);
-                estimate += 82;
+                estimate += 82 * down + gap * (down - 1);
+
+                static double NameWidth(string label)
+                {
+                    var probe = new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold };
+                    probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+                    return probe.DesiredSize.Width;
+                }
             }
             // A note in a card (or the sidebar): smaller text across it.
             void Note(StackPanel host, string text, Color color, double? size = null, double top = 4)
@@ -5086,6 +5139,7 @@ namespace Scarlett.Surfaces
                     }
                     void Actuation(StackPanel body)
                     {
+                        if (!ControllerMap.LeftToMaker && ControllerPages.TriggersUnconfirmed is { } unconfirmed) Note(body, unconfirmed, noteColor);
                         foreach (var left in new[] { true, false })
                             Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
                                 dir => ControllerPages.AdjustTrigger(tgame, left, dir),
@@ -5147,10 +5201,15 @@ namespace Scarlett.Surfaces
                             HideGameMenu();
                             CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" });
                         };
-                    ActionTiles(body,
+                    var tiles = new List<(string Label, string Icon, Action Run, string? Detail)>
+                    {
                         (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
                         (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),
-                        (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null));
+                        (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null),
+                    };
+                    if (HibernateTile.Shown)
+                        tiles.Insert(1, (L10n.Get("Hibernate"), Snowflake, MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere))));
+                    ActionTiles(body, tiles.ToArray());
                     // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
                     // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
                     switch (_host.DesktopModeRow)

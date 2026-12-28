@@ -25,6 +25,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         private bool _steamOwnedWithSession;
 
+        /// <summary>When Steam was last asked for the owned games in this run (Environment.TickCount64), or null.</summary>
+        private long? _steamAskedAt;
+
         /// <summary>Every title, grouped from the games as they were when last asked for (<see cref="Invalidate"/> regroups).</summary>
         public List<LibraryEntry> Entries => _entries ??= BuildEntries();
 
@@ -55,7 +58,7 @@ namespace Scarlett.Surfaces
 
         private List<LibraryEntry> BuildEntries()
         {
-            var hidden = LibraryService.Hidden;
+            var hidden = LibraryCatalog.NotListedAsOwned(LibraryService.Hidden, LibraryService.Apps);
             var visible = LibraryService.Games.Where(g => !LibraryService.IsHidden(g));
             return LibraryCatalog.Build(visible, hidden, _owned);
         }
@@ -68,6 +71,7 @@ namespace Scarlett.Surfaces
         /// <summary>Owned-but-not-installed games (for Library → All games), loaded in the background at startup.</summary>
         public async Task LoadOwnedAsync(bool force = false)
         {
+            if (force) _steamAskedAt = Environment.TickCount64;
             await Task.WhenAll(LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force)),
                 LoadOwnedFrom(GameSource.Epic, StoreCatalog.EpicOwnedAsync(force)));
         }
@@ -76,18 +80,35 @@ namespace Scarlett.Surfaces
         {
             if (_steamOwnedWithSession || !SteamCommunity.HasSession) return;
             _steamOwnedWithSession = true;
+            _steamAskedAt = Environment.TickCount64;
             await LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force: true));
+        }
+
+        /// <summary>
+        /// Scarlett is in front again: Steam's list is read again if the last time is a while ago
+        /// (<see cref="LibraryRefresh.OwnedDue"/>), for a game bought meanwhile on a phone or in Steam. The Library only
+        /// changes when the list did.
+        /// </summary>
+        public async Task ReadSteamOwnedAgainAsync()
+        {
+            bool Due() => LibraryRefresh.OwnedDue(Environment.TickCount64 - _steamAskedAt,
+                SettingsStore.Data.LinkedSteamId != null && SteamCommunity.HasSession && SteamCommunity.SignIn != SteamSignInState.Expired,
+                Services.Power.PowerService.Playing);
+            if (!Due() || !await Task.Run(() => Services.Downloads.SteamInstaller.Online()) || !Due()) return;
+            _steamAskedAt = Environment.TickCount64;
+            await LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force: true), onlyIfChanged: true);
         }
 
         /// <summary>The player signed in to Steam again: its full library is read again once the new sign-in arrives.</summary>
         public void SteamSignedInAgain() => _steamOwnedWithSession = false;
 
-        private async Task LoadOwnedFrom(GameSource source, Task<List<StoreItem>> fetch)
+        private async Task LoadOwnedFrom(GameSource source, Task<List<StoreItem>> fetch, bool onlyIfChanged = false)
         {
             {
                 try
                 {
                     var games = await fetch;
+                    if (onlyIfChanged && LibraryRefresh.SameGames(_owned.GetValueOrDefault(source), games)) return;
                     _owned[source] = games;
                     _entries = null;
                     OwnedChanged?.Invoke();
@@ -123,7 +144,10 @@ namespace Scarlett.Surfaces
         public static async Task<string?> CoverArtAsync(Game game) =>
             await ArtworkService.GetAsync(game, ArtKind.Cover) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
 
-        /// <summary>An app's tile where apps are shown as icons (Library → Apps): its own icon alone, or null (a game has none).</summary>
-        public static Task<string?> IconArtAsync(Game game) => ArtworkService.GetAsync(game, ArtKind.Icon);
+        /// <summary>
+        /// An app's tile where apps are shown as icons (Library → Apps): its own icon alone, or the art of a game moved there
+        /// that has none. Null for a game.
+        /// </summary>
+        public static Task<string?> IconArtAsync(Game game) => ArtworkService.AppIconOrArtAsync(game);
     }
 }

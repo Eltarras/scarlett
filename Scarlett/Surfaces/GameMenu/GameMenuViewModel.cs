@@ -122,7 +122,8 @@ namespace Scarlett.Surfaces
         private readonly Func<string?> _lastTab;
         private readonly Action<string> _tabPicked;
         private string _gameKey = "";
-        private bool _frontIsApp, _desktop;
+        private bool _frontIsApp, _desktop, _noAchievements;
+        private readonly Func<string, bool> _withoutAchievements;
 
         /// <param name="suspended">The games in Quick Resume.</param>
         /// <param name="state">Command Center's state as the menu last read it (null until it has).</param>
@@ -138,10 +139,12 @@ namespace Scarlett.Surfaces
         /// <param name="lastTab">The key of the tab the card opens on when it has it (Settings → In game → Open on the last
         /// tab), read as it opens; null, or not given: the Game tab.</param>
         /// <param name="tabPicked">Told the key of each tab the player goes to on the card.</param>
+        /// <param name="withoutAchievements">Whether a library game, by its key, is known to have no achievements: the
+        /// Achievements tab is left out over it. Asked once as the menu opens, so no tab comes or goes while it is open.</param>
         public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
             Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null,
             Func<GameMenuWhere, IReadOnlyList<string>>? pluginTabs = null, Func<QuickTabArrangement>? arrangement = null,
-            Func<string?>? lastTab = null, Action<string>? tabPicked = null)
+            Func<string?>? lastTab = null, Action<string>? tabPicked = null, Func<string, bool>? withoutAchievements = null)
         {
             _suspended = suspended;
             _state = state;
@@ -154,6 +157,7 @@ namespace Scarlett.Surfaces
             _arrangement = arrangement ?? (() => QuickTabArrangement.Default);
             _lastTab = lastTab ?? (() => null);
             _tabPicked = tabPicked ?? (_ => { });
+            _withoutAchievements = withoutAchievements ?? (_ => false);
 
             AddFeed(ContextFeed, () => Context);
             AddFeed(TabsFeed, () => Tabs);
@@ -236,7 +240,7 @@ namespace Scarlett.Surfaces
         /// Where it is open, whether over a library game or (beside one only) a library app, and whether in desktop mode:
         /// what its entries' visibility is asked about.
         /// </summary>
-        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop);
+        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop, _noAchievements);
 
         /// <summary>
         /// Every tab here, by its key, in the order the strip shows them: the built-in ones by their entry IDs
@@ -441,7 +445,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The tour's preview: the menu as it is over a game, on the Game tab.</summary>
-        public void Preview(string gameKey) => Open(OverGameContext, MenuTab.Game, gameKey);
+        public void Preview(string gameKey) => Open(OverGameContext, MenuTab.Game, gameKey, preview: true);
 
         /// <summary>The menu closed: it is over neither until it opens again.</summary>
         public void Closed()
@@ -452,6 +456,7 @@ namespace Scarlett.Surfaces
             _gameKey = "";
             _frontIsApp = false;
             _desktop = false;
+            _noAchievements = false;
             StopEditing();
         }
 
@@ -673,7 +678,7 @@ namespace Scarlett.Surfaces
             return found;
         }
 
-        private void Open(string context, MenuTab tab, string gameKey)
+        private void Open(string context, MenuTab tab, string gameKey, bool preview = false)
         {
             OverHome = context == OverHomeContext;
             Quick = context == QuickContext;
@@ -681,6 +686,7 @@ namespace Scarlett.Surfaces
             _gameKey = gameKey;
             _frontIsApp = false;
             _desktop = false;
+            _noAchievements = !preview && gameKey.Length > 0 && _withoutAchievements(gameKey);
             BuildStrip(GameMenuEntries.Pick(GameMenuEntries.Tabs, Where));
             PluginTab = null;
             Tab = tab;
@@ -785,9 +791,10 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
-    /// library app (Quick access only), and whether in desktop mode (Quick access only: <see cref="GameMenuViewModel.Desktop"/>).
+    /// library app (Quick access only), whether in desktop mode (Quick access only: <see cref="GameMenuViewModel.Desktop"/>),
+    /// and whether the library game is known to have no achievements.
     /// </summary>
-    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false);
+    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false, bool NoAchievements = false);
 
     /// <summary>A row of the card's Resume and Recent lists: a game or an app.</summary>
     internal enum QuickRowKind { Game, App }
@@ -839,16 +846,16 @@ namespace Scarlett.Surfaces
         private static bool NotOverHome(GameMenuWhere w) => w.Context != GameMenuViewModel.OverHomeContext;
 
         /// <summary>
-        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Achievements (the card's,
-        /// beside a library game: where Scarlett isn't in front to pop one up), Performance (named
-        /// Command Center on the card), Controller and System (power, sleep, Settings), last at the far end from the game.
+        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Performance (named
+        /// Command Center on the card), Achievements (the card's, beside a library game: where Scarlett isn't in front to pop
+        /// one up; not over a game known to have none), Controller and System (power, sleep, Settings), last at the far end from the game.
         /// Their IDs are the focus ID's names.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<MenuTab, GameMenuWhere>> Tabs = new GameMenuEntry<MenuTab, GameMenuWhere>[]
         {
             new("game", MenuTab.Game, 0),
-            new("achievements", MenuTab.Achievements, 100, w => w.Context != GameMenuViewModel.OverHomeContext && w.HasGame),
-            new("performance", MenuTab.Performance, 200),
+            new("performance", MenuTab.Performance, 100),
+            new("achievements", MenuTab.Achievements, 200, w => w.Context != GameMenuViewModel.OverHomeContext && w.HasGame && !w.NoAchievements),
             new("controller", MenuTab.Controller, 300),
             new("system", MenuTab.System, 400),
         };

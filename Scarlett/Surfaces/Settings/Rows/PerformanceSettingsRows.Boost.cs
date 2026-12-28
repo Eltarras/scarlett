@@ -36,7 +36,7 @@ namespace Scarlett.Surfaces
 
         private void OpenBoostLimitsPage()
         {
-            var panel = new PadPanel(PanelSide.Full, L10n.Get("Performance"), L10n.Get("BoostLimits"), settingsRows: true);
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("PerformanceSection"), L10n.Get("BoostLimits"), settingsRows: true);
             var rows = new List<PadRow>();
             foreach (var source in Sources)
             {

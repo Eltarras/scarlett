@@ -44,6 +44,11 @@ namespace Scarlett.Tests
                 ExperimentalFeature.FanCurve, // after 0.2.9
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
                 ExperimentalFeature.Streaming,
+                ExperimentalFeature.FullSuspend,
+                ExperimentalFeature.LauncherGames, // after 0.2.9.1
+                ExperimentalFeature.EpicHandover, // after 0.2.9.1
+                ExperimentalFeature.StickLightsMatchScreen, // after 0.2.9.1
+                ExperimentalFeature.HibernateTile, // after 0.2.9.1
                 ExperimentalFeature.GyroSource, // after 0.2.9.1
                 ExperimentalFeature.QuickerGyro,
             }, ExperimentalFeatures.All);

@@ -57,7 +57,7 @@ namespace Scarlett.Tests
                 new[] { GameMenuViewModel.PowerTile, GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile,
                     GameMenuViewModel.FrameLimitTile, GameMenuViewModel.DesktopControlsTile,
                     GameMenuViewModel.RefreshRateTile });
-            Assert.Equal(new[] { "game", "achievements", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
+            Assert.Equal(new[] { "game", "performance", "achievements", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
             Assert.Equal(new[] { "header", "actions", "open", "recent", "apps", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
             Assert.Equal(new[] { "game", "home", "quick" },
                 new[] { GameMenuViewModel.OverGameContext, GameMenuViewModel.OverHomeContext, GameMenuViewModel.QuickContext });
@@ -71,7 +71,7 @@ namespace Scarlett.Tests
             Assert.True(model.Quick);
             Assert.False(model.OverHome);
             Assert.Equal("quick", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Achievements, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(QuickMenu.Opening, model.Tab);
             Assert.Equal(MenuTab.Game, model.Tab);
             Assert.Equal(0, model.TabIndex);
@@ -347,13 +347,40 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGameWithoutAchievementsHasNoAchievementsTab()
+        {
+            var none = new HashSet<string> { "steam:none" };
+            var model = new GameMenuViewModel(Array.Empty<SuspendedGame>, () => null, () => false, (_, _) => { },
+                lastTab: () => "achievements", withoutAchievements: none.Contains);
+            var without = new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+
+            model.OpenQuick("steam:none", fullMenu: true);
+            Assert.Equal(without, model.Tabs);
+            Assert.Equal(MenuTab.Game, model.Tab); // the last tab isn't here
+            // Known otherwise while it is open: nothing moves until it opens again.
+            none.Clear();
+            model.RefreshPluginTabs();
+            Assert.Equal(without, model.Tabs);
+            model.OpenQuick("steam:none", fullMenu: true);
+            Assert.Contains(MenuTab.Achievements, model.Tabs);
+            Assert.Equal(MenuTab.Achievements, model.Tab);
+
+            // The full menu too; the tour's preview keeps every tab.
+            none.Add("steam:none");
+            model.OpenOverGame("steam:none");
+            Assert.Equal(without, model.Tabs);
+            model.Preview("steam:none");
+            Assert.Contains(MenuTab.Achievements, model.Tabs);
+        }
+
+        [Fact]
         public void OverAGameEveryTabShowsAndItOpensOnTheGame()
         {
             var model = new Harness().Model;
             model.OpenOverGame("steam:a");
             Assert.False(model.OverHome);
             Assert.Equal("game", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Achievements, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(MenuTab.Game, model.Read(GameMenuViewModel.TabFeed));
             Assert.Equal(0, model.TabIndex);
             Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
@@ -427,6 +454,8 @@ namespace Scarlett.Tests
             Assert.Equal(MenuTab.System, model.Tab);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Performance, model.Tab);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Achievements, model.Tab);
 
@@ -972,7 +1001,7 @@ namespace Scarlett.Tests
             var model = new GameMenuViewModel(() => Array.Empty<SuspendedGame>(), () => null, () => true, (_, _) => { },
                 pluginTabs: _ => plugin.ToList());
             model.OpenOverGame("steam:a");
-            Assert.Equal(7, model.StripCount); // Game, Achievements, Performance, Controller, System and the two plugin tabs
+            Assert.Equal(7, model.StripCount); // Game, Performance, Achievements, Controller, System and the two plugin tabs
             Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.System));
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Plugin, model.Tab);
@@ -1023,9 +1052,9 @@ namespace Scarlett.Tests
             var model = Arranged(plugins, new QuickTabArrangement(
                 new[] { "example.timer/session", "game", "system", "performance" }, new[] { "controller" }));
             model.OpenOverGame("steam:a");
-            // Achievements wasn't saved: it goes after Game, as by default. Controller is hidden; the new plugin tab is last.
-            Assert.Equal(new[] { "example.timer/session", "game", "achievements", "system", "performance", "example.notes/notes" }, model.Strip);
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.System, MenuTab.Performance }, model.Tabs);
+            // Achievements wasn't saved: it goes after Performance, as by default. Controller is hidden; the new plugin tab is last.
+            Assert.Equal(new[] { "example.timer/session", "game", "system", "performance", "achievements", "example.notes/notes" }, model.Strip);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.System, MenuTab.Performance, MenuTab.Achievements }, model.Tabs);
             Assert.Equal(new[] { "example.timer/session", "example.notes/notes" }, model.PluginTabs);
             Assert.Equal(MenuTab.Game, model.Tab);
             Assert.Equal(1, model.TabIndex);
@@ -1040,12 +1069,12 @@ namespace Scarlett.Tests
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.True(model.Run(GameMenuViewModel.NextTab));
-            Assert.Equal(MenuTab.Achievements, model.Tab);
+            Assert.Equal(MenuTab.System, model.Tab);
             Assert.Null(model.PluginTab);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
-            Assert.Equal(MenuTab.System, model.Tab);
-            Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Performance, model.Tab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Achievements, model.Tab);
             Assert.Equal(4, model.TabIndex);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal("example.notes/notes", model.PluginTab);

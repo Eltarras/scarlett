@@ -230,7 +230,10 @@
   <data name="HomeBackground" xml:space="preserve"><value>Fondo de Inicio</value></data>
   <data name="HomeOnly" xml:space="preserve"><value>Solo Inicio</value></data>
   <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve"><value>Fila de Inicio en Cuadrado y Cuadrado fijo</value></data>
-  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar el gatillo</value></data>
+  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar para que los juegos lo vean pulsado del todo (la zona muerta exterior)</value></data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Este mando no confirma que admita este ajuste. Pruébalo en un juego para ver si funciona.</value>
+  </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve"><value>Cómo se ven los juegos en Inicio. Puedes cambiarlo más tarde en Ajustes → Apariencia.</value></data>
   <data name="HowItWorks" xml:space="preserve"><value>Cómo funciona</value></data>
   <data name="HowShouldQuickResumeWork" xml:space="preserve"><value>¿Cómo debe funcionar Quick Resume?</value></data>
@@ -1514,6 +1517,38 @@
   <data name="RevealedWhenYouUnlockIt" xml:space="preserve"><value>Se revela al desbloquearlo</value></data>
   <data name="Hid0FindItUnderLibraryHidden" xml:space="preserve"><value>{0} ocultado. Lo encontrarás en Biblioteca → Ocultos.</value></data>
   <data name="0IsBackInYourLibrary" xml:space="preserve"><value>{0} vuelve a estar en tu biblioteca</value></data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>Mover a Apps</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>Para algo que no es un juego. Las apps no salen en Inicio y no tienen tiempo jugado, preajuste del juego ni Quick Resume.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>Mover a Juegos</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>Aparece en Inicio y con tus juegos, con tiempo jugado, preajuste del juego y Quick Resume.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>Lo moviste aquí. Esto lo devuelve a donde estaba.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>{0} movido. Lo encontrarás en Biblioteca → Apps.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} está ahora con tus juegos</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} está suspendido. Reanúdalo o ciérralo primero y luego muévelo.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve"><value>Nombre sin cambios</value></data>
   <data name="RenamedTo0" xml:space="preserve"><value>Renombrado a {0}</value></data>
   <data name="BackTo0" xml:space="preserve"><value>De vuelta a {0}</value></data>
@@ -1706,6 +1741,8 @@
   <data name="Change" xml:space="preserve"><value>Cambiar</value></data>
   <data name="UsedWhen0IsOn" xml:space="preserve"><value>Se usa cuando {0} está activado</value></data>
   <data name="UsedWhenTheOverlayIsOn" xml:space="preserve"><value>Se usa cuando la superposición está activada</value></data>
+  <data name="OverlayOnlyInGames" xml:space="preserve"><value>Solo en juegos</value></data>
+  <data name="OverlayOnlyInGamesDescription" xml:space="preserve"><value>Se oculta en el escritorio y en otras apps. Si no aparece en un juego en ventana, añade el juego a tu biblioteca o desactiva esta opción.</value></data>
   <data name="Needs0" xml:space="preserve"><value>Necesita {0}</value></data>
   <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve"><value>No disponible con este controlador gráfico</value></data>
   <data name="Tabs" xml:space="preserve"><value>Pestañas</value></data>
@@ -1843,6 +1880,30 @@
   <data name="StickLightingSwitchTurnedOff" xml:space="preserve"><value>Scarlett la desactivó y la vuelve a activar cuando deja de definir las luces</value></data>
   <data name="StickLightingSwitchStillOn" xml:space="preserve"><value>Scarlett no pudo desactivarla, así que las luces pueden cambiar durante los juegos. Selecciona para desactivarla en Windows</value></data>
   <data name="StickLightingEffect" xml:space="preserve"><value>Efecto</value></data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Seguir la pantalla en los juegos</value>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>En los juegos, las luces toman sus colores de la imagen, con medio segundo de retraso aproximadamente. En el resto muestran las luces que elegiste, y también con menos del 20% de batería o con el Ahorro de energía activado. Las luces que cambian sin parar pueden molestar a algunas personas.</value>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Se desactivó solo: el mando tuvo problemas mientras cambiaban las luces. Actívalo para volver a intentarlo</value>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Necesita {0} en «{1}»</value>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Lados</value>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Cada stick puede seguir su mitad de la imagen, o ambos pueden compartir un color.</value>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Izquierdo y derecho por separado</value>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Un solo color</value>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve"><value>Fijo</value></data>
   <data name="StickEffectBreathing" xml:space="preserve"><value>Respiración</value></data>
   <data name="StickEffectColourCycle" xml:space="preserve"><value>Ciclo de color</value></data>
@@ -2130,7 +2191,7 @@
   <data name="AchievementPopupStyleDetail" xml:space="preserve"><value>Cómo se ve el aviso.</value></data>
   <data name="AchievementPopupPositionDetail" xml:space="preserve"><value>Dónde aparece sobre el juego.</value></data>
   <data name="AchievementPopupsOffNote" xml:space="preserve"><value>Los avisos están desactivados. Tus desbloqueos siguen apareciendo en Biblioteca → Logros.</value></data>
-  <data name="AchievementSampleName" xml:space="preserve"><value>Fuera de la ruta</value></data>
+  <data name="AchievementSampleName" xml:space="preserve"><value>Una luz en la niebla</value></data>
   <data name="AchievementPopupsLater" xml:space="preserve"><value>Izquierda / Derecha  Cambiar   ·   Puedes cambiarlo más tarde en {0}.</value></data>
   <data name="DiscordDontAskAgain" xml:space="preserve"><value>No volver a preguntar</value></data>
   <data name="DesktopControls" xml:space="preserve"><value>Controles de escritorio</value></data>
@@ -4309,6 +4370,30 @@
     <value>Descarga el último instalador verificado y vuelve a instalar Scarlett. El instalador pregunta antes de reemplazar archivos.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Quitar el widget de Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Hazlo antes de desinstalar Scarlett. Si no, Windows deja el widget.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>¿Quitar el widget de Scarlett de Game Bar? La próxima actualización o Reparar Scarlett lo vuelve a poner.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Quitando el widget…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>El widget de Game Bar se ha quitado</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>No se pudo quitar el widget. Desinstala Scarlett Command Center en Configuración de Windows → Aplicaciones → Aplicaciones instaladas.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Ordenar pestañas</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
@@ -4658,7 +4743,7 @@
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>Antes de congelar un juego para la suspensión, el mando cambia a DirectInput, así el juego ve cómo se va su mando de Xbox mientras aún funciona, y vuelve al modo Xbox cuando el juego está otra vez en marcha. Para juegos que pierden el mando tras la suspensión. Para despertar, pulsa Legion L o R, toca la pantalla o usa el teclado. Cada vez cambia un ajuste del mando.</value>
+    <value>Antes de congelar un juego para la suspensión, el mando cambia a DirectInput, así el juego ve cómo se va su mando de Xbox mientras aún funciona, y vuelve al modo Xbox cuando el juego está otra vez en marcha. Con un juego suspendido antes pasa lo mismo al reanudarlo después de una suspensión, y tarda unos cinco segundos más. Para juegos que pierden el mando tras la suspensión. Para despertar, pulsa Legion L o R, toca la pantalla o usa el teclado. Cada vez cambia un ajuste del mando.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">
@@ -6151,6 +6236,10 @@
     <value>Los juegos de GOG, Ubisoft, EA y Battle.net, y los de Epic instalados con su propio launcher, los actualizan sus launchers y no aparecen aquí.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher también actualiza sus propios juegos.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Cierra o suspende tu juego primero y luego busca actualizaciones.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -6902,6 +6991,7 @@
     <value>Elige la carpeta que solo contiene las partidas de este juego.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>Rendimiento</value></data>
   <data name="ArtworkOwnImage" xml:space="preserve">
     <value>Usar mi propia imagen</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
@@ -6913,5 +7003,173 @@
   <data name="MakerReturnNote" xml:space="preserve">
     <value>Vuelve a elegir Scarlett para que Armoury Crate regrese por sí solo si algún día desinstalas Scarlett (una solicitud de administrador).</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
+  </data>
+  <data name="Open0" xml:space="preserve">
+    <value>Abrir {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>Abre {0} para desinstalarlo allí</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>Desinstala {0} en {1} y vuelve aquí</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>Desinstálalo desde {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>{0} no está instalado</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>Es un juego de Battle.net: congelarlo puede desconectarte o parecer una trampa</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>Es un juego de Battle.net. Allí las entradas de ratón y teclado enviadas por un programa podrían tomarse por trampa.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Desactivados: {0} es un juego de Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>Pasar a Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>Añade un registro para Epic. Los archivos del juego no cambian.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>Hecho. Epic aún no lo ha recogido</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>Este juego solo se inicia desde Epic Games Launcher</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>Abre Epic Games Launcher</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} se inicia con el launcher de Rockstar, que solo acepta los juegos que Epic Games Launcher tiene en su propia lista. Este lo descargó Scarlett, así que Epic aún no lo conoce.
+
+Pásalo a Epic y, desde entonces, Epic lo iniciará, actualizará y desinstalará. Podrás seguir iniciándolo desde Scarlett. Scarlett solo añade un registro para Epic: los archivos del juego no se mueven, cambian ni borran.</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>El registro está listo. Ahora haz que Epic lo encuentre:
+
+1. Abre abajo los ajustes de Epic e inicia sesión con la cuenta que tiene {0}.
+2. En Biblioteca, elige buscar juegos instalados ("Scan for installed games").
+3. Cuando {0} aparezca como instalado en Epic, vuelve y pulsa Jugar.
+
+No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>Abrir los ajustes de Epic</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>Abrir Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>Deshacer</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>Quita solo el registro que escribió Scarlett. El juego sigue instalado.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>Epic ya tiene una instalación de {0} sin terminar, así que Scarlett no la toca. Mírala en Epic Games Launcher: cuando {0} aparezca allí como instalado, podrás jugar desde Scarlett.</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} solo se inicia desde Epic Games Launcher, que no está instalado en este dispositivo. Instálalo desde epicgames.com, inicia sesión y vuelve a intentarlo aquí.</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>Abre Epic Games Launcher una vez, deja que se actualice e inicia sesión. Después podrás pasarle {0}.</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} se inicia con el launcher de Rockstar, que solo acepta juegos instalados por Epic Games Launcher. Por eso, instálalo allí. Cuando termine, aparecerá en tu biblioteca aquí y podrás iniciarlo con Jugar.</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic está instalando este juego</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>Instalar en Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>Epic ya tiene {0}. Pulsa Jugar para iniciarlo.</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>{0} no está instalado por completo. Termina antes su descarga o actualización.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>A Scarlett le falta lo que Epic necesita para reconocer {0}. No se ha cambiado nada.</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>No se pudo escribir el registro de {0}. Los archivos del juego no han cambiado.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>Registro eliminado. {0} está como antes.</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>Epic ya está usando el registro, o no se pudo quitar. Inténtalo de nuevo en un momento</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>No se pudo leer la lista de juegos de Epic. Inténtalo de nuevo en un momento.</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>Confirma en Epic Games Launcher para desinstalar {0}.</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>Hibernar</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>Corta la energía al cabo de un minuto más o menos para que no se gaste la batería. El arranque tarda un poco más.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>Corta la energía para que no se gaste la batería. El arranque tarda un poco más.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>¿Hibernar el dispositivo?</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>La última vez tu dispositivo no pudo volver de la hibernación. Si vuelve a pasar, los juegos abiertos se cerrarán sin guardar.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>La hibernación no funcionó</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
   </data>
 </root>

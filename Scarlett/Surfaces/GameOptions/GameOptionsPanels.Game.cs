@@ -18,6 +18,16 @@ namespace Scarlett.Surfaces
     // What ≡ Options' rows open for the game itself: uninstalling, its name, hiding it and launch options.
     internal sealed partial class GameOptionsPanels
     {
+        /// <summary>
+        /// Ask, then uninstall: <paramref name="question"/> for a game Scarlett uninstalls. For a launcher's game it asks to
+        /// open the launcher, which has a question of its own before anything is deleted.
+        /// </summary>
+        internal void AskToUninstall(PanelSide side, Game g, string question)
+        {
+            string yes = LauncherGames.Of(g.Source) is { } launcher ? L10n.Format("Open0", launcher.Name) : L10n.Get("Uninstall");
+            _host.Confirm(side, question, yes, () => UninstallGame(g));
+        }
+
         /// <summary>The game being uninstalled now, if any.</summary>
         private Game? _uninstalling;
 
@@ -31,6 +41,22 @@ namespace Scarlett.Surfaces
         internal async void UninstallGame(Game g)
         {
             if (ThemePreview.Holds(PreviewGate.Uninstall)) return;
+            if (LauncherGames.Of(g.Source) is { } launcher)
+            {
+                _gamePage.Close();
+                try
+                {
+                    await Uninstaller.OpenInLauncherAsync(g);
+                    _host.ShowToast(L10n.Format("Uninstall0In1Now", g.Name, launcher.Name));
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Uninstall] {g.Key}: {launcher.Name} didn't open: {ex}");
+                    _host.ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), NoticeKind.Error);
+                }
+                return;
+            }
+            if (EpicHandovers.ThroughEpic(g)) { EpicHandoverPanel.Uninstall(_host, g); return; }
             if (_uninstalling is { } running)
             {
                 _host.ShowToast(L10n.Format("Uninstalling0", running.Name), NoticeKind.Working);
@@ -111,6 +137,31 @@ namespace Scarlett.Surfaces
             _homeSurface.ForgetHeroArt();
             _host.Rebuild();
             _host.ShowToast(hidden ? L10n.Format("Hid0FindItUnderLibraryHidden", g.Name) : L10n.Format("0IsBackInYourLibrary", g.Name));
+        }
+
+        /// <summary>
+        /// Moves a title to Apps, or to the games: every installed copy of it. It then counts as what it is listed as, so a game
+        /// held behind Scarlett is let go. A suspended one has to be resumed or closed first: nothing resumes an app.
+        /// </summary>
+        private void MoveKind(Game g)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            bool toApps = !g.IsApp;
+            var copies = LibraryCatalog.MovedTogether(g, LibraryService.Apps, game => _libraryFeed.EntryFor(game).Games);
+            if (copies.Any(c => QuickResume.IsSuspended(c.Key)))
+            {
+                _host.ShowToast(L10n.Format("MoveSuspended0", g.Name));
+                return;
+            }
+            foreach (var c in copies) HomeGameHold.ReleaseGame(c.Key, "it is moved between Games and Apps");
+            _gamePage.Close();
+            _host.CloseAllPanels();
+            LibraryService.MoveTo(copies, toApps);
+            // Art found for a game isn't an app's, nor the other way round; a store's game keeps its own.
+            foreach (var c in copies.Where(c => !toApps || TitleKinds.ShownByIcon(c))) ArtworkService.Forget(c);
+            _homeSurface.ForgetHeroArt();
+            _host.Rebuild();
+            _host.ShowToast(L10n.Format(toApps ? "MovedToApps0" : "MovedToGames0", g.Name));
         }
 
         private void SaveRename(List<Game> copies, string? name)

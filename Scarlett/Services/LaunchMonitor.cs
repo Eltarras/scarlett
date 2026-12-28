@@ -209,7 +209,11 @@ namespace Scarlett.Services
             if (game.Source == GameSource.Manual)
                 DebugLogger.Log($"[Launch] {game.Name} was added by hand: folder {_dir ?? "unknown"}, package {package ?? "none"}, "
                     + $"programs {(_programs.Count > 0 ? string.Join(", ", _programs) : "unknown")}, started process {rootProcess?.ToString() ?? "none"}");
-            foreach (var p in Snapshot()) if (p.Launcher != null) _baseline.Add(p.Pid);
+            // A launcher's own game starts by starting the launcher: one that came up with this launch counts as started by it,
+            // though it is there already at this first look.
+            bool startsLauncher = LauncherGames.Of(game.Source) != null;
+            foreach (var p in Snapshot())
+                if (p.Launcher != null && !(startsLauncher && p.Started >= _launchedAt)) _baseline.Add(p.Pid);
         }
 
         public TimeSpan Elapsed => DateTime.UtcNow - _started;
@@ -296,7 +300,8 @@ namespace Scarlett.Services
                 return new LaunchStage(L10n.Get("UpdateFailed"), 0, IntPtr.Zero, null,
                     Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
             bool updating = update != null;
-            if (updating) _lastNewsAt = DateTime.UtcNow;
+            // Battle.net is still coming up and hasn't been asked for the game yet: its minute starts after that.
+            if (updating || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
 
             // Nothing of the game after a while, but the Xbox app is there: Xbox sent the launch to the game's page in the
             // app instead of starting it (seen for every Xbox game on one Xbox Ally X with the new Xbox app), and the page
@@ -378,7 +383,8 @@ namespace Scarlett.Services
                 case GameSource.Xbox:
                     return new LaunchStage(_xboxScreen ? L10n.Format("XboxIsGetting0Ready", _game.Name) : L10n.Get("StartingTheGame"), 0.35, IntPtr.Zero, prompt);
                 default:
-                    return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
+                    return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher)
+                        : LauncherGames.Of(_game.Source) is { } launcher ? L10n.Format("WaitingFor0", launcher.Name) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
             }
         }
 
@@ -551,6 +557,9 @@ namespace Scarlett.Services
                         if (name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
                             && (l.PathHint == null || (path?.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase) ?? false)))
                         { launcher = l.Name; break; }
+                // RecompLauncher counts for its own games alone: it sets one up first, and stays open until the game closes.
+                if (_game.Source == GameSource.RecompLauncher && (name + ".exe").Equals(RecompLauncherInstalls.Program, StringComparison.OrdinalIgnoreCase))
+                    launcher = RecompLauncherInstalls.Name;
                 paths[pid] = path;
                 running.Add(new ProcessEntry(pid, parent, name, started));
                 if (isGame) _family.Add(pid, started);
@@ -729,7 +738,7 @@ namespace Scarlett.Services
             _progressDialog = null;
             _xboxScreen = false;
             _xboxApp = IntPtr.Zero;
-            bool watchXboxApp = _game.Source == GameSource.Xbox && !_game.IsApp;
+            bool watchXboxApp = _game.Source == GameSource.Xbox && Library.TitleKinds.IsGameAtHeart(_game);
             _minimizedGameWindow = IntPtr.Zero;
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();

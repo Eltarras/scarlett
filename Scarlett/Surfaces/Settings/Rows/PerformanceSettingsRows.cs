@@ -41,7 +41,7 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
-                () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
+                () => new(L10n.Get("PerformanceSection"), "\uE945", PerformanceSummary));
             AddRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
             AddRows("performance.power", SettingsViewModel.PerformanceId, 100, PerformancePowerRows);
             AddRows("performance.launching", SettingsViewModel.PerformanceId, 120, LaunchingRows);

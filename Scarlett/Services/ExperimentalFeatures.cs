@@ -113,6 +113,34 @@ namespace Scarlett.Services
         /// </summary>
         Streaming,
         /// <summary>
+        /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
+        /// Off, they run on as before; those already stopped are still let go with their game.
+        /// </summary>
+        FullSuspend,
+        /// <summary>
+        /// Games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher in the library
+        /// (Library.LauncherGames), each with a switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// player added by hand stay as they are.
+        /// </summary>
+        LauncherGames,
+        /// <summary>
+        /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
+        /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and
+        /// started as any other; a record already written is still looked after, and can be taken back. That Epic starts,
+        /// updates and uninstalls the ones it has isn't part of it.
+        /// </summary>
+        EpicHandover,
+        /// <summary>
+        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
+        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
+        /// </summary>
+        StickLightsMatchScreen,
+        /// <summary>
+        /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
+        /// there; Settings → Sleep → Hibernate isn't part of it.
+        /// </summary>
+        HibernateTile,
+        /// <summary>
         /// Gyro aiming's Gyro source: which controller moves the right stick (Legion Go 2), and as mouse the controllers or
         /// the tablet (Legion Go and Go 2). Off, the right controller moves the stick and the mouse follows the tablet,
         /// whatever was chosen.

@@ -16,6 +16,8 @@ namespace Scarlett.Models
         /// </summary>
         public int WindowPid { get; set; }
         public long WindowStart { get; set; }
+        /// <summary>Threads that ran on after the freeze and were stopped one by one: each has to be let go by itself.</summary>
+        public List<int> Threads { get; set; } = new();
         public System.DateTime At { get; set; }
         /// <summary>Scarlett pressed Esc before suspending: press it again after resuming.</summary>
         public bool Paused { get; set; }

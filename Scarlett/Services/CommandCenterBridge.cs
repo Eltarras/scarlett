@@ -368,7 +368,7 @@ namespace Scarlett.Services
                     if ((string?)c["size"] is string size) d.OverlaySize = size;
                     if ((string?)c["toggle"] is string item) { OverlayService.Toggle((string?)c["for"] ?? d.OverlayStyle, item); break; }
                     SettingsStore.Save();
-                    OverlayService.Changed();
+                    OverlayService.Chosen();
                     break;
                 }
                 // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp". The frame rate limit
@@ -638,6 +638,7 @@ namespace Scarlett.Services
                 case "keyboard": OnScreenKeyboard.Toggle(); break;
                 case "desktop": DesktopControlsService.Toggle(); break;
                 case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
+                case "hibernate": if (!Sleep.SleepCoordinator.RequestHibernate()) Sleep.SleepCoordinator.HibernateWithoutFlow(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
                 // Scarlett's quick menu over what is in front: MainWindow decides where it goes, on the UI thread.
                 case "quickmenu": QuickMenuRequested?.Invoke(); break;

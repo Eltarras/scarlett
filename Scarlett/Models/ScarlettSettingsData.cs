@@ -69,6 +69,11 @@ namespace Scarlett.Models
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
+        /// The device couldn't come back from its last hibernate: the Hibernate tile asks before it does it again, until one
+        /// has worked.
+        /// </summary>
+        public bool HibernateAskFirst { get; set; }
+        /// <summary>
         /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
@@ -180,6 +185,12 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool StickLightsAwakeOnly { get; set; }
         /// <summary>
+        /// Match the screen in games switched itself off, because the controller had trouble while the lights changed
+        /// (ScreenLights.LightsGuard). Settings says so until the player switches it on again.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool StickLightsScreenTrouble { get; set; }
+        /// <summary>
         /// On an Ally whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them, an id from
         /// StickLightingLamps (ModeController, ModeWindows). Null: the default, on the controller.
         /// </summary>
@@ -283,6 +294,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameBehindScarlett { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
+        /// <summary>Titles you moved between Games and Apps (by game key): true, to Apps. Replaced, never changed in place (TitleKinds).</summary>
+        public Dictionary<string, bool> TitlesMoved { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
@@ -310,6 +323,8 @@ namespace Scarlett.Models
         public long GameUpdatesCheckedAt { get; set; }
         /// <summary>What that check found, by Epic's app name.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> EpicUpdatesFound { get; set; } = new();
+        /// <summary>What Scarlett wrote to hand Epic games over to Epic's launcher, by app name, until Epic has them (EpicHandovers).</summary>
+        public Dictionary<string, Scarlett.Services.Library.EpicHandoverRecord> EpicHandovers { get; set; } = new();
         /// <summary>Updates the player skipped, by game key: out of the list until a newer version comes.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> UpdatesSkipped { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
@@ -468,6 +483,11 @@ namespace Scarlett.Models
         public string OverlayPos { get; set; } = "top-right";
         /// <summary>S / M / L.</summary>
         public string OverlaySize { get; set; } = "M";
+        /// <summary>
+        /// Show the overlay only while a game is played, not over the desktop and other apps (OverlayGameRules). Off for a
+        /// game Scarlett can't tell from an app: one outside the library, in a window. Missing in older settings: true.
+        /// </summary>
+        public bool OverlayOnlyInGames { get; set; } = true;
         /// <summary>What the row and compact styles show (cpu, gpu, temp, apu, draw, ram, bat, fan).</summary>
         /// <summary>Older single item list (row and compact). New lists per style are in OverlayStyleItems.</summary>
         public List<string> OverlayItems { get; set; } = new() { "fps", "cpu", "gpu", "temp", "apu", "draw", "ram", "bat" };
@@ -706,6 +726,23 @@ namespace Scarlett.Models
         /// </summary>
         public const int InstantPoint = 5;
         public static int Effective(int point) => System.Math.Max(InstantPoint, point);
+
+        /// <summary>The triggers' whole travel, as the chip has it by itself.</summary>
+        [JsonIgnore]
+        public bool IsFull => Left >= 100 && Right >= 100;
+
+        /// <summary>
+        /// Whether these settings hold an actuation point: a default below a full press, or any game with its own.
+        /// </summary>
+        public static bool EverSet(TriggerRange? fallback, int gamesWithOwn) => gamesWithOwn > 0 || fallback is { IsFull: false };
+
+        /// <summary>
+        /// Whether a range may be written to the chip. One that says it supports user calibration gets every range, as
+        /// always. On one that doesn't say so (<paramref name="confirmed"/> false) only a range set here is written, or a
+        /// full one to undo it (<paramref name="shortened"/>: Scarlett's last write was below a full press): until then the
+        /// trigger dead zones set in G-Helper or Armoury Crate stay.
+        /// </summary>
+        public static bool MayWrite(bool confirmed, bool everSet, bool shortened) => confirmed || everSet || shortened;
 
         /// <summary>"Instant", "35%", "Full press".</summary>
         public static string Describe(int point) => point <= 0 ? L10n.Get("Instant") : point >= 100 ? L10n.Get("FullPress") : $"{point}%";

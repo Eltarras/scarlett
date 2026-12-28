@@ -583,6 +583,13 @@ namespace Scarlett.Services.Devices
         // ── Replies ─────────────────────────────────────────────────────
 
         /// <summary>
+        /// A read of the 2025 firmware's went unanswered: whether that means an older firmware, which has none of them. Not
+        /// once this run had an answer to one: a Go 2 left one read unanswered a second after its halves were put back on
+        /// (2026-12-24), and with the older commands from then on it had no gamepad mode command for the next two days.
+        /// </summary>
+        public static bool OlderFirmware(bool answeredBefore) => !answeredBefore;
+
+        /// <summary>
         /// Where a reply's data starts in the report as Windows delivers it (report id first): the Go's replies carry
         /// the report id, the MCU id, the command, the sub-command and the device byte (5); the Go S's a zero report id
         /// Windows adds, the command and the sub-command (3).

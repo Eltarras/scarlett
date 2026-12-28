@@ -137,7 +137,7 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpUpdate, UpdateShownGame));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
-                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf);
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf, EpicHandovers.EpicInstalls);
             Viewer = new MediaViewerSurface(host, _model, ui);
             BuildPerformanceStrip(layout);
             PrepareTimes(layout);
@@ -633,8 +633,8 @@ namespace Scarlett.Surfaces
             // The Performance strip shows the power below, so the chip is only for a layout without it.
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
-                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
-                        : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
+                        ? L10n.Get("PerformanceSection") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
+                        : L10n.Get("PerformanceSection") + " · " + PowerService.OemSoftware,
                     Palette.Callout));
             var times = GameTimesService.ForPage(_model.Product, _model.Entry);
             if (!_placesTimes && TimesChip(times) is string timesChip) chips.Add((timesChip, Palette.Callout));
@@ -662,7 +662,7 @@ namespace Scarlett.Surfaces
                         L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
-                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.Owned => L10n.Get(_model.MainButton == GamePageButton.OpenEpic ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
                         ? L10n.Format("LowestPrice0On1", lo.PriceText, StoreName(lo.Source)) + (lo.RegularText != null && lo.RegularText != lo.PriceText ? L10n.Format("Was0", lo.RegularText) : "")
@@ -697,6 +697,7 @@ namespace Scarlett.Surfaces
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
                 GamePageButton.Stream => StreamLabel(),
+                GamePageButton.OpenEpic => L10n.Get("OpenEpicLauncher"),
                 _ => L10n.Get("NotAvailable"),
             };
 
@@ -711,6 +712,8 @@ namespace Scarlett.Surfaces
             {
                 GpStoreText.Text = StoreName(c.Source) + (c == cheapest && copies.Count(x => x.State == CopyState.NotOwned) > 1 ? L10n.Get("Lowest") : "")
                                    + (copies.Count > 1 ? L10n.Format("0Options", copies.Count) : "");
+                // A launcher has no icon here: its name takes the place.
+                GpStoreIcon.Visibility = LauncherGames.Of(c.Source) == null ? Visibility.Visible : Visibility.Collapsed;
                 // The icon it shows is the store's: the same store keeps it (it was looked up and set for that store),
                 // rather than blanking it and looking it up again on every refresh.
                 if (_storeIconFor != c.Source || GpStoreIcon.Source == null)
@@ -807,6 +810,10 @@ namespace Scarlett.Surfaces
             GameSource.Xbox => Palette.Store.Xbox,
             GameSource.Epic => Palette.Store.Epic,
             GameSource.Gog => Palette.Store.Gog,
+            GameSource.Ea => Palette.Store.Ea,
+            GameSource.BattleNet => Palette.Store.BattleNet,
+            GameSource.RecompLauncher => Palette.Store.RecompLauncher,
+            GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };
 
@@ -1043,7 +1050,7 @@ namespace Scarlett.Surfaces
                 Detail = c.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
-                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.Owned => L10n.Get(c.Item is { } own && EpicHandovers.EpicInstalls(own) ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
                     _ => c == cheapest ? L10n.Get("LowestPrice") : null,
                 },

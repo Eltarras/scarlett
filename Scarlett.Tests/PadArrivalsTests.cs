@@ -1,3 +1,4 @@
+using System.Globalization;
 using Scarlett.Services;
 using Xunit;
 
@@ -22,17 +23,28 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("2f0c1d", new PadArrivals().Arrived(Go2, 0));
         }
 
-        [Fact]
-        public void Each_arrival_says_what_came_before_it()
+        [Theory]
+        [InlineData("en-US", "2.0")]
+        [InlineData("ru-RU", "2,0")]
+        public void Each_arrival_says_what_came_before_it(string cultureName, string minutes)
         {
-            var pads = new PadArrivals();
-            Assert.Equal("no Xbox-compatible controller seen", pads.Describe(0));
-            Assert.Contains("there when Scarlett started", pads.Arrived(Go2, 1_000));
-            pads.Woke(100_000);
-            Assert.Contains("arrived as IG_05, number 2 since Scarlett started: 4 s after a wake", pads.Arrived(Go2.Replace("IG_04", "IG_05"), 104_000));
-            Assert.Contains("no wake or mode change", pads.Arrived(Go2, 160_000));
-            Assert.Contains("(17EF:61EB before)", pads.Arrived(Go2.Replace("61EB", "61ED"), 161_000));
-            Assert.Contains("17EF:61ED as IG_04, arrived 4 time(s) since Scarlett started, last 2.0 min ago", pads.Describe(281_000));
+            var previousCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+                var pads = new PadArrivals();
+                Assert.Equal("no Xbox-compatible controller seen", pads.Describe(0));
+                Assert.Contains("there when Scarlett started", pads.Arrived(Go2, 1_000));
+                pads.Woke(100_000);
+                Assert.Contains("arrived as IG_05, number 2 since Scarlett started: 4 s after a wake", pads.Arrived(Go2.Replace("IG_04", "IG_05"), 104_000));
+                Assert.Contains("no wake or mode change", pads.Arrived(Go2, 160_000));
+                Assert.Contains("(17EF:61EB before)", pads.Arrived(Go2.Replace("61EB", "61ED"), 161_000));
+                Assert.Contains($"17EF:61ED as IG_04, arrived 4 time(s) since Scarlett started, last {minutes} min ago", pads.Describe(281_000));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previousCulture;
+            }
         }
 
         [Fact]

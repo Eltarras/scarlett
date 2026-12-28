@@ -114,6 +114,52 @@ namespace Scarlett.Tests
             Assert.Equal(ControllerReturnRules.Return.Reconnect, ControllerReturnRules.Decide(false, false, TimeSpan.FromMilliseconds(380)));
         }
 
+        [Theory]
+        // How long before the thaw the controller came back, on a Go 2 with Switch controller mode: the player had to flip
+        // the FPS switch after the first three, and not after the last two (a power button wake, thawed first).
+        [InlineData(23, true)]
+        [InlineData(18, true)]
+        [InlineData(770, true)]
+        [InlineData(-3040, false)]
+        [InlineData(-3080, false)]
+        public void AControllerBackByItselfBeforeTheThawIsReconnected(int beforeThawMs, bool reconnect) =>
+            Assert.Equal(reconnect, ControllerReturnRules.MissedReturn(alreadyBack: true, TimeSpan.FromMilliseconds(beforeThawMs)));
+
+        [Fact]
+        public void AControllerThatSwitchingOnBringsBackNeedsNoReconnectOnTop()
+        {
+            // Still in DirectInput, or not back from the sleep yet: switching it on is the arrival, whatever was seen before.
+            Assert.False(ControllerReturnRules.MissedReturn(alreadyBack: false, TimeSpan.FromMilliseconds(23)));
+            Assert.False(ControllerReturnRules.MissedReturn(alreadyBack: false, TimeSpan.FromHours(3)));
+            Assert.False(ControllerReturnRules.MissedReturn(alreadyBack: false, null));
+        }
+
+        [Fact]
+        public void AControllerBackUnseenIsReconnected() =>
+            Assert.True(ControllerReturnRules.MissedReturn(alreadyBack: true, null));
+
+        [Fact]
+        public void AnArrivalRightAfterTheThawIsNotTrusted()
+        {
+            // Windows tells of one return more than once, and the later notice can come after the thaw it led to.
+            Assert.False(ControllerReturnRules.CameBackRunning(TimeSpan.FromMilliseconds(-200)));
+            Assert.False(ControllerReturnRules.CameBackRunning(TimeSpan.Zero));
+            Assert.True(ControllerReturnRules.CameBackRunning(-ControllerReturnRules.RunningFrom));
+            Assert.False(ControllerReturnRules.CameBackRunning(null));
+        }
+
+        [Fact]
+        public void AGameWithoutSteamGoesByWhatScarlettSaw()
+        {
+            static ControllerReturnRules.Return Decide(bool inFront, TimeSpan? beforeThaw) =>
+                ControllerReturnRules.Decide(inFront, steamOpened: false, beforeThaw, steamGame: false);
+            Assert.Equal(ControllerReturnRules.Return.InFront, Decide(true, null));
+            Assert.Equal(ControllerReturnRules.Return.Running, Decide(false, TimeSpan.FromSeconds(-2)));
+            // Minecraft on the Go 2, suspended through a sleep (2026-12-25).
+            Assert.Equal(ControllerReturnRules.Return.Reconnect, Decide(false, TimeSpan.FromMinutes(1)));
+            Assert.Equal(ControllerReturnRules.Return.Reconnect, Decide(false, null));
+        }
+
         // ── Whose controller Steam opened ───────────────────────────────
 
         private const string TypeBuiltIn = "  type: 17ef 61eb";

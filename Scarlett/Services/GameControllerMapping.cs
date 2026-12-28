@@ -60,7 +60,7 @@ namespace Scarlett.Services
             return self;
         }
 
-        /// <summary>On supported controllers, the chip is queried before trigger ranges are written.</summary>
+        /// <summary>Trigger ranges: on the Allys whose buttons Scarlett can map, so not the X20 (what is written when: TriggerRange.MayWrite).</summary>
         internal static bool TriggerRangesAvailable => HardwareRemappingAvailable;
 
         /// <summary>A map's trigger ranges (game = null: the default). A game without its own uses the default when inherit is set.</summary>
@@ -597,6 +597,7 @@ namespace Scarlett.Services
             _instance?.RefreshContext();
             GyroAimService.MenuContextChanged();
             DesktopControlsService.MenuContextChanged();
+            ScreenLights.ScreenLightsService.MenuContextChanged();
         }
 
         private void Reload()

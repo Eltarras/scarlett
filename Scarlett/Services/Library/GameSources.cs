@@ -22,7 +22,11 @@ namespace Scarlett.Services.Library
             foreach (var (name, scan) in new (string, Func<IEnumerable<Game>>)[]
                      { ("Steam", ScanSteam), ("Xbox", ScanXbox), ("Epic", () => ScanEpic(last)), ("GOG", ScanGog) })
             {
-                if (SettingsStore.Data.DisabledSources.Contains(name)) continue;
+                if (SettingsStore.Data.DisabledSources.Contains(name))
+                {
+                    if (name == "Epic") EpicHandovers.Unfinished = EpicHandovers.None;
+                    continue;
+                }
                 try
                 {
                     var found = scan().ToList();
@@ -35,7 +39,7 @@ namespace Scarlett.Services.Library
                     if (name == "Steam") all.AddRange(last.Where(g => g.Source == GameSource.Steam));
                 }
             }
-            return all;
+            return ScanLaunchers(all, last);
         }
 
         // ── Steam ───────────────────────────────────────────────────────────
@@ -223,6 +227,7 @@ namespace Scarlett.Services.Library
             var recorded = new List<(Game Game, bool Finished)>();
             foreach (var file in manifests)
             {
+                if (EpicHandovers.IsOwn(file)) continue; // written by Scarlett for Epic to find: Epic doesn't have the game yet
                 try
                 {
                     // Not finished: a first download, or an update of a game that was here before, which stays.
@@ -270,15 +275,17 @@ namespace Scarlett.Services.Library
                 };
             }
             foreach (var game in legendary.Values) yield return game;
+            EpicHandovers.Settle();
         }
 
         private static List<EpicNewLauncher.InstalledGame> EpicNewLauncherGames(HashSet<string> installed)
         {
             try
             {
-                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out int unfinished, installed.Contains);
-                if (games.Count > 0 || unfinished > 0)
-                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished > 0 ? $", {unfinished} left out until the launcher finishes installing" : "")}");
+                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out var unfinished, installed.Contains);
+                EpicHandovers.Unfinished = EpicHandovers.LauncherInstalled ? unfinished : EpicHandovers.None;
+                if (games.Count > 0 || unfinished.Count > 0)
+                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished.Count > 0 ? $", {unfinished.Count} left out until the launcher finishes installing" : "")}");
                 return games;
             }
             catch (Exception ex)
