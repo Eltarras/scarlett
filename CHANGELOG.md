@@ -41,9 +41,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
-  are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
-  those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
-  tried with a real game yet.
+  are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
+  still aren't suspended at all.
+- **Forza Horizon 6 is left out of that** (Experimental channel). In a test build that stopped it completely too, it closed
+  a few seconds after you resumed it from a longer suspend. It is now suspended as in 0.2.9.1, which costs 100 to 190 MB of
+  memory and about a quarter of a processor core while it is suspended. Whether that ends the closing isn't confirmed on a
+  handheld yet, and Forza can still close after the device has been asleep.
 - **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
   disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
   back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
@@ -74,9 +77,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
   trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
   whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **ROG Ally: the controller's settings no longer go missing after a cold start.** With Armoury Crate and G-Helper not
+  running, the original ROG Ally's controller didn't answer Scarlett after a full shutdown. The trigger, stick and
+  vibration settings were missing, and Scarlett couldn't set the buttons or the stick lights either. Scarlett now sends
+  the controller ASUS's greeting first, and again if it stops answering. An earlier version of this was tried on a ROG
+  Ally Z1 Extreme; sleep and the other Allys weren't. Contributed by [jagogardiner](https://github.com/jagogardiner).
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+- **Performance comes before Achievements in the in-game menus.** The tabs in the full in-game menu are now Game, Performance,
+  Achievements, Controller and System, and the same in Quick access, where Performance is called Command Center. If you put
+  the tabs in an order of your own (**Settings → In game → Arrange tabs**), it stays as it is. Not tried on a handheld yet.
+  Suggested by Online on Discord.
 - **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
   Command Center widget and the installer stay in English. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
@@ -89,6 +101,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   you use mouse controls, or where you turn it on: the game's **Options → Controls → Enhanced trackpad**, off at first. It
   stays off over programs that run as administrator, and nothing is sent while a game with anti-cheat is open. On the
   Experimental channel only. Not tried on a handheld yet.
+- **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
+  Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
+  them were plain coloured tiles before.
 
 ## 0.2.9.1 (2026-12-26)
 

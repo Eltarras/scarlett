@@ -83,11 +83,11 @@ namespace Scarlett.Controls
             {
                 new DownloadJob
                 {
-                    Item = new StoreItem { Title = "Trailbound" }, State = DownloadState.Downloading,
+                    Item = new StoreItem { Title = SampleGames.Space }, State = DownloadState.Downloading,
                     Progress = 0.62, BytesDone = (long)(21.4 * GB), BytesTotal = (long)(34.5 * GB), BytesPerSecond = 48d * 1024 * 1024,
                 },
-                new DownloadJob { Item = new StoreItem { Title = "Night Circuit" } },
-                new DownloadJob { Item = new StoreItem { Title = "Fablewood" } },
+                new DownloadJob { Item = new StoreItem { Title = SampleGames.Racing } },
+                new DownloadJob { Item = new StoreItem { Title = SampleGames.Sea } },
             };
         }
 

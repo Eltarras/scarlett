@@ -60,7 +60,7 @@
   <!-- Device pictures aren't bundled: Scarlett downloads ASUS's product images on the device (Services\DevicePhotos.cs).
        This file says which image, crop and button positions go with each model and view. -->
   <ItemGroup>
-    <Content Include="Assets\Onboarding\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Onboarding\*.jpg;Assets\Onboarding\*.png" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\ControllerMapping\photo-highlights.json" LogicalName="Scarlett.AllyPhotoHighlights.json" />
     <!-- The "Scarlett updated" screen's notes (UpdatePage). -->
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="Scarlett.Changelog.md" Link="CHANGELOG.md" />

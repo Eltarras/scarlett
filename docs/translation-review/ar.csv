@@ -1716,7 +1716,7 @@ ShowAchievementPopupsDetail,"Steam and the Epic launcher show their own over the
 AchievementPopupStyleDetail,How the pop-up looks.,شكل النافذة المنبثقة.,"FeatureSteps.cs — Achievement pop-ups page, under Pop-up style",
 AchievementPopupPositionDetail,Where it shows over the game.,مكان ظهورها فوق اللعبة.,"FeatureSteps.cs — Achievement pop-ups page, under Pop-up position",
 AchievementPopupsOffNote,Pop-ups are off. Your unlocks still show in Library → Achievements.,النوافذ المنبثقة متوقفة. لا تزال إنجازاتك المفتوحة تظهر في المكتبة ← الإنجازات.,FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off,
-AchievementSampleName,Off the Beaten Path,بعيدًا عن الطريق المألوف,FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound),
+AchievementSampleName,A Light in the Mist,نور في الضباب,FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Lanternmoor),
 AchievementPopupsLater,Left / Right  Change   ·   You can change these later in {0}.,يسار / يمين  تغيير   ·   يمكنك تغيير ذلك لاحقًا في {0}.,FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups,
 DiscordDontAskAgain,Don’t ask again,عدم السؤال مجددًا,FeatureSteps.cs — button on the Discord invitation: it stops showing after updates,
 DesktopControls,Desktop controls,تحكم سطح المكتب,DesktopControls,
