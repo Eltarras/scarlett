@@ -1880,6 +1880,30 @@
   <data name="StickLightingSwitchTurnedOff" xml:space="preserve"><value>Scarlett la desactivó y la vuelve a activar cuando deja de definir las luces</value></data>
   <data name="StickLightingSwitchStillOn" xml:space="preserve"><value>Scarlett no pudo desactivarla, así que las luces pueden cambiar durante los juegos. Selecciona para desactivarla en Windows</value></data>
   <data name="StickLightingEffect" xml:space="preserve"><value>Efecto</value></data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Seguir la pantalla en los juegos</value>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>En los juegos, las luces toman sus colores de la imagen, con medio segundo de retraso aproximadamente. En el resto muestran las luces que elegiste, y también con menos del 20% de batería o con el Ahorro de energía activado. Las luces que cambian sin parar pueden molestar a algunas personas.</value>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Se desactivó solo: el mando tuvo problemas mientras cambiaban las luces. Actívalo para volver a intentarlo</value>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Necesita {0} en «{1}»</value>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Lados</value>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Cada stick puede seguir su mitad de la imagen, o ambos pueden compartir un color.</value>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Izquierdo y derecho por separado</value>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Un solo color</value>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve"><value>Fijo</value></data>
   <data name="StickEffectBreathing" xml:space="preserve"><value>Respiración</value></data>
   <data name="StickEffectColourCycle" xml:space="preserve"><value>Ciclo de color</value></data>

@@ -130,6 +130,11 @@ namespace Scarlett.Services
         /// updates and uninstalls the ones it has isn't part of it.
         /// </summary>
         EpicHandover,
+        /// <summary>
+        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
+        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
+        /// </summary>
+        StickLightsMatchScreen,
     }
 
     internal static partial class ExperimentalFeatures
