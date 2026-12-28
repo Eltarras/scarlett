@@ -6132,6 +6132,10 @@
     <value>Los juegos de GOG, Ubisoft, EA y Battle.net, y los de Epic instalados con su propio launcher, los actualizan sus launchers y no aparecen aquí.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher también actualiza sus propios juegos.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Cierra o suspende tu juego primero y luego busca actualizaciones.</value>
     <comment>Check now pressed while a game runs</comment>

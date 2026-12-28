@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Scarlett.Models
 {
-    public enum GameSource { Steam, Xbox, Epic, Gog, Manual, Emulated, Ubisoft, Ea, BattleNet }
+    public enum GameSource { Steam, Xbox, Epic, Gog, Manual, Emulated, Ubisoft, Ea, BattleNet, RecompLauncher }
 
     public enum LaunchKind { Uri, Aumid, Exe }
 
@@ -12,7 +12,7 @@ namespace Scarlett.Models
         /// <summary>Stable unique key, e.g. "steam:1030300".</summary>
         public string Key { get; set; } = "";
         public GameSource Source { get; set; }
-        /// <summary>Store-specific id: Steam appid, Xbox package family name, Epic AppName, GOG id, Ubisoft's number, EA's content ID, Battle.net's launch code; an emulated game's ROM path.</summary>
+        /// <summary>Store-specific id: Steam appid, Xbox package family name, Epic AppName, GOG id, Ubisoft's number, EA's content ID, Battle.net's launch code, RecompLauncher's id; an emulated game's ROM path.</summary>
         public string SourceId { get; set; } = "";
         public string Name { get; set; } = "";
         /// <summary>The store's own name when you renamed the game (see GameNames); null when not renamed.</summary>
@@ -23,6 +23,14 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore]
         public string MatchName => Source is GameSource.Manual or GameSource.Emulated ? Name : StoreName ?? Name;
+        /// <summary>The original game this one is a version of (RecompLauncher's), when it goes by another name; else null.</summary>
+        public string? OriginalName { get; set; }
+        /// <summary>
+        /// What art and details are looked up by: the original game's name where there is one, which is the one stores and
+        /// databases know. Never what puts copies on one tile (<see cref="MatchName"/>): two versions of a game are two games.
+        /// </summary>
+        [JsonIgnore]
+        public string LookupName => OriginalName ?? MatchName;
         /// <summary>True for manually added apps (shown under Library → Apps instead of games).</summary>
         public bool IsApp { get; set; }
         /// <summary>Microsoft Store product id (Xbox games), used to match Game Pass entries.</summary>
@@ -70,6 +78,7 @@ namespace Scarlett.Models
             GameSource.BattleNet => "Battle.net",
             GameSource.Ea => "EA app",
             GameSource.Ubisoft => "Ubisoft Connect",
+            GameSource.RecompLauncher => "RecompLauncher",
             _ => Source.ToString()
         };
     }

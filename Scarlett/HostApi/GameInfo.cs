@@ -72,6 +72,7 @@ namespace Scarlett.HostApi
             GameSource.Ubisoft => "ubisoft",
             GameSource.Ea => "ea",
             GameSource.BattleNet => "battlenet",
+            GameSource.RecompLauncher => "recomplauncher",
             _ => UnknownSource,
         };
 

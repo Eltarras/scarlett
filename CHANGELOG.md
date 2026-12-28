@@ -64,6 +64,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
   games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
   with the real launchers yet. Requested by yannak93 on Reddit.
+- **Experimental: the games you installed with RecompLauncher are in the library.** Scarlett finds them by itself, with
+  their names, pictures and play time from RecompLauncher, and starts them through it, so its set-up, cloud saves and
+  achievements still work. A release with several games shows each of them. Uninstall opens RecompLauncher's own question.
+  Scarlett downloads no games and only lists what is installed. RecompLauncher is a beta that changes often: if an update of
+  it changes its list of games, they leave the library until Scarlett knows the new one, and the rest of the library stays
+  as it is. **Settings → Library** has a switch for it. On the Experimental channel only, and not tried with the real
+  RecompLauncher yet. Requested by Vespira on Discord.
 - **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
   accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
   installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and

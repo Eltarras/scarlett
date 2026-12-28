@@ -12164,6 +12164,10 @@ X / Y · X / Y
     <value>GOG、Ubisoft、EA 和战网的游戏，以及用 Epic 自家启动器安装的 Epic 游戏，由各自的启动器更新，不会显示在这里。</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher 也会自行更新它的游戏。</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>请先关闭或挂起游戏，再检查更新。</value>
     <comment>Check now pressed while a game runs</comment>

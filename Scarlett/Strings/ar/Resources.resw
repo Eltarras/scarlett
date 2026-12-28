@@ -12148,6 +12148,10 @@ X / Y · X / Y
     <value>تُحدَّث ألعاب GOG وUbisoft وEA وBattle.net، وألعاب Epic المثبّتة بمشغّل Epic نفسه، عبر مشغّلاتها ولا تظهر هنا.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>يحدّث RecompLauncher ألعابه بنفسه أيضًا.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>أغلق لعبتك أو علّقها أولًا، ثم تحقق من التحديثات.</value>
     <comment>Check now pressed while a game runs</comment>

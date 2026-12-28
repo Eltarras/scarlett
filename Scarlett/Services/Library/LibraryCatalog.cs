@@ -142,7 +142,7 @@ namespace Scarlett.Services.Library
             return before.Count == found.Count && Lines(before).SequenceEqual(Lines(found));
 
             static IEnumerable<string> Lines(IEnumerable<Game> games) => games
-                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.IsApp, g.LastPlayed, g.StoreId, g.InstallDir,
+                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.OriginalName, g.IsApp, g.LastPlayed, g.StoreId, g.InstallDir,
                     g.LaunchKind, g.LaunchTarget, g.LaunchArgs, g.WorkingDir,
                     g.LocalCover, g.LocalLandscape, g.LocalHero, g.LocalLogo))
                 .OrderBy(line => line, StringComparer.Ordinal);

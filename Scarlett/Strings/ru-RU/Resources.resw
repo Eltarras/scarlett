@@ -12406,6 +12406,10 @@ Menu · M    View · V</value>
     <value>Игры из GOG, Ubisoft, EA и Battle.net, а также игры Epic, установленные через собственный лаунчер Epic, обновляются этими лаунчерами и здесь не отображаются.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher тоже обновляет свои игры сам.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Сначала закройте или приостановите игру, затем проверьте обновления.</value>
     <comment>Check now pressed while a game runs</comment>
