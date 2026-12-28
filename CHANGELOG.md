@@ -44,6 +44,12 @@ tell us on Discord how it goes.
   pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected
   mouse. Both change Windows' own settings while Scarlett runs, and yours come back when you turn them off, when Scarlett
   closes, and if it crashes. They need Windows 11 24H2 or newer. Not tried on a handheld yet.
+- **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
+  turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
+  before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
+- **Experimental: choose which controller moves the right stick on a Legion Go 2.** With **Use gyro as right stick**,
+  **Gyro source** offers the left or the right controller; the right one stays the default. On the Experimental channel
+  only. Not tried on a handheld yet.
 - **Xbox games can install through Microsoft's own Store tool** (Experimental channel). Scarlett normally asks Windows itself to
   install Xbox and Game Pass games, through a part of Windows that Microsoft means for its own apps. If Windows ever refuses
   that, Microsoft's Store tool now takes over, but only before a download has begun. To always use the tool, turn on
@@ -215,12 +221,6 @@ tell us on Discord how it goes.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.
-- **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
-  turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
-  before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
-- **Experimental: choose which controller moves the right stick on a Legion Go 2.** With **Use gyro as right stick**,
-  **Gyro source** offers the left or the right controller; the right one stays the default. On the Experimental channel
-  only. Not tried on a handheld yet.
 
 ## 0.2.9.1 (2026-12-26)
 
