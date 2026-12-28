@@ -15,6 +15,14 @@ namespace Scarlett.Tests
         [InlineData("{ \"QuickerTrackpad\": true }")]
         public void OffUntilThePlayerTurnsItOn(string json) => Assert.False(Read(json).EnhancedTrackpad);
 
+        [Theory]
+        [InlineData("{}")]
+        [InlineData("{ \"TrackpadPalmRejection\": true }")] // on by itself up to 0.2.9.1
+        public void PalmRejectionIsOffUntilThePlayerTurnsItOn(string json) => Assert.False(Read(json).TrackpadPalmTrial);
+
+        [Fact]
+        public void TurnedOnItStaysOn() => Assert.True(Read("{ \"TrackpadPalmTrial\": true }").TrackpadPalmTrial);
+
         [Fact]
         public void ItsSpeedAndAccelerationAreWindowsOwnUntilThePlayerChangesThem()
         {
@@ -23,12 +31,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheOldSettingLeavesTheFileAndTheRestStays()
+        public void TheOldSettingsLeaveTheFileAndTheRestStays()
         {
-            var read = Read("{ \"QuickerTrackpad\": true, \"Clock24h\": true, \"TrackpadPalmRejection\": false }");
+            var read = Read("{ \"QuickerTrackpad\": true, \"Clock24h\": true, \"TrackpadPalmRejection\": true }");
             Assert.True(read.Clock24h);
-            Assert.False(read.TrackpadPalmRejection);
-            Assert.DoesNotContain("QuickerTrackpad", JsonSerializer.Serialize(read, ScarlettJsonContext.Default.ScarlettSettingsData));
+            string saved = JsonSerializer.Serialize(read, ScarlettJsonContext.Default.ScarlettSettingsData);
+            Assert.DoesNotContain("QuickerTrackpad", saved);
+            Assert.DoesNotContain("TrackpadPalmRejection", saved);
         }
     }
 }

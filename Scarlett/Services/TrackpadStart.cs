@@ -122,7 +122,7 @@ namespace Scarlett.Services
         /// <summary>Windows' own palm rejection off while desktop controls are on; the first time also what a run that crashed left behind.</summary>
         private static void Palm()
         {
-            bool off = WindowsPalmRules.OffNow(SettingsStore.Data.TrackpadPalmRejection, PalmOffered, DesktopControlsService.Active);
+            bool off = WindowsPalmRules.OffNow(SettingsStore.Data.TrackpadPalmTrial, PalmOffered, DesktopControlsService.Active);
             if (_dispatcher == null || _windowsPalm == off) return;
             _windowsPalm = off;
             WindowsTouchpad.SetPalm(off, Windows.Storage.ApplicationData.Current.LocalFolder.Path);
@@ -333,7 +333,7 @@ namespace Scarlett.Services
 
         /// <summary>The same moment, asked for counting unwanted touches (PalmWatch) instead of sending movement: the same places, a switch of its own.</summary>
         private static TrackpadStartFacts Counting(TrackpadStartFacts facts) =>
-            facts with { Chosen = SettingsStore.Data.TrackpadPalmRejection };
+            facts with { Chosen = SettingsStore.Data.TrackpadPalmTrial };
 
         /// <summary>
         /// One look at every process there is: whether all anti-cheat near belongs to games that are suspended. No game is

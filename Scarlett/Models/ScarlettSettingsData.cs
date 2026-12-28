@@ -563,10 +563,12 @@ namespace Scarlett.Models
         /// <summary>What was chosen for Enhanced trackpad per game (by Game.Key). Entries are replaced, never changed in place.</summary>
         public Dictionary<string, GameTrackpad> GameTrackpads { get; set; } = new();
         /// <summary>
-        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
-        /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).
+        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while desktop controls are on,
+        /// and Scarlett's own counting (PalmWatch), which holds nothing back. Off until the player turns it on: it was on by
+        /// itself before under another name ("TrackpadPalmRejection"), so that isn't carried over. Does nothing on Stable
+        /// (ExperimentalFeature.TrackpadPalmRejection).
         /// </summary>
-        public bool TrackpadPalmRejection { get; set; } = true;
+        public bool TrackpadPalmTrial { get; set; }
         /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
