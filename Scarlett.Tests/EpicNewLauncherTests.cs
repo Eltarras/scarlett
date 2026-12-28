@@ -173,9 +173,9 @@ namespace Scarlett.Tests
                 """{"bIsIncompleteInstall":true,"AppCategories":["games","applications"],"DisplayName":"Fortnite","AppName":"Fortnite","MainGameAppName":""}""");
             Write(@"import-scan\imported.json", """{"version":1,"gamesImported":2}""");
 
-            var game = Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out int unfinished));
+            var game = Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out var unfinished));
 
-            Assert.Equal(1, unfinished);
+            Assert.Equal(new[] { "Fortnite" }, unfinished);
             Assert.Equal("8769e24080ea413b8ebca3f1b8c50951", game.AppName);
             Assert.Equal("Grand Theft Auto V Enhanced", game.Name);
             Assert.Equal(@"C:\Program Files\Epic Games\GTAVEnhanced", game.Dir);
