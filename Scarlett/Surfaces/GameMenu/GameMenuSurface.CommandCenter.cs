@@ -812,7 +812,7 @@ namespace Scarlett.Surfaces
         /// <summary>A heading's name in the edit panel.</summary>
         private static string TileCategoryName(TileCategory category) => L10n.Get(category switch
         {
-            TileCategory.Performance => "Performance",
+            TileCategory.Performance => "PerformanceSection",
             TileCategory.Display => "Display",
             TileCategory.Graphics => "Graphics",
             TileCategory.Overlay => "Overlay",

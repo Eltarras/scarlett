@@ -142,7 +142,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   or Bluetooth with their own button prompts (button remapping and desktop controls still read Xbox-compatible
   controllers only). With another controller connected, Scarlett can switch the built-in controls off so the other
   one is player 1.
-- **Languages.** English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese and Arabic. Much of
+- **Languages.** English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese, Arabic and Russian. Much of
   the newest text was translated by machine, and corrections are welcome. Arabic is text only for now: the layout
   still runs left to right, and the Command Center widget and the installer stay in English. The widget shows Spanish
   when that is Windows' first language.
