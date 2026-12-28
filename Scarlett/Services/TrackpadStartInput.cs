@@ -327,7 +327,11 @@ namespace Scarlett.Services
                 _sentThisTouch = false;
                 ReadSettings();
                 if (_way == Way.Send && Landed?.Invoke() == true) _asking = true;
-                if (_way == Way.Place || _placing) Curve.Land(now);
+                if (_way == Way.Place || _placing)
+                {
+                    if (GetCursorPos(out var at)) Curve.Scale = ScaleOf(MonitorFromPoint(at, 2 /* MONITOR_DEFAULTTONEAREST */));
+                    Curve.Land(now);
+                }
                 if (_way == Way.Place && _padOn) LookAgain(now);
             }
             _touching = down;
@@ -353,6 +357,9 @@ namespace Scarlett.Services
             Waited(); // what came before this; its message may still be on its way
             Move(right, below, x, y);
         }
+
+        /// <summary>A screen's scaling, 1 at 100 %.</summary>
+        private static double ScaleOf(IntPtr monitor) => GetDpiForMonitor(monitor, 0 /* MDT_EFFECTIVE_DPI */, out uint dpi, out _) == 0 ? dpi / 96.0 : 1;
 
         /// <summary>The look has answered, and movement may still be sent: now what waited for that.</summary>
         private static void Waited()
@@ -645,6 +652,8 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
         [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT point, uint flags);
+        [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT point);
         [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
