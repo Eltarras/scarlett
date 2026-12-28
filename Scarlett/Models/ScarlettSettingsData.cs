@@ -533,6 +533,8 @@ namespace Scarlett.Models
         /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
         public bool EnhancedTrackpad { get; set; }
+        /// <summary>Enhanced trackpad per game (by Game.Key), all off at first. Entries are replaced, never changed in place.</summary>
+        public Dictionary<string, GameTrackpad> GameTrackpads { get; set; } = new();
         /// <summary>
         /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
         /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).
