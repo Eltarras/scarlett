@@ -158,6 +158,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void WithoutAccelerationEveryStepCountsTheSame()
+        {
+            foreach (int ms in new[] { 48, 100, 240 })
+                foreach (int touchpad in new[] { 2, 20 })
+                    Assert.InRange(Stroke(24, ms, touchpad, curve: new TrackpadPlaceCurve { Plain = 1.5 }), 470, 481); // 320 steps
+        }
+
+        [Fact]
         public void AFasterFingerGoesFurtherButNotWithoutEnd()
         {
             double last = 0;

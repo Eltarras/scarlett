@@ -31,6 +31,39 @@ namespace Scarlett.Tests
         [Fact]
         public void WithoutPointerPrecisionNothingIsSent() => Assert.Null(TrackpadStartSpeed.Factor(touchpad: 10, mouse: 10, enhanced: false));
 
+        [Theory]
+        [InlineData(10, 10)]
+        [InlineData(20, 1)]
+        [InlineData(2, 20)]
+        public void WithoutAccelerationInWindowsAStepIsAStep(int touchpad, int mouse) =>
+            Assert.Equal(1, TrackpadStartSpeed.Factor(touchpad, mouse, enhanced: false, plain: true));
+
+        [Theory]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, false)]
+        [InlineData(false, false, false)] // the usual: the trackpad speeds up whatever the mouse does
+        [InlineData(false, true, false)]
+        public void WithoutAccelerationTakesTheSwitchAndNoPointerPrecision(bool follows, bool enhanced, bool plain) =>
+            Assert.Equal(plain, TrackpadStartSpeed.Plain(follows, enhanced));
+
+        [Theory]
+        [InlineData(1, 6)]
+        [InlineData(3, 25)]
+        [InlineData(5, 75)]
+        [InlineData(8, 150)]
+        [InlineData(10, 200)]
+        [InlineData(12, 300)]
+        [InlineData(14, 400)]
+        [InlineData(17, 550)]
+        [InlineData(20, 700)]
+        public void TwoHundredStepsGoAsFarAsMeasured(int mouse, int pixels) => Assert.Equal(pixels, (int)(200 * TrackpadStartSpeed.MouseShare(mouse)));
+
+        [Fact]
+        public void EachMouseSpeedIsFasterThanTheOneBefore()
+        {
+            for (int mouse = 2; mouse <= 20; mouse++) Assert.True(TrackpadStartSpeed.MouseShare(mouse) > TrackpadStartSpeed.MouseShare(mouse - 1));
+        }
+
         [Fact]
         public void TheFactorChangesHowFarTheSameFingerGoes()
         {

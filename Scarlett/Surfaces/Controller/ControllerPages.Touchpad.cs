@@ -1,7 +1,10 @@
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Devices;
+using Scarlett.Services.MouseControls;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Scarlett.Surfaces
 {
@@ -32,8 +35,33 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
+        /// A game's Controls page, Touchpad section, while Enhanced trackpad is on: whether it works in this game. Not where
+        /// the game has Mouse controls, which have it already.
+        /// </summary>
+        private static IEnumerable<PadRow> GameTouchpadRows(Game game)
+        {
+            if (!TrackpadStart.Offered || !SettingsStore.Data.EnhancedTrackpad || GameControlsService.InUse(game) == GameControls.Mouse) yield break;
+            // Anti-cheat, or a game that can't be checked for it: nothing is sent there whatever is chosen.
+            string? Blocked() => GameControlsService.Known(game.Key)?.Allowed switch
+            {
+                MouseControlsAllowed.AntiCheat => GameControlsService.OffReason(game),
+                MouseControlsAllowed.Unchecked => L10n.Get("EnhancedTrackpadGameUnchecked"),
+                _ => null,
+            };
+            yield return PadRow.Section(L10n.Get("Touchpad"));
+            yield return new PadRow
+            {
+                Label = L10n.Get("EnhancedTrackpad"),
+                Detail = L10n.Get("EnhancedTrackpadGameDetail"),
+                IsOn = () => Blocked() == null && GameTrackpads.Of(game.Key).Enhanced,
+                Blocked = Blocked,
+                Adjust = _ => { if (Blocked() == null) GameTrackpads.Change(game.Key, own => own.Enhanced = !own.Enhanced); },
+            };
+        }
+
+        /// <summary>
         /// The Adjust page's Touchpad section: On / Off, and on a Legion Go 2 (Experimental channel) Enhanced trackpad, off
-        /// until the player turns it on, and Palm rejection, each a switch of its own.
+        /// until the player turns it on, with Trackpad speed and Pointer acceleration while it is, and Palm rejection.
         /// </summary>
         private static IEnumerable<PadRow> TouchpadRows()
         {
@@ -56,6 +84,32 @@ namespace Scarlett.Surfaces
                 IsOn = () => d.EnhancedTrackpad,
                 Adjust = _ => { d.EnhancedTrackpad = !d.EnhancedTrackpad; SettingsStore.Save(); },
             };
+            // They come and go with it. Not on a Windows whose touchpad settings can't be changed (before 11 24H2).
+            if (TrackpadStart.Offered && d.EnhancedTrackpad && WindowsTouchpad.Available)
+            {
+                yield return new PadRow
+                {
+                    Label = L10n.Get("TrackpadSpeed"), Indent = true, Stepper = true,
+                    PreviewDetail = L10n.Get("TrackpadSpeedDescription"),
+                    Value = () => WindowsTouchpadRules.Speed(d.TrackpadSpeed) is { } speed
+                        ? speed.ToString(CultureInfo.CurrentCulture) : L10n.Get("TrackpadSpeedAsInWindows"),
+                    Fraction = () => (WindowsTouchpadRules.Speed(d.TrackpadSpeed) ?? 0) / (double)WindowsTouchpadRules.Fastest,
+                    Adjust = step =>
+                    {
+                        int? next = WindowsTouchpadRules.Step(d.TrackpadSpeed, step);
+                        if (next == d.TrackpadSpeed) return;
+                        d.TrackpadSpeed = next;
+                        SettingsStore.Save();
+                    },
+                };
+                yield return new PadRow
+                {
+                    Label = L10n.Get("TrackpadAcceleration"), Indent = true,
+                    PreviewDetail = L10n.Get("TrackpadAccelerationDescription"),
+                    IsOn = () => d.TrackpadAcceleration,
+                    Adjust = _ => { d.TrackpadAcceleration = !d.TrackpadAcceleration; SettingsStore.Save(); },
+                };
+            }
             if (TrackpadStart.PalmOffered) yield return new PadRow
             {
                 Label = L10n.Get("TrackpadPalmRejection"),

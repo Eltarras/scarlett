@@ -59,7 +59,8 @@ namespace Scarlett.Services
         /// <summary>
         /// Legion Go 2: Settings → Controller → Enhanced trackpad, the start of a stroke that Windows leaves out
         /// (TrackpadStart), added on Scarlett's own screens, in Windows and in other programs; in games only with mouse
-        /// controls. Off, the trackpad isn't read for it and nothing is sent, whatever was chosen.
+        /// controls. Off, the trackpad isn't read for it and nothing is sent, whatever was chosen. With it Trackpad speed and
+        /// Pointer acceleration, which change Windows' own settings (WindowsTouchpad); off, those are given back.
         /// </summary>
         EnhancedTrackpad,
         /// <summary>

@@ -95,6 +95,9 @@ namespace Scarlett.Services
         /// <summary>Settings → Touchpad → Cursor speed (1 to 20).</summary>
         internal int TouchpadSpeed { get; set; } = (int)MeasuredAt;
 
+        /// <summary>Pixels for every step while Windows moves the pointer without acceleration (<see cref="TrackpadStartSpeed.Plain"/>); null: the curve.</summary>
+        internal double? Plain { get; set; }
+
         /// <summary>A finger landed. One that goes on where a broken stroke left off (<see cref="TrackpadStartRules.JoinMs"/>) keeps its speed.</summary>
         internal void Land(double now)
         {
@@ -111,7 +114,7 @@ namespace Scarlett.Services
             _seenAt = now;
             if (x == 0 && y == 0) return default;
             _way += Math.Sqrt((double)x * x + (double)y * y);
-            double each = PerStep(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1)) * TouchpadSpeed / MeasuredAt;
+            double each = Plain ?? PerStep(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1)) * TouchpadSpeed / MeasuredAt;
             _owedX += x * each;
             _owedY += y * each;
             var whole = ((int)_owedX, (int)_owedY);

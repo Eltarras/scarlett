@@ -8548,7 +8548,30 @@ Menu · M    View · V</value>
     <value>Touchpad avanzato (sperimentale)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>I tocchi veloci muovono il puntatore fin dal primo istante. Windows tralascia l’inizio di ogni movimento, quindi un gesto breve può non fare nulla; Scarlett aggiunge ciò che manca, sulle proprie schermate, in Windows e negli altri programmi. Non nei giochi, tranne quelli con i controlli mouse, né sopra i programmi in esecuzione come amministratore, e non viene inviato nulla mentre è aperto un gioco con anti-cheat.</value>
+    <value>I tocchi veloci muovono il puntatore fin dal primo istante. Windows tralascia l’inizio di ogni movimento, quindi un gesto breve può non fare nulla; Scarlett aggiunge ciò che manca, sulle proprie schermate, in Windows e negli altri programmi. Nei giochi solo con i controlli mouse o dove lo attivi nei controlli del gioco, non sopra i programmi in esecuzione come amministratore, e non viene inviato nulla mentre è aperto un gioco con anti-cheat.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>I gesti veloci contano fin dal primo istante anche in questo gioco. Scarlett invia il movimento che Windows tralascia, come farebbe un mouse.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett non può verificare se questo gioco ha un anti-cheat, quindi resta disattivato.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Velocità del touchpad</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Quanta strada fa il puntatore per un movimento del dito. Cambia la velocità del touchpad di Windows mentre Scarlett è in esecuzione; poi torna la tua.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Come in Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Accelerazione del puntatore</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>On: più veloce è il dito, più lontano va il puntatore. Off: la stessa distanza a qualsiasi velocità. Off disattiva anche Aumenta precisione puntatore per un mouse collegato mentre Scarlett è in esecuzione. In tal caso la velocità del touchpad che scegli vale anche per il mouse.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rifiuto del palmo di Scarlett (sperimentale)</value>

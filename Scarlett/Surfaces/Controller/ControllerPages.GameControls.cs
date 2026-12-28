@@ -127,7 +127,11 @@ namespace Scarlett.Surfaces
                     Invoke = () => { if (GameControlsService.InUse(game) != GameControls.Mouse) GameControlsService.Choose(game, GameControls.Mouse); },
                 },
             };
-            if (GameControlsService.InUse(game) != GameControls.Mouse) return rows;
+            if (GameControlsService.InUse(game) != GameControls.Mouse)
+            {
+                rows.AddRange(GameTouchpadRows(game));
+                return rows;
+            }
 
             GameMouseControls Saved() => GameControlsService.Saved(game.Key) ?? new GameMouseControls();
             int Changes() => MouseLayouts.ChangeCount(Saved(), ControllerMap.Desktop);
