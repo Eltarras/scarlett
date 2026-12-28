@@ -43,13 +43,7 @@ namespace Scarlett.Services.Sleep
         /// </summary>
         internal static bool WaitsForController(string? ally) => ally != null;
 
-        /// <summary>The text for the tile: when the power goes, and with Forza open that it may not survive.</summary>
-        public static string DescriptionKey(HibernateWay way, bool forza) => (way, forza) switch
-        {
-            (HibernateWay.AfterStandby, false) => "HibernateAfterAMinute",
-            (HibernateWay.AfterStandby, true) => "HibernateAfterAMinuteForza",
-            (_, false) => "HibernateAtOnce",
-            _ => "HibernateAtOnceForza",
-        };
+        /// <summary>The text for the tile: when the power goes. It promises nothing about open games, since not every game survives it.</summary>
+        public static string DescriptionKey(HibernateWay way) => way == HibernateWay.AfterStandby ? "HibernateAfterAMinute" : "HibernateAtOnce";
     }
 }

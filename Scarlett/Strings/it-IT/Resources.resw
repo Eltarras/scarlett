@@ -13131,24 +13131,12 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
   </data>
   <data name="HibernateAfterAMinute" xml:space="preserve">
-    <value>Toglie l'alimentazione dopo circa un minuto. I giochi restano come sono e l'avvio richiede un po' più di tempo.</value>
+    <value>Toglie l'alimentazione dopo circa un minuto, così la batteria non si scarica. L'avvio richiede un po' più di tempo.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
   </data>
-  <data name="HibernateAfterAMinuteForza" xml:space="preserve">
-    <value>Toglie l'alimentazione dopo circa un minuto. Forza Horizon 6 si chiude spesso dopo la sospensione o l'ibernazione, quindi prima salva.</value>
-    <comment>GameMenuSurface.cs: the same while Forza Horizon 6 is open</comment>
-  </data>
   <data name="HibernateAtOnce" xml:space="preserve">
-    <value>Toglie l'alimentazione. I giochi restano come sono e l'avvio richiede un po' più di tempo.</value>
+    <value>Toglie l'alimentazione, così la batteria non si scarica. L'avvio richiede un po' più di tempo.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
-  </data>
-  <data name="HibernateAtOnceForza" xml:space="preserve">
-    <value>Toglie l'alimentazione. Forza Horizon 6 si chiude spesso dopo la sospensione o l'ibernazione, quindi prima salva.</value>
-    <comment>GameMenuSurface.cs: the same while Forza Horizon 6 is open</comment>
-  </data>
-  <data name="HibernateForzaNote" xml:space="preserve">
-    <value>Forza Horizon 6 si chiude spesso dopo la sospensione o l'ibernazione, quindi prima salva.</value>
-    <comment>GameMenuSurface.cs: under Hibernate in Quick access while Forza Horizon 6 is open</comment>
   </data>
   <data name="HibernateTheDevice" xml:space="preserve">
     <value>Ibernare il dispositivo?</value>

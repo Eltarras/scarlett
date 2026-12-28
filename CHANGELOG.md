@@ -57,12 +57,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   back on; that is fixed too. Megabonk may still not take the controller back if you suspended it before the sleep. Not
   tried on a handheld yet.
 - **Experimental: Hibernate, next to Sleep.** The full menu and Quick access have a Hibernate button between Sleep and Restart.
-  It saves everything in memory to the drive and turns the power off, so the battery doesn't drain, and your suspended games
-  stay as they are. It starts at once, without asking. A handheld sleeps for about a minute first and then turns off. It works
+  It saves everything in memory to the drive and turns the power off, so the battery doesn't drain. It starts at once, without
+  asking, and closes none of your suspended games. A handheld sleeps for about a minute first and then turns off. It works
   whatever **Settings → Sleep → Hibernate** is set to, and doesn't change that setting. Running downloads are paused and go on
-  when you're back. While Forza Horizon 6 is open, Scarlett reminds you to save first, as it often closes after sleep or
-  hibernation. If your device couldn't come back from its last hibernate, Scarlett asks before it does it again. The button is
-  only there when Windows can hibernate, and not on ROG Allys yet: on some, the controller may not come back after
+  when you're back. If your device couldn't come back from its last hibernate, Scarlett asks before it does it again. The
+  button is only there when Windows can hibernate, and not on ROG Allys yet: on some, the controller may not come back after
   hibernation, and that has to be fixed first. On the Experimental channel only, and not tried on a handheld yet. Suggested by
   Sami on Discord.
 - **Experimental: your installed Ubisoft Connect, EA app and Battle.net games are in the library.** Scarlett finds them by

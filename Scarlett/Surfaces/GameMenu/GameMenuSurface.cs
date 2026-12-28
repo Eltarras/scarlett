@@ -4768,16 +4768,11 @@ namespace Scarlett.Surfaces
                 }
             }
             // The big actions (sleep, restart, shut down): tiles side by side, an icon over the name. In the sidebar, rows.
-            // The card shows no descriptions, so what the player must know before pressing goes under that row (warning).
-            void ActionTiles(StackPanel host, (string Under, string Text)? warning, params (string Label, string Icon, Action Run, string? Detail)[] tiles)
+            void ActionTiles(StackPanel host, params (string Label, string Icon, Action Run, string? Detail)[] tiles)
             {
                 if (narrow)
                 {
-                    foreach (var t in tiles)
-                    {
-                        Row(host, RowKind.Button, t.Label, _ => "", t.Run, null, t.Detail);
-                        if (warning is { } w && w.Under == t.Label) Note(host, w.Text, noteColor);
-                    }
+                    foreach (var t in tiles) Row(host, RowKind.Button, t.Label, _ => "", t.Run, null, t.Detail);
                     return;
                 }
                 var grid = new Grid { ColumnSpacing = 8 };
@@ -5186,14 +5181,9 @@ namespace Scarlett.Surfaces
                         (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),
                         (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null),
                     };
-                    (string, string)? warning = null;
                     if (HibernateTile.Shown)
-                    {
-                        bool forza = HibernateTile.ForzaOpen();
-                        tiles.Insert(1, (L10n.Get("Hibernate"), "\uE9CA", MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere, forza))));
-                        if (forza) warning = (L10n.Get("Hibernate"), L10n.Get("HibernateForzaNote"));
-                    }
-                    ActionTiles(body, warning, tiles.ToArray());
+                        tiles.Insert(1, (L10n.Get("Hibernate"), "\uE9CA", MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere))));
+                    ActionTiles(body, tiles.ToArray());
                     // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
                     // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
                     switch (_host.DesktopModeRow)

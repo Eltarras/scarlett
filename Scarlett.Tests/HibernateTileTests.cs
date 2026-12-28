@@ -42,16 +42,11 @@ namespace Scarlett.Tests
             Assert.Equal(60, HibernatePlanner.Once.OwnSleepSeconds);
         }
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void TheTextSaysAMinuteOnlyWhereThereIsOneAndWarnsWithForzaOpen(bool forza)
+        [Fact]
+        public void TheTextSaysAMinuteOnlyWhereThereIsOne()
         {
-            string later = HibernateTile.DescriptionKey(HibernateWay.AfterStandby, forza), atOnce = HibernateTile.DescriptionKey(HibernateWay.AtOnce, forza);
-            Assert.Contains("AMinute", later);
-            Assert.DoesNotContain("AMinute", atOnce);
-            Assert.Equal(forza, later.EndsWith("Forza"));
-            Assert.Equal(forza, atOnce.EndsWith("Forza"));
+            Assert.Equal("HibernateAfterAMinute", HibernateTile.DescriptionKey(HibernateWay.AfterStandby));
+            Assert.Equal("HibernateAtOnce", HibernateTile.DescriptionKey(HibernateWay.AtOnce));
         }
     }
 }
