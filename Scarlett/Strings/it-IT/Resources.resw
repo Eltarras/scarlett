@@ -13246,4 +13246,24 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>L'ibernazione non è riuscita</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
   </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>Lo schermo segue il gioco</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>Lo schermo segue il gioco, {0}–{1} Hz</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>Un limite di frame rate fa comunque risparmiare batteria.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>Il driver grafico non ha attivato il VRR. Lo schermo resta com'era.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>Lo schermo è a {0} Hz, ma il driver grafico non ha disattivato il VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
 </root>

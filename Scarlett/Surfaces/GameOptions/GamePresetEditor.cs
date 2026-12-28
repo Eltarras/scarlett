@@ -136,12 +136,12 @@ namespace Scarlett.Surfaces
         }
 
         private static bool SameValues(PresetValues a, PresetValues b) =>
-            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
+            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Vrr == b.Vrr && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
             && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.StopBoosting == b.StopBoosting && a.FanMode == b.FanMode;
 
         private static bool SameChoices(PresetChoices a, PresetChoices b) =>
             a.Rsr == b.Rsr && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.StopBoosting == b.StopBoosting
-            && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
+            && a.Vrr == b.Vrr && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
 
         private static bool SameList<T>(IReadOnlyList<T>? a, IReadOnlyList<T>? b) => a == null ? b == null : b != null && a.SequenceEqual(b);
 

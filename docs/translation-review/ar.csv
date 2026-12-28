@@ -2689,3 +2689,8 @@ HibernateAtOnce,"Turns the power off, so the battery doesn't drain. Starting up 
 HibernateTheDevice,Hibernate the device?,هل تريد إدخال الجهاز في الإسبات؟,"GameMenuSurface.cs — the question, only after a hibernate the device could not come back from",
 HibernateFailedLastTime,"Last time your device couldn't come back from hibernate. If that happens again, your open games close without saving.",في المرة الماضية تعذّر على جهازك العودة من الإسبات. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ.,GameMenuSurface.cs — under that question,
 HibernateFailedOnceTitle,Hibernating didn't work,لم ينجح الإسبات,ShellPage.Hibernate.cs — heading of the panel after a failed resume when the Hibernate setting was off anyway,
+VrrFollows,The screen follows the game,تتبع الشاشة سرعة اللعبة,under VRR in the refresh rate list; the range the screen covers isn't known,
+VrrFollows0To1,"The screen follows the game, {0}–{1} Hz",تتبع الشاشة سرعة اللعبة، بين {0} و{1} هرتز,under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers,
+VrrLimitSavesBattery,A frame rate limit still saves battery.,يبقى حد معدل الإطارات موفّرًا للبطارية.,beside VRR in the refresh rate list: a frame rate limit isn't set for the player,
+VrrNotOn,The graphics driver didn't turn VRR on. The screen stays as it was.,لم يشغّل برنامج تشغيل الرسومات تقنية VRR. تبقى الشاشة كما كانت.,error after VRR was chosen as the refresh rate,
+VrrNotOff0,"The screen is at {0} Hz, but the graphics driver didn't turn VRR off.",الشاشة على {0} هرتز، لكن برنامج تشغيل الرسومات لم يوقف VRR.,"error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set",
