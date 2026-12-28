@@ -10374,6 +10374,30 @@ Menu · M    View · V</value>
     <value>Scarica l'ultimo programma di installazione verificato e reinstalla Scarlett. L'installazione chiede conferma prima di sostituire i file.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Rimuovi il widget della Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Fallo prima di disinstallare Scarlett. Altrimenti Windows lascia il widget.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>Rimuovere il widget di Scarlett dalla Game Bar? Il prossimo aggiornamento o Ripara Scarlett lo riporta.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Rimozione del widget…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>Il widget della Game Bar è stato rimosso</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>Impossibile rimuovere il widget. Disinstalla Scarlett Command Center in Impostazioni di Windows → App → App installate.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Disponi le schede</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>

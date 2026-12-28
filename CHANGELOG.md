@@ -16,6 +16,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   goes for Legion Space on a Legion Go. If you gave Scarlett control with an older version, choose Scarlett once more under
   **Settings → Performance → Performance control** to get this (one admin prompt). Not tried on a handheld yet. Reported by
   Mr.ADAO on Discord.
+- **Remove the Game Bar widget before you uninstall Scarlett.** The widget is an app of its own, and Windows left it in Game
+  Bar when Scarlett was uninstalled. **Settings → Updates and about → Remove the Game Bar widget** takes it away. Where
+  Scarlett took over from Armoury Crate or Legion Space, it also goes by itself, a few minutes after the next start or
+  sign-in once Scarlett is gone; if you gave Scarlett control with an older version, choose Scarlett once more under
+  **Performance control** to get this. Already uninstalled Scarlett? Uninstall **Scarlett Command Center** in Windows
+  Settings → **Apps → Installed apps**. Not tried on a handheld yet. Reported by Nekozetsss on Discord and disable18 on
+  Reddit.
 - **Change artwork shows all of SteamGridDB's art for a game.** It stopped at the first 50 images, and at 12 after a search.
   It now shows up to 500, with covers in every size SteamGridDB has, and its joke art. Animated art is still left out.
   The first ones show at once, and the rest come in below them.

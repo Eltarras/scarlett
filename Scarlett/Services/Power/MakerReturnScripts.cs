@@ -10,7 +10,8 @@ namespace Scarlett.Services.Power
     /// handoff leaves the maker's services disabled, and Windows runs nothing of an app's own when it is uninstalled: the
     /// services stayed disabled, and Armoury Crate then set itself up over and over without ever starting. So the handoff
     /// to Scarlett also registers a task of Windows' own that looks, at start-up and at sign-in, whether Scarlett is still
-    /// there, and turns the services back on when it isn't. Handing the device back takes the task away again.
+    /// there, and turns the services back on when it isn't. Scarlett's Game Bar widget, a package of its own that Windows
+    /// leaves behind too, goes with it then. Handing the device back takes the task away again.
     /// Free of Windows calls so the scripts can be checked anywhere.
     /// </summary>
     internal static class MakerReturnScripts
@@ -98,7 +99,8 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static string ReturnScript(string[] services, string packageName, string widgetFamily, string? makersWidget) => $$"""
             # Scarlett: run at start-up and sign-in by the SYSTEM task {{ReturnTask}}. Written when Scarlett took control of
-            # the device. Once Scarlett is uninstalled for every user, it turns the maker's services back on and removes itself.
+            # the device. Once Scarlett is uninstalled for every user, it turns the maker's services back on,
+            # removes Scarlett's Game Bar widget and then itself.
             $ErrorActionPreference = 'Continue'
             $folder = $PSScriptRoot
             # Scarlett's package is missing: only when the list comes back whole (no error, not empty) and lacks it.
@@ -122,6 +124,11 @@ namespace Scarlett.Services.Power
             if ((Get-ItemProperty '{{GamingKey}}' -ErrorAction SilentlyContinue).OEMGameBarWidget -eq '{{Quote(widgetFamily)}}') {
                 {{ArmouryCrateScripts.SlotScript(scarlett: false, widgetInstalled: false, widgetFamily, makersWidget)}}
             }
+            # Scarlett's own Game Bar widget, for every user: it does nothing without Scarlett.
+            try {
+                Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq '{{Quote(widgetFamily)}}' } |
+                    Remove-AppxPackage -AllUsers -ErrorAction Stop
+            } catch { }
             if ($failed) { exit 1 }
             Unregister-ScheduledTask -TaskName '{{ReturnTask}}' -TaskPath '\' -Confirm:$false -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
