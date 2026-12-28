@@ -6692,15 +6692,63 @@
     <value>Touchpad lanjutan (eksperimental)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, dan di program lain. Di game hanya dengan kontrol mouse atau jika Anda mengaktifkannya di Kontrol game itu, tidak di atas program yang berjalan sebagai administrator, dan tidak ada yang dikirim selama game dengan anti-cheat terbuka.</value>
+    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, di program lain, dan di game. Anda dapat mematikannya untuk sebuah game di Kontrol game itu. Fitur ini tetap nonaktif di game dengan anti-cheat, di mana pun selain Scarlett selama game seperti itu berjalan, dan di atas program yang berjalan sebagai administrator.</value>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
-    <value>Sapuan cepat juga dihitung sejak saat pertama di game ini. Scarlett mengirim gerakan yang dilewatkan Windows, seperti mouse.</value>
+    <value>Sapuan cepat juga dihitung sejak saat pertama di game ini. Scarlett mengirim gerakan yang dilewatkan Windows, seperti mouse. Aktif sampai Anda mematikannya di sini.</value>
     <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
   </data>
   <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
     <value>Scarlett tidak dapat memeriksa anti-cheat di game ini, jadi ini tetap nonaktif.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Saat ini hanya di Scarlett, karena ada game dengan anti-cheat yang berjalan: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Saat ini hanya di Scarlett: {0} sedang berjalan, dan Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} sedang ditangguhkan. Sampai Anda menutupnya, di game lain ini hanya berfungsi jika game itu menampilkan penunjuk.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>Touchpad lanjutan berfungsi di {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} sedang ditangguhkan, jadi touchpad lanjutan hanya berfungsi di {0} selama penunjuk terlihat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0}. Anda dapat mengaktifkannya di Kontrol game itu.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: game ini memiliki anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: berjalan sebagai administrator.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: ini adalah streaming.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0} selama game dengan anti-cheat berjalan: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0} selama {1} berjalan: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadSpeed" xml:space="preserve">
     <value>Kecepatan touchpad</value>

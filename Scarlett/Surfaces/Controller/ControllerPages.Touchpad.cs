@@ -37,7 +37,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A game's Controls page, Touchpad section, while Enhanced trackpad is on: whether it works in this game, which one
+        /// A game's Controls page, Touchpad section, while Enhanced trackpad is on: whether it works in this game (on at first), which one
         /// with Mouse controls doesn't ask, as it does there already; and Trackball where it works.
         /// </summary>
         private static IEnumerable<PadRow> GameTouchpadRows(Game game)
@@ -56,11 +56,11 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("EnhancedTrackpad"),
                 Detail = L10n.Get("EnhancedTrackpadGameDetail"),
-                IsOn = () => Blocked() == null && GameTrackpads.Of(game.Key).Enhanced,
+                IsOn = () => Blocked() == null && GameTrackpads.Enhanced(game.Key),
                 Blocked = Blocked,
-                Adjust = _ => { if (Blocked() == null) GameTrackpads.Change(game.Key, own => own.Enhanced = !own.Enhanced); },
+                Adjust = _ => { if (Blocked() == null) GameTrackpads.Change(game.Key, own => own.Enhanced = own.Enhanced == false); },
             };
-            if (mouse || (Blocked() == null && GameTrackpads.Of(game.Key).Enhanced)) yield return GameTrackballRow(game, indent: !mouse, Blocked);
+            if (mouse || (Blocked() == null && GameTrackpads.Enhanced(game.Key))) yield return GameTrackballRow(game, indent: !mouse, Blocked);
         }
 
         /// <summary>
@@ -86,6 +86,7 @@ namespace Scarlett.Surfaces
                 Label = L10n.Get("EnhancedTrackpad"),
                 PreviewDetail = L10n.Get("EnhancedTrackpadDescription"),
                 IsOn = () => d.EnhancedTrackpad,
+                Note = TrackpadStart.NearNote,
                 Adjust = _ => { d.EnhancedTrackpad = !d.EnhancedTrackpad; SettingsStore.Save(); },
             };
             // They come and go with it. Not on a Windows whose touchpad settings can't be changed (before 11 24H2).

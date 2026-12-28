@@ -5109,7 +5109,8 @@ namespace Scarlett.Surfaces
                     if (ControllerPages.Touchpad is { } touchpad)
                         Row(body, RowKind.Switch, L10n.Get("Touchpad"), _ => ControllerPages.TouchpadValue(touchpad), null,
                             _ => ControllerPages.ToggleTouchpad(touchpad),
-                            ControllerPages.TouchpadBlocked(touchpad) ?? ControllerPages.TouchpadDetail(touchpad),
+                            // Over a game or program, whether Enhanced trackpad works in it: it can't be seen from there.
+                            ControllerPages.TouchpadBlocked(touchpad) ?? (_menuHome ? null : TrackpadStart.BehindNote()) ?? ControllerPages.TouchpadDetail(touchpad),
                             enabled: _ => touchpad.Available, on: _ => touchpad.On);
                 });
                 if (ControllerPages.TriggersAdjustable)

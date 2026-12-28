@@ -8557,7 +8557,7 @@
     <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, off until turned on, Experimental channel only</comment>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Quick flicks move the pointer from their first moment. Windows leaves out the start of every stroke, so a short flick can do nothing; Scarlett adds what is missing, on its own screens, in Windows and in other programs. In games only with mouse controls or where you turn it on in the game's Controls, not over programs that run as administrator, and nothing is sent while a game with anti-cheat is open.</value>
+    <value>Quick flicks move the pointer from their first moment. Windows leaves out the start of every stroke, so a short flick can do nothing; Scarlett adds what is missing, on its own screens, in Windows, in other programs and in games. You can turn it off for a game in its Controls. It stays off in games with anti-cheat, everywhere but in Scarlett while one is running, and over programs that run as administrator.</value>
     <comment>Controller settings — what Enhanced trackpad does</comment>
   </data>
   <data name="TrackpadTrackball" xml:space="preserve">
@@ -8605,12 +8605,60 @@
     <comment>Controller settings — what Pointer acceleration does; Enhance pointer precision is the name in Windows' mouse settings</comment>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
-    <value>Quick flicks count from their first moment in this game too. Scarlett sends the movement Windows leaves out, as a mouse would.</value>
+    <value>Quick flicks count from their first moment in this game too. Scarlett sends the movement Windows leaves out, as a mouse would. On until you turn it off here.</value>
     <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
   </data>
   <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
     <value>Scarlett can't check this game for anti-cheat, so this stays off.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Only in Scarlett right now, because a game with anti-cheat is running: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Only in Scarlett right now: {0} is running, and Scarlett can't check it for anti-cheat.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} is suspended. Until you close it, this works in other games only where they show a pointer.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>Enhanced trackpad works in {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} is suspended, so Enhanced trackpad works in {0} only while it shows a pointer.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>Enhanced trackpad is off in {0}. You can turn it on in the game's Controls.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>Enhanced trackpad stays off in {0}: it has anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>Enhanced trackpad stays off in {0}: Scarlett can't check it for anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>Enhanced trackpad stays off in {0}: it runs as administrator.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>Enhanced trackpad stays off in {0}: it is a stream.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>Enhanced trackpad is off in {0} while a game with anti-cheat is running: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>Enhanced trackpad is off in {0} while {1} is running: Scarlett can't check that for anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Palm rejection by Scarlett (experimental)</value>

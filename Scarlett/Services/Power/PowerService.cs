@@ -1914,7 +1914,9 @@ namespace Scarlett.Services.Power
 
         private static void RemoveRunning(int pid)
         {
-            if (Running.Remove(pid, out var entry)) entry.Dispose();
+            if (!Running.Remove(pid, out var entry)) return;
+            entry.Dispose();
+            TrackpadStart.GameEnded(); // it may have had anti-cheat
         }
 
         private static void SelectRunningGame()
