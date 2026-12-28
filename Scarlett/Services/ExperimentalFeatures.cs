@@ -142,7 +142,8 @@ namespace Scarlett.Services
         HibernateTile,
         /// <summary>
         /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
-        /// Off, FreeSync is neither read nor written and stays as it is; a preset's VRR is its highest refresh rate.
+        /// Off, FreeSync is neither read nor written, other than to put back what a preset changed; a preset's VRR is its
+        /// highest refresh rate.
         /// </summary>
         VariableRefreshRate,
     }
