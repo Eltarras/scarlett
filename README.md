@@ -94,7 +94,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   close a game and adjust performance, display and controller settings. The menu can pause the current game while it
   is open. Over other apps, and over games with the in-game menu off, Command Center opens Quick access, in place of
   Game Bar: a card beside the game, which keeps running, opening on the game's Resume, Home, Suspend and Close game,
-  what else is open and what you played lately, with its achievements and Command Center's tiles on the next tabs.
+  what else is open and what you played lately, with Command Center's tiles and the game's achievements on the next tabs.
   Brightness and volume are sliders down its left side. In Scarlett, Command Center or View opens the same Quick
   access card over Home, on what is open and what you played lately, with Command Center's tiles, controller, sound,
   power and Settings one tab along. Command Center's tiles are a board you can edit: move them, make them wide or
