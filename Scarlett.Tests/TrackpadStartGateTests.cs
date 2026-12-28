@@ -187,6 +187,10 @@ namespace Scarlett.Tests
             Assert.True(Near([Game(new(FolderOutcome.Clean)), Game(new(FolderOutcome.Found, "BattlEye"))]));
 
         [Fact]
+        public void AGameSteamListsWithVacCountsThoughItsFilesAreClean() =>
+            Assert.True(TrackpadStartGate.AntiCheatNear([Game(new(FolderOutcome.Clean))], new HashSet<string>(), vac: true));
+
+        [Fact]
         public void AGameThatCannotBeLookedAtCounts() => Assert.True(Near([Game(FolderScan.Unknown)]));
 
         [Theory]
