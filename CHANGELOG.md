@@ -25,6 +25,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Games you buy on Steam show up without Refresh library.** Scarlett read the list of games you own when it started, and a
+  handheld that sleeps rather than restarts doesn't start it again for days. Now the list is also read again when you come
+  back to Scarlett or wake the device there, at most every 15 minutes, and never while a game is running. It needs your
+  Steam sign-in in Scarlett (**Settings → Accounts**). Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
 - **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
   Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
