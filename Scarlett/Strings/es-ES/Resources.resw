@@ -7160,4 +7160,16 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>El juego empieza cuando respondas en Steam. Muestra Steam para leerlo y responder.</value>
     <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>Stick izquierdo: puntero · Stick derecho: desplazar · A: elegir · Y: volver a Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>Steam puede pedirte que aceptes una licencia en el primer inicio.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0} no se inició: no se aceptó la licencia</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
 </root>

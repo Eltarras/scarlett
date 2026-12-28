@@ -42,7 +42,9 @@ namespace Scarlett.Tests
             }
 
             /// <param name="launch">Its launch list, by the program each entry starts.</param>
-            public CacheFile App(int id, string name, string? type, string? japanese = null, params string[] launch)
+            public CacheFile App(int id, string name, string? type, string? japanese = null, params string[] launch) => App(id, name, type, japanese, license: false, launch);
+
+            public CacheFile App(int id, string name, string? type, string? japanese, bool license, params string[] launch)
             {
                 using var body = new MemoryStream();
                 using var w = new BinaryWriter(body);
@@ -57,6 +59,13 @@ namespace Scarlett.Tests
                     Entry(w, 0, "name_localized");
                     Entry(w, 1, "japanese"); Text(w, japanese);
                     w.Write((byte)8);
+                }
+                if (license)
+                {
+                    Entry(w, 0, "eulas");
+                    Entry(w, 0, "0");
+                    Entry(w, 1, "id"); Text(w, id + "_eula_0");
+                    w.Write(new byte[] { 8, 8 });
                 }
                 Entry(w, 7, "store_asset_mtime"); w.Write(1765900000L);
                 w.Write((byte)8);
@@ -130,6 +139,16 @@ namespace Scarlett.Tests
                 w.Flush();
                 return file.ToArray();
             }
+        }
+
+        [Theory]
+        [InlineData(V29)]
+        [InlineData(Split)]
+        public void AGamesOwnLicenseIsKnown(uint version)
+        {
+            var apps = Read(new CacheFile(version).App(480, "Spacewar", "game", null, license: true).App(620, "Portal 2", "game").Bytes());
+            Assert.True(apps["480"].HasLicense);
+            Assert.False(apps["620"].HasLicense);
         }
 
         private Dictionary<string, SteamAppInfo.App> Read(byte[] file, params string[] wanted)

@@ -13184,4 +13184,16 @@ X / Y · X / Y
     <value>ستبدأ اللعبة بعد أن تجيب في Steam. أظهر Steam لقراءة السؤال والإجابة عنه.</value>
     <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>العصا اليسرى: المؤشر · العصا اليمنى: التمرير · A: اختيار · Y: العودة إلى Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>قد يطلب منك Steam قبول اتفاقية ترخيص عند التشغيل لأول مرة.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>لم يتم تشغيل {0}: لم يتم قبول اتفاقية الترخيص</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
 </root>

@@ -85,6 +85,9 @@ namespace Scarlett.Services
             return others.Count > 0 ? others[0].Hwnd : null;
         }
 
+        /// <summary>Steam's full-screen mode, which the controller drives by itself. Its name stays in Steam's other languages.</summary>
+        public static bool IsBigPicture(string title) => title.Contains("Big Picture", StringComparison.OrdinalIgnoreCase);
+
         private static bool IsMain(SteamWindow window) => window.Title.Trim().Equals("Steam", StringComparison.OrdinalIgnoreCase);
     }
 

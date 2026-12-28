@@ -346,7 +346,8 @@ namespace Scarlett.Surfaces
             // The loading screen keeps the title where the page had it.
             if (page <= 0 || _host.Launching) return true;
             double strip = _stripWanted ? Metrics.GamePage.StripHeadingHeight + GpPerformance.Spacing + Metrics.GamePage.StripTileHeight : 0;
-            var fit = GamePageFit.For(_places, page, strip, downloading: CurrentJob != null);
+            var fit = GamePageFit.For(_places, page, strip, downloading: CurrentJob != null,
+                note: GpInstallNote.Visibility == Visibility.Visible ? GpActions.Spacing + GpInstallNote.Height : 0);
             if (_places is { } places)
             {
                 static Thickness At(Thickness margin, double top) => new(margin.Left, top, margin.Right, margin.Bottom);

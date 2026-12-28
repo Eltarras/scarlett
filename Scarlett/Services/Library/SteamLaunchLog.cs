@@ -57,7 +57,10 @@ namespace Scarlett.Services.Library
         public SteamLaunchLog(string appId, Func<string> readNew) { _appId = appId; _readNew = readNew; }
 
         /// <summary>Steam gave the start up while it waited for the player.</summary>
-        public bool GivenUp { get; private set; }
+        public bool GivenUp => GivenUpAt != SteamQuestion.None;
+
+        /// <summary>The question the start ended at, without an answer; None while it hasn't.</summary>
+        public SteamQuestion GivenUpAt { get; private set; }
 
         /// <summary>One look at the log: what Steam is asking the player now.</summary>
         /// <param name="progress">Steam's "Launching..." window is open.</param>
@@ -74,7 +77,7 @@ namespace Scarlett.Services.Library
             else _progressGone ??= now;
             var gone = now - _progressGone ?? TimeSpan.Zero;
             var question = _waitsFor == null ? SteamQuestion.None : Meaning(_waitsFor);
-            GivenUp = question != SteamQuestion.None && gone >= Ended;
+            GivenUpAt = gone >= Ended ? question : SteamQuestion.None;
             if (question == SteamQuestion.None || gone >= Over || now - _since < (question == SteamQuestion.Other ? Unknown : Known)) return SteamQuestion.None;
             // Only the step's name: what follows it in Steam's log can be the game's key.
             if (_said != _waitsFor) DebugLogger.Log($"[Launch] Steam waits for the player: {_said = _waitsFor}");

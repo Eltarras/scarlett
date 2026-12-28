@@ -29,8 +29,9 @@ namespace Scarlett.Services.Library
 
         /// <param name="Controls">What Steam says about controllers and its own anti-cheat for it.</param>
         /// <param name="Launch">Its launch list, when more than one entry could start on this PC (<see cref="SteamVersions"/>).</param>
+        /// <param name="HasLicense">It has a license of its own, which Steam asks to accept before the first start; some only in certain countries.</param>
         public sealed record App(string Name, string? Type, IReadOnlyDictionary<string, string>? LocalizedNames = null, SteamControls Controls = default,
-            IReadOnlyList<SteamLaunchEntry>? Launch = null)
+            IReadOnlyList<SteamLaunchEntry>? Launch = null, bool HasLicense = false)
         {
             /// <summary>Steam calls it a game. Software ("Application"), tools, DLC, soundtracks and videos aren't.</summary>
             public bool IsGame => Type == null || Type.Equals("game", StringComparison.OrdinalIgnoreCase);
@@ -199,7 +200,7 @@ namespace Scarlett.Services.Library
             var common = appInfo?.GetValueOrDefault("common") as Dictionary<string, object>;
             if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
                 apps[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common), SteamControls.FromAppInfo(common),
-                    SteamVersions.FromAppInfo(appInfo));
+                    SteamVersions.FromAppInfo(appInfo), common.GetValueOrDefault("eulas") is Dictionary<string, object> { Count: > 0 });
         }
 
         /// <summary>The names Steam keeps per language ("schinese", "japanese", …), or null when the app has none.</summary>

@@ -174,7 +174,7 @@ namespace Scarlett
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             _screenLights = new Services.ScreenLights.ScreenLightsService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
-            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown, window => ShellPageControl.SteamAsksIn(window));
             DesktopControlsService.ActionRequested += OnDesktopAction;
             TrackpadStart.Start(DispatcherQueue);
             ClipRecorder.Start();

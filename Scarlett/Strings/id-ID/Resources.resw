@@ -12902,4 +12902,16 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Game dimulai setelah Anda menjawab di Steam. Tampilkan Steam untuk membaca dan menjawab.</value>
     <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>Stik kiri: penunjuk · Stik kanan: gulir · A: pilih · Y: kembali ke Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>Steam mungkin meminta Anda menyetujui lisensi saat pertama kali dimulai.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0} tidak dimulai: lisensinya tidak disetujui</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
 </root>

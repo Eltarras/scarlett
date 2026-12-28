@@ -101,6 +101,7 @@ namespace Scarlett.Surfaces
         private bool _surfacedInFront;
         /// <summary>What Steam asks in the window that is shown, and when it had its answer.</summary>
         private SteamQuestion _surfacedAsks;
+        private bool _surfacedTakesPad;
         private DateTime? _answeredAt;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
         private IntPtr _loadingWindow;
@@ -115,6 +116,13 @@ namespace Scarlett.Surfaces
 
         /// <summary>The loading screen can be seen: no launcher's window is shown in its place.</summary>
         public bool LoadingScreenShown => GameStarting && _surfaced == IntPtr.Zero;
+
+        /// <summary>
+        /// This window is shown in the loading screen's place for the player to answer what Steam asks in it, so it gets the
+        /// pointer. Not Steam's Big Picture, which takes the controller itself.
+        /// </summary>
+        public bool SteamAsksIn(IntPtr window) => _surfacedAsks != SteamQuestion.None && !_surfacedTakesPad && window != IntPtr.Zero
+            && (window == _surfaced || _raised.Contains(window));
 
         /// <summary>
         /// The loading screen is up in its own window while something else (the game, Xbox's launch screen, a launcher) has
@@ -805,6 +813,7 @@ namespace Scarlett.Surfaces
             _surfacedAt = DateTime.UtcNow;
             // The player may have gone to the window of the question themselves.
             _surfacedAsks = _pendingWindow is { } asking && LaunchMonitor.SameProcess(asking.Hwnd, w.Hwnd) ? asking.Asks : w.Asks;
+            _surfacedTakesPad = SteamQuestionWindow.IsBigPicture(w.Title);
             _answeredAt = null;
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
             if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
@@ -835,7 +844,11 @@ namespace Scarlett.Surfaces
             }
             // A question the launcher asks while its window is shown opens in a window of its own: the shown one is topmost
             // and would cover it.
-            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced) && _raised.Add(front)) LaunchMonitor.SetTopmost(front, true);
+            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced) && _raised.Add(front))
+            {
+                LaunchMonitor.SetTopmost(front, true);
+                DesktopControlsService.LoadingScreenChanged(); // it may be where Steam asks
+            }
             if (DateTime.UtcNow - _surfacedAt <= TimeSpan.FromSeconds(1)) return;
             if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
             {
@@ -902,6 +915,12 @@ namespace Scarlett.Surfaces
             // A launcher's own window has been up a while: it may want input (sign-in, update), or it may
             // just be its normal UI. Never cover the loading screen with it; offer it instead.
             _pendingWindow = p;
+            // Steam asks in the window the player opened before it did.
+            if (p.Hwnd == _surfaced && p.Asks != SteamQuestion.None && _surfacedAsks == SteamQuestion.None)
+            {
+                _surfacedAsks = p.Asks;
+                DesktopControlsService.LoadingScreenChanged();
+            }
             if (p.Alert)
             {
                 // Probably an error or a question (from the game itself, or Xbox): say so on the loading screen.

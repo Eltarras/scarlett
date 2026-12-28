@@ -100,6 +100,7 @@ namespace Scarlett.Tests
             Assert.Equal(SteamQuestion.License, Look(70, progress: false));
             Assert.Equal((SteamQuestion.None, false), (Look(74, progress: false), _log.GivenUp));
             Assert.Equal((SteamQuestion.None, true), (Look(79, progress: false), _log.GivenUp));
+            Assert.Equal(SteamQuestion.License, _log.GivenUpAt); // so the player is told it wasn't accepted
         }
 
         [Fact]

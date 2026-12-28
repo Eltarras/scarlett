@@ -346,8 +346,9 @@ namespace Scarlett.Services
             else _gameGoneAt = null;
 
             // The player cancelled what Steam asked (its license, say): Steam ended the start, and nothing more comes.
-            if (SteamLog is { GivenUp: true } && gamePids.Count == 0 && _folderLaunchers.Count == 0 && prompt is not { Native: true })
-                return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null, Failure: L10n.Format("NothingStartedFor0", _game.Name));
+            if (SteamLog is { GivenUp: true } log && gamePids.Count == 0 && _folderLaunchers.Count == 0 && prompt is not { Native: true })
+                return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null,
+                    Failure: L10n.Format(log.GivenUpAt == SteamQuestion.License ? "0NotStartedLicenseNotAccepted" : "NothingStartedFor0", _game.Name));
 
             // A launch with no news at all — no process of the game's, nothing the launch started, no window
             // from a program that wasn't already there, nothing asking the player — has gone nowhere: the
