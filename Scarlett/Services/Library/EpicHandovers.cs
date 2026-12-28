@@ -129,7 +129,7 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// Its updates aren't the downloader's: Epic has it, or has been given a record that names the version it has now.
         /// </summary>
-        public static HashSet<string> NotUpdatedHere() => LibraryService.Games.Where(ThroughEpic).Select(g => g.SourceId)
+        public static HashSet<string> NotUpdatedHere() => LibraryService.Games.Concat(LibraryService.Apps).Where(ThroughEpic).Select(g => g.SourceId)
             .Concat(Records.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>How it stands now, by the files. Not for the UI thread.</summary>

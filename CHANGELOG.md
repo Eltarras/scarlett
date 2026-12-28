@@ -32,21 +32,45 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Move a title between Games and Apps.** Scarlett goes by what Steam calls a title, or by how you added it, and that can
+  put a program among your games or a game among your apps. **≡ Options → Move to Apps** or **Move to Games** moves it, and
+  it stays there after a restart or a library refresh. Move it back and Scarlett decides again. An app isn't on Home and has
+  no time played, game preset, Quick Resume or save backups; what a game had of those is kept for when you move it back. A
+  store's game keeps its art, its updates and Uninstall as an app. Emulated games can't be moved. Suggested by Reba on
+  Discord.
+- **Games you buy on Steam show up without Refresh library.** Scarlett read the list of games you own when it started, and a
+  handheld that sleeps rather than restarts doesn't start it again for days. Now the list is also read again when you come
+  back to Scarlett or wake the device there, at most every 15 minutes, and never while a game is running. It needs your
+  Steam sign-in in Scarlett (**Settings → Accounts**). Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
 - **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
   Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
   Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
   Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
+- **A game can be chosen in Xbox mode's Task View again after going to Scarlett.** Scarlett holds a running game still while
+  Scarlett is in front, and kept holding it when Task View came up, so the game chosen there didn't come back; only going
+  through the Library worked. Now the game goes on as soon as Task View opens. It also goes on under Windows' Quick settings
+  in Xbox mode, which Scarlett can't tell from Task View. Not tried on a handheld yet. Reported in an app report.
 - **ROG Allys: keep the stick lights dark while asleep.** The controller lights the sticks by itself while the device
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **ROG Allys: stick lights that match the screen** (Experimental channel). Turn on **Settings → System → Lights → Match the
+  screen in games**, and in your library's games the lights take their colours from the picture: each stick from its half,
+  or both in one colour. They follow calmly, about half a second behind, never brighter than the Brightness you chose, and
+  a limit that can't be turned off keeps them from flashing with the picture. Outside games, below 20% battery and with
+  Energy saver on, they show the lights you chose. Nothing is put into the game, and no picture is saved or sent. If the
+  controller has trouble while the lights change, the setting turns itself off and says so. Off by default. Not tried on a
+  handheld yet; the Legion Go line-up doesn't have it. Suggested by Vincent K. Badguy and King26 on Discord.
 - **Report a problem sends everything you wrote.** What you added was cut off after 200 characters. The report now carries
   up to 4,000, with names, addresses and keys taken out of all of it as before. Found through app reports that ended in the
   middle of a sentence.
 - **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **LB and RB move in Task View in Xbox mode.** They did nothing there; now they go left and right, as the D-pad does. This
+  works when Task View was opened with Scarlett (a hold shortcut, the View button or a widget button), like the other
+  buttons there. Not tried on a handheld yet. Reported in an app report.
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
   are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
   still aren't suspended at all.
@@ -99,6 +123,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
   Command Center widget and the installer stay in English. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
+- **Lossless Scaling could be switched off right after it came on.** Its shortcut switches scaling both on and off, and
+  Scarlett pressed it without looking when it had just started Lossless Scaling. With Auto Scale on in Lossless Scaling,
+  that press could stop the scaling again. Scarlett now looks first and leaves a game whose own profile has Auto Scale to
+  Lossless Scaling. If scaling goes off by itself in the first minute, as when the game changes its window or loses the
+  front, Scarlett presses again, twice at most, and not after you switch it off yourself. Not tried with the real
+  Lossless Scaling yet. Looked into after a report by Old_Bat_9125 on Reddit; whether it was the cause there isn't known.
+- **The game stays in view while Lossless Scaling starts.** Turning frame generation on or changing it restarts Lossless
+  Scaling, and its window used to open over the game for a moment. Scarlett now starts it minimized, also when it scales a
+  game as it starts, and the game keeps the front. A window that opens all the same is minimized at once. **Open Lossless
+  Scaling** still shows its window. Not tried with the real Lossless Scaling yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.

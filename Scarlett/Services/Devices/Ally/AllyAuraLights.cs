@@ -40,6 +40,8 @@ namespace Scarlett.Services.Devices
 
         public bool HasLitStates => true;
 
+        public IScreenLights? ForScreen => Supported ? AllyScreenLights.Instance : null;
+
         /// <summary>
         /// The chip's power-state mask (<see cref="StickLightingReports.LightPower"/>) for the rings: with them off, or
         /// Lights while asleep off, lit only while awake, so the chip doesn't light them while the device sleeps; on again, every state, once, to undo
