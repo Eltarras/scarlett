@@ -788,6 +788,11 @@ namespace Scarlett.Pages
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
+            if (_gamePageBehind && LauncherIsActive)
+            {
+                _gamePageBehind = false;
+                _gamePage.Refresh();
+            }
             NoteStartInFront();
             if (foreground) _discordQuestion.OfferSoon();
         }
@@ -1307,8 +1312,12 @@ namespace Scarlett.Pages
             _homeSurface.Build();
             _librarySurface.Build();
             UpdateFooter();
+            _gamePageBehind = !LauncherIsActive;
             if (LauncherIsActive) _gamePage.Refresh();
         }
+
+        /// <summary>The library changed while something else was in front (a store's launcher installing the game, say): the game's page follows when Scarlett is back.</summary>
+        private bool _gamePageBehind;
 
         /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)
