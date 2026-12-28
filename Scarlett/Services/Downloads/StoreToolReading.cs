@@ -24,7 +24,7 @@ namespace Scarlett.Services.Downloads
         /// <summary>0..100.</summary>
         public double Percent { get; private set; }
         public long BytesDone { get; private set; }
-        /// <summary>0 while it isn't known: Windows says 1 byte until then.</summary>
+        /// <summary>0 while it isn't known: until then Windows says one byte more than there is.</summary>
         public long BytesTotal { get; private set; }
         /// <summary>The tool's own verdict; null when it ended without one.</summary>
         public bool? Succeeded { get; private set; }
@@ -80,7 +80,7 @@ namespace Scarlett.Services.Downloads
             Percent = Math.Clamp(Number(data, "percentComplete") ?? Percent, 0, 100);
             BytesDone = Math.Max(0, (long)(Number(data, "bytesDownloaded") ?? BytesDone));
             long total = (long)(Number(data, "downloadSizeInBytes") ?? BytesTotal);
-            BytesTotal = total > 1 ? total : 0;
+            BytesTotal = total > BytesDone + 1 || total == BytesDone ? total : 0;
             HResult = Result(data) ?? HResult;
             ErrorMessage = Text(data, "errorMessage") ?? ErrorMessage;
             string state = Text(data, "state") ?? "";

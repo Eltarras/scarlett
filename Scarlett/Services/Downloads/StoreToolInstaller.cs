@@ -20,6 +20,9 @@ namespace Scarlett.Services.Downloads
         private static readonly TimeSpan InstallWaits = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan UpdateWaits = TimeSpan.FromMinutes(10);
 
+        /// <summary>How long the last speed is shown while no new figure comes.</summary>
+        private static readonly TimeSpan SpeedHolds = TimeSpan.FromMinutes(1);
+
         public bool CanPause => false;
         public void Pause(DownloadJob job) { }
         public void Resume(DownloadJob job) { }
@@ -94,8 +97,13 @@ namespace Scarlett.Services.Downloads
                     var at = (reading.Stage, reading.Percent, reading.BytesDone);
                     if (at != last) (last, changedAt) = (at, now);
                     Show(reading, label, index, count, job);
-                    job.BytesPerSecond = Math.Max(0, reading.BytesDone - lastBytes) / Math.Max(0.5, (now - lastTime).TotalSeconds);
-                    (lastBytes, lastTime) = (reading.BytesDone, now);
+                    // The tool says how far it is every half minute at times: the speed is taken from one figure to the next.
+                    if (reading.BytesDone != lastBytes)
+                    {
+                        job.BytesPerSecond = Math.Max(0, reading.BytesDone - lastBytes) / Math.Max(1, (now - lastTime).TotalSeconds);
+                        (lastBytes, lastTime) = (reading.BytesDone, now);
+                    }
+                    else if (now - lastTime > SpeedHolds) job.BytesPerSecond = 0;
                     stuck = XboxRoute.Stuck(reading.Stage, reading.BytesDone, reading.Percent, now - changedAt, limit);
                 }
                 report();

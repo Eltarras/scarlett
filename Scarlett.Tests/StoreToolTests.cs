@@ -34,7 +34,7 @@ namespace Scarlett.Tests
 
             reading.Read(Progress("AcquiringLicense"));
             Assert.Equal(StoreToolStage.License, reading.Stage);
-            Assert.Equal(0, reading.BytesTotal); // Windows says 1 byte while it doesn't know
+            Assert.Equal(0, reading.BytesTotal);
 
             reading.Read(Progress("Downloading", "41.5", 4_150, 10_000));
             Assert.Equal((StoreToolStage.Downloading, 41.5, 4_150L, 10_000L), (reading.Stage, reading.Percent, reading.BytesDone, reading.BytesTotal));
@@ -46,6 +46,15 @@ namespace Scarlett.Tests
             Assert.True(reading.Succeeded);
             Assert.Null(reading.HResult);
         }
+
+        [Theory]
+        [InlineData(0, 1, 0)] // as printed while a download began
+        [InlineData(6_900_157, 6_900_158, 0)]
+        [InlineData(4_194_304, 29_649_122, 29_649_122)]
+        [InlineData(7_475_699, 7_475_699, 7_475_699)]
+        [InlineData(7_542_259, 7_276_019, 0)]
+        public void ASizeWindowsDoesntKnowYetIsntShown(long done, long said, long shown) =>
+            Assert.Equal(shown, Read(Progress("Downloading", "0", done, said)).BytesTotal);
 
         [Fact]
         public void AProductItCantFindIsAFailureThatNeverBegan()
