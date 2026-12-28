@@ -80,6 +80,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
   Command Center widget and the installer stay in English. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
+- **Lossless Scaling could be switched off right after it came on.** Its shortcut switches scaling both on and off, and
+  Scarlett pressed it without looking when it had just started Lossless Scaling. With Auto Scale on in Lossless Scaling,
+  that press could stop the scaling again. Scarlett now looks first and leaves a game whose own profile has Auto Scale to
+  Lossless Scaling. If scaling goes off by itself in the first minute, as when the game changes its window or loses the
+  front, Scarlett presses again, twice at most, and not after you switch it off yourself. Not tried with the real
+  Lossless Scaling yet. Looked into after a report by Old_Bat_9125 on Reddit; whether it was the cause there isn't known.
 
 ## 0.2.9.1 (2026-12-26)
 
