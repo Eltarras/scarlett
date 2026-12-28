@@ -75,6 +75,10 @@ namespace Scarlett.Services
         /// <summary>The entry that is chosen for a rate and its VRR.</summary>
         public static ScreenRate Entry(int hz, Vrr? vrr) => new(hz, vrr == Vrr.On);
 
+        /// <summary>The entry a preset's values show, as they apply here (GamePresetEdits.Usable), with the normal ones behind them.</summary>
+        public static ScreenRate Shown(PresetValues usable, PresetValues normal) =>
+            Entry(usable.RefreshRate ?? normal.RefreshRate ?? 0, Target(usable, normal));
+
         /// <summary>The VRR a choice stands for. A screen without VRR has none.</summary>
         public static Vrr? Of(ScreenRate choice, bool supported) => !supported ? null : choice.Vrr ? Vrr.On : Vrr.Off;
 

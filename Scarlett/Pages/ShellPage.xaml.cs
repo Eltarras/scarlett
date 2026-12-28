@@ -385,6 +385,9 @@ namespace Scarlett.Pages
             AmdGraphics.AmdSoftwareStarting += amdStarting;
             AmdGraphics.Retried += amdRetried;
             AmdGraphics.Changed += amdChanged;
+            Action<string> vrrTurnedDown = text => DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+            ScreenRates.TurnedDown += vrrTurnedDown;
+            Lifetime.Defer(() => ScreenRates.TurnedDown -= vrrTurnedDown, "the VRR notices");
             Lifetime.Defer(() =>
             {
                 AmdGraphics.AmdSoftwareStarting -= amdStarting;

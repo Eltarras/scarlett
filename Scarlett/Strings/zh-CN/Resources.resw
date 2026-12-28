@@ -13208,4 +13208,8 @@ X / Y · X / Y
     <value>屏幕已设为 {0} Hz，但显卡驱动未能关闭 VRR。</value>
     <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
   </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>显卡驱动未能将 VRR 恢复到游戏前的状态。</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
 </root>

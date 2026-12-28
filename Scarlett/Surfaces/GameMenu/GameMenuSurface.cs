@@ -2119,11 +2119,13 @@ namespace Scarlett.Surfaces
         /// <summary>The window whose screen the Performance tab's Screen card shows and changes: the game's, or over Home, Scarlett's own.</summary>
         private IntPtr MenuDisplayWindow => _menuHwnd != IntPtr.Zero ? _menuHwnd : App.MainHwnd;
 
-        private async void ChangeMenuDisplay(int w, int h, int hz)
+        /// <param name="vrr">A refresh rate alone, where VRR is among the choices: whether it is that.</param>
+        private async void ChangeMenuDisplay(int w, int h, int hz, bool? vrr = null)
         {
             if (!DeviceProfile.IsLivingRoom)
             {
                 var cmd = new JsonObject { ["t"] = "display", ["w"] = w, ["h"] = h, ["hz"] = hz };
+                if (vrr is bool on) cmd["vrr"] = on;
                 if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
                 if (CommandCenterBridge.Run(cmd) is { } failed)
                     ShowToast(failed, NoticeKind.Error);
@@ -3975,9 +3977,25 @@ namespace Scarlett.Surfaces
         private void MenuPickRefreshRate()
         {
             var st = _menuState; if (st == null) return;
-            var rates = (Obj(st, "disp")?["rates"] as JsonArray)?.Select(x => x?.GetValue<int>() ?? 0).Where(x => x > 0).ToList() ?? new();
-            int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
-            OpenPicker(L10n.Get("RefreshRate"), rates.Select(r => ($"{r} Hz", r == cur, (Action)(() => ChangeMenuDisplay(0, 0, r)))).ToList());
+            var rates = (Obj(st, "disp")?["rates"] as JsonArray)?.Select(x => x?.GetValue<int>() ?? 0).Where(x => x > 0) ?? Array.Empty<int>();
+            var chosen = MenuRefreshRate(st);
+            bool vrr = Bool(Obj(st, "disp"), "vrr") != null;
+            // VRR on top, then the highest rate first.
+            OpenPicker(L10n.Get("RefreshRate"), VrrRules.Choices(rates, vrr).AsEnumerable().Reverse()
+                .Select(r => (r.ToString(), r == chosen, (Action)(() => ChangeMenuDisplay(0, 0, r.Hz, vrr ? r.Vrr : null)))).ToList());
+        }
+
+        private static ScreenRate MenuRefreshRate(JsonObject st) => new((int)(Num(Obj(st, "disp"), "hz") ?? 0), Bool(Obj(st, "disp"), "vrr") == true);
+
+        /// <summary>The refresh rate as the Screen card and the tile show it: "144 Hz", or "VRR".</summary>
+        private static string MenuRefreshRateLabel(JsonObject st) => MenuRefreshRate(st) is { Hz: > 0 } rate ? rate.ToString() : "—";
+
+        /// <summary>The Screen card's line for VRR while it is chosen: what it does, over which rates, and that a limit saves battery.</summary>
+        private string? MenuVrrNote()
+        {
+            if (_menuState is not { } st || !MenuRefreshRate(st).Vrr) return null;
+            var sync = AmdGraphics.Shown().FreeSync;
+            return (sync.Max > 0 ? L10n.Format("VrrFollows0To1", sync.Min, sync.Max) : L10n.Get("VrrFollows")) + " " + L10n.Get("VrrLimitSavesBattery");
         }
 
         /// <summary>
@@ -5022,17 +5040,8 @@ namespace Scarlett.Surfaces
                     if (pcPreset && !_menuHome && (St() is not { } stp || Obj(stp, "game") != null))
                         Row(body, RowKind.Switch, L10n.Get("GamePreset"), st => OnOff(MenuPresetOn(st)), null, _ => MenuToggleGamePreset(),
                             L10n.Format("GamePresetPcDescription0", MenuPresetGameName(St())), on: MenuPresetOn);
-                    List<int> Rates(JsonObject st) => (Obj(st, "disp")?["rates"] as JsonArray)?.Select(x => x?.GetValue<int>() ?? 0).Where(x => x > 0).ToList() ?? new();
                     Row(body, RowKind.Dropdown, L10n.Get("Resolution"), MenuResolutionLabel, MenuPickResolution, null, L10n.Get("LowerResolutionsRunFasterAndUseLessPower"));
-                    Row(body, RowKind.Dropdown, L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
-                        {
-                            var st = St(); if (st == null) return;
-                            int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
-                            OpenPicker(L10n.Get("RefreshRate"), Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
-                            {
-                                ChangeMenuDisplay(0, 0, r);
-                            }))).ToList());
-                        }, null);
+                    Row(body, RowKind.Dropdown, L10n.Get("RefreshRate"), MenuRefreshRateLabel, MenuPickRefreshRate, null, extra: MenuVrrNote);
                     if (pcPreset) FrameLimitRow(body);
                 });
                 // A living-room PC may have any graphics card.

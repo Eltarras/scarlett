@@ -290,5 +290,15 @@ namespace Scarlett.Tests
             Assert.Equal(Vrr.On, read.Vrr);
             Assert.Null(JsonSerializer.Deserialize<PresetValues>("{\"RefreshRate\":60}", options)!.Vrr);
         }
+
+        [Fact]
+        public void The_entry_shown_is_the_presets_or_the_normal_one()
+        {
+            var normal = new PresetValues { RefreshRate = 144, Vrr = Vrr.On };
+            Assert.Equal(new ScreenRate(144, true), VrrRules.Shown(new PresetValues(), normal));
+            Assert.Equal(new ScreenRate(60), VrrRules.Shown(new PresetValues { RefreshRate = 60, Vrr = Vrr.Off }, normal));
+            Assert.Equal(new ScreenRate(60), VrrRules.Shown(new PresetValues { RefreshRate = 60 }, normal)); // saved before VRR
+            Assert.Equal(new ScreenRate(144, true), VrrRules.Shown(new PresetValues { RefreshRate = 144, Vrr = Vrr.On }, new PresetValues { RefreshRate = 60, Vrr = Vrr.Off }));
+        }
     }
 }

@@ -13016,4 +13016,8 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>A tela está em {0} Hz, mas o driver gráfico não desativou o VRR.</value>
     <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
   </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>O driver gráfico não restaurou o VRR para como estava antes do jogo.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
 </root>

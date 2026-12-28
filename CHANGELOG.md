@@ -9,6 +9,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
   to the normal rate while you are on Home and sets the game's again when you return to it. Not tried on a
   handheld yet.
+- **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, as the Legion Go 2's does, **VRR** is at
+  the top of the Refresh rate list in Quick access and the in-game menu, and in game presets. The screen then follows the
+  game's frames at its highest refresh rate. A fixed rate turns VRR off. Nothing changes until you choose. What a game
+  preset changed is put back when the game ends or Scarlett closes. If the graphics driver refuses, Scarlett tells you.
+  Experimental channel only, and not tried in games yet. In a dark scene some screens can flicker with VRR; choose a
+  fixed rate then.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick

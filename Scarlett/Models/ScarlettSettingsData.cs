@@ -477,6 +477,11 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool GamePresetUnfinished { get; set; }
+        /// <summary>
+        /// FreeSync as it was on a screen before a game's preset changed it, by the screen's name, until it is put back
+        /// (Services.FreeSyncKept). A change makes a new dictionary: another thread may be saving this one.
+        /// </summary>
+        public Dictionary<string, bool> FreeSyncBefore { get; set; } = new();
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>

@@ -28,6 +28,16 @@ namespace Scarlett.Services
         internal static string? SetFreeSync(bool on, bool background = false) =>
             Change(() => FreeSync(on).Supported, FreeSyncName, background, wanted: new(on, null));
 
+        /// <summary>A FreeSync change still waiting is dropped, and the next read asks the driver.</summary>
+        internal static void DropFreeSync()
+        {
+            lock (Gate)
+            {
+                Waiting.Remove(FreeSyncName);
+                _cached = null;
+            }
+        }
+
         /// <summary><see cref="SetFreeSync"/> for <see cref="VrrRules.Choose"/>.</summary>
         internal static FreeSyncAnswer AskFreeSync(bool on, bool background = false)
         {
