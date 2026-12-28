@@ -372,7 +372,7 @@ namespace Scarlett.Services
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
             bool game = facts.Front == TrackpadFront.Game;
-            var length = game ? GameTrackball(gameKey) : TrackpadGlideRules.LengthOf(SettingsStore.Data.TrackpadTrackball);
+            var length = game ? GameTrackball(gameKey) : TrackpadGlideRules.OverPrograms(SettingsStore.Data.TrackpadTrackball, DesktopControlsService.SteamAsksIn(window));
             TrackpadStartInput.Trackball = length;
             BackgroundGamepad.SetGlideWatch(_on && length != TrackpadGlideLength.Off);
             string where = (game ? "in " : "over ") + name;

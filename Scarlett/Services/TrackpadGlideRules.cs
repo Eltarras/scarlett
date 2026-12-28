@@ -195,6 +195,12 @@ namespace Scarlett.Services
             _ => TrackpadGlideLength.Off,
         };
 
+        /// <summary>
+        /// The same for what is in front outside games. None while Steam asks something (DesktopFacts.SteamQuestion): the
+        /// pointer could glide from Cancel onto Accept just before a press.
+        /// </summary>
+        internal static TrackpadGlideLength OverPrograms(string? saved, bool steamAsks) => steamAsks ? TrackpadGlideLength.Off : LengthOf(saved);
+
         /// <summary>The values as they are saved, in the order of <see cref="TrackpadGlideLength"/>.</summary>
         internal static readonly string[] Saved = { "off", "short", "medium", "long" };
 

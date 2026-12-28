@@ -65,6 +65,8 @@ namespace Scarlett.Services
 
         /// <summary>Desktop controls are on right now.</summary>
         internal static bool Active => _instance?._snapshot is { TaskView: false };
+        /// <summary>Steam asks the player something in this window (DesktopFacts.SteamQuestion), also while desktop controls can't come on. UI thread.</summary>
+        internal static bool SteamAsksIn(IntPtr window) => _instance?._steamQuestion(window) == true;
 
         /// <summary>The app the toggle acts on and whether desktop controls are set to be on in it, or null (any thread).</summary>
         internal static DesktopAppState? LastApp => Volatile.Read(ref _appState);
@@ -143,7 +145,11 @@ namespace Scarlett.Services
         internal static void MenuContextChanged() => _instance?.Refresh();
 
         /// <summary>The loading screen went, or a launcher's window is shown in its place or no longer: a game's Mouse controls wait for it. UI thread.</summary>
-        internal static void LoadingScreenChanged() => _instance?.Refresh();
+        internal static void LoadingScreenChanged()
+        {
+            _instance?.Refresh();
+            TrackpadStart.Refresh(); // Steam's question may have come or gone without desktop controls coming on or going
+        }
 
         /// <summary>The last decision, as logged ("off (Scarlett is in front)").</summary>
         internal static string State => _instance?._state is { Length: > 0 } state ? state : "not started";
