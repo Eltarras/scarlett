@@ -8519,12 +8519,12 @@ Menu · M    View · V</value>
     <comment>Controller settings — row under Enhanced trackpad while that is on: As in Windows, or 1 to 10</comment>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>Насколько далеко сдвигается курсор при движении пальца. Пока Scarlett работает, меняется скорость тачпада в самой Windows; потом возвращается ваша.</value>
+    <value>Насколько далеко сдвигается курсор при движении пальца. Ваша скорость в Windows вернётся, когда Scarlett закроется.</value>
     <comment>Controller settings — what Trackpad speed does</comment>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>Как в Windows</value>
-    <comment>Controller settings — value of Trackpad speed: Scarlett changes nothing</comment>
+    <value>Windows</value>
+    <comment>Controller settings — value of Trackpad speed: as it is set in Windows, Scarlett changes nothing. Short, it stands beside a slider</comment>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>Ускорение курсора</value>

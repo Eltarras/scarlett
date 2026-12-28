@@ -8430,10 +8430,10 @@ X / Y · X / Y
     <value>触控板速度</value>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>手指移动时指针移动的距离。Scarlett 运行期间会更改 Windows 自身的触控板速度，之后恢复为您的设置。</value>
+    <value>手指移动时指针移动的距离。关闭 Scarlett 后，会恢复您在 Windows 中的速度。</value>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>与 Windows 相同</value>
+    <value>Windows</value>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>指针加速</value>
