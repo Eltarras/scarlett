@@ -41,9 +41,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
-  are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
-  those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
-  tried with a real game yet.
+  are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
+  still aren't suspended at all.
+- **Forza Horizon 6 is left out of that** (Experimental channel). In a test build that stopped it completely too, it closed
+  a few seconds after you resumed it from a longer suspend. It is now suspended as in 0.2.9.1, which costs 100 to 190 MB of
+  memory and about a quarter of a processor core while it is suspended. Whether that ends the closing isn't confirmed on a
+  handheld yet, and Forza can still close after the device has been asleep.
 - **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
   disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
   back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to

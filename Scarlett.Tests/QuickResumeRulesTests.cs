@@ -356,8 +356,8 @@ namespace Scarlett.Tests
         // ── Threads that run on ─────────────────────────────────────
 
         /// <summary>Threads by ID, with how many times each is stopped; -1 for one Windows won't let Scarlett touch.</summary>
-        private static (List<int> Stopped, int Failed) StopRunning(SortedDictionary<int, int> threads, Action<int>? onStop = null) =>
-            QuickResumeRules.StopRunning(() => threads.Keys.ToList(),
+        private static (List<int> Stopped, int Failed) StopRunning(SortedDictionary<int, int> threads, Action<int>? onStop = null, string? program = @"C:\Games\Some Game\game.exe") =>
+            QuickResumeRules.StopRunning(program, () => threads.Keys.ToList(),
                 id =>
                 {
                     if (threads[id] < 0) return -1;
@@ -402,6 +402,33 @@ namespace Scarlett.Tests
             var (stopped, failed) = StopRunning(threads);
             Assert.Equal(new[] { 2 }, stopped);
             Assert.Equal(1, failed);
+        }
+
+        [Theory]
+        [InlineData(@"C:\XboxGames\Forza Horizon 6\Content\forzahorizon6.exe")] // as Windows names it on a Legion Go 2
+        [InlineData(@"D:\SteamLibrary\steamapps\common\ForzaHorizon6\ForzaHorizon6.exe")]
+        [InlineData("ForzaHorizon6.exe")]
+        [InlineData(null)] // can't be read: it could be Forza
+        public void ForzasThreadsRunOn(string? program)
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 1, [2] = 0, [3] = 0 };
+            var (stopped, failed) = StopRunning(threads, program: program);
+            Assert.Empty(stopped); // so nothing is noted with the game either
+            Assert.Equal(0, failed);
+            Assert.Equal(new[] { 1, 0, 0 }, threads.Values);
+        }
+
+        [Theory]
+        [InlineData(@"C:\XboxGames\Forza Horizon 5\Content\ForzaHorizon5.exe")]
+        [InlineData(@"C:\XboxGames\Forza Horizon 6\Content\gamelaunchhelper.exe")]
+        [InlineData(@"C:\Games\ForzaHorizon6.exe\other.exe")] // the program counts, not its folder
+        [InlineData(@"C:\Program Files (x86)\Steam\steamapps\common\Sekiro\sekiro.exe")]
+        public void EveryOtherProgramIsStoppedCompletely(string program)
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 1, [2] = 0, [3] = 0 };
+            var (stopped, _) = StopRunning(threads, program: program);
+            Assert.Equal(new[] { 2, 3 }, stopped);
+            Assert.Equal(new[] { 1, 1, 1 }, threads.Values);
         }
     }
 }
