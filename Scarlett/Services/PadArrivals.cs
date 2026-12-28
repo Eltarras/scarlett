@@ -24,6 +24,9 @@ namespace Scarlett.Services
 
         internal void Woke(long now) { lock (_lock) _wokeAt = now; }
 
+        /// <summary>The device woke a moment ago, which brings its controller back too.</summary>
+        internal bool AfterWake(long now) { lock (_lock) return _wokeAt is { } woke && now - woke is >= 0 and < AfterWakeMs; }
+
         /// <summary>A device arrived; the line to log for an Xbox-compatible controller, else null.</summary>
         internal string? Arrived(string path, long now)
         {

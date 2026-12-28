@@ -399,12 +399,12 @@ namespace Scarlett.Services
             return decision.On && running;
         }
 
-        private const int VkEnter = 0x0D, VkEscape = 0x1B, VkDelete = 0x2E;
+        private const int VkEnter = 0x0D, VkEscape = 0x1B, VkDelete = 0x2E, VkLeft = 0x25, VkRight = 0x27;
 
         /// <summary>
         /// What the controller presses in Xbox mode's Task View, whatever the Desktop map says: the D-pad and the left
-        /// stick are the arrow keys, A Enter (open), B Escape (leave) and X Delete (close the selected window), the keys
-        /// Windows documents for Task View. No pointer, no clicks, and nothing on the other buttons.
+        /// stick are the arrow keys, LB and RB the left and right ones, A Enter (open), B Escape (leave) and X Delete (close
+        /// the selected window), the keys Windows documents for Task View. No pointer, no clicks, and nothing on the other buttons.
         /// </summary>
         public static DesktopControlsSettings TaskViewSettings()
         {
@@ -414,6 +414,8 @@ namespace Scarlett.Services
             s.Map[GamepadInputId.A] = DesktopMap.Key(VkEnter);
             s.Map[GamepadInputId.B] = DesktopMap.Key(VkEscape);
             s.Map[GamepadInputId.X] = DesktopMap.Key(VkDelete);
+            s.Map[GamepadInputId.LB] = DesktopMap.Key(VkLeft);
+            s.Map[GamepadInputId.RB] = DesktopMap.Key(VkRight);
             return s;
 
             static bool IsDPad(GamepadInputId id) =>

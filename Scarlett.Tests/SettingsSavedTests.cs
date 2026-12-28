@@ -68,11 +68,11 @@ namespace Scarlett.Tests
             ["OnboardingCompleted"] = false, ["LastSeenVersion"] = null, ["DeviceProfile"] = null,
             ["InterfaceSize"] = 100, ["SettingsLayout"] = "rail", ["ReduceMotion"] = false, ["AccentColor"] = "windows",
             ["AutoSuspendOnSwitch"] = true, ["EnhancedSleep"] = false, ["SleepAnimation"] = "lights-out", ["DownloadMode"] = "on",
-            ["Hibernate"] = "off", ["HibernateBudget"] = 1.0, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,
+            ["Hibernate"] = "off", ["HibernateAskFirst"] = false, ["HibernateBudget"] = 1.0, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,
             ["HideGamePass"] = false, ["HideStore"] = false, ["HideFriends"] = false, ["HidePlayStats"] = false,
             ["AchievementPopups"] = "auto", ["AchievementPopupStyle"] = "capsule", ["AchievementPopupPosition"] = "bottom",
             // Null: Scarlett leaves the device's own value alone until the player picks one.
-            ["StickLighting"] = null, ["XboxButtonLight"] = null, ["SeparateBatteryLights"] = false, ["StickLightsDarkAsleep"] = false, ["DefaultDeadZones"] = null, ["DefaultVibration"] = null,
+            ["StickLighting"] = null, ["XboxButtonLight"] = null, ["SeparateBatteryLights"] = false, ["StickLightsDarkAsleep"] = false, ["StickLightsScreenTrouble"] = false, ["DefaultDeadZones"] = null, ["DefaultVibration"] = null,
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,

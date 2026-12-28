@@ -20,7 +20,7 @@ namespace Scarlett.Services.Library
 
         /// <summary>The found games that titles added by hand stand for, by those titles' keys (<see cref="AddedByHand(IReadOnlyCollection{Game}, IEnumerable{OwnTitle})"/>).</summary>
         internal static Dictionary<string, Game> AddedByHand(IReadOnlyCollection<Game> found, IEnumerable<Game> manual) =>
-            found.Any(game => Of(game.Source) != null) ? AddedByHand(found, manual.Where(game => !game.IsApp).Select(Describe)) : new();
+            found.Any(game => Of(game.Source) != null) ? AddedByHand(found, manual.Where(TitleKinds.IsGameAtHeart).Select(Describe)) : new();
 
         /// <summary>What a title added by hand starts: its shortcut followed, its link read, and the options saved for it.</summary>
         private static OwnTitle Describe(Game game)

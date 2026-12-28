@@ -557,6 +557,9 @@ namespace Scarlett.Services
                         if (name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
                             && (l.PathHint == null || (path?.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase) ?? false)))
                         { launcher = l.Name; break; }
+                // RecompLauncher counts for its own games alone: it sets one up first, and stays open until the game closes.
+                if (_game.Source == GameSource.RecompLauncher && (name + ".exe").Equals(RecompLauncherInstalls.Program, StringComparison.OrdinalIgnoreCase))
+                    launcher = RecompLauncherInstalls.Name;
                 paths[pid] = path;
                 running.Add(new ProcessEntry(pid, parent, name, started));
                 if (isGame) _family.Add(pid, started);
@@ -735,7 +738,7 @@ namespace Scarlett.Services
             _progressDialog = null;
             _xboxScreen = false;
             _xboxApp = IntPtr.Zero;
-            bool watchXboxApp = _game.Source == GameSource.Xbox && !_game.IsApp;
+            bool watchXboxApp = _game.Source == GameSource.Xbox && Library.TitleKinds.IsGameAtHeart(_game);
             _minimizedGameWindow = IntPtr.Zero;
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();

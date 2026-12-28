@@ -5192,6 +5192,38 @@
     <value>{0} is back in your library</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>Move to Apps</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>For something that isn’t a game. Apps aren’t on Home and have no time played, game preset or Quick Resume.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>Move to Games</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>Puts it on Home and with your games, with time played, a game preset and Quick Resume.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>You moved it here. This puts it back where it was.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>Moved {0}. Find it under Library → Apps.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} is with your games now</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} is suspended. Resume or close it first, then move it.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>Name unchanged</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -6386,6 +6418,38 @@
   <data name="StickLightingEffect" xml:space="preserve">
     <value>Effect</value>
     <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Match the screen in games</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>In games, the lights take their colours from the picture, about half a second behind it. Everywhere else they show the lights you chose, and also below 20% battery or with Energy saver on. Lights that keep changing can bother some people.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Switched itself off: the controller had trouble while the lights were changing. Switch it on to try again</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Needs {0} on “{1}”</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Sides</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Each stick can follow its half of the picture, or both can share one colour.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Left and right apart</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>One colour</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
   </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>Static</value>
@@ -10466,6 +10530,30 @@
     <value>Downloads the latest verified installer and installs Scarlett again. Setup asks before replacing files.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Remove the Game Bar widget</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Do this before you uninstall Scarlett. Windows leaves the widget behind otherwise.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>Remove Scarlett’s widget from Game Bar? The next update or Repair Scarlett brings it back.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Removing the widget…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>The Game Bar widget is removed</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>Couldn’t remove the widget. Uninstall Scarlett Command Center in Windows Settings → Apps → Installed apps.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="Microphone" xml:space="preserve">
     <value>Microphone</value>
     <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: the default recording device, On or Muted; A mutes it or turns it back on</comment>
@@ -12319,6 +12407,10 @@
     <value>Games from GOG, Ubisoft, EA and Battle.net, and Epic games installed with Epic's own launcher, are updated by their launchers and don't show here.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher updates its own games too.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Close or suspend your game first, then check for updates.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -13107,6 +13199,10 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>{0} starts through Rockstar's launcher, which only accepts games installed by Epic's launcher. So install this one there. When it's done, it shows in your library here, and Play starts it.</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic is installing this</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Install in the Epic Games Launcher</value>
     <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
@@ -13166,5 +13262,29 @@ Don't press Install in Epic: it may download the whole game again.</value>
   <data name="TheseDownloadsCantBePaused" xml:space="preserve">
     <value>These downloads can't be paused in Scarlett</value>
     <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>Hibernate</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>Turns the power off after about a minute, so the battery doesn't drain. Starting up takes a little longer.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>Turns the power off, so the battery doesn't drain. Starting up takes a little longer.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>Hibernate the device?</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>Last time your device couldn't come back from hibernate. If that happens again, your open games close without saving.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>Hibernating didn't work</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
   </data>
 </root>

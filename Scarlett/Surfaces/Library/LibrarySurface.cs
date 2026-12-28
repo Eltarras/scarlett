@@ -985,7 +985,7 @@ namespace Scarlett.Surfaces
             },
             LibraryEntry e => new CoverItem
             {
-                HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
+                HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get(e.Owned.Any(EpicHandovers.EpicInstalls) ? "DownloadBadgeInstalling" : "NotInstalled"),
                 StoreIcons = e.Sources.Where(LibraryFeed.StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
                 Artwork = e.Primary is Game game ? () => LibraryFeed.CoverArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
                     ? () => ArtworkService.StoreArtAsync(owned.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover") : null,

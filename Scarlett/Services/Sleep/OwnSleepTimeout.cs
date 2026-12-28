@@ -34,11 +34,19 @@ namespace Scarlett.Services.Sleep
         /// <summary>A sleep of Scarlett's is under way, or held: the plans are its own.</summary>
         public bool InForce => Volatile.Read(ref _state) != None;
 
+        /// <summary>
+        /// The sleep in force was asked to hibernate by itself (the Hibernate tile): it has a timeout whatever the setting
+        /// says, and only until it is over.
+        /// </summary>
+        public bool Once => InForce && Volatile.Read(ref _once);
+        private bool _once;
+
         /// <summary>Scarlett is about to put the device to sleep. A sleep still held from before is replaced by this one.</summary>
-        public void Begin()
+        public void Begin(bool once = false)
         {
             lock (_gate)
             {
+                Volatile.Write(ref _once, once);
                 Volatile.Write(ref _state, UnderWay);
                 Interlocked.Exchange(ref _heldSince, 0);
             }
