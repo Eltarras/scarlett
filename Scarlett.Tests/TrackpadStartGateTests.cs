@@ -34,6 +34,20 @@ namespace Scarlett.Tests
         public void AGameWithMouseControlsHasIt() =>
             Assert.True(TrackpadStartGate.On(OverScarlett with { Front = TrackpadFront.Game, DesktopControls = true }));
 
+        [Fact]
+        public void AGameItWasTurnedOnForHasItUnlessAntiCheatIsNear()
+        {
+            var game = OverScarlett with { Front = TrackpadFront.Game, ChosenInGame = true };
+            Assert.True(TrackpadStartGate.On(game));
+            Assert.False(TrackpadStartGate.On(game with { ChosenInGame = false }));
+            Assert.False(TrackpadStartGate.On(game with { Chosen = false }));
+            Assert.False(TrackpadStartGate.On(game with { AntiCheat = true }));
+            Assert.False(TrackpadStartGate.On(game with { AntiCheat = null }));
+            Assert.False(TrackpadStartGate.On(game with { Front = TrackpadFront.Unknown }));
+            Assert.False(TrackpadStartGate.On(game with { Feature = ExperimentalFeature.TrackpadPalmRejection }));
+            Assert.False(TrackpadStartGate.Places(game with { AntiCheat = true, AntiCheatSuspended = true }));
+        }
+
         [Theory]
         [InlineData(@"C:\Windows\ImmersiveControlPanel\SystemSettings.exe", "ApplicationFrameWindow")]
         [InlineData(@"C:\Program Files\WindowsApps\Microsoft.WindowsStore_1_x64\WinStore.App.exe", "ApplicationFrameWindow")]

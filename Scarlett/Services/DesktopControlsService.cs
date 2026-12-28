@@ -679,6 +679,10 @@ namespace Scarlett.Services
         internal static bool IsGame(int pid) => pid > 4 && (PowerService.IsRunningGameProcess(pid)
             || (_instance is { } me ? me.GameInFront(pid) : PowerService.GameForForegroundProcess(pid) ?? Streaming.StreamSession.Of(pid)) != null);
 
+        /// <summary>The game of the library a process belongs to; null for a stream, whose game runs somewhere else. UI thread.</summary>
+        internal static Game? LibraryGame(int pid) => pid <= 4 || Streaming.StreamSession.Of(pid) != null ? null
+            : _instance is { } me ? me.GameInFront(pid) : PowerService.GameForForegroundProcess(pid);
+
         private static string ClassName(IntPtr hwnd)
         {
             var sb = new StringBuilder(256);

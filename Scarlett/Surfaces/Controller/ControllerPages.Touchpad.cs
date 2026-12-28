@@ -1,6 +1,8 @@
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Devices;
+using Scarlett.Services.MouseControls;
 using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
@@ -29,6 +31,31 @@ namespace Scarlett.Surfaces
         {
             if (!touchpad.Available) return;
             touchpad.Set(!touchpad.On);
+        }
+
+        /// <summary>
+        /// A game's Controls page, Touchpad section, while Enhanced trackpad is on: whether it works in this game. Not where
+        /// the game has Mouse controls, which have it already.
+        /// </summary>
+        private static IEnumerable<PadRow> GameTouchpadRows(Game game)
+        {
+            if (!TrackpadStart.Offered || !SettingsStore.Data.EnhancedTrackpad || GameControlsService.InUse(game) == GameControls.Mouse) yield break;
+            // Anti-cheat, or a game that can't be checked for it: nothing is sent there whatever is chosen.
+            string? Blocked() => GameControlsService.Known(game.Key)?.Allowed switch
+            {
+                MouseControlsAllowed.AntiCheat => GameControlsService.OffReason(game),
+                MouseControlsAllowed.Unchecked => L10n.Get("EnhancedTrackpadGameUnchecked"),
+                _ => null,
+            };
+            yield return PadRow.Section(L10n.Get("Touchpad"));
+            yield return new PadRow
+            {
+                Label = L10n.Get("EnhancedTrackpad"),
+                Detail = L10n.Get("EnhancedTrackpadGameDetail"),
+                IsOn = () => Blocked() == null && GameTrackpads.Of(game.Key).Enhanced,
+                Blocked = Blocked,
+                Adjust = _ => { if (Blocked() == null) GameTrackpads.Change(game.Key, own => own.Enhanced = !own.Enhanced); },
+            };
         }
 
         /// <summary>

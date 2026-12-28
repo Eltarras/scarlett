@@ -8561,8 +8561,16 @@
     <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, off until turned on, Experimental channel only</comment>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Quick flicks move the pointer from their first moment. Windows leaves out the start of every stroke, so a short flick can do nothing; Scarlett adds what is missing, on its own screens, in Windows and in other programs. Not in games, except those with mouse controls, not over programs that run as administrator, and nothing is sent while a game with anti-cheat is open.</value>
+    <value>Quick flicks move the pointer from their first moment. Windows leaves out the start of every stroke, so a short flick can do nothing; Scarlett adds what is missing, on its own screens, in Windows and in other programs. In games only with mouse controls or where you turn it on in the game's Controls, not over programs that run as administrator, and nothing is sent while a game with anti-cheat is open.</value>
     <comment>Controller settings — what Enhanced trackpad does</comment>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Quick flicks count from their first moment in this game too. Scarlett sends the movement Windows leaves out, as a mouse would.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett can't check this game for anti-cheat, so this stays off.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Palm rejection by Scarlett (experimental)</value>
