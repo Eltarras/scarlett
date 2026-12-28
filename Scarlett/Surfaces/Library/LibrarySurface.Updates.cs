@@ -76,7 +76,9 @@ namespace Scarlett.Surfaces
             if (listed.Count == 0) _downloadsList.Children.Add(Note(L10n.Get("NoGameUpdates"), TypeRamp.Subtitle));
 
             for (int i = 0; i < listed.Count; i++) _downloadsList.Children.Add(UpdateRowFor(listed[i].Game, i));
-            _downloadsList.Children.Add(Note(L10n.Get("UpdatesInOtherLaunchers"), TypeRamp.BodySmall));
+            string others = L10n.Get("UpdatesInOtherLaunchers");
+            if (LibraryService.Games.Any(game => game.Source == GameSource.RecompLauncher)) others += " " + L10n.Get("UpdatesInRecompLauncher");
+            _downloadsList.Children.Add(Note(others, TypeRamp.BodySmall));
             RefreshUpdateRows();
         }
 

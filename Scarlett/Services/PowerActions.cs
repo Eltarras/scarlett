@@ -50,15 +50,23 @@ namespace Scarlett.Services
         /// S3 standby for Enhanced sleep's flow, which suspends the games first: true once the PC is awake again, false
         /// when Windows refused (nothing slept, and the screen is left on) or a suspend is already under way.
         /// </summary>
-        internal static async Task<bool> SuspendAsync()
+        internal static Task<bool> SuspendAsync() => SuspendAsync(hibernate: false);
+
+        /// <summary>
+        /// Hibernate, asked of Windows directly, for a PC without Modern Standby (<see cref="HibernateWays"/>): true once the
+        /// PC is back, false when Windows refused or a suspend is already under way.
+        /// </summary>
+        internal static Task<bool> HibernateAsync() => SuspendAsync(hibernate: true);
+
+        private static async Task<bool> SuspendAsync(bool hibernate)
         {
             if (Interlocked.Exchange(ref _suspending, 1) == 1)
             {
                 DebugLogger.Log("[Power] suspend ignored: already suspending, or the PC has only just woken");
                 return false;
             }
-            DebugLogger.Log("[Power] sleep (S3 standby: suspending)");
-            try { return await Task.Run(SuspendOnce); }
+            DebugLogger.Log(hibernate ? "[Power] hibernate (asking Windows)" : "[Power] sleep (S3 standby: suspending)");
+            try { return await Task.Run(() => SuspendOnce(hibernate)); }
             finally { SuspendOver(); }
         }
 
@@ -124,22 +132,22 @@ namespace Scarlett.Services
         private static readonly TimeSpan WakePressGuard = TimeSpan.FromMilliseconds(1500);
 
         /// <summary>
-        /// S3 standby. Back here once the PC wakes: true. False if Windows refuses (a hypervisor holding it off, say).
+        /// S3 standby, or hibernate. Back here once the PC wakes: true. False if Windows refuses (a hypervisor holding it off, say).
         /// Never throws.
         /// </summary>
-        private static bool SuspendOnce()
+        private static bool SuspendOnce(bool hibernate = false)
         {
             try
             {
                 EnableShutdownPrivilege();
-                if (SetSuspendState(false, false, false))
+                if (SetSuspendState(hibernate, false, false))
                 {
-                    DebugLogger.Log("[Power] woke from S3 standby");
+                    DebugLogger.Log(hibernate ? "[Power] back from hibernate" : "[Power] woke from S3 standby");
                     return true;
                 }
-                DebugLogger.Log($"[Power] suspending failed ({Marshal.GetLastWin32Error()})");
+                DebugLogger.Log($"[Power] {(hibernate ? "hibernating" : "suspending")} failed ({Marshal.GetLastWin32Error()})");
             }
-            catch (Exception ex) { DebugLogger.Log($"[Power] suspending failed: {ex.Message}"); }
+            catch (Exception ex) { DebugLogger.Log($"[Power] {(hibernate ? "hibernating" : "suspending")} failed: {ex.Message}"); }
             return false;
         }
 
@@ -226,6 +234,25 @@ namespace Scarlett.Services
             {
                 try { return IsPwrHibernateAllowed(); }
                 catch { return false; }
+            }
+        }
+
+        /// <summary>
+        /// Windows keeps only the small hibernation file, which serves its fast startup and can't hold a hibernated PC (powercfg
+        /// /h /type reduced). Whether <see cref="CanHibernate"/> says no there already isn't documented. False when it can't be read.
+        /// </summary>
+        public static bool OnlyFastStartupFile
+        {
+            get
+            {
+                IntPtr capabilities = Marshal.AllocHGlobal(256);
+                try
+                {
+                    // SYSTEM_POWER_CAPABILITIES: HiberFileType is the byte at 22 (winnt.h), HIBERFILE_TYPE_REDUCED is 1.
+                    return GetPwrCapabilities(capabilities) && Marshal.ReadByte(capabilities, 22) == 1;
+                }
+                catch { return false; }
+                finally { Marshal.FreeHGlobal(capabilities); }
             }
         }
 

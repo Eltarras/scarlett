@@ -59,7 +59,7 @@ namespace Scarlett.Services.Library
         private static readonly HashSet<string> StorePrograms = new(StringComparer.OrdinalIgnoreCase)
         {
             "steam.exe", "EpicGamesLauncher.exe", "GalaxyClient.exe", "EADesktop.exe", "Origin.exe",
-            "UbisoftConnect.exe", "upc.exe", "Battle.net.exe",
+            "UbisoftConnect.exe", "upc.exe", "Battle.net.exe", RecompLauncherInstalls.Program,
         };
 
         /// <summary>

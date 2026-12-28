@@ -128,10 +128,10 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// Whether a Steam title goes under Apps: as Steam's app cache says, or as it was listed before when the cache
         /// can't say (Steam is writing the file, or doesn't have the app in it yet). Without that, software moved to the
-        /// games whenever the file couldn't be read.
+        /// games whenever the file couldn't be read. Where the player moved it is applied afterwards (<see cref="TitleKinds"/>).
         /// </summary>
         public static bool IsApp(bool? software, string key, IEnumerable<Game> before) =>
-            software ?? before.Any(g => g.Key == key && g.IsApp);
+            software ?? before.Any(g => g.Key == key && TitleKinds.FoundAsApp(g));
 
         /// <summary>
         /// Whether a scan found what the library already has, so nothing is saved or shown again. What the screens show
@@ -142,7 +142,7 @@ namespace Scarlett.Services.Library
             return before.Count == found.Count && Lines(before).SequenceEqual(Lines(found));
 
             static IEnumerable<string> Lines(IEnumerable<Game> games) => games
-                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.IsApp, g.LastPlayed, g.StoreId, g.InstallDir,
+                .Select(g => string.Join('|', g.Key, g.Name, g.StoreName, g.OriginalName, g.IsApp, g.FoundAsApp, g.LastPlayed, g.StoreId, g.InstallDir,
                     g.LaunchKind, g.LaunchTarget, g.LaunchArgs, g.WorkingDir,
                     g.LocalCover, g.LocalLandscape, g.LocalHero, g.LocalLogo))
                 .OrderBy(line => line, StringComparer.Ordinal);
@@ -192,6 +192,25 @@ namespace Scarlett.Services.Library
 
         public static bool MatchesSearch(string title, string query) =>
             title.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+
+        /// <summary>
+        /// The titles whose owned copies stay out of the list of owned games: the hidden ones, and the games moved to Apps. Those
+        /// are installed, so their store's copy would come up as one still to download.
+        /// </summary>
+        public static IEnumerable<Game> NotListedAsOwned(IEnumerable<Game> hidden, IEnumerable<Game> apps) =>
+            hidden.Concat(apps.Where(a => a.Source != GameSource.Manual && TitleKinds.IsMoved(a)));
+
+        /// <summary>
+        /// The installed copies that move between Games and Apps together with <paramref name="g"/>: a game is one title however
+        /// many stores it is installed from, and comes back as one.
+        /// </summary>
+        public static List<Game> MovedTogether(Game g, IEnumerable<Game> apps, Func<Game, IEnumerable<Game>> copiesOfGame)
+        {
+            var copies = (g.IsApp ? apps.Where(a => TitleKinds.IsMoved(g) && TitleKinds.IsMoved(a) && TitleKey(a.MatchName) == TitleKey(g.MatchName))
+                : copiesOfGame(g)).Where(TitleKinds.CanMove).ToList();
+            if (copies.All(c => c.Key != g.Key)) copies.Add(g);
+            return copies;
+        }
 
         // "Hades II" and "HADES II™" represent the same Library entry.
         private static string TitleKey(string title) =>

@@ -120,8 +120,8 @@ namespace Scarlett.Services
         /// </summary>
         FullSuspend,
         /// <summary>
-        /// Games installed by Ubisoft Connect, the EA app and Battle.net in the library (Library.LauncherGames), each with a
-        /// switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// Games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher in the library
+        /// (Library.LauncherGames), each with a switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
         /// player added by hand stay as they are.
         /// </summary>
         LauncherGames,
@@ -132,6 +132,16 @@ namespace Scarlett.Services
         /// updates and uninstalls the ones it has isn't part of it.
         /// </summary>
         EpicHandover,
+        /// <summary>
+        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
+        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
+        /// </summary>
+        StickLightsMatchScreen,
+        /// <summary>
+        /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
+        /// there; Settings → Sleep → Hibernate isn't part of it.
+        /// </summary>
+        HibernateTile,
     }
 
     internal static partial class ExperimentalFeatures
