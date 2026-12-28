@@ -16,6 +16,13 @@ namespace Scarlett.Tests
         public void OffUntilThePlayerTurnsItOn(string json) => Assert.False(Read(json).EnhancedTrackpad);
 
         [Fact]
+        public void ItsSpeedAndAccelerationAreWindowsOwnUntilThePlayerChangesThem()
+        {
+            Assert.Null(Read("{}").TrackpadSpeed);
+            Assert.True(Read("{}").TrackpadAcceleration);
+        }
+
+        [Fact]
         public void TheOldSettingLeavesTheFileAndTheRestStays()
         {
             var read = Read("{ \"QuickerTrackpad\": true, \"Clock24h\": true, \"TrackpadPalmRejection\": false }");

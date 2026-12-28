@@ -6630,6 +6630,21 @@
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, dan di program lain. Tidak di game, kecuali yang memakai kontrol mouse, tidak di atas program yang berjalan sebagai administrator, dan tidak ada yang dikirim selama game dengan anti-cheat terbuka.</value>
   </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Kecepatan touchpad</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Seberapa jauh penunjuk bergerak untuk satu gerakan jari. Ini mengubah kecepatan touchpad milik Windows selama Scarlett berjalan; setelahnya kecepatan Anda kembali.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Seperti di Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Akselerasi penunjuk</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>Aktif: jari yang lebih cepat menggerakkan penunjuk lebih jauh. Nonaktif: jarak yang sama pada kecepatan apa pun. Nonaktif juga mematikan Tingkatkan presisi penunjuk untuk mouse yang terhubung selama Scarlett berjalan.</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
   </data>

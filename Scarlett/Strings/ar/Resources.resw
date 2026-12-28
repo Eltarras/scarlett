@@ -8418,6 +8418,21 @@ X / Y · X / Y
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى. لا يعمل في الألعاب، باستثناء الألعاب التي فُعّل فيها تحكم الماوس، ولا فوق البرامج التي تعمل كمسؤول، ولا يُرسَل شيء أثناء فتح لعبة فيها مكافحة غش.</value>
   </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>سرعة لوحة اللمس</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>المسافة التي يقطعها المؤشر مقابل حركة إصبعك. يغيّر هذا سرعة لوحة اللمس في Windows نفسه أثناء تشغيل Scarlett، ثم تعود سرعتك بعد ذلك.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>كما في Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>تسارع المؤشر</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett.</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
   </data>

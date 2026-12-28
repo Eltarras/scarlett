@@ -2694,6 +2694,21 @@
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett añade lo que falta, en sus propias pantallas, en Windows y en otros programas. No funciona en los juegos, salvo en los que usan controles de ratón, ni sobre programas que se ejecutan como administrador, y no se envía nada mientras hay abierto un juego con antitrampas.</value>
   </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Velocidad del panel táctil</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>La distancia que recorre el puntero con un movimiento del dedo. Cambia la velocidad del panel táctil de Windows mientras Scarlett está en ejecución; después vuelve la tuya.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Como en Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Aceleración del puntero</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>Activado: cuanto más rápido va el dedo, más lejos llega el puntero. Desactivado: la misma distancia a cualquier velocidad. Al desactivarlo, también se desactiva Mejorar precisión del puntero para un ratón conectado mientras Scarlett está en ejecución.</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rechazo de la palma de Scarlett (experimental)</value>
   </data>
