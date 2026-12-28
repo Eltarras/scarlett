@@ -8509,6 +8509,24 @@ X / Y · X / Y
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
     <value>开启：手指越快，指针移动得越远。关闭：无论快慢，距离都相同。关闭时，在 Scarlett 运行期间，已连接鼠标的“提高指针精确度”也会关闭。此时您选择的触控板速度也会作用于鼠标。</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>轨迹球</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>快速轻扫后，指针会继续滑行并逐渐减速，就像转动的球。触摸触控板即可停止；短促轻点也会触发点击。适用于 Scarlett 和 Windows：每个游戏都有自己的设置。</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>在触控板上快速轻扫后，视角或指针会继续移动片刻。触摸触控板即可停止。</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>短</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>长</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Scarlett 防误触（实验性）</value>
   </data>

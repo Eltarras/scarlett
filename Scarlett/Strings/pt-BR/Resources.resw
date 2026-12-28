@@ -8491,6 +8491,24 @@ Menu · M    Exibir · V</value>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
     <value>Ativado: quanto mais rápido o dedo, mais longe vai o ponteiro. Desativado: a mesma distância em qualquer velocidade. Desativar também desliga Aumentar precisão do ponteiro para um mouse conectado enquanto o Scarlett está em execução. A velocidade do touchpad que você escolher também passa a valer para o mouse.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Depois de um gesto rápido, o ponteiro continua deslizando e desacelera, como uma bola girando. Toque no touchpad para parar; um toque curto também clica. Para o Scarlett e o Windows: cada jogo tem sua própria configuração.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Um gesto rápido no touchpad continua girando a visão ou movendo o ponteiro por um momento. Toque no touchpad para parar.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Curto</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Médio</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Longo</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rejeição da palma pelo Scarlett (experimental)</value>
   </data>

@@ -8509,6 +8509,24 @@ X / Y · X / Y
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
     <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett. وتنطبق سرعة لوحة اللمس التي تختارها حينها على الماوس أيضًا.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>كرة التتبع</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة يواصل المؤشر الانزلاق ثم يتباطأ، مثل كرة تدور. المس لوحة اللمس لإيقافه؛ والنقرة القصيرة تنقر أيضًا. في Scarlett وWindows: لكل لعبة إعدادها الخاص.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة على لوحة اللمس يستمر دوران المشهد أو تحرك المؤشر للحظة. المس لوحة اللمس لإيقافه.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>قصير</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>متوسط</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>طويل</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
   </data>

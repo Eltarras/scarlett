@@ -18,8 +18,9 @@ namespace Scarlett.Services
     /// While a game with anti-cheat is suspended nothing is sent: the pointer is put in its new place instead (SetCursorPos,
     /// which no program gets an event for), only over Scarlett's own screens and only while <see cref="TrackpadPlaceRules"/>
     /// allows it. Reading is then registered for while Scarlett is in front only, so nothing arrives over anything else.
+    /// Trackball mode, on the same thread, is in TrackpadStartInput.Glide.cs.
     /// </summary>
-    internal static class TrackpadStartInput
+    internal static partial class TrackpadStartInput
     {
         /// <summary>The extra information of what is sent here, to tell it from Windows' own movement, which has no device either.</summary>
         internal const uint Mark = 0x5CA21E77;
@@ -110,6 +111,7 @@ namespace Scarlett.Services
                     if (asked && _window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
                     return;
                 }
+                if (way != Way.Send) EndGlide(GlideEnd.NotAllowed);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
                 else if ((way != Way.Off || count) && _thread == null)
                 {
@@ -144,6 +146,7 @@ namespace Scarlett.Services
             {
                 _quit = true;
                 (_wanted, _count) = (Way.Off, false);
+                EndGlide(GlideEnd.NotAllowed);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmQuit, IntPtr.Zero, IntPtr.Zero);
             }
             _thread?.Join(300); // its last lines for the log
@@ -171,7 +174,11 @@ namespace Scarlett.Services
                 }
                 Follow();
                 int result;
-                while ((result = GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0) DispatchMessage(ref msg);
+                while ((result = GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0)
+                {
+                    DispatchMessage(ref msg);
+                    if (!Glides()) { result = 0; break; }
+                }
                 if (result < 0) DebugLogger.Log($"[Trackpad] listener ended: GetMessage failed (error {Marshal.GetLastWin32Error()})");
             }
             catch (Exception ex)
@@ -184,6 +191,7 @@ namespace Scarlett.Services
                 if (_registered) Listen(TouchpadPage, Touchpad, false);
                 if (Active) Listen(MousePage, Mouse, false);
                 PalmWatch.Close();
+                CloseGlide();
                 if (window != IntPtr.Zero) DestroyWindow(window);
                 foreach (var pad in Pads.Values) pad?.Release();
                 Pads.Clear();
@@ -204,7 +212,11 @@ namespace Scarlett.Services
                 else if (msg == WmLooked)
                 {
                     if (_way == Way.Place) Place();
-                    else Waited();
+                    else
+                    {
+                        Waited();
+                        GlideWaited();
+                    }
                 }
             }
             catch (Exception ex) { if (_errors++ < 3) DebugLogger.Log($"[Trackpad] reading failed: {ex.Message}"); }
@@ -237,6 +249,7 @@ namespace Scarlett.Services
                 return;
             }
             Rules.Reset(Now);
+            ForgetGlide();
             _touching = false;
             _settingsAt = long.MinValue;
             _waitsSince = null;
@@ -291,7 +304,11 @@ namespace Scarlett.Services
             if (GetRawInputData(handle, RidInput, _buffer, ref size, header) == uint.MaxValue) return;
             uint type = (uint)Marshal.ReadInt32(_buffer);
             var device = Marshal.ReadIntPtr(_buffer, 8);
-            if (type == 0) MouseMoved(device, _buffer + (int)header);
+            if (type == 0)
+            {
+                GlideHeard(device, _buffer + (int)header);
+                MouseMoved(device, _buffer + (int)header);
+            }
             else if (type == 2)
             {
                 if (!Pads.TryGetValue(device, out var pad)) Pads[device] = pad = Pad.Open(device);
@@ -302,7 +319,10 @@ namespace Scarlett.Services
                     if (pad.Read(_buffer + (int)header + 8 + length * i, length, out var fingers))
                     {
                         if (_count) PalmWatch.Report(fingers, pad.Width, pad.Height, Now, heard: Active);
-                        if (Active) Fingers(fingers);
+                        if (!Active) continue;
+                        var glide = GlideTouched(fingers); // a finger stops it before anything else is done
+                        Fingers(fingers);
+                        GlideLifted(glide);
                     }
             }
         }
@@ -497,7 +517,7 @@ namespace Scarlett.Services
             pad[0] = 1; // TOUCHPAD_PARAMETERS_V1
             bool read = SystemParametersInfo(GetTouchpad, 44, pad, 0);
             const int Enabled = 0x8, Active = 0x10;
-            _padOn = read && (pad[3] & (Enabled | Active)) == (Enabled | Active);
+            _padOn = _touchpadOn = read && (pad[3] & (Enabled | Active)) == (Enabled | Active);
             var mouse = new int[3];
             var speed = new int[1];
             if (!SystemParametersInfo(GetMouse, 0, mouse, 0) || !SystemParametersInfo(GetMouseSpeed, 0, speed, 0)) _padOn = false;

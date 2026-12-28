@@ -2774,6 +2774,24 @@
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
     <value>Activado: cuanto más rápido va el dedo, más lejos llega el puntero. Desactivado: la misma distancia a cualquier velocidad. Al desactivarlo, también se desactiva Mejorar precisión del puntero para un ratón conectado mientras Scarlett está en ejecución. La velocidad del panel táctil que elijas se aplica entonces también al ratón.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Bola de seguimiento</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Tras un gesto rápido, el puntero sigue deslizándose y frena poco a poco, como una bola que gira. Toca el panel táctil para detenerlo; un toque breve también hace clic. Para Scarlett y Windows: cada juego tiene su propio ajuste.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Un gesto rápido en el panel táctil sigue girando la vista o moviendo el puntero un momento. Toca el panel táctil para detenerlo.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Corto</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Largo</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rechazo de la palma de Scarlett (experimental)</value>
   </data>

@@ -191,6 +191,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected
   mouse. Both change Windows' own settings while Scarlett runs, and yours come back when you turn them off, when Scarlett
   closes, and if it crashes. They need Windows 11 24H2 or newer. Not tried on a handheld yet.
+- **Experimental: Trackball on the Legion Go 2.** After a quick flick on the trackpad the pointer glides on and slows down,
+  like a spinning ball: Short, Medium or Long, off at first. It is under Enhanced trackpad for Scarlett and Windows, and each
+  game has its own under **Options → Controls**, where a flick keeps turning the view for a moment. Touch the trackpad to
+  stop it; a short tap also clicks. Not tried on a handheld yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.

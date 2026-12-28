@@ -8641,6 +8641,24 @@ Menu · M    View · V</value>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
     <value>On: più veloce è il dito, più lontano va il puntatore. Off: la stessa distanza a qualsiasi velocità. Off disattiva anche Aumenta precisione puntatore per un mouse collegato mentre Scarlett è in esecuzione. In tal caso la velocità del touchpad che scegli vale anche per il mouse.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Dopo un gesto rapido il puntatore continua a scorrere e rallenta, come una sfera che gira. Tocca il touchpad per fermarlo; anche un tocco breve fa clic. Per Scarlett e Windows: ogni gioco ha la propria impostazione.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Un gesto rapido sul touchpad continua a girare la visuale o a muovere il puntatore per un momento. Tocca il touchpad per fermarlo.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Breve</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Lungo</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rifiuto del palmo di Scarlett (sperimentale)</value>
   </data>

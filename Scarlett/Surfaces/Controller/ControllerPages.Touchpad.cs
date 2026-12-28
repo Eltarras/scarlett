@@ -3,8 +3,10 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Devices;
 using Scarlett.Services.MouseControls;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Scarlett.Surfaces
 {
@@ -35,12 +37,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A game's Controls page, Touchpad section, while Enhanced trackpad is on: whether it works in this game. Not where
-        /// the game has Mouse controls, which have it already.
+        /// A game's Controls page, Touchpad section, while Enhanced trackpad is on: whether it works in this game, which one
+        /// with Mouse controls doesn't ask, as it does there already; and Trackball where it works.
         /// </summary>
         private static IEnumerable<PadRow> GameTouchpadRows(Game game)
         {
-            if (!TrackpadStart.Offered || !SettingsStore.Data.EnhancedTrackpad || GameControlsService.InUse(game) == GameControls.Mouse) yield break;
+            if (!TrackpadStart.Offered || !SettingsStore.Data.EnhancedTrackpad) yield break;
+            bool mouse = GameControlsService.InUse(game) == GameControls.Mouse;
             // Anti-cheat, or a game that can't be checked for it: nothing is sent there whatever is chosen.
             string? Blocked() => GameControlsService.Known(game.Key)?.Allowed switch
             {
@@ -49,7 +52,7 @@ namespace Scarlett.Surfaces
                 _ => null,
             };
             yield return PadRow.Section(L10n.Get("Touchpad"));
-            yield return new PadRow
+            if (!mouse) yield return new PadRow
             {
                 Label = L10n.Get("EnhancedTrackpad"),
                 Detail = L10n.Get("EnhancedTrackpadGameDetail"),
@@ -57,11 +60,12 @@ namespace Scarlett.Surfaces
                 Blocked = Blocked,
                 Adjust = _ => { if (Blocked() == null) GameTrackpads.Change(game.Key, own => own.Enhanced = !own.Enhanced); },
             };
+            if (mouse || (Blocked() == null && GameTrackpads.Of(game.Key).Enhanced)) yield return GameTrackballRow(game, indent: !mouse, Blocked);
         }
 
         /// <summary>
         /// The Adjust page's Touchpad section: On / Off, and on a Legion Go 2 (Experimental channel) Enhanced trackpad, off
-        /// until the player turns it on, with Trackpad speed and Pointer acceleration while it is, and Palm rejection.
+        /// until the player turns it on, with Trackball, Trackpad speed and Pointer acceleration while it is, and Palm rejection.
         /// </summary>
         private static IEnumerable<PadRow> TouchpadRows()
         {
@@ -110,6 +114,8 @@ namespace Scarlett.Surfaces
                     Adjust = _ => { d.TrackpadAcceleration = !d.TrackpadAcceleration; SettingsStore.Save(); },
                 };
             }
+            if (TrackpadStart.Offered && d.EnhancedTrackpad) yield return TrackballRow(L10n.Get("TrackpadTrackballDescription"),
+                () => d.TrackpadTrackball, value => { d.TrackpadTrackball = value; SettingsStore.Save(); });
             if (TrackpadStart.PalmOffered) yield return new PadRow
             {
                 Label = L10n.Get("TrackpadPalmRejection"),
@@ -118,5 +124,18 @@ namespace Scarlett.Surfaces
                 Adjust = _ => { d.TrackpadPalmRejection = !d.TrackpadPalmRejection; SettingsStore.Save(); },
             };
         }
+
+        /// <summary>Trackball in one game, on its Controls page. Off at first, whatever is chosen for Scarlett and Windows.</summary>
+        private static PadRow GameTrackballRow(Game game, bool indent, Func<string?> blocked) => TrackballRow(L10n.Get("GameTrackballDescription"),
+            () => GameTrackpads.Of(game.Key).Trackball, value => GameTrackpads.Change(game.Key, own => own.Trackball = value), indent, blocked);
+
+        private static PadRow TrackballRow(string description, Func<string> get, Action<string> set, bool indent = true, Func<string?>? blocked = null) => new()
+        {
+            Label = L10n.Get("TrackpadTrackball"), Indent = indent, Blocked = blocked,
+            PreviewDetail = description,
+            Options = new[] { "Off", "TrackballShort", "TrackballMedium", "TrackballLong" }.Select(key => L10n.Get(key)).ToList(),
+            Selected = () => (int)TrackpadGlideRules.LengthOf(get()),
+            Choose = index => set(TrackpadGlideRules.Saved[index]),
+        };
     }
 }

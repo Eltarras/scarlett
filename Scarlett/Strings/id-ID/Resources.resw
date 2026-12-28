@@ -6721,6 +6721,24 @@
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
     <value>Aktif: jari yang lebih cepat menggerakkan penunjuk lebih jauh. Nonaktif: jarak yang sama pada kecepatan apa pun. Nonaktif juga mematikan Tingkatkan presisi penunjuk untuk mouse yang terhubung selama Scarlett berjalan. Kecepatan touchpad yang Anda pilih saat itu juga berlaku untuk mouse.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Setelah usapan cepat, pointer terus meluncur lalu melambat, seperti bola yang berputar. Sentuh touchpad untuk menghentikannya; ketukan singkat juga mengeklik. Untuk Scarlett dan Windows: setiap game punya pengaturannya sendiri.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Usapan cepat di touchpad terus memutar pandangan atau menggerakkan pointer sejenak. Sentuh touchpad untuk menghentikannya.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Pendek</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Sedang</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Panjang</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
   </data>

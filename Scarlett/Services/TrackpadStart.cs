@@ -4,6 +4,7 @@ using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Library;
 using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
+using Scarlett.Services.Sleep;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -33,6 +34,7 @@ namespace Scarlett.Services
         private static string _state = "";
         private static long _lookedAt;
         private static int _heardX, _heardY, _heardPlace, _heardPosted;
+        private static string? _game; // the key of the one in front
 
         private static string? Device => LegionModel.Current?.Id;
 
@@ -50,11 +52,14 @@ namespace Scarlett.Services
             TrackpadStartInput.MouseLeft = () => dispatcher.TryEnqueue(() => { if (!_on) Lend(false); });
             TrackpadStartInput.PointerHidden = () => PointerHider.Parked;
             TrackpadStartInput.Landed = Landed;
+            TrackpadStartInput.RightStick = () => BackgroundGamepad.RightHand.Stick;
             WindowsTouchpad.Changed = TrackpadStartInput.ReadAgain;
             WindowsTouchpad.PlayersAgain = (asked, speed, acceleration) => dispatcher.TryEnqueue(() => { if (_dispatcher != null) RowsBack(asked, speed, acceleration); });
             ForegroundMonitor.Changed += Refresh;
             SettingsStore.Changed += Later;
             QuickResume.Changed += Later;
+            OverlayService.DisplayChanged += Display;
+            SleepCoordinator.ActiveChanged += Sleeping;
             GameControlsService.Checked += CheckedGame;
             Refresh();
         }
@@ -67,15 +72,24 @@ namespace Scarlett.Services
             ForegroundMonitor.Changed -= Refresh;
             SettingsStore.Changed -= Later;
             QuickResume.Changed -= Later;
+            OverlayService.DisplayChanged -= Display;
+            SleepCoordinator.ActiveChanged -= Sleeping;
             GameControlsService.Checked -= CheckedGame;
             Interlocked.Increment(ref _ask);
             TrackpadStartInput.Stop();
+            BackgroundGamepad.SetGlideWatch(false);
             var (speed, acceleration) = WindowsTouchpad.Close();
             RowsBack(TrackpadWants.Nothing, speed, acceleration);
         }
 
         private static void Later() => _dispatcher?.TryEnqueue(Refresh);
         private static void CheckedGame(string key) { if (GameTrackpads.Of(key).Enhanced) Later(); }
+
+        private static void Display(bool on) { if (!on) TrackpadStartInput.EndGlide(GlideEnd.Sleep); }
+        private static void Sleeping() { if (SleepCoordinator.Active) TrackpadStartInput.EndGlide(GlideEnd.Sleep); }
+
+        /// <summary>How far a flick glides on in a game, by its key (Game.Key). Its own choice: Scarlett's and the desktop's doesn't count there.</summary>
+        internal static TrackpadGlideLength GameTrackball(string? gameKey) => TrackpadGlideRules.LengthOf(GameTrackpads.Of(gameKey).Trackball);
 
         /// <summary>
         /// Quick Resume is about to let a suspended game run again, which may have anti-cheat: once this returns, the pointer
@@ -157,6 +171,7 @@ namespace Scarlett.Services
                 ChosenInGame = inFront != null && GameTrackpads.Of(inFront.Key).Enhanced
                     && GameControlsService.KnownRunning(inFront, gamePid)?.Allowed == MouseControlsAllowed.Yes,
             };
+            _game = inFront?.Key;
             if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
             {
                 Apply(facts);
@@ -265,6 +280,9 @@ namespace Scarlett.Services
             _on = why == null || place != null;
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
+            var length = facts.Front == TrackpadFront.Game ? GameTrackball(_game) : TrackpadGlideRules.LengthOf(SettingsStore.Data.TrackpadTrackball);
+            TrackpadStartInput.Trackball = length;
+            BackgroundGamepad.SetGlideWatch(why == null && length != TrackpadGlideLength.Off);
             TrackpadStartInput.Set(send: why == null, count: TrackpadStartGate.On(Counting(facts)), place, inGame: facts.Front == TrackpadFront.Game);
             string state = why == null ? "on" : place != null ? "on over Scarlett only, without sending anything (a game with anti-cheat is suspended)" : $"off ({why})";
             // Known only a moment later: not worth a line.

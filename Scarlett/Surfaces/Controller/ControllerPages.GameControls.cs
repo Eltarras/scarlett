@@ -174,6 +174,7 @@ namespace Scarlett.Surfaces
                 Value = () => MouseSpeedSummary(game),
                 Invoke = () => OpenMousePointer(game, fromPicture: false),
             });
+            rows.AddRange(GameTouchpadRows(game));
             return rows;
         }
 
