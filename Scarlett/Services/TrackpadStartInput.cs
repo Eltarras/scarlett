@@ -301,7 +301,7 @@ namespace Scarlett.Services
                 for (int i = 0; i < count; i++)
                     if (pad.Read(_buffer + (int)header + 8 + length * i, length, out var fingers))
                     {
-                        if (_count) PalmWatch.Report(fingers, pad.Width, pad.Height, Now);
+                        if (_count) PalmWatch.Report(fingers, pad.Width, pad.Height, Now, heard: Active);
                         if (Active) Fingers(fingers);
                     }
             }
@@ -312,6 +312,7 @@ namespace Scarlett.Services
             bool place = (Marshal.ReadInt16(mouse) & 0x0001 /* MOUSE_MOVE_ABSOLUTE */) != 0;
             int dx = Marshal.ReadInt32(mouse, 12), dy = Marshal.ReadInt32(mouse, 16);
             uint extra = (uint)Marshal.ReadInt32(mouse, 20);
+            if (_count) PalmWatch.Mouse(device, place, dx, dy, buttons: Marshal.ReadInt16(mouse, 4), extra, Now);
             // Windows' movement for a trackpad has no device. Anything else a program sends in steps looks the same (gyro
             // aiming): then nothing more is sent for the touch, as before this feature.
             if (device == IntPtr.Zero && !place && (dx != 0 || dy != 0) && extra != Mark && !RawMouse.FromTouch(extra)) Rules.WindowsMoved(Now);
@@ -379,6 +380,7 @@ namespace Scarlett.Services
             if (!(_placing ? PlaceBy(right, below, x, y) : GameSession.MoveMouse(x, y, Mark))) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
+            if (_count && _placing) PalmWatch.Placed(Now); // placing makes no movement to be heard
         }
 
         /// <summary>
