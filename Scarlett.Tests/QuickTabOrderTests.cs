@@ -7,13 +7,13 @@ namespace Scarlett.Tests
 {
     public sealed class QuickTabOrderTests
     {
-        private static readonly string[] BuiltIns = { "game", "achievements", "performance", "controller", "system" };
+        private static readonly string[] BuiltIns = { "game", "performance", "achievements", "controller", "system" };
         private static readonly string[] Plugins = { "example.timer/session", "example.notes/notes" };
 
         [Fact]
         public void WithNothingSavedItIsScarlettsOrderWithThePluginTabsAfter()
         {
-            Assert.Equal(new[] { "game", "achievements", "performance", "controller", "system", "example.timer/session", "example.notes/notes" },
+            Assert.Equal(new[] { "game", "performance", "achievements", "controller", "system", "example.timer/session", "example.notes/notes" },
                 QuickTabOrder.Arrange(BuiltIns, Plugins, null, null));
         }
 
@@ -22,6 +22,18 @@ namespace Scarlett.Tests
         {
             var saved = new[] { "example.notes/notes", "game", "system", "performance", "example.timer/session", "controller", "achievements" };
             Assert.Equal(saved, QuickTabOrder.Arrange(BuiltIns, Plugins, saved, null));
+        }
+
+        [Fact]
+        public void AnArrangementKeepsAchievementsBeforePerformance()
+        {
+            // Scarlett's own order had Achievements second up to 0.2.9.1. A player who arranged the tabs with it there keeps
+            // it there; one who only hid a tab has no order of their own, and gets Scarlett's.
+            var saved = new[] { "game", "achievements", "performance", "system", "controller" };
+            Assert.Equal(saved, QuickTabOrder.Arrange(BuiltIns, Array.Empty<string>(), saved, null));
+            Assert.Equal(saved, QuickTabOrder.Listed(BuiltIns, Array.Empty<string>(), saved));
+            Assert.Equal(new[] { "game", "performance", "achievements", "system" },
+                QuickTabOrder.Arrange(BuiltIns, Array.Empty<string>(), null, new[] { "controller" }));
         }
 
         [Fact]
@@ -35,9 +47,9 @@ namespace Scarlett.Tests
         [Fact]
         public void ANewBuiltInTabLandsAtItsDefaultSpot()
         {
-            // Saved before Scarlett had the Achievements tab: it goes right after Game, the tab before it by default.
+            // Saved before Scarlett had the Achievements tab: it goes right after Performance, the tab before it by default.
             var saved = new[] { "controller", "game", "performance", "system" };
-            Assert.Equal(new[] { "controller", "game", "achievements", "performance", "system" },
+            Assert.Equal(new[] { "controller", "game", "performance", "achievements", "system" },
                 QuickTabOrder.Arrange(BuiltIns, Array.Empty<string>(), saved, null));
             // With nothing before it placed, it goes first.
             Assert.Equal(new[] { "game", "controller", "system" },
@@ -71,7 +83,7 @@ namespace Scarlett.Tests
             var saved = new[] { "example.gone/tab", "system", "unknown", "game", "example.timer/session" };
             var hidden = new[] { "performance" };
             // Hidden ones too; a key that is neither here nor a plugin's is dropped; the rest are placed as the strip places them.
-            Assert.Equal(new[] { "example.gone/tab", "system", "game", "achievements", "performance", "controller", "example.timer/session", "example.notes/notes" },
+            Assert.Equal(new[] { "example.gone/tab", "system", "game", "performance", "achievements", "controller", "example.timer/session", "example.notes/notes" },
                 QuickTabOrder.Listed(BuiltIns, Plugins, saved));
             // The strip from the same order leaves out the absent and the hidden.
             Assert.Equal(new[] { "system", "game", "achievements", "controller", "example.timer/session", "example.notes/notes" },

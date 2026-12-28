@@ -3321,8 +3321,8 @@ Menu · M    View · V</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
   </data>  
 <data name="AchievementSampleName" xml:space="preserve">
-    <value>Fuori dai sentieri battuti</value>
-    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+    <value>Una luce nella nebbia</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Lanternmoor)</comment>
   </data>  
 <data name="AchievementPopupsLater" xml:space="preserve">
     <value>Sinistra / Destra  Cambia   ·   Puoi cambiarli più tardi in {0}.</value>
