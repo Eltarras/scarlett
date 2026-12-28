@@ -812,6 +812,7 @@ namespace Scarlett.Surfaces
             GameSource.Gog => Palette.Store.Gog,
             GameSource.Ea => Palette.Store.Ea,
             GameSource.BattleNet => Palette.Store.BattleNet,
+            GameSource.RecompLauncher => Palette.Store.RecompLauncher,
             GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };

@@ -354,6 +354,8 @@
     <Compile Include="../Scarlett/Services/Library/EaInstalls.cs" Link="Library/EaInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/BattleNetInstalls.cs" Link="Library/BattleNetInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/UbisoftInstalls.cs" Link="Library/UbisoftInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/RecompLauncherInstalls.cs" Link="Library/RecompLauncherInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/JsonSection.cs" Link="Library/JsonSection.cs" />
     <Compile Include="../Scarlett/Services/Library/PlaytimeRules.cs" Link="Library/PlaytimeRules.cs" />
     <Compile Include="../Scarlett/Services/Library/ScanTurns.cs" Link="Library/ScanTurns.cs" />
     <Compile Include="../Scarlett/Services/Library/StorePrice.cs" Link="Library/StorePrice.cs" />

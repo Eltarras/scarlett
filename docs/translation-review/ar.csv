@@ -2682,3 +2682,4 @@ LookingInTheList,Looking in the list…,جارٍ البحث في القائمة�
 NothingInTheListLike0,Nothing in the list is like {0},لا يوجد في القائمة ما يشبه {0},GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up. {0} = the name searched for,
 LudusavisListNotLoaded,The list couldn't be loaded. Check your connection.,تعذّر تحميل القائمة. تحقق من الاتصال.,GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up,
 SaveFolderTooWide,Choose the folder that has only this game's saves in it.,اختر المجلد الذي يحتوي على ملفات حفظ هذه اللعبة فقط.,"GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused",
+UpdatesInRecompLauncher,RecompLauncher updates its own games too.,يحدّث RecompLauncher ألعابه بنفسه أيضًا.,"Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)",
