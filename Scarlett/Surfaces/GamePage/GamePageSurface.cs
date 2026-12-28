@@ -137,7 +137,7 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpUpdate, UpdateShownGame));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
-                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf);
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf, EpicHandovers.EpicInstalls);
             Viewer = new MediaViewerSurface(host, _model, ui);
             BuildPerformanceStrip(layout);
             PrepareTimes(layout);
@@ -662,7 +662,7 @@ namespace Scarlett.Surfaces
                         L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
-                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.Owned => L10n.Get(_model.MainButton == GamePageButton.OpenEpic ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
                         ? L10n.Format("LowestPrice0On1", lo.PriceText, StoreName(lo.Source)) + (lo.RegularText != null && lo.RegularText != lo.PriceText ? L10n.Format("Was0", lo.RegularText) : "")
@@ -697,6 +697,7 @@ namespace Scarlett.Surfaces
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
                 GamePageButton.Stream => StreamLabel(),
+                GamePageButton.OpenEpic => L10n.Get("OpenEpicLauncher"),
                 _ => L10n.Get("NotAvailable"),
             };
 
@@ -1048,7 +1049,7 @@ namespace Scarlett.Surfaces
                 Detail = c.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
-                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.Owned => L10n.Get(c.Item is { } own && EpicHandovers.EpicInstalls(own) ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
                     _ => c == cheapest ? L10n.Get("LowestPrice") : null,
                 },

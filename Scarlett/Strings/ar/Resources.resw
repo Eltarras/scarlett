@@ -13104,6 +13104,10 @@ X / Y · X / Y
     <value>تبدأ {0} عبر مشغّل Rockstar، وهو لا يقبل إلا الألعاب التي ثبّتها مشغّل Epic Games. لذلك ثبّتها من هناك. عند الانتهاء تظهر في مكتبتك هنا، ويبدؤها زر تشغيل.</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>يجري تثبيت هذه اللعبة عبر Epic</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>التثبيت في مشغّل Epic Games</value>
     <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>

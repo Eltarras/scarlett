@@ -93,6 +93,17 @@ namespace Scarlett.Services.Library
         /// <summary>An owned game that Epic's launcher is to install, as Scarlett couldn't start it otherwise.</summary>
         public static bool InstallsThroughEpic(StoreItem item) => Offered && item.Source == GameSource.Epic && IsRockstar(item.Id);
 
+        internal static readonly IReadOnlySet<string> None = new HashSet<string>();
+
+        /// <summary>
+        /// The games (app names) Epic's own list has an unfinished first install of, as of the last look through the stores.
+        /// The list doesn't say how far one is, nor whether it is paused.
+        /// </summary>
+        internal static IReadOnlySet<string> Unfinished { get; set; } = None;
+
+        /// <summary>An owned game that Epic's launcher has begun to install and isn't done with.</summary>
+        public static bool EpicInstalls(StoreItem item) => Unfinished.Contains(item.Id) && InstallsThroughEpic(item);
+
         // ── Epic's launcher ─────────────────────────────────────────────
 
         /// <summary>Epic's launcher is on this device.</summary>

@@ -97,11 +97,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   with the real launchers yet. Requested by yannak93 on Reddit.
 - **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
   accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
-  installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and
+  installed by Epic's launcher: Scarlett says why and opens it for you. The game's page then says **Epic is installing this**
+  until it is done, and opens Epic's launcher, which shows how far it is. For one you already downloaded, Play explains it and
   offers **Hand over to Epic**, also under **≡ Options**: Scarlett writes the record Epic needs, and you choose **Scan for
   installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
   has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
   Experimental channel only, and not tried with Epic's launcher yet.
+- **A game's page is up to date when you come back to Scarlett.** If a game finished installing in another program while its
+  page was open behind it, the page still offered to install it until you left it.
 - **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
   which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
   outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and
