@@ -1,4 +1,5 @@
 using Microsoft.UI.Dispatching;
+using Scarlett.Models;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Library;
 using Scarlett.Services.MouseControls;
@@ -96,7 +97,11 @@ namespace Scarlett.Services
         internal static void Refresh() => Refresh(waits: false);
 
         /// <summary>A game started: nothing is sent until it is known whether it has anti-cheat, over Scarlett neither.</summary>
-        internal static void GameStarted() => Refresh(waits: false, started: true);
+        internal static void GameStarted()
+        {
+            AntiCheatCheck.Forget();
+            Refresh(waits: false, started: true);
+        }
 
         /// <param name="waits">Movement already waits for the answer (<see cref="Landed"/>), so it needn't be stopped first.</param>
         private static void Refresh(bool waits, bool started = false)
@@ -133,7 +138,8 @@ namespace Scarlett.Services
                     var running = games.Select(game =>
                     {
                         string? folder = GameIdentity.Folder(game);
-                        return new AntiCheatFacts { Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
+                        string? app = GameControlsService.SteamApp(game); // also of a game added by hand that Steam starts
+                        return new AntiCheatFacts { Source = app != null ? GameSource.Steam : BattleNetClient.SourceOf(game), SourceId = app ?? game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
                     }).ToArray();
                     bool vac = games.Any(HasVac);
                     facts = facts with
