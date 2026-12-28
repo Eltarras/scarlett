@@ -385,6 +385,7 @@
     <Compile Include="../Scarlett/Services/VrrScreen.cs" Link="Services/VrrScreen.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/Rows/PerformanceSettingsPlan.cs" Link="Surfaces/PerformanceSettingsPlan.cs" />
     <Compile Include="../Scarlett/Services/RefreshPaceRules.cs" Link="Services/RefreshPaceRules.cs" />
+    <Compile Include="../Scarlett/Services/PresetScreenRules.cs" Link="Services/PresetScreenRules.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/SettingsViewModel.cs" Link="Surfaces/SettingsViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/EnhancedSleepGuideViewModel.cs" Link="Surfaces/EnhancedSleepGuideViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />
