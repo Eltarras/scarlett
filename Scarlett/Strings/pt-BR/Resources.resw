@@ -12840,6 +12840,10 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>{0} inicia pelo launcher da Rockstar, que só aceita jogos instalados pelo Epic Games Launcher. Por isso, instale-o por lá. Quando terminar, ele aparece na sua biblioteca aqui, e Jogar o inicia.</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>A Epic está instalando este jogo</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Instalar no Epic Games Launcher</value>
     <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>

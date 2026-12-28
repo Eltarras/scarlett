@@ -68,11 +68,11 @@ namespace Scarlett.Tests
             Log(Header, Line("A", "Fortnite", complete: false, dir: @"D:\\Epic\\Fortnite"), Line("B", "FirstDownload", complete: false),
                 Line("C", "Dlc", complete: false, parent: "A"));
 
-            var game = Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out int unfinished, app => app is "Fortnite" or "Dlc"));
+            var game = Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out var unfinished, app => app is "Fortnite" or "Dlc"));
 
             Assert.Equal("Fortnite", game.AppName);
             Assert.Equal(@"D:\Epic\Fortnite", game.Dir);
-            Assert.Equal(1, unfinished); // the first download
+            Assert.Equal(new[] { "FirstDownload" }, unfinished);
         }
 
         [Fact]
@@ -83,6 +83,32 @@ namespace Scarlett.Tests
             var game = Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out _, _ => true));
 
             Assert.Equal(@"D:\Epic\Fortnite", game.Dir);
+        }
+
+        [Fact]
+        public void AGameBeingInstalledIsNoLongerOnceItsInstallIsDoneOrGone()
+        {
+            Log(Header, Line("A", "Gta", complete: false));
+            Assert.Empty(EpicNewLauncher.InstalledGames(_dir, null, out var unfinished));
+            Assert.Equal(new[] { "Gta" }, unfinished);
+            Assert.Contains("GTA", unfinished); // as the rest of the library, whatever the case
+
+            Log(Header, Line("A", "Gta", complete: false), Line("A", "Gta"));
+            Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out unfinished));
+            Assert.Empty(unfinished);
+
+            Log(Header, Line("A", "Gta", complete: false), """{"installationId":"A","deleted":true}""");
+            Assert.Empty(EpicNewLauncher.InstalledGames(_dir, null, out unfinished));
+            Assert.Empty(unfinished);
+        }
+
+        [Fact]
+        public void AnInstalledGameWithALeftOverRecordIsNotBeingInstalled()
+        {
+            Log(Header, Line("A", "Gta", complete: false, dir: @"D:\\Old\\Gta"), Line("B", "Gta", dir: @"D:\\Epic\\Gta"));
+
+            Assert.Single(EpicNewLauncher.InstalledGames(_dir, null, out var unfinished));
+            Assert.Empty(unfinished);
         }
 
         [Fact]

@@ -13183,6 +13183,9 @@ Menu · M    View · V</value>
   <data name="EpicInstallThere0" xml:space="preserve">
     <value>{0} запускается через лаунчер Rockstar, который принимает только игры, установленные через Epic Games Launcher. Установите игру там. После установки она появится в библиотеке Scarlett, и её можно будет запустить кнопкой «Играть».</value>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic устанавливает эту игру</value>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Установить через Epic Games Launcher</value>
   </data>

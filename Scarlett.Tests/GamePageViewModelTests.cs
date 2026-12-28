@@ -44,6 +44,7 @@ namespace Scarlett.Tests
             public readonly List<LibraryEntry> Entries = new();
             public readonly HashSet<string> Suspended = new();
             public readonly HashSet<StoreItem> Downloading = new();
+            public readonly HashSet<StoreItem> EpicInstalls = new();
             public readonly Dictionary<string, GamePageUpdate> Updates = new();
             public bool Launching;
             public readonly List<string> Pressed = new();
@@ -59,7 +60,7 @@ namespace Scarlett.Tests
                     Button(GamePageViewModel.PauseDownload), Button(GamePageViewModel.CancelDownload), Button(GamePageViewModel.Update));
                 Model = new GamePageViewModel(() => Entries, game => Suspended.Contains(game.Key), item => Downloading.Contains(item),
                     () => Launching, () => Pressed.Add(GamePageViewModel.Primary), GamePageViewModel.Buttons(Registry, Point),
-                    GamePageLayoutTests.DefaultGamePage(), game => Updates.GetValueOrDefault(game.Key));
+                    GamePageLayoutTests.DefaultGamePage(), game => Updates.GetValueOrDefault(game.Key), EpicInstalls.Contains);
             }
 
             /// <summary>A button whose element is its ID and whose press is noted.</summary>
@@ -147,6 +148,26 @@ namespace Scarlett.Tests
             Assert.Equal(GamePageButton.Install, h.Model.MainButton);
             Assert.Same(owned, h.Model.VersionItem);
             Assert.Null(h.Model.LaunchGame);
+        }
+
+        [Fact]
+        public void ACopyEpicsLauncherInstallsOpensThatLauncher()
+        {
+            var h = new Harness();
+            var owned = Item("Grand Theft Auto V", GameSource.Epic);
+            h.EpicInstalls.Add(owned);
+            h.Model.Open(Entry("Grand Theft Auto V", owned: new[] { owned, Item("Grand Theft Auto V", GameSource.Steam) }), null, null);
+
+            // Not a download of Scarlett's: the page keeps its main button, and there is nothing here to pause or cancel.
+            Assert.False(h.Model.Downloading);
+            Assert.Equal(new[] { GamePageViewModel.Primary, GamePageViewModel.ChooseStore, GamePageViewModel.Options }, h.Model.Actions);
+            Assert.Equal(new[] { GamePageButton.OpenEpic, GamePageButton.Install }, h.Model.Copies
+                .Select((c, i) => (c.Source, Button: h.Model.Run(GamePageViewModel.SelectCopy, i) ? h.Model.MainButton : default))
+                .OrderBy(c => c.Source == GameSource.Epic ? 0 : 1).Select(c => c.Button));
+
+            h.EpicInstalls.Clear();
+            h.Model.Run(GamePageViewModel.SelectCopy, h.Model.Copies.ToList().FindIndex(c => c.Source == GameSource.Epic));
+            Assert.Equal(GamePageButton.Install, h.Model.MainButton);
         }
 
         [Fact]
