@@ -77,6 +77,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Waking from hibernation takes a little longer than waking from standby. While the device hibernates, its screen is
   black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, Scarlett
   says so at the next start and turns Hibernate off.
+  On the Experimental channel, a **Hibernate** button beside Sleep in the menu and Quick access does it once, whatever the
+  setting says. It isn't on ROG Allys yet.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the last game
   each friend played, with that game ready to play or open. Read and answer Xbox messages there; Steam and Epic
   messages are on the Experimental channel. Epic doesn't share who is online, so its friends show when they were last

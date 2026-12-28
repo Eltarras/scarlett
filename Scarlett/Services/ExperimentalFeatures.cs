@@ -130,6 +130,11 @@ namespace Scarlett.Services
         /// updates and uninstalls the ones it has isn't part of it.
         /// </summary>
         EpicHandover,
+        /// <summary>
+        /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
+        /// there; Settings → Sleep → Hibernate isn't part of it.
+        /// </summary>
+        HibernateTile,
     }
 
     internal static partial class ExperimentalFeatures

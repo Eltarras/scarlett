@@ -47,6 +47,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.LauncherGames, // after 0.2.9.1
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
+                ExperimentalFeature.HibernateTile, // after 0.2.9.1
             }, ExperimentalFeatures.All);
         }
 

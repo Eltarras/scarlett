@@ -78,6 +78,32 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheTilesHibernateIsForThatSleepOnly()
+        {
+            _own.Begin(once: true);
+            Assert.True(_own.Once);
+            Look("sleep", HibernatePlanner.Once, onBattery: false);
+            Assert.Equal(Asleep, _windows); // plugged in too
+            Over(1000, HibernatePlanner.Once);
+            Assert.True(_own.Once); // held: Windows sleeps again by itself with it
+            _lastInput = 1500;
+            Assert.True(_own.CheckHeld(InputSince));
+            Assert.False(_own.Once);
+        }
+
+        [Fact]
+        public void ATilesHibernateThatNeverHappenedOrIsReplacedLeavesNothing()
+        {
+            _own.Begin(once: true);
+            Assert.Equal(OwnSleepTimeout.Over.NeverSlept, _own.FlowOver(0, enabled: () => true, InputSince));
+            Assert.False(_own.Once);
+            _own.Begin(once: true);
+            _own.FlowOver(1000, enabled: () => true, InputSince);
+            _own.Begin(); // the next sleep is an ordinary one
+            Assert.False(_own.Once);
+        }
+
+        [Fact]
         public void AChangedSettingIsTakenEvenWhileASleepIsHeld()
         {
             Sleep(Standard);
