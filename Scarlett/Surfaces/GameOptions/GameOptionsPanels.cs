@@ -336,7 +336,9 @@ namespace Scarlett.Surfaces
                 };
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
-            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            // Epic's launcher is installing it: said here, and the launcher is where to look at it.
+            AddStoreAction("epicInstalling", 350, t => t.Installed == null && EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("OpenEpicLauncher"), Detail = L10n.Get("EpicIsInstalling"), Glyph = "\uE8A7", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true } && !EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
         }
 
         /// <summary>

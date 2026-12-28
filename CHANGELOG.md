@@ -16,6 +16,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   goes for Legion Space on a Legion Go. If you gave Scarlett control with an older version, choose Scarlett once more under
   **Settings → Performance → Performance control** to get this (one admin prompt). Not tried on a handheld yet. Reported by
   Mr.ADAO on Discord.
+- **Remove the Game Bar widget before you uninstall Scarlett.** The widget is an app of its own, and Windows left it in Game
+  Bar when Scarlett was uninstalled. **Settings → Updates and about → Remove the Game Bar widget** takes it away. Where
+  Scarlett took over from Armoury Crate or Legion Space, it also goes by itself, a few minutes after the next start or
+  sign-in once Scarlett is gone; if you gave Scarlett control with an older version, choose Scarlett once more under
+  **Performance control** to get this. Already uninstalled Scarlett? Uninstall **Scarlett Command Center** in Windows
+  Settings → **Apps → Installed apps**. Not tried on a handheld yet. Reported by Nekozetsss on Discord and disable18 on
+  Reddit.
 - **Change artwork shows all of SteamGridDB's art for a game.** It stopped at the first 50 images, and at 12 after a search.
   It now shows up to 500, with covers in every size SteamGridDB has, and its joke art. Animated art is still left out.
   The first ones show at once, and the rest come in below them.
@@ -96,13 +103,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
   games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
   with the real launchers yet. Requested by yannak93 on Reddit.
+- **Experimental: the games you installed with RecompLauncher are in the library.** Scarlett finds them by itself, with
+  their names, pictures and play time from RecompLauncher, and starts them through it, so its set-up, cloud saves and
+  achievements still work. A release with several games shows each of them. Uninstall opens RecompLauncher's own question.
+  Scarlett downloads no games and only lists what is installed. RecompLauncher is a beta that changes often: if an update of
+  it changes its list of games, they leave the library until Scarlett knows the new one, and the rest of the library stays
+  as it is. **Settings → Library** has a switch for it. On the Experimental channel only, and not tried with the real
+  RecompLauncher yet. Requested by Vespira on Discord.
 - **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
   accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
-  installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and
+  installed by Epic's launcher: Scarlett says why and opens it for you. The game's page then says **Epic is installing this**
+  until it is done, and opens Epic's launcher, which shows how far it is. For one you already downloaded, Play explains it and
   offers **Hand over to Epic**, also under **≡ Options**: Scarlett writes the record Epic needs, and you choose **Scan for
   installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
   has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
   Experimental channel only, and not tried with Epic's launcher yet.
+- **A game's page is up to date when you come back to Scarlett.** If a game finished installing in another program while its
+  page was open behind it, the page still offered to install it until you left it.
 - **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
   which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
   outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and

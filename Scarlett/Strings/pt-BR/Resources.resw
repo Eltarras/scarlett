@@ -10188,6 +10188,30 @@ Menu · M    Exibir · V</value>
     <value>Baixa o instalador verificado mais recente e instala o Scarlett de novo. A instalação pergunta antes de substituir arquivos.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Remover o widget da Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Faça isso antes de desinstalar o Scarlett. Caso contrário, o Windows deixa o widget.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>Remover o widget do Scarlett da Game Bar? A próxima atualização ou Reparar o Scarlett o traz de volta.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Removendo o widget…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>O widget da Game Bar foi removido</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>Não foi possível remover o widget. Desinstale o Scarlett Command Center em Configurações do Windows → Aplicativos → Aplicativos instalados.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Organizar abas</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
@@ -12036,6 +12060,10 @@ Menu · M    Exibir · V</value>
     <value>Os jogos da GOG, Ubisoft, EA e Battle.net, e os da Epic instalados pelo launcher da própria Epic, são atualizados pelos launchers deles e não aparecem aqui.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>O RecompLauncher também atualiza os próprios jogos.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Feche ou suspenda seu jogo primeiro e depois verifique as atualizações.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -12903,6 +12931,10 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
   <data name="EpicInstallThere0" xml:space="preserve">
     <value>{0} inicia pelo launcher da Rockstar, que só aceita jogos instalados pelo Epic Games Launcher. Por isso, instale-o por lá. Quando terminar, ele aparece na sua biblioteca aqui, e Jogar o inicia.</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>A Epic está instalando este jogo</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
   </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Instalar no Epic Games Launcher</value>
