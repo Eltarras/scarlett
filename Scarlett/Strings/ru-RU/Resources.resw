@@ -8514,6 +8514,30 @@ Menu · M    View · V</value>
     <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett добавляет недостающее на своих экранах, в Windows и в других программах. Не работает в играх, кроме игр с управлением мышью, и поверх программ, запущенных от имени администратора; пока открыта игра с античитом, ничего не отправляется.</value>
     <comment>Controller settings — what Enhanced trackpad does</comment>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Трекбол</value>
+    <comment>Controller settings and a game's Controls page: how far the pointer glides on after a flick on a Legion Go 2's trackpad (Off, Short, Medium, Long), like a trackball. Experimental channel only</comment>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>После быстрого движения курсор скользит дальше и замедляется, как вращающийся шар. Коснитесь тачпада, чтобы остановить его; короткое касание также выполнит щелчок. Для Scarlett и Windows: у каждой игры своя настройка.</value>
+    <comment>Controller settings: what Trackball does</comment>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>После быстрого движения по тачпаду обзор или курсор ещё немного продолжает двигаться. Коснитесь тачпада, чтобы остановить.</value>
+    <comment>A game's Controls page: what Trackball does in it</comment>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Коротко</value>
+    <comment>Trackball: how far the pointer glides on</comment>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Средне</value>
+    <comment>Trackball: how far the pointer glides on</comment>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Долго</value>
+    <comment>Trackball: how far the pointer glides on</comment>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Защита от касаний ладонью (Scarlett, экспериментально)</value>
     <comment>Controller settings — switch under Enhanced trackpad on a Legion Go 2, Experimental channel only</comment>

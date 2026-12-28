@@ -8418,6 +8418,24 @@ X / Y · X / Y
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى. لا يعمل في الألعاب، باستثناء الألعاب التي فُعّل فيها تحكم الماوس، ولا فوق البرامج التي تعمل كمسؤول، ولا يُرسَل شيء أثناء فتح لعبة فيها مكافحة غش.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>كرة التتبع</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة يواصل المؤشر الانزلاق ثم يتباطأ، مثل كرة تدور. المس لوحة اللمس لإيقافه؛ والنقرة القصيرة تنقر أيضًا. في Scarlett وWindows: لكل لعبة إعدادها الخاص.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة على لوحة اللمس يستمر دوران المشهد أو تحرك المؤشر للحظة. المس لوحة اللمس لإيقافه.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>قصير</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>متوسط</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>طويل</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
   </data>

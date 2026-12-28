@@ -533,6 +533,12 @@ namespace Scarlett.Models
         /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
         public bool EnhancedTrackpad { get; set; }
+        /// <summary>
+        /// Settings → Controller → Trackball: how far the pointer glides on after a flick on Scarlett's screens and in Windows,
+        /// "off", "short", "medium" or "long" (TrackpadGlideRules). Unknown = off. Only while <see cref="EnhancedTrackpad"/> is
+        /// on; each game has its own (<see cref="GameTrackpad.Trackball"/>).
+        /// </summary>
+        public string TrackpadTrackball { get; set; } = "off";
         /// <summary>Enhanced trackpad per game (by Game.Key), all off at first. Entries are replaced, never changed in place.</summary>
         public Dictionary<string, GameTrackpad> GameTrackpads { get; set; } = new();
         /// <summary>

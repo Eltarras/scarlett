@@ -2694,6 +2694,24 @@
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett añade lo que falta, en sus propias pantallas, en Windows y en otros programas. No funciona en los juegos, salvo en los que usan controles de ratón, ni sobre programas que se ejecutan como administrador, y no se envía nada mientras hay abierto un juego con antitrampas.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Bola de seguimiento</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Tras un gesto rápido, el puntero sigue deslizándose y frena poco a poco, como una bola que gira. Toca el panel táctil para detenerlo; un toque breve también hace clic. Para Scarlett y Windows: cada juego tiene su propio ajuste.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Un gesto rápido en el panel táctil sigue girando la vista o moviendo el puntero un momento. Toca el panel táctil para detenerlo.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Corto</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Largo</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rechazo de la palma de Scarlett (experimental)</value>
   </data>

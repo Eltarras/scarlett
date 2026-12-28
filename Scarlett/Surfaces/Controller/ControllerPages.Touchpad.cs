@@ -1,7 +1,10 @@
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Devices;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Surfaces
 {
@@ -33,7 +36,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The Adjust page's Touchpad section: On / Off, and on a Legion Go 2 (Experimental channel) Enhanced trackpad, off
-        /// until the player turns it on, and Palm rejection, each a switch of its own.
+        /// until the player turns it on, with Trackball while it is on, and Palm rejection, each a setting of its own.
         /// </summary>
         private static IEnumerable<PadRow> TouchpadRows()
         {
@@ -56,6 +59,8 @@ namespace Scarlett.Surfaces
                 IsOn = () => d.EnhancedTrackpad,
                 Adjust = _ => { d.EnhancedTrackpad = !d.EnhancedTrackpad; SettingsStore.Save(); },
             };
+            if (TrackpadStart.Offered && d.EnhancedTrackpad) yield return TrackballRow(L10n.Get("TrackpadTrackballDescription"),
+                () => d.TrackpadTrackball, value => { d.TrackpadTrackball = value; SettingsStore.Save(); });
             if (TrackpadStart.PalmOffered) yield return new PadRow
             {
                 Label = L10n.Get("TrackpadPalmRejection"),
@@ -64,5 +69,18 @@ namespace Scarlett.Surfaces
                 Adjust = _ => { d.TrackpadPalmRejection = !d.TrackpadPalmRejection; SettingsStore.Save(); },
             };
         }
+
+        /// <summary>Trackball in one game, on its Controls page. Off at first, whatever is chosen for Scarlett and Windows.</summary>
+        private static PadRow GameTrackballRow(Game game) => TrackballRow(L10n.Get("GameTrackballDescription"),
+            () => GameTrackpads.Of(game.Key).Trackball, value => GameTrackpads.Change(game.Key, own => own.Trackball = value));
+
+        private static PadRow TrackballRow(string description, Func<string> get, Action<string> set) => new()
+        {
+            Label = L10n.Get("TrackpadTrackball"), Indent = true,
+            PreviewDetail = description,
+            Options = new[] { "Off", "TrackballShort", "TrackballMedium", "TrackballLong" }.Select(key => L10n.Get(key)).ToList(),
+            Selected = () => (int)TrackpadGlideRules.LengthOf(get()),
+            Choose = index => set(TrackpadGlideRules.Saved[index]),
+        };
     }
 }

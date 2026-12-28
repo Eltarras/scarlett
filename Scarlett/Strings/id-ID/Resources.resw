@@ -6630,6 +6630,24 @@
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, dan di program lain. Tidak di game, kecuali yang memakai kontrol mouse, tidak di atas program yang berjalan sebagai administrator, dan tidak ada yang dikirim selama game dengan anti-cheat terbuka.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Setelah usapan cepat, pointer terus meluncur lalu melambat, seperti bola yang berputar. Sentuh touchpad untuk menghentikannya; ketukan singkat juga mengeklik. Untuk Scarlett dan Windows: setiap game punya pengaturannya sendiri.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Usapan cepat di touchpad terus memutar pandangan atau menggerakkan pointer sejenak. Sentuh touchpad untuk menghentikannya.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Pendek</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Sedang</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Panjang</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
   </data>

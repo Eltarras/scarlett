@@ -8550,6 +8550,24 @@ Menu · M    View · V</value>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
     <value>I tocchi veloci muovono il puntatore fin dal primo istante. Windows tralascia l’inizio di ogni movimento, quindi un gesto breve può non fare nulla; Scarlett aggiunge ciò che manca, sulle proprie schermate, in Windows e negli altri programmi. Non nei giochi, tranne quelli con i controlli mouse, né sopra i programmi in esecuzione come amministratore, e non viene inviato nulla mentre è aperto un gioco con anti-cheat.</value>
   </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Dopo un gesto rapido il puntatore continua a scorrere e rallenta, come una sfera che gira. Tocca il touchpad per fermarlo; anche un tocco breve fa clic. Per Scarlett e Windows: ogni gioco ha la propria impostazione.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Un gesto rapido sul touchpad continua a girare la visuale o a muovere il puntatore per un momento. Tocca il touchpad per fermarlo.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Breve</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Lungo</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rifiuto del palmo di Scarlett (sperimentale)</value>
   </data>

@@ -670,6 +670,10 @@ namespace Scarlett.Services
         internal static bool IsGame(int pid) => pid > 4 && (PowerService.IsRunningGameProcess(pid)
             || (_instance is { } me ? me.GameInFront(pid) : PowerService.GameForForegroundProcess(pid) ?? Streaming.StreamSession.Of(pid)) != null);
 
+        /// <summary>The key of the game a process in front belongs to (or of the stream it plays); null for anything else. UI thread.</summary>
+        internal static string? GameKeyOf(int pid) => pid <= 4 ? null
+            : (_instance is { } me ? me.GameInFront(pid) : PowerService.GameForForegroundProcess(pid) ?? Streaming.StreamSession.Of(pid))?.Key;
+
         private static string ClassName(IntPtr hwnd)
         {
             var sb = new StringBuilder(256);
@@ -1137,6 +1141,7 @@ namespace Scarlett.Services
 
                 uint edges = live & ~_previous;
                 _previous = live;
+                if (edges != 0) TrackpadStartInput.EndGlide(GlideEnd.Controller);
                 _gated &= live;
                 _keyboardNow = 0;
 
@@ -1188,6 +1193,7 @@ namespace Scarlett.Services
                 // Sticks in arrow-keys mode hold arrow keys like buttons; one set to W A S D those.
                 bool arrows = Arrows(_arrowsLeft, s.LeftStick, pad.LeftX, pad.LeftY, now) | Arrows(_arrowsRight, s.RightStick, pad.RightX, pad.RightY, now);
 
+                if (arrows) TrackpadStartInput.EndGlide(GlideEnd.Controller);
                 ApplyKeys();
                 if (_repeatKey != 0)
                 {
@@ -1270,6 +1276,7 @@ namespace Scarlett.Services
                     case DesktopFunctionKind.Mouse:
                         if (b.Mouse is >= 0 and <= 2 && (_mouseHeld & (1 << b.Mouse)) == 0)
                         {
+                            TrackpadStartInput.EndGlide(GlideEnd.Click); // it lands where the pointer is seen
                             _service.Sent(GameSession.SetMouseButton(b.Mouse, down: true));
                             _service.Sent(GameSession.SetMouseButton(b.Mouse, down: false));
                         }
@@ -1402,7 +1409,11 @@ namespace Scarlett.Services
                     int bit = 1 << button;
                     if (((wanted ^ _mouseHeld) & bit) == 0) continue;
                     bool down = (wanted & bit) != 0;
-                    if (down) PageChanged(); // a click changes what is under the pointer
+                    if (down)
+                    {
+                        TrackpadStartInput.EndGlide(GlideEnd.Click); // it lands where the pointer is seen
+                        PageChanged(); // a click changes what is under the pointer
+                    }
                     _service.Sent(GameSession.SetMouseButton(button, down));
                     if (down) _mouseHeld |= bit;
                     else _mouseHeld &= ~bit;
@@ -1420,6 +1431,7 @@ namespace Scarlett.Services
                 Stick(s.LeftStick, pad.LeftX, pad.LeftY, _pointerLeft, _scrollLeft);
                 Stick(s.RightStick, pad.RightX, pad.RightY, _pointerRight, _scrollRight);
 
+                if (moving) TrackpadStartInput.EndGlide(GlideEnd.Controller);
                 if (vertical != 0 || horizontal != 0) PageChanged(); // what was outlined scrolls away
                 TimePointer(s, push > 0, elapsed);
                 MovePointer(s, dx, dy, push, _mouseHeld != 0, elapsed);
@@ -1549,6 +1561,7 @@ namespace Scarlett.Services
 
             private void Send(int x, int y)
             {
+                TrackpadStartInput.EndGlide(GlideEnd.Movement);
                 long started = Stopwatch.GetTimestamp();
                 bool sent = GameSession.MoveMouseTo(x, y);
                 double took = Stopwatch.GetElapsedTime(started).TotalSeconds;

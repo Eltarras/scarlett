@@ -106,6 +106,7 @@ namespace Scarlett.Services
         /// <summary>A controller press reached Scarlett: which one, for the log. UI thread.</summary>
         internal static void ControllerUsed(PadButton? button = null)
         {
+            TrackpadStartInput.EndGlide(GlideEnd.Controller);
             if (_dispatcher is { HasThreadAccess: false } dispatcher) { dispatcher.TryEnqueue(() => ControllerUsed(button)); return; }
             long now = Environment.TickCount64;
             if (Rules.InStroke(now))
@@ -354,6 +355,7 @@ namespace Scarlett.Services
             }
 
             _hidden = true;
+            TrackpadStartInput.EndGlide(GlideEnd.Hidden); // before it is parked, or a last step takes it out of the corner
             bool visibleBefore = PointerVisible();
             int callsBefore = _hideCalls;
             int count = LowerCount();
