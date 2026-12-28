@@ -360,7 +360,7 @@ namespace Scarlett.Tests
         [Fact]
         public void NoButtonAnswersSteamsQuestionWithoutPointingAtIt()
         {
-            var own = new DesktopControlsSettings { PointerSpeed = 80, LeftStick = DesktopMap.StickNothing };
+            var own = new DesktopControlsSettings { PointerSpeed = 80, LeftStick = DesktopMap.StickNothing, AimAssistStrength = 50, AimAssist = "high" };
             own.Map[GamepadInputId.X] = DesktopMap.Key(0x0D);
             own.Map[GamepadInputId.BackLeft] = DesktopMap.Key(0x20);
             var s = DesktopControls.QuestionSettings(own);
@@ -369,6 +369,7 @@ namespace Scarlett.Tests
             Assert.Equal(DesktopMap.LeftClick, DesktopMap.Get(s, GamepadInputId.A).Mouse);
             Assert.Equal(DesktopFunctionKind.Nothing, DesktopMap.KindOf(DesktopMap.Get(s, GamepadInputId.Y)));
             Assert.Equal(DesktopFunctionKind.Nothing, DesktopMap.KindOf(DesktopMap.Get(s, GamepadInputId.B)));
+            Assert.Equal(0, DesktopMap.AimStrength(s)); // it glides onto what can be clicked
             Assert.Equal((DesktopMap.StickPointer, DesktopMap.StickScroll, 80), (DesktopMap.StickMode(s, left: true), DesktopMap.StickMode(s, left: false), s.PointerSpeed));
         }
 

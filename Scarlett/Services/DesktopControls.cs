@@ -436,14 +436,15 @@ namespace Scarlett.Services
         /// The layout over a window Steam asks something in, whatever the Desktop map says: the left stick moves the pointer,
         /// the right one scrolls, A and RT click, X opens the on-screen keyboard (a key to type) and the D-pad is the arrow
         /// keys. No Enter, Space or Escape on any button: with Steam's Accept or Cancel focused, one would answer without the
-        /// player pointing at it, and Y also goes back to Scarlett.
+        /// player pointing at it, and Y also goes back to Scarlett. No aim assist for the same reason: it ends with a glide
+        /// onto what can be clicked, which may be Accept.
         /// </summary>
         public static DesktopControlsSettings QuestionSettings(DesktopControlsSettings settings)
         {
             var s = new DesktopControlsSettings
             {
                 LeftStick = DesktopMap.StickPointer, RightStick = DesktopMap.StickScroll, PointerSpeed = settings.PointerSpeed, ScrollSpeed = settings.ScrollSpeed,
-                AimAssistStrength = settings.AimAssistStrength, AimAssist = settings.AimAssist, AimAssistOutline = settings.AimAssistOutline,
+                AimAssistStrength = 0,
             };
             foreach (var id in DesktopMap.Buttons)
                 if (id is not (GamepadInputId.RT or GamepadInputId.X or GamepadInputId.View
