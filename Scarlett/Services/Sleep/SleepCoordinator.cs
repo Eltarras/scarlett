@@ -48,6 +48,12 @@ namespace Scarlett.Services.Sleep
         public static bool Active => Current != State.Idle;
 
         /// <summary>
+        /// The controller is a sleep's: the flow runs, or a game frozen for it still waits for input with the controller
+        /// off. Both end by switching it on. Any thread.
+        /// </summary>
+        internal static bool HasController => Active || _pendingControllerOff;
+
+        /// <summary>
         /// The download screen is up and says "B Cancel": the shell reads the controller, also with a game in front, where
         /// only the controller's raw reports reach Scarlett (ShellPage.RefreshPresentation). Not once it is dark.
         /// </summary>

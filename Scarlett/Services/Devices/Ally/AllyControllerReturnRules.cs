@@ -51,7 +51,7 @@ namespace Scarlett.Services.Devices
             public TimeSpan? LeftOffSince;
             public int SwitchOns;
 
-            /// <summary>The device woke: the chip has restarted, so the lights are owed once the gamepad is seen.</summary>
+            /// <summary>The device woke: the chip has restarted, so the lights are owed once the gamepad is seen, and a gamepad that stays away gets its tries again.</summary>
             public void Woke()
             {
                 Had = false;
@@ -62,7 +62,7 @@ namespace Scarlett.Services.Devices
 
         /// <param name="gamepad">Windows has the built-in gamepad (AllyController.GamepadPresent).</param>
         /// <param name="leftOff">The chip is there and its gamepad isn't (AllyController.LeftOff).</param>
-        /// <param name="heldOff">Scarlett has it off on purpose (its switch-off flag, the hold for another controller), or another app has the controller.</param>
+        /// <param name="heldOff">Scarlett has it off on purpose (its switch-off flag, the hold for another controller), or another app has the controller. Not a switch-on that failed.</param>
         internal static Step Decide(State state, TimeSpan now, bool gamepad, bool leftOff, bool heldOff)
         {
             if (gamepad)
