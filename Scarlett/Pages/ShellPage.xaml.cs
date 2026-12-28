@@ -802,6 +802,7 @@ namespace Scarlett.Pages
         {
             RefreshPresentation(null, null);
             HomeGameHold.Look(); // a menu over the game or a launch may just have ended, with a game left behind Scarlett
+            GamePresets.FrontSoon(); // the same, for the refresh rate
             LookToRest(); // Rest while playing (ShellPage.Rest.cs)
         }
 

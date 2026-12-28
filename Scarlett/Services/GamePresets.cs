@@ -17,7 +17,8 @@ namespace Scarlett.Services
     /// Game preset: a game's own settings (power limits for both power sources and the mode, frame rate limit, the
     /// screen's resolution and refresh rate, RSR and its sharpness, FSR 4, AFMF, CPU boost and the fan mode), put in force
     /// whenever that game is the one running (PowerService.ForegroundGame, as the power limit has always followed it), the
-    /// normal settings put back when it leaves. Turned on the first time, a preset starts as a copy of the settings in use,
+    /// normal settings put back when it leaves. While Scarlett's Home covers the running game, the screen has its normal
+    /// refresh rate (PresetScreenRules). Turned on the first time, a preset starts as a copy of the settings in use,
     /// so nothing changes; after that, turning it on brings the saved one back, and turning it off keeps it. While it is in
     /// force, a change made on Command Center (the quick access board, the in-game menu's matching rows, the Game Bar
     /// widget) is saved into it (<see cref="Keep"/>).
@@ -68,6 +69,7 @@ namespace Scarlett.Services
             PowerService.ControlChanged += _ => Soon();
             AmdGraphics.Retried += OnRetried;
             AmdGraphics.Changed += OnGraphicsChanged;
+            ForegroundMonitor.Changed += FrontSoon;
             _settle = ui.CreateTimer();
             _settle.Interval = TimeSpan.FromSeconds(20);
             _settle.IsRepeating = false;
@@ -281,7 +283,9 @@ namespace Scarlett.Services
         private static readonly TimeSpan UiWait = TimeSpan.FromSeconds(2);
 
         /// <summary>A switch as it was asked for: the preset's values then (null for the normal settings), and the game's name for the log.</summary>
-        private sealed record Job(PresetValues? Values, string? Name);
+        /// <param name="Want">The game whose preset it is, or null.</param>
+        /// <param name="Covered">Scarlett's Home covers the game: the normal refresh rate meanwhile (PresetScreenRules).</param>
+        private sealed record Job(string? Want, PresetValues? Values, string? Name, bool Covered);
 
         // Gate: the queue, the worker and _stopping. StateGate: GamePresetApplied, GamePresetNormal and
         // GamePresetUnfinished as the worker and Keep change them.
@@ -291,6 +295,14 @@ namespace Scarlett.Services
         private static Task _worker = Task.CompletedTask;
         private static volatile bool _stopping;
         private static volatile bool _paceResetOwed;
+        // Under Gate: the preset in force was edited, so the next write is a whole switch, also when a newer request that
+        // only says whether Home covers the game took the edit's place in the queue.
+        private static bool _wholeOwed;
+        // The UI thread's: the preset last asked for, whether Home covers its game, and the moment that has to last.
+        private static string? _wanted;
+        private static bool _covered;
+        private static DispatcherQueueTimer? _front;
+        private static Func<bool>? _menuOverGame, _gameStarting;
 
         /// <summary>
         /// A switch into a game's preset changed the refresh rate, and Scarlett's window hasn't had its frame pace reset
@@ -311,6 +323,48 @@ namespace Scarlett.Services
         internal static bool GamePresetInForce
         {
             get { lock (StateGate) return SettingsStore.Data.GamePresetApplied != null; }
+        }
+
+        /// <summary>
+        /// What the shell knows about who shows the game (MainWindow, once it is up): the in-game menu is open over it, a
+        /// game is starting. Until then, and on a safe start, the preset's refresh rate is in force the whole time.
+        /// </summary>
+        internal static void WatchCover(Func<bool> menuOverGame, Func<bool> gameStarting)
+        {
+            _menuOverGame = menuOverGame;
+            _gameStarting = gameStarting;
+        }
+
+        /// <summary>
+        /// Another window came to the front, or a running game was recognised (UI thread): when Home now covers the game, or
+        /// no longer does, and that lasts a moment, the refresh rate follows. Nothing without a preset in force.
+        /// </summary>
+        internal static void FrontSoon()
+        {
+            if (_ui == null || _stopping || _wanted == null) return;
+            if (CoveredNow() == _covered) { _front?.Stop(); return; }
+            if (_front == null)
+            {
+                _front = _ui.CreateTimer();
+                _front.IsRepeating = false;
+                _front.Tick += (_, _) => { if (_wanted != null && CoveredNow() != _covered) Update(); };
+            }
+            if (_front.IsRunning) return;
+            _front.Interval = TimeSpan.FromMilliseconds(_covered ? PresetScreenRules.SettleToGameMs : PresetScreenRules.SettleMs);
+            _front.Start();
+        }
+
+        /// <summary>Whether Home covers the running game now (PresetScreenRules.Covered). UI thread.</summary>
+        private static bool CoveredNow()
+        {
+            // Scarlett's window is being minimised and restored for its frame pace: who is in front says nothing then.
+            if (_menuOverGame == null || _gameStarting == null || ForegroundMonitor.Holding) return _covered;
+            var window = GameSession.PlayerForeground; // the game under Quick access while that is open
+            var front = window == IntPtr.Zero ? HomeFront.None
+                : window == App.MainHwnd ? HomeFront.Scarlett
+                : PowerService.IsGameInFront(window) ? HomeFront.Game : HomeFront.Other;
+            return PresetScreenRules.Covered(_covered, front, _menuOverGame(), _gameStarting(),
+                builtIn: !DeviceProfile.IsLivingRoom && BuiltInDisplay.Contains(App.MainHwnd));
         }
 
         private static void Soon()
@@ -344,10 +398,16 @@ namespace Scarlett.Services
             if (want == null && !_ready) return;
             // The preset's values as they are now: the worker doesn't read the presets, which the UI thread changes.
             var values = want != null && d.GamePresets.TryGetValue(want, out var p) ? p.Values.Copy() : null;
-            var job = new Job(values, game?.Name ?? want);
+            _wanted = want;
+            _covered = want != null && CoveredNow();
+            _front?.Stop();
+            var job = new Job(want, values, game?.Name ?? want, _covered);
             lock (Gate)
             {
-                if (_stopping || !Queue().Request(want, job, again)) return;
+                if (_stopping) return;
+                if (again) _wholeOwed = true;
+                // An edit still waiting is asked for again with what is newer, or Home and back would cancel it.
+                if (!Queue().Request(PresetScreenRules.QueueKey(want, _covered), job, _wholeOwed)) return;
                 _worker = Task.Run(Work);
             }
         }
@@ -359,7 +419,9 @@ namespace Scarlett.Services
             var d = SettingsStore.Data;
             if (d.GamePresetUnfinished)
                 DebugLogger.Log($"[GamePreset] the last switch ({(d.GamePresetApplied != null ? d.GamePresetApplied + "'s preset" : "normal settings back")}) didn't finish before Scarlett closed: it is written once more");
-            return _queue = new PresetWriteQueue<Job>(d.GamePresetApplied, known: !d.GamePresetUnfinished);
+            // A preset left in force when Scarlett last closed had the game's refresh rate or, behind Home, the normal one:
+            // not known, so the first request looks (and writes only what differs).
+            return _queue = new PresetWriteQueue<Job>(d.GamePresetApplied, known: !d.GamePresetUnfinished && d.GamePresetApplied == null);
         }
 
         /// <summary>
@@ -370,13 +432,24 @@ namespace Scarlett.Services
         {
             while (true)
             {
-                string? want;
                 Job job;
+                bool whole;
                 lock (Gate)
                 {
                     if (_stopping) _queue!.Drop();
-                    if (!_queue!.TakeNext(out want, out var next)) return;
+                    if (!_queue!.TakeNext(out _, out var next)) return;
                     job = next!; // every request carries one
+                    whole = _wholeOwed;
+                    _wholeOwed = false;
+                }
+                string? want = job.Want;
+                if (!whole && OnlyTheCoverChanged(want))
+                {
+                    bool changed = false;
+                    try { changed = SwitchRate(job); }
+                    catch (Exception ex) { DebugLogger.Log($"[GamePreset] switching the refresh rate failed: {ex.Message}"); }
+                    if (changed && !_stopping) _ui?.TryEnqueue(() => Changed?.Invoke());
+                    continue;
                 }
                 var run = Stopwatch.StartNew();
                 try { Switch(want, job); }
@@ -417,9 +490,48 @@ namespace Scarlett.Services
                 write: (target, normal) => WriteSwitch(want, job, target, normal, live));
         }
 
+        /// <summary>This preset is in force already, written to the end: what is asked for is only the refresh rate that goes with Home over the game or not.</summary>
+        private static bool OnlyTheCoverChanged(string? want)
+        {
+            var d = SettingsStore.Data;
+            lock (StateGate) return want != null && d.GamePresetApplied == want && !d.GamePresetUnfinished;
+        }
+
+        /// <summary>
+        /// Home came over the running game, or the game is in front again: only the refresh rate changes, on the worker, so
+        /// it never crosses a whole switch. The preset stays in force and the normal settings stay kept, so a Scarlett ended
+        /// here puts them back at the next start as ever. True when the display took a new rate.
+        /// </summary>
+        private static bool SwitchRate(Job job)
+        {
+            int? normal;
+            lock (StateGate) normal = SettingsStore.Data.GamePresetNormal?.RefreshRate;
+            // The mode goes to the main display: not to a TV or monitor that took over since this was asked for.
+            if (!BuiltInDisplay.Contains(App.MainHwnd)) return false;
+            var saved = CommandCenterBridge.SavedDisplayMode();
+            if (PresetScreenRules.RateToWrite(job.Values?.RefreshRate, normal, saved.Hz, job.Covered) is not int hz) return false;
+            if (!PresetScreenRules.MayWriteRate((saved.W, saved.H), CommandCenterBridge.CurrentDisplaySize(), job.Covered))
+            {
+                DebugLogger.Log($"[GamePreset] {job.Name} is in front again with a resolution of its own: the refresh rate is left to it");
+                return false;
+            }
+            // With the resolution Windows keeps, so a game's own full-screen one is never saved as the desktop's.
+            if (CommandCenterBridge.SetDisplayMode(saved.W, saved.H, hz) is { } error)
+            {
+                DebugLogger.Log($"[GamePreset] refresh rate not changed: {error}");
+                return false;
+            }
+            DebugLogger.Log(job.Covered ? $"[GamePreset] Scarlett is over {job.Name}: the normal {hz} Hz meanwhile"
+                : $"[GamePreset] {job.Name} is in front again: {hz} Hz");
+            if (!job.Covered) _paceResetOwed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: true, refreshChanged: true);
+            ScreenRateCheck.Soon();
+            return true;
+        }
+
         /// <summary>The switch's writes to the device, from <paramref name="live"/> to <paramref name="target"/>.</summary>
         private static void WriteSwitch(string? want, Job job, PresetValues target, PresetValues normal, PresetValues live)
         {
+            target = PresetScreenRules.Shown(target, normal, job.Covered);
             bool rsrDue = job.Values?.Rsr == true || want == null || normal.Rsr == true;
             DebugLogger.Log(want != null
                 ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
@@ -429,7 +541,8 @@ namespace Scarlett.Services
             // same, and written once it can. Not for a preset that only keeps off what is off.
             if (rsrDue && live.Rsr == null && RsrUnread && (job.Values?.Rsr ?? target.Rsr) is bool rsr)
                 AmdGraphics.SetRsr(rsr, rsr ? job.Values?.RsrSharpness ?? target.RsrSharpness : null, background: true);
-            bool owed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: want != null, refreshChanged);
+            bool owed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: want != null && !job.Covered, refreshChanged);
+            if (refreshChanged) ScreenRateCheck.Soon();
             if (owed && !_paceResetOwed)
                 DebugLogger.Log("[GamePreset] the refresh rate changed under a game: Scarlett's window gets its frame pace back when it is next in front");
             _paceResetOwed = owed;
@@ -469,6 +582,8 @@ namespace Scarlett.Services
                 running = _worker;
             }
             _settle?.Stop();
+            _front?.Stop();
+            ForegroundMonitor.Changed -= FrontSoon;
             if (dropped) DebugLogger.Log("[GamePreset] Scarlett is closing: a switch of settings not started yet is dropped");
             if (running.IsCompleted) return;
             try
