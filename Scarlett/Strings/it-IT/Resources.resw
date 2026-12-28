@@ -8571,7 +8571,7 @@ Menu · M    View · V</value>
     <value>Accelerazione del puntatore</value>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>On: più veloce è il dito, più lontano va il puntatore. Off: la stessa distanza a qualsiasi velocità. Off disattiva anche Aumenta precisione puntatore per un mouse collegato mentre Scarlett è in esecuzione. In tal caso la velocità del trackpad che scegli vale anche per il mouse.</value>
+    <value>On: più veloce è il dito, più lontano va il puntatore. Off: la stessa distanza a qualsiasi velocità. Off disattiva anche Aumenta precisione puntatore per un mouse collegato mentre Scarlett è in esecuzione. In tal caso la velocità del touchpad che scegli vale anche per il mouse.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rifiuto del palmo di Scarlett (sperimentale)</value>
