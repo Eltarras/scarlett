@@ -146,7 +146,7 @@ namespace Scarlett.Surfaces
                     int hz;
                     try { hz = CommandCenterBridge.SavedDisplayMode().Hz; }
                     catch { hz = 0; }
-                    int next = GamePresetEdits.Stepped(FrameRateLimits.Steps(driver.Min, driver.Max, hz, current), current, dir);
+                    int next = GamePresetEdits.Stepped(FrameRateLimits.Steps(driver.Min, driver.Max, hz, current, ScreenRates.FollowsNow(hz) ? ScreenRates.FastestNow(hz) : 0), current, dir);
                     if (next == current) return;
                     var cmd = new JsonObject { ["t"] = "gfx", ["what"] = "frtc", ["on"] = next > 0, ["scope"] = "default" };
                     if (next > 0) cmd["fps"] = next;

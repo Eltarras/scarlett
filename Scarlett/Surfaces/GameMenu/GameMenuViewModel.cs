@@ -1108,7 +1108,7 @@ namespace Scarlett.Surfaces
         {
             if (way == PowerWays.ManualId) return null;
             if (Obj(st, "dyn") is { } had && Str(had, "way") == way) return (JsonObject)had.DeepClone();
-            int hz = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
+            int hz = (int)(Num(Obj(st, "disp"), "vrrTop") ?? Num(Obj(st, "disp"), "hz") ?? 0);
             int highest = DynamicTarget.Highest(frameLimit, hz), start = DynamicTarget.Effective(0, frameLimit, hz);
             return new JsonObject
             {

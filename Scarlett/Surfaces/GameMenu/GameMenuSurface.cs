@@ -2245,7 +2245,8 @@ namespace Scarlett.Surfaces
         private int MenuFrameLimit(JsonObject? st) => _menuHome ? (int)(Num(MenuFrtc(st), "def") ?? MenuFrameLimitNow(st)) : MenuFrameLimitNow(st);
 
         private static List<int> MenuFrameLimitSteps(JsonObject st, int cur) =>
-            FrameRateLimits.Steps((int)(Num(MenuFrtc(st), "min") ?? 0), (int)(Num(MenuFrtc(st), "max") ?? 0), (int)(Num(Obj(st, "disp"), "hz") ?? 0), cur);
+            FrameRateLimits.Steps((int)(Num(MenuFrtc(st), "min") ?? 0), (int)(Num(MenuFrtc(st), "max") ?? 0), (int)(Num(Obj(st, "disp"), "hz") ?? 0), cur,
+                (int)(Num(Obj(st, "disp"), "vrrTop") ?? 0));
 
         private void MenuSetFrameLimit(int next)
         {
