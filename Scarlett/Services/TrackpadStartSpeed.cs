@@ -23,9 +23,11 @@ namespace Scarlett.Services
         /// <param name="touchpad">Settings → Touchpad → Cursor speed (1 to 20).</param>
         /// <param name="mouse">Settings → Mouse → Mouse pointer speed (1 to 20).</param>
         /// <param name="enhanced">Enhance pointer precision is on. Without it no one factor fits: only Windows' own movement speeds up.</param>
+        /// <param name="steps">What is in front takes the steps themselves, which Windows' speeds don't change: a game that hides the pointer.</param>
         /// <returns>Null: nothing is sent.</returns>
-        internal static double? Factor(int touchpad, int mouse, bool enhanced)
+        internal static double? Factor(int touchpad, int mouse, bool enhanced, bool steps = false)
         {
+            if (steps) return 1;
             if (!enhanced || touchpad is < Slowest or > Fastest || mouse is < Slowest or > Fastest) return null;
             double factor = Math.Pow((double)touchpad / mouse, Power);
             return factor < Least ? null : factor;

@@ -31,6 +31,13 @@ namespace Scarlett.Tests
         [Fact]
         public void WithoutPointerPrecisionNothingIsSent() => Assert.Null(TrackpadStartSpeed.Factor(touchpad: 10, mouse: 10, enhanced: false));
 
+        [Theory]
+        [InlineData(2, 10, true)]
+        [InlineData(20, 10, true)]
+        [InlineData(10, 10, false)]
+        public void AGameThatTakesTheStepsGetsThemAsTheyAre(int touchpad, int mouse, bool enhanced) =>
+            Assert.Equal(1, TrackpadStartSpeed.Factor(touchpad, mouse, enhanced, steps: true));
+
         [Fact]
         public void TheFactorChangesHowFarTheSameFingerGoes()
         {
