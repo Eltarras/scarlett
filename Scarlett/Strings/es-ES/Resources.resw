@@ -1517,6 +1517,38 @@
   <data name="RevealedWhenYouUnlockIt" xml:space="preserve"><value>Se revela al desbloquearlo</value></data>
   <data name="Hid0FindItUnderLibraryHidden" xml:space="preserve"><value>{0} ocultado. Lo encontrarás en Biblioteca → Ocultos.</value></data>
   <data name="0IsBackInYourLibrary" xml:space="preserve"><value>{0} vuelve a estar en tu biblioteca</value></data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>Mover a Apps</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>Para algo que no es un juego. Las apps no salen en Inicio y no tienen tiempo jugado, preajuste del juego ni Quick Resume.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>Mover a Juegos</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>Aparece en Inicio y con tus juegos, con tiempo jugado, preajuste del juego y Quick Resume.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>Lo moviste aquí. Esto lo devuelve a donde estaba.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>{0} movido. Lo encontrarás en Biblioteca → Apps.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} está ahora con tus juegos</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} está suspendido. Reanúdalo o ciérralo primero y luego muévelo.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve"><value>Nombre sin cambios</value></data>
   <data name="RenamedTo0" xml:space="preserve"><value>Renombrado a {0}</value></data>
   <data name="BackTo0" xml:space="preserve"><value>De vuelta a {0}</value></data>
@@ -1848,6 +1880,30 @@
   <data name="StickLightingSwitchTurnedOff" xml:space="preserve"><value>Scarlett la desactivó y la vuelve a activar cuando deja de definir las luces</value></data>
   <data name="StickLightingSwitchStillOn" xml:space="preserve"><value>Scarlett no pudo desactivarla, así que las luces pueden cambiar durante los juegos. Selecciona para desactivarla en Windows</value></data>
   <data name="StickLightingEffect" xml:space="preserve"><value>Efecto</value></data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Seguir la pantalla en los juegos</value>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>En los juegos, las luces toman sus colores de la imagen, con medio segundo de retraso aproximadamente. En el resto muestran las luces que elegiste, y también con menos del 20% de batería o con el Ahorro de energía activado. Las luces que cambian sin parar pueden molestar a algunas personas.</value>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Se desactivó solo: el mando tuvo problemas mientras cambiaban las luces. Actívalo para volver a intentarlo</value>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Necesita {0} en «{1}»</value>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Lados</value>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Cada stick puede seguir su mitad de la imagen, o ambos pueden compartir un color.</value>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Izquierdo y derecho por separado</value>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Un solo color</value>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve"><value>Fijo</value></data>
   <data name="StickEffectBreathing" xml:space="preserve"><value>Respiración</value></data>
   <data name="StickEffectColourCycle" xml:space="preserve"><value>Ciclo de color</value></data>

@@ -131,6 +131,11 @@ namespace Scarlett.Services
         /// </summary>
         EpicHandover,
         /// <summary>
+        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
+        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
+        /// </summary>
+        StickLightsMatchScreen,
+        /// <summary>
         /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
         /// there; Settings → Sleep → Hibernate isn't part of it.
         /// </summary>

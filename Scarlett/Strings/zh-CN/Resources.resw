@@ -5116,6 +5116,38 @@ X / Y · X / Y
     <value>{0} 已回到游戏库</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>移到「应用」</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>适用于不是游戏的项目。应用不会显示在主页上，也没有游玩时长、游戏预设和快速恢复。</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>移到「游戏」</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>显示在主页上并与你的游戏放在一起，具有游玩时长、游戏预设和快速恢复。</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>是你把它移到这里的。选择此项会将它放回原处。</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>已移动 {0}。可在「游戏库 → 应用」中找到。</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} 现在和你的游戏在一起</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} 已挂起。请先恢复或关闭它，再移动。</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>名称未更改</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -6310,6 +6342,38 @@ X / Y · X / Y
   <data name="StickLightingEffect" xml:space="preserve">
     <value>效果</value>
     <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>游戏中跟随屏幕</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>在游戏中，灯光的颜色取自画面，延迟约半秒。其他时候，以及电量低于 20% 或节能模式开启时，显示你选择的灯光。不断变化的灯光可能会让部分人感到不适。</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>已自动关闭：灯光变化时控制器出现了问题。打开即可重试</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>需要将“{0}”设为“{1}”</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>两侧</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>每个摇杆可以跟随各自一半的画面，也可以共用一种颜色。</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>左右分开</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>同一种颜色</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
   </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>静态</value>

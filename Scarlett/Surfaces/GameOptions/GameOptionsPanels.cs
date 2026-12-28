@@ -148,7 +148,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The library's copy of a store game, when it is installed.</summary>
-        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
+        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g =>
             (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
             (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
 
@@ -280,6 +280,14 @@ namespace Scarlett.Surfaces
                 Detail = L10n.Get(EpicHandovers.Waits(g.SourceId) ? "HandOverToEpicWaiting" : "OnlyEpicStartsIt"),
                 Glyph = "\uE8AB",
                 Invoke = () => { _host.CloseAllPanels(); EpicHandoverPanel.Open(_host, g); },
+            });
+            // Steam's own word, or how you added it, decides at first; this is for the titles that end up in the wrong list.
+            AddGameAction("moveKind", 590, TitleKinds.CanMove, g => new PadRow
+            {
+                Label = L10n.Get(g.IsApp ? "MoveToGames" : "MoveToApps"),
+                Detail = L10n.Get(TitleKinds.IsMoved(g) ? "MovedByYouDetail" : g.IsApp ? "MoveToGamesDetail" : "MoveToAppsDetail"),
+                Glyph = "\uE8DE",
+                Invoke = () => MoveKind(g),
             });
             AddGameAction("hide", 600, null, g =>
             {
