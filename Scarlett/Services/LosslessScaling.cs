@@ -213,7 +213,7 @@ namespace Scarlett.Services
             {
                 if (!Sessions.TryGetValue(LosslessScalingRules.SessionKey(game.Key, pid), out var s)) return (LosslessOutcome.None, false);
                 // Lossless Scaling closed or restarted since: whatever was asked no longer holds.
-                if (s.Last == LosslessOutcome.Asked && s.LosslessPid != running) return (LosslessOutcome.None, false);
+                if (s.Last is LosslessOutcome.Asked or LosslessOutcome.AlreadyScaling && s.LosslessPid != running) return (LosslessOutcome.None, false);
                 return (s.Last, LosslessScalingRules.AskedToScale(s.Presses));
             }
         }
@@ -224,7 +224,8 @@ namespace Scarlett.Services
             lock (Gate) return Sessions.ContainsKey(session);
         }
 
-        private static void Record(string session, LosslessOutcome outcome, int losslessPid = 0, bool pressed = false)
+        /// <param name="scalingBefore">Known before the press: scaling was on (true) or off (false); null: only as Scarlett's own presses say.</param>
+        private static void Record(string session, LosslessOutcome outcome, int losslessPid = 0, bool pressed = false, bool? scalingBefore = null)
         {
             lock (Gate)
             {
@@ -232,8 +233,14 @@ namespace Scarlett.Services
                 if (pressed)
                 {
                     if (s.LosslessPid != losslessPid) s.Presses = 0;
+                    if (scalingBefore is bool on) s.Presses = on ? 1 : 0;
                     s.LosslessPid = losslessPid;
                     s.Presses++;
+                }
+                else if (outcome == LosslessOutcome.AlreadyScaling)
+                {
+                    s.LosslessPid = losslessPid;
+                    s.Presses = 1; // on, as after one press: the next one stops it
                 }
                 s.Last = outcome;
             }
@@ -243,8 +250,9 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Start Lossless Scaling if it isn't running, put the game back in front and press the Scale shortcut once (which
-        /// switches scaling on or off). <paramref name="auto"/>: Scarlett is doing it by itself as the game starts, so it
-        /// holds back when Lossless Scaling already looks to be scaling the game. Never throws.
+        /// switches scaling on or off). <paramref name="auto"/>: Scarlett is doing it by itself as the game starts. Then, and
+        /// when Lossless Scaling had to be started, scaling is to go on: nothing is pressed where it is on already or its own
+        /// Auto Scale sees to it (<see cref="PressForAsync"/>). Never throws.
         /// </summary>
         public static void Ask(Game game, IntPtr window, bool auto, TimeSpan delay) =>
             _ = Task.Run(() => PressAsync(game, window, auto, delay)); // off the UI thread: it waits, presses keys and looks at processes
@@ -275,33 +283,15 @@ namespace Scarlett.Services
                 }
 
                 int losslessPid = RunningProcess(out _);
-                if (losslessPid == 0)
+                bool started = losslessPid == 0;
+                if (started)
                 {
                     losslessPid = await StartAsync();
                     if (losslessPid == 0) { Record(session, LosslessOutcome.DidNotStart); return LosslessOutcome.DidNotStart; }
                     MinimizeWindows(losslessPid);
                     await Task.Delay(300);
                 }
-                else if (auto && SeemsScaling(losslessPid, window))
-                {
-                    DebugLogger.Log($"[Lossless] auto: {game.Name} already looks scaled; not pressing");
-                    Record(session, LosslessOutcome.AlreadyScaling);
-                    return LosslessOutcome.AlreadyScaling;
-                }
-
-                if (!await ReturnToGameAsync(window))
-                {
-                    DebugLogger.Log($"[Lossless] {tag}: {game.Name} isn't in front; not pressing");
-                    Record(session, LosslessOutcome.NotInFront);
-                    return LosslessOutcome.NotInFront;
-                }
-                Press(shortcut.Combo);
-                Record(session, LosslessOutcome.Asked, losslessPid, pressed: true);
-                bool toScale;
-                lock (Gate) toScale = LosslessScalingRules.AskedToScale(Sessions[session].Presses);
-                DebugLogger.Log($"[Lossless] {tag}: pressed {shortcut.Raw ?? "Ctrl + Alt + S"} for {game.Name} (asking to {(toScale ? "scale" : "stop")})");
-                _ = LogOutputAsync(losslessPid, window);
-                return LosslessOutcome.Asked;
+                return await PressForAsync(game, window, session, losslessPid, shortcut, tag, toScale: auto || started, justStarted: auto || started);
             }
             catch (Exception ex)
             {
@@ -310,6 +300,98 @@ namespace Scarlett.Services
                 return LosslessOutcome.DidNotStart;
             }
             finally { Interlocked.Exchange(ref _busy, 0); }
+        }
+
+        /// <summary>
+        /// Put the game back in front, look, and press the Scale shortcut unless that would stop what is wanted
+        /// (LosslessScalingRules.BeforePress). Scaling asked for is then looked after for a while (<see cref="KeepOnAsync"/>).
+        /// </summary>
+        /// <param name="toScale">Scaling is to be on after this; false: the player asked for the press itself, on or off.</param>
+        /// <param name="justStarted">The game or Lossless Scaling has just started, so Auto Scale may be about to act.</param>
+        private static async Task<LosslessOutcome> PressForAsync(Game game, IntPtr window, string session, int losslessPid, LosslessShortcut shortcut, string tag, bool toScale, bool justStarted)
+        {
+            int keep = Interlocked.Increment(ref _keepSeq); // whatever was looked after before, this replaces it
+            if (!await ReturnToGameAsync(window))
+            {
+                DebugLogger.Log($"[Lossless] {tag}: {game.Name} isn't in front; not pressing");
+                Record(session, LosslessOutcome.NotInFront);
+                return LosslessOutcome.NotInFront;
+            }
+            var autoScale = justStarted ? LosslessScalingRules.AutoScaleFor(ReadSettings().Text, ProcessPath(WindowProcess(window)), WindowTitle(window)) : default;
+            bool looksScaled = SeemsScaling(losslessPid, window);
+            // Auto Scale in the profile for all games: whether it acts on this one isn't known, so it gets the time to.
+            if (toScale && !looksScaled && autoScale is { On: true, Own: false })
+            {
+                var since = DateTime.UtcNow;
+                while (!looksScaled && DateTime.UtcNow - since < autoScale.Delay + TimeSpan.FromSeconds(3))
+                {
+                    await Task.Delay(250);
+                    looksScaled = SeemsScaling(losslessPid, window);
+                }
+                if (!looksScaled && !await ReturnToGameAsync(window)) { Record(session, LosslessOutcome.NotInFront); return LosslessOutcome.NotInFront; }
+            }
+            var next = LosslessScalingRules.BeforePress(toScale, looksScaled, autoScale is { On: true, Own: true });
+            if (next != LosslessPress.Press)
+            {
+                DebugLogger.Log($"[Lossless] {tag}: {(next == LosslessPress.AlreadyOn ? $"{game.Name} already looks scaled" : $"Auto Scale is on in {game.Name}'s own profile")}; not pressing");
+                Record(session, LosslessOutcome.AlreadyScaling, losslessPid);
+                if (next == LosslessPress.LeaveToAutoScale) _ = LogOutputAsync(losslessPid, window);
+                return LosslessOutcome.AlreadyScaling;
+            }
+            Press(shortcut.Combo);
+            Record(session, LosslessOutcome.Asked, losslessPid, pressed: true, scalingBefore: looksScaled ? true : toScale ? false : null);
+            bool on;
+            lock (Gate) on = LosslessScalingRules.AskedToScale(Sessions[session].Presses);
+            DebugLogger.Log($"[Lossless] {tag}: pressed {shortcut.Raw ?? "Ctrl + Alt + S"} for {game.Name} (asking to {(on ? "scale" : "stop")})");
+            _ = LogOutputAsync(losslessPid, window);
+            if (on) _ = Task.Run(() => KeepOnAsync(game, window, session, losslessPid, shortcut, keep));
+            return LosslessOutcome.Asked;
+        }
+
+        private static int _keepSeq;
+
+        /// <summary>
+        /// Look after scaling Scarlett asked for while the game starts: a game that loses the front or changes its window then
+        /// makes Lossless Scaling stop. <see cref="LosslessKeepOn"/> says when to press again. Ends with the next request
+        /// from the menu, the widget or another game, and when Lossless Scaling closes.
+        /// </summary>
+        private static async Task KeepOnAsync(Game game, IntPtr window, string session, int losslessPid, LosslessShortcut shortcut, int keep)
+        {
+            try
+            {
+                int gamePid = WindowProcess(window);
+                var keys = KeyCombo.Keys(shortcut.Combo);
+                var rule = new LosslessKeepOn();
+                var watch = Stopwatch.StartNew();
+                while (true)
+                {
+                    bool acted = false;
+                    for (int i = 0; i < 6; i++) // the player's own press of the shortcut, held for a moment, between two looks
+                    {
+                        await Task.Delay(30);
+                        acted |= keys.Count > 0 && keys.All(k => (GetAsyncKeyState(k) & 0x8000) != 0);
+                    }
+                    if (keep != Volatile.Read(ref _keepSeq) || RunningPid != losslessPid) return;
+                    var front = LaunchMonitor.Foreground;
+                    int frontPid = WindowProcess(front);
+                    bool inFront = frontPid != 0 && frontPid == gamePid;
+                    var look = new LosslessLook(watch.Elapsed, SeemsScaling(losslessPid, inFront ? front : window), inFront, front.ToInt64(),
+                        GetWindowRect(front, out var r) ? new ScreenBox(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top) : default, acted || frontPid == losslessPid);
+                    var next = rule.Next(look);
+                    if (next == LosslessNext.Done) return;
+                    if (next != LosslessNext.PressAgain) continue;
+                    if (Interlocked.Exchange(ref _busy, 1) == 1) return; // a request of the player's is under way
+                    try
+                    {
+                        if (keep != Volatile.Read(ref _keepSeq) || !GameSession.IsForeground(front) || SeemsScaling(losslessPid, front)) return;
+                        Press(shortcut.Combo);
+                        Record(session, LosslessOutcome.Asked, losslessPid, pressed: true, scalingBefore: false);
+                        DebugLogger.Log($"[Lossless] scaling {game.Name} stopped by itself; pressed {shortcut.Raw ?? "Ctrl + Alt + S"} again");
+                    }
+                    finally { Interlocked.Exchange(ref _busy, 0); }
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Lossless] looking after scaling failed: {ex.Message}"); }
         }
 
         /// <summary>
@@ -386,11 +468,14 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[Lossless] opening it failed: {ex.Message}"); }
         }
 
-        /// <summary>Its windows out of the way after it starts, so the game can have the front again. Fails harmlessly when it runs as admin.</summary>
+        /// <summary>
+        /// Its windows out of the way after it starts, so the game can have the front again; not the scaled output, always on
+        /// top, which its Auto Scale may have up already. Fails harmlessly when it runs as admin.
+        /// </summary>
         private static void MinimizeWindows(int pid)
         {
             foreach (var w in TopWindows(pid))
-                if (w.Visible && !IsIconic(w.Hwnd)) ShowWindow(w.Hwnd, 6 /* SW_MINIMIZE */);
+                if (w.Visible && !IsIconic(w.Hwnd) && !IsTopmost(w.Hwnd)) ShowWindow(w.Hwnd, 6 /* SW_MINIMIZE */);
         }
 
         /// <summary>Put the game back in front (starting Lossless Scaling can take it) and say whether it is.</summary>
@@ -444,7 +529,7 @@ namespace Scarlett.Services
         {
             if (DisplayOf(gameWindow) is not { } display) return false;
             return TopWindows(losslessPid).Any(w =>
-                LosslessScalingRules.LooksLikeScalingOutput(w.Visible, IsIconic(w.Hwnd), (GetWindowLong(w.Hwnd, -20 /* GWL_EXSTYLE */) & 0x8 /* WS_EX_TOPMOST */) != 0, w.Box, display));
+                LosslessScalingRules.LooksLikeScalingOutput(w.Visible, IsIconic(w.Hwnd), IsTopmost(w.Hwnd), w.Box, display));
         }
 
         // ── Frame generation ────────────────────────────────────────────
@@ -645,7 +730,7 @@ namespace Scarlett.Services
         {
             if (a.LosslessPid == 0 || a.LosslessPid != RunningPid) return false;
             lock (Gate)
-                return Sessions.TryGetValue(a.Session, out var s) && s.LosslessPid == a.LosslessPid && s.Last == LosslessOutcome.Asked
+                return Sessions.TryGetValue(a.Session, out var s) && s.LosslessPid == a.LosslessPid && s.Last is LosslessOutcome.Asked or LosslessOutcome.AlreadyScaling
                        && LosslessScalingRules.AskedToScale(s.Presses);
         }
 
@@ -756,7 +841,7 @@ namespace Scarlett.Services
             bool wasScaling;
             lock (Gate)
                 wasScaling = running != 0 && Sessions.TryGetValue(session, out var s) && s.LosslessPid == running
-                             && s.Last == LosslessOutcome.Asked && LosslessScalingRules.AskedToScale(s.Presses);
+                             && s.Last is LosslessOutcome.Asked or LosslessOutcome.AlreadyScaling && LosslessScalingRules.AskedToScale(s.Presses);
 
             var profile = LosslessScalingRules.LsfgIn(ReadSettings().Text, exe, title);
             if (profile.Unknown)
@@ -775,14 +860,8 @@ namespace Scarlett.Services
             {
                 if (multiplier > 0) DropLsfgPick(profile.Profile, applied.Lsfg); // it is on
                 if (wasScaling || multiplier == 0) { DebugLogger.Log($"[Lossless] {tag}: already {Describe(multiplier)}"); return LosslessFrameGenProblem.None; }
-                if (auto && SeemsScaling(running, window))
-                {
-                    DebugLogger.Log($"[Lossless] auto: {game.Name} already looks scaled; not pressing");
-                    Record(session, LosslessOutcome.AlreadyScaling);
-                    return LosslessFrameGenProblem.None;
-                }
                 _applied = applied with { Session = session };
-                return await ScaleAsync(game, window, session, running, shortcut, tag);
+                return await ScaleAsync(game, window, session, running, shortcut, tag, justStarted: auto);
             }
 
             if (running != 0)
@@ -799,7 +878,7 @@ namespace Scarlett.Services
                 if (running != 0 && !Superseded(seq) && await StartAsync() is int again and not 0)
                 {
                     MinimizeWindows(again);
-                    if (wasScaling) await ScaleAsync(game, window, session, again, shortcut, tag);
+                    if (wasScaling) await ScaleAsync(game, window, session, again, shortcut, tag, justStarted: true);
                 }
                 return problem;
             }
@@ -819,26 +898,15 @@ namespace Scarlett.Services
             MinimizeWindows(pid);
             await Task.Delay(300);
             if (Superseded(seq)) return LosslessFrameGenProblem.None;
-            return await ScaleAsync(game, window, session, pid, shortcut, tag);
+            return await ScaleAsync(game, window, session, pid, shortcut, tag, justStarted: true);
         }
 
-        /// <summary>Back to the game and press the Scale shortcut once (a new Lossless Scaling starts out not scaling, so this asks it to scale).</summary>
-        private static async Task<LosslessFrameGenProblem> ScaleAsync(Game game, IntPtr window, string session, int losslessPid, LosslessShortcut shortcut, string tag)
+        /// <summary>Back to the game with scaling on: pressed for, unless it is on already or Auto Scale sees to it.</summary>
+        private static async Task<LosslessFrameGenProblem> ScaleAsync(Game game, IntPtr window, string session, int losslessPid, LosslessShortcut shortcut, string tag, bool justStarted)
         {
             if (shortcut.Combo == 0) { Record(session, LosslessOutcome.NoShortcut); return LosslessFrameGenProblem.NoShortcut; }
-            if (!await ReturnToGameAsync(window))
-            {
-                DebugLogger.Log($"[Lossless] {tag}: {game.Name} isn't in front; not pressing");
-                Record(session, LosslessOutcome.NotInFront);
-                return LosslessFrameGenProblem.NotInFront;
-            }
-            Press(shortcut.Combo);
-            Record(session, LosslessOutcome.Asked, losslessPid, pressed: true);
-            bool toScale;
-            lock (Gate) toScale = LosslessScalingRules.AskedToScale(Sessions[session].Presses);
-            DebugLogger.Log($"[Lossless] {tag}: pressed {shortcut.Raw ?? "Ctrl + Alt + S"} for {game.Name} (asking to {(toScale ? "scale" : "stop")})");
-            _ = LogOutputAsync(losslessPid, window);
-            return LosslessFrameGenProblem.None;
+            var outcome = await PressForAsync(game, window, session, losslessPid, shortcut, tag, toScale: true, justStarted);
+            return outcome == LosslessOutcome.NotInFront ? LosslessFrameGenProblem.NotInFront : LosslessFrameGenProblem.None;
         }
 
         /// <summary>
@@ -1128,6 +1196,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int index);
