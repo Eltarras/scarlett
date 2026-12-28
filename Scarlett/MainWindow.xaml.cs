@@ -193,6 +193,8 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            // A game preset's refresh rate: the normal one while Scarlett is over the game.
+            GamePresets.WatchCover(() => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
             // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();

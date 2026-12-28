@@ -25,8 +25,8 @@ namespace Scarlett.Services
         /// <summary>
         /// Whether to minimise and restore Scarlett's window now: a reset is owed, Scarlett's main window is the one in
         /// front (not a game, not the menu or the sidebar over one), no preset switch is waiting or being written, no
-        /// game's preset is in force (the game's refresh rate is still on, so Scarlett would only be reset again at the
-        /// next change), the sleep flow is idle and Scarlett isn't closing. Desktop mode keeps the window hidden, so it
+        /// game's preset is in force (its refresh rate comes back when the game does, also after a visit to Home at the normal
+        /// one, so Scarlett would only be reset again and again), the sleep flow is idle and Scarlett isn't closing. Desktop mode keeps the window hidden, so it
         /// waits too.
         /// </summary>
         internal static bool ResetNow(bool owed, bool scarlettInFront, bool switchBusy, bool presetInForce, bool sleepIdle,

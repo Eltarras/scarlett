@@ -1835,6 +1835,7 @@ namespace Scarlett.Services.Power
                     {
                         _frontChild = (pid, key);
                         DebugLogger.Log($"[Power] the program in front (process {pid}) was started by a listed program of a game added by hand: it counts as that game's");
+                        GamePresets.FrontSoon();
                         Tick();
                     }
                     return;
@@ -1912,6 +1913,9 @@ namespace Scarlett.Services.Power
         /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>
         internal static bool IsRunningGameProcess(int pid) => Running.ContainsKey(pid);
 
+        /// <summary>The same for the program in front, also one started by a game added by hand (_frontChild). UI thread.</summary>
+        internal static bool IsGameInFront(int pid) => Running.ContainsKey(pid) || _frontChild?.Pid == pid;
+
         private static void RemoveRunning(int pid)
         {
             if (Running.Remove(pid, out var entry)) entry.Dispose();
@@ -1925,6 +1929,7 @@ namespace Scarlett.Services.Power
                 .MaxBy(game => game.LastPlayed);
             ProfileGame = StartingGame() ?? ForegroundGame;
             if ((ForegroundGame?.Key, ProfileGame?.Key) != before) Changed?.Invoke();
+            else GamePresets.FrontSoon(); // the game's program in front may only be known now, or its launch be over
             Tick();
         }
 
