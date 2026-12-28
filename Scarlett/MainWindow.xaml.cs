@@ -1285,6 +1285,7 @@ namespace Scarlett
             // A back button with nothing set is pressed all the time by the hand that holds the device: not worth a line.
             if (function is not { } run) return;
             DebugLogger.Log($"[Input] {button} press{(layer ? " (layer held)" : "")} (map: {context ?? "global"}): {(run.IsKey ? "keys" : run.Action)}");
+            if (run.IsKey && KeyCouldAnswerSteam()) return;
             if (run.IsKey && DeviceButtons.HoldsKeys(button)) DeviceButtonKeys.Press(button, run, context, layer);
             else RunDeviceFunction(run);
         }
@@ -1355,7 +1356,7 @@ namespace Scarlett
         {
             if (function.IsKey)
             {
-                TapKeys(function.Key);
+                if (!KeyCouldAnswerSteam()) TapKeys(function.Key);
                 return;
             }
             switch (function.Action)
@@ -1383,6 +1384,17 @@ namespace Scarlett
                     RunHoldAction(action);
                     break;
             }
+        }
+
+        /// <summary>
+        /// Steam asks the player something in front (DesktopControlsService.SteamAsksIn): a button's key is not typed there, as
+        /// it (Enter) could answer it. A license is only ever accepted by pointing at it and pressing.
+        /// </summary>
+        private static bool KeyCouldAnswerSteam()
+        {
+            if (!DesktopControlsService.SteamAsksIn(GameSession.ActualForegroundWindow)) return false;
+            DebugLogger.Log("[Keys] a device button's key isn't typed: Steam asks something");
+            return true;
         }
 
         /// <summary>
