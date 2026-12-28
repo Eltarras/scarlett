@@ -8531,7 +8531,7 @@ Menu · M    View · V</value>
     <comment>Controller settings — switch under Trackpad speed, on until turned off</comment>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>Вкл.: чем быстрее палец, тем дальше уходит курсор. Выкл.: одинаковое расстояние при любой скорости. При выключении, пока Scarlett работает, для подключённой мыши также отключается повышенная точность установки указателя.</value>
+    <value>Вкл.: чем быстрее палец, тем дальше уходит курсор. Выкл.: одинаковое расстояние при любой скорости. При выключении, пока Scarlett работает, для подключённой мыши также отключается повышенная точность установки указателя. Выбранная скорость тачпада тогда действует и для мыши.</value>
     <comment>Controller settings — what Pointer acceleration does; Enhance pointer precision is the name in Windows' mouse settings</comment>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">

@@ -8439,7 +8439,7 @@ X / Y · X / Y
     <value>تسارع المؤشر</value>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett.</value>
+    <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett. وتنطبق سرعة لوحة اللمس التي تختارها حينها على الماوس أيضًا.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>

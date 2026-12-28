@@ -8421,7 +8421,7 @@ Menu · M    Exibir · V</value>
     <value>Aceleração do ponteiro</value>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>Ativado: quanto mais rápido o dedo, mais longe vai o ponteiro. Desativado: a mesma distância em qualquer velocidade. Desativar também desliga Aumentar precisão do ponteiro para um mouse conectado enquanto o Scarlett está em execução.</value>
+    <value>Ativado: quanto mais rápido o dedo, mais longe vai o ponteiro. Desativado: a mesma distância em qualquer velocidade. Desativar também desliga Aumentar precisão do ponteiro para um mouse conectado enquanto o Scarlett está em execução. A velocidade do trackpad que você escolher também passa a valer para o mouse.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rejeição da palma pelo Scarlett (experimental)</value>

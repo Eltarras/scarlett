@@ -8439,7 +8439,7 @@ X / Y · X / Y
     <value>指针加速</value>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>开启：手指越快，指针移动得越远。关闭：无论快慢，距离都相同。关闭时，在 Scarlett 运行期间，已连接鼠标的“提高指针精确度”也会关闭。</value>
+    <value>开启：手指越快，指针移动得越远。关闭：无论快慢，距离都相同。关闭时，在 Scarlett 运行期间，已连接鼠标的“提高指针精确度”也会关闭。此时您选择的触控板速度也会作用于鼠标。</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Scarlett 防误触（实验性）</value>

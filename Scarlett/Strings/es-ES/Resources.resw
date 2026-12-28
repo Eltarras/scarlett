@@ -2715,7 +2715,7 @@
     <value>Aceleración del puntero</value>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>Activado: cuanto más rápido va el dedo, más lejos llega el puntero. Desactivado: la misma distancia a cualquier velocidad. Al desactivarlo, también se desactiva Mejorar precisión del puntero para un ratón conectado mientras Scarlett está en ejecución.</value>
+    <value>Activado: cuanto más rápido va el dedo, más lejos llega el puntero. Desactivado: la misma distancia a cualquier velocidad. Al desactivarlo, también se desactiva Mejorar precisión del puntero para un ratón conectado mientras Scarlett está en ejecución. La velocidad del panel táctil que elijas se aplica entonces también al ratón.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rechazo de la palma de Scarlett (experimental)</value>

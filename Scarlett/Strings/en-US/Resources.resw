@@ -8513,7 +8513,7 @@
     <comment>Controller settings — switch under Trackpad speed, on until turned off</comment>
   </data>
   <data name="TrackpadAccelerationDescription" xml:space="preserve">
-    <value>On: a faster finger moves the pointer further. Off: the same distance at any speed. Off also turns off Enhance pointer precision for a connected mouse while Scarlett is running.</value>
+    <value>On: a faster finger moves the pointer further. Off: the same distance at any speed. Off also turns off Enhance pointer precision for a connected mouse while Scarlett is running. A trackpad speed you choose then applies to the mouse too.</value>
     <comment>Controller settings — what Pointer acceleration does; Enhance pointer precision is the name in Windows' mouse settings</comment>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
