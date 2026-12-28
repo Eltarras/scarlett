@@ -824,6 +824,37 @@ namespace Scarlett.Tests
             Assert.True(scaling);
         }
 
+        [Theory] // chosen by the maintainer: a trip to the desktop counts, while the first minute lasts
+        [InlineData(6.0, 26.0)]
+        [InlineData(6.0, 50.0)]
+        [InlineData(30.0, 56.0)]
+        public void PressesAgainAfterATripToTheDesktop(double left, double back)
+        {
+            var (again, scaling) = Play(t => At(t, left), t => t >= left && t < back ? (false, 77, Small) : (true, 1, Full));
+            Assert.InRange(Assert.Single(again), back + 3, back + 3.3);
+            Assert.True(scaling);
+        }
+
+        [Theory]
+        [InlineData(58.0)] // back in time, but not for long enough
+        [InlineData(65.0)]
+        public void ATripToTheDesktopThatOutlastsTheMinuteIsLeftAlone(double back)
+        {
+            var (again, scaling) = Play(t => At(t, 6), t => t >= 6 && t < back ? (false, 77, Small) : (true, 1, Full), until: 80);
+            Assert.Empty(again);
+            Assert.False(scaling);
+        }
+
+        [Fact]
+        public void AGameWithAutoScaleInItsOwnProfileIsLeftToLosslessScaling()
+        {
+            LosslessPress Before(string settings, bool looksScaled) =>
+                LosslessScalingRules.BeforePress(toScale: true, looksScaled, LosslessScalingRules.AutoScaleFor(settings, HadesExe, "Hades") is { On: true, Own: true });
+            Assert.Equal(LosslessPress.LeaveToAutoScale, Before(Auto("false", "true"), looksScaled: false));
+            Assert.Equal(LosslessPress.AlreadyOn, Before(Auto("false", "true"), looksScaled: true));
+            Assert.Equal(LosslessPress.Press, Before(Auto("true", "false"), looksScaled: false)); // its own profile says no
+        }
+
         [Theory]
         [InlineData(6.0)]
         [InlineData(6.4)] // the change is seen a little before scaling ends
