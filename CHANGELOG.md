@@ -98,6 +98,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   awake, it came back from suspends of up to about 7 minutes, the longest tried. Those threads also brought 100 to 190 MB of
   memory back. Scarlett now clears that up to twice a second while the screen is on, which should leave about 10 to 30 MB
   most of the time. That clearing isn't tried with Forza yet. Forza can still close after the device has been asleep.
+- **Forza Horizon 6 is left out of that** (Experimental channel). In a test build that stopped it completely too, it closed
+  a few seconds after you resumed it from a longer suspend. It is now suspended as in 0.2.9.1, which costs 100 to 190 MB of
+  memory and about a quarter of a processor core while it is suspended. Whether that ends the closing isn't confirmed on a
+  handheld yet, and Forza can still close after the device has been asleep.
+- **Xbox Ally and Ally X: Scarlett checks that the controller is back after hibernation.** After a sleep that went on to
+  hibernate, the buttons and sticks could stay dead until Windows was restarted: the controller said it was on again, but
+  Windows didn't have it. Scarlett now looks, disconnects and reconnects the controller when it is missing, and keeps
+  trying a few times. A controller that takes longer than ten seconds to answer after waking is no longer given up on
+  until Scarlett's next start, on the ROG Ally too. Not tried on a handheld yet. Contributed by
+  [EddyArellanes](https://github.com/EddyArellanes). Reported by hupo224 on Reddit, and probably by f3zz3h.
 - **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
   disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
   back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
