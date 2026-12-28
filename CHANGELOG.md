@@ -64,7 +64,8 @@ tell us on Discord how it goes.
   tried on an X20 yet. Reported by Pezalski on Discord.
 - **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, as the Legion Go 2's does, **VRR** is at
   the top of the Refresh rate list in Quick access and the in-game menu, and in game presets. The screen then follows the
-  game's frames at its highest refresh rate. A fixed rate turns VRR off. Nothing changes until you choose. What a game
+  game's frames at its highest refresh rate, and the frame rate limit has more steps, up to 141 on a 144 Hz screen. The Game
+  Bar widget has VRR too. A fixed rate turns VRR off. Nothing changes until you choose. What a game
   preset changed is put back when the game ends or Scarlett closes. If the graphics driver refuses, Scarlett tells you.
   Experimental channel only, and not tried in games yet. In a dark scene some screens can flicker with VRR; choose a
   fixed rate then.

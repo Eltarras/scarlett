@@ -874,6 +874,9 @@ namespace Scarlett.Services
                             // VRR is the refresh rate chosen; null where the screen has none that Scarlett can set.
                             ["vrr"] = !livingRoom && AmdGraphics.Shown().FreeSync is { Supported: true } sync
                                 ? VrrRules.Live(true, sync.On, hz, rates.Count > 0 ? rates[0] : 0) == Vrr.On : null,
+                            // With VRR chosen: the highest frame rate limit and Dynamic target that make sense.
+                            ["vrrTop"] = !livingRoom && AmdGraphics.Shown().FreeSync is { Supported: true, On: true } on && rates.Count > 0 && hz >= rates[0]
+                                ? VrrRules.Ceiling(hz, on.Max) : null,
                         },
                         ["sys"] = new JsonObject
                         {

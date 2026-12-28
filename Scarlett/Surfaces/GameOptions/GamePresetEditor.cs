@@ -331,8 +331,8 @@ namespace Scarlett.Surfaces
                 {
                     int current = GamePresets.FrameLimitOf(Game) ?? DriverLimit();
                     var limit = _amd?.FrameLimit;
-                    int hz = usable.RefreshRate ?? _normal.RefreshRate ?? 0;
-                    var steps = FrameRateLimits.Steps(limit?.Min ?? 0, limit?.Max ?? 0, hz, current);
+                    var rate = VrrRules.Shown(usable, _normal);
+                    var steps = FrameRateLimits.Steps(limit?.Min ?? 0, limit?.Max ?? 0, rate.Hz, current, rate.Vrr ? ScreenRates.Fastest(rate.Hz, Vrr.On) : 0);
                     int next = GamePresetEdits.Stepped(steps, current, dir);
                     return next == current && !Follows(row) ? null : GamePresets.SetFrameLimitFromHome(Game, next);
                 }

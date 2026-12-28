@@ -965,18 +965,18 @@ namespace Scarlett.Services
         {
             var preset = (inForce && !IsOn(g) ? null : PresetOf(g)) ?? new GamePreset();
             var power = inForce ? PowerInForce(g, s) : PowerOf(g, s);
-            int hz = preset.Values?.RefreshRate ?? NormalRefreshSeen();
+            int hz = preset.Values?.RefreshRate is int own ? ScreenRates.Fastest(own, preset.Values.Vrr) : NormalRefreshSeen();
             int limit = FrameRateLimits.Target(preset.FrameLimit, SettingsStore.Data.DefaultFrameLimit) ?? AmdGraphics.FrameLimitSeen;
             return DynamicTarget.Effective(power.Fps, limit, hz);
         }
 
-        /// <summary>The normal refresh rate as <see cref="DynamicTargetSeen"/> takes it (Hz, 0 unknown): kept, or last read; never read here.</summary>
+        /// <summary>The normal refresh rate as <see cref="DynamicTargetSeen"/> takes it (Hz, 0 unknown; with VRR ScreenRates.Fastest): kept, or last read; never read here.</summary>
         private static int NormalRefreshSeen()
         {
             var d = SettingsStore.Data;
             lock (StateGate)
-                if (d.GamePresetApplied != null && d.GamePresetNormal?.RefreshRate is int kept) return kept;
-            return SeenForSummary()?.Normal.RefreshRate ?? 0;
+                if (d.GamePresetApplied != null && d.GamePresetNormal?.RefreshRate is int kept) return ScreenRates.Fastest(kept, d.GamePresetNormal.Vrr);
+            return SeenForSummary()?.Normal is { RefreshRate: int seen } normal ? ScreenRates.Fastest(seen, normal.Vrr) : 0;
         }
 
         /// <summary>
@@ -989,19 +989,19 @@ namespace Scarlett.Services
         public static (int Fps, int Highest) DynamicTargetOf(Game g, PowerSource s)
         {
             var preset = PresetOf(g) ?? new GamePreset();
-            int hz = preset.Values?.RefreshRate ?? NormalRefreshHz();
+            int hz = preset.Values?.RefreshRate is int own ? ScreenRates.Fastest(own, preset.Values.Vrr) : NormalRefreshHz();
             int highest = GamePresetEdits.DynamicHighest(preset, SettingsStore.Data.DefaultFrameLimit, AmdGraphics.FrameLimitSeen, hz);
             int limit = FrameRateLimits.Target(preset.FrameLimit, SettingsStore.Data.DefaultFrameLimit) ?? AmdGraphics.FrameLimitSeen;
             return (DynamicTarget.Effective(PowerOf(g, s).Fps, limit, hz), highest);
         }
 
-        /// <summary>The normal refresh rate (Hz, 0 unknown): the one kept while a preset is in force, else the one Windows keeps.</summary>
+        /// <summary>The normal refresh rate (Hz, 0 unknown; with VRR ScreenRates.Fastest): the one kept while a preset is in force, else the one Windows keeps.</summary>
         private static int NormalRefreshHz()
         {
             var d = SettingsStore.Data;
             lock (StateGate)
-                if (d.GamePresetApplied != null && d.GamePresetNormal?.RefreshRate is int kept) return kept;
-            try { return CommandCenterBridge.SavedDisplayMode().Hz; }
+                if (d.GamePresetApplied != null && d.GamePresetNormal?.RefreshRate is int kept) return ScreenRates.Fastest(kept, d.GamePresetNormal.Vrr);
+            try { return ScreenRates.FastestNow(CommandCenterBridge.SavedDisplayMode().Hz); }
             catch { return 0; }
         }
 

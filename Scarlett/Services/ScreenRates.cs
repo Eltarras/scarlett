@@ -32,6 +32,19 @@ namespace Scarlett.Services
             : VrrRules.Live(true, sync.On, hz, GamePresetEdits.Rates(CommandCenterBridge.DisplayModes(), w, h).LastOrDefault());
 
         /// <summary>
+        /// The most frames a second that make sense at a refresh rate: the rate, or with VRR a little below it
+        /// (VrrRules.Ceiling). Goes by the driver's state as last read, so it never waits.
+        /// </summary>
+        internal static int Fastest(int hz, Vrr? vrr) =>
+            vrr == Vrr.On && AmdGraphics.LastShown.FreeSync is { Supported: true } sync ? VrrRules.Ceiling(hz, sync.Max) : hz;
+
+        /// <summary>The same for the screen as it is now, at its refresh rate <paramref name="hz"/>.</summary>
+        internal static int FastestNow(int hz) => FollowsNow(hz) ? Fastest(hz, Vrr.On) : hz;
+
+        /// <summary>VRR is what the screen has now, at its refresh rate <paramref name="hz"/>.</summary>
+        internal static bool FollowsNow(int hz) => AmdGraphics.LastShown.FreeSync is { Supported: true, On: true, Max: > 0 } sync && hz >= sync.Max;
+
+        /// <summary>
         /// A choice from the menu, put in force. The error is what to show the player; with <see cref="VrrOutcome.NotOff"/>
         /// the refresh rate is set all the same.
         /// </summary>

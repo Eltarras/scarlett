@@ -79,6 +79,13 @@ namespace Scarlett.Services
         public static ScreenRate Shown(PresetValues usable, PresetValues normal) =>
             Entry(usable.RefreshRate ?? normal.RefreshRate ?? 0, Target(usable, normal));
 
+        /// <summary>
+        /// The most frames a second a game has with VRR and still stays inside what it covers: 3 below the highest rate, as
+        /// players commonly set it (141 on a 144 Hz screen).
+        /// </summary>
+        /// <param name="covered">The highest rate VRR covers; 0 when the screen doesn't say.</param>
+        public static int Ceiling(int hz, int covered) => Math.Max(0, (covered > 0 ? Math.Min(hz, covered) : hz) - 3);
+
         /// <summary>The VRR a choice stands for. A screen without VRR has none.</summary>
         public static Vrr? Of(ScreenRate choice, bool supported) => !supported ? null : choice.Vrr ? Vrr.On : Vrr.Off;
 
