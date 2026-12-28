@@ -1064,7 +1064,7 @@ namespace Scarlett.Surfaces
         public void ShowTourPreview(Border host)
         {
             _tourMenuShowing = true;
-            _menuGame = new Game { Key = "tour:trailbound", Name = "Trailbound", Source = GameSource.Steam };
+            _menuGame = new Game { Key = "tour:sample", Name = SampleGames.Main, Source = GameSource.Steam };
             _model.Preview(_menuGame.Key); // the preview shows the menu as it is over a game
             _menuState = null;
             BuildGameMenu(host);
@@ -3555,7 +3555,7 @@ namespace Scarlett.Surfaces
         {
             var g = _menuGame!;
             var others = _tourMenuShowing
-                ? new List<SuspendedGame> { new() { Key = "tour:fablewood", Name = "Fablewood", At = DateTime.Now.AddMinutes(-14) } }
+                ? new List<SuspendedGame> { new() { Key = "tour:suspended", Name = SampleGames.Building, At = DateTime.Now.AddMinutes(-14) } }
                 : _model.SwitchTargets(g.Key);
             bool shelf = others.Count > 0;
             bool rail = _menuRail;
@@ -3695,6 +3695,7 @@ namespace Scarlett.Surfaces
                     // The clip (first frame frozen, plays when highlighted); without one, the game's art.
                     string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
                     var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", SuspendedFor(DateTime.Now - other.At)), null, out var words);
+                    if (_tourMenuShowing) card.Background = ShellPreview.TileArt(other.Name);
                     if (art == null && game != null) _ = FillCardArtAsync(card, game);
                     if (SettingsStore.Data.ClipsInMenu && other.Clip != null)
                     {
@@ -3733,7 +3734,7 @@ namespace Scarlett.Surfaces
         private Border MenuGameThumb(Game g)
         {
             Brush? art = _tourMenuShowing
-                ? new ImageBrush { ImageSource = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill }
+                ? ShellPreview.TileArt(SampleGames.Main)
                 : g.LocalCover is { } cover ? ClipSheet.ArtBrush(cover, 240) : ClipSheet.ArtBrush(g.LocalLandscape ?? g.LocalHero);
             var thumb = new Border
             {

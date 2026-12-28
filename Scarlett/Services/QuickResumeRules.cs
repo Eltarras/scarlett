@@ -103,18 +103,34 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Stops the threads that run on in a frozen process. Only those nothing has stopped yet: the others, held by the
-        /// freeze or by the game itself, are left as they were. Looks again after stopping some, since one of them may have
-        /// started another; three times at most.
+        /// Games whose threads that run on in a freeze are left running, by their program's file name (which covers every
+        /// store's copy). Forza Horizon 6: with its seven stopped too, it closed a few seconds after the resume each time it
+        /// had been suspended for more than a few minutes, also without any sleep (Legion Go 2, 2026-12-27 and 28). With
+        /// them running it had come back from such suspends.
         /// </summary>
+        private static readonly string[] ThreadsRunOn = { "ForzaHorizon6.exe" };
+
+        /// <summary>Whether what runs on in this frozen program is stopped too. Not in one that can't be read: that costs some memory, the other way could cost the game.</summary>
+        /// <param name="program">The program the process runs, with or without its path; null when it can't be read.</param>
+        internal static bool StopsRunning(string? program) =>
+            program != null && !ThreadsRunOn.Contains(program[(program.LastIndexOfAny(new[] { '\\', '/' }) + 1)..], StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Stops the threads that run on in a frozen process, unless it is one of the games that need them
+        /// (<see cref="StopsRunning"/>). Only those nothing has stopped yet: the others, held by the freeze or by the game
+        /// itself, are left as they were. Looks again after stopping some, since one of them may have started another; three
+        /// times at most.
+        /// </summary>
+        /// <param name="program">The program the process runs, with or without its path; null when it can't be read.</param>
         /// <param name="threads">The threads there are now, by ID.</param>
         /// <param name="stop">Stops one once more, and gives how many times it was stopped before; below 0 when it couldn't.</param>
         /// <param name="letGo">Takes one of those stops back.</param>
         /// <returns>Those that ran and were stopped, and how many couldn't be looked at the last time.</returns>
-        internal static (List<int> Stopped, int Failed) StopRunning(Func<IReadOnlyCollection<int>> threads, Func<int, int> stop, Func<int, int> letGo)
+        internal static (List<int> Stopped, int Failed) StopRunning(string? program, Func<IReadOnlyCollection<int>> threads, Func<int, int> stop, Func<int, int> letGo)
         {
             var stopped = new List<int>();
             int failed = 0;
+            if (!StopsRunning(program)) return (stopped, failed);
             for (int look = 0; look < 3; look++)
             {
                 int before = stopped.Count;
