@@ -733,6 +733,12 @@ namespace Scarlett.Services.Library
                     // the original's. Only what it has on disk (GameSources.Launchers).
                     if (game.Source == GameSource.RecompLauncher && (landscape ? game.LocalLandscape : LocalSource(game, kind)) is string theirs
                         && CopyLocal(theirs, file + "_local")) return file + "_local";
+                    // It has no square ones: a tile is composed of the banner and logo it has, or shows the cover.
+                    if (game.Source == GameSource.RecompLauncher && kind == ArtKind.Square)
+                    {
+                        if ((game.LocalHero ?? game.LocalLandscape) != null) return null;
+                        if (game.LocalCover is string cover && CopyLocal(cover, file + "_local")) return file + "_local";
+                    }
                     // An emulated game's box art that ES-DE or RetroArch already scraped is the right edition of the game.
                     if (kind == ArtKind.Cover && game.Source == GameSource.Emulated && game.LocalCover is string scraped
                         && CopyLocal(scraped, file + "_local")) return file + "_local";
@@ -966,7 +972,8 @@ namespace Scarlett.Services.Library
                         }
                 return null;
             }
-            string? program = game.LaunchKind == LaunchKind.Exe && File.Exists(game.LaunchTarget) ? game.LaunchTarget
+            // (RecompLauncher's games all start its program, whose icon says nothing about them.)
+            string? program = game.LaunchKind == LaunchKind.Exe && game.Source != GameSource.RecompLauncher && File.Exists(game.LaunchTarget) ? game.LaunchTarget
                 : game.Source != GameSource.Manual && game.InstallDir is string dir && Directory.Exists(dir)
                     ? new DirectoryInfo(dir).EnumerateFiles("*.exe").OrderByDescending(exe => exe.Length).FirstOrDefault()?.FullName
                     : null;
