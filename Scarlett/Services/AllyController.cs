@@ -574,22 +574,16 @@ namespace Scarlett.Services
             return HidD_GetFeature(h, reply, reply.Length) && reply[2] == cmd ? reply : null;
         }
 
-        private static bool Ready(SafeFileHandle h)
-        {
-            for (int i = 0; i < 6; i++)
+        private static readonly AllyReadiness Readiness = new();
+
+        private static bool Ready(SafeFileHandle h) => Readiness.Check(
+            () =>
             {
-                var buf = new byte[ReportLength];
-                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdCheckReady; buf[3] = 1;
-                if (HidD_SetFeature(h, buf, buf.Length))
-                {
-                    var reply = new byte[ReportLength];
-                    reply[0] = ReportId;
-                    if (HidD_GetFeature(h, reply, reply.Length) && reply[2] == CmdCheckReady) return true;
-                }
-                System.Threading.Thread.Sleep(2);
-            }
-            return false;
-        }
+                var greeting = StickLightingReports.Greeting(ReportId);
+                if (!HidD_SetFeature(h, greeting, greeting.Length))
+                    DebugLogger.Log($"[Ally] ASUS greeting failed: {Marshal.GetLastWin32Error()}");
+            },
+            () => Query(h, CmdCheckReady) != null, System.Threading.Thread.Sleep);
 
         private static SafeFileHandle? OpenConfig()
         {
