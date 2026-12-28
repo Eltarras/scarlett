@@ -83,6 +83,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
   Command Center widget and the installer stay in English. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
+- **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
+  Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
+  them were plain coloured tiles before.
 
 ## 0.2.9.1 (2026-12-26)
 
