@@ -115,6 +115,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Lossless Scaling. If scaling goes off by itself in the first minute, as when the game changes its window or loses the
   front, Scarlett presses again, twice at most, and not after you switch it off yourself. Not tried with the real
   Lossless Scaling yet. Looked into after a report by Old_Bat_9125 on Reddit; whether it was the cause there isn't known.
+- **The game stays in view while Lossless Scaling starts.** Turning frame generation on or changing it restarts Lossless
+  Scaling, and its window used to open over the game for a moment. Scarlett now starts it minimized, also when it scales a
+  game as it starts, and the game keeps the front. A window that opens all the same is minimized at once. **Open Lossless
+  Scaling** still shows its window. Not tried with the real Lossless Scaling yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.

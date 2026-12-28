@@ -345,6 +345,25 @@ namespace Scarlett.Services
             return (right - left) * (bottom - top) * 100 >= (long)display.Width * display.Height * 95;
         }
 
+        /// <summary>Starts Lossless Scaling minimized: its own option, for this start only (its developer names it on Steam, 2023).</summary>
+        public const string StartMinimized = "-StartMinimized";
+
+        /// <summary>
+        /// Whether a window of Lossless Scaling's, started by Scarlett for the game in front, is to be minimized: any that shows,
+        /// but not the scaled output, which is always on top and may be up already with Auto Scale.
+        /// </summary>
+        public static bool InTheWay(bool visible, bool minimized, bool topmost) => visible && !minimized && !topmost;
+
+        /// <summary>
+        /// Whether a window says Lossless Scaling is about set up: one that shows, minimized or not. Started minimized with
+        /// "Minimize to tray" on (<paramref name="toTray"/>) none ever shows, and its main window, hidden, says it.
+        /// </summary>
+        public static bool IsUp(bool visible, bool hasTitle, ScreenBox size, bool toTray) =>
+            visible || toTray && hasTitle && size.Width >= 320 && size.Height >= 200;
+
+        /// <summary>"Minimize to tray" is on in Lossless Scaling's settings.</summary>
+        public static bool MinimizesToTray(string? settingsXml) => IsValue(Element(ParseSettings(settingsXml)?.Root, "MinimizeToTray")?.Value, "true");
+
         /// <summary>
         /// Before a press meant to turn scaling on: not when it is on already, nor when Lossless Scaling's Auto Scale turns it
         /// on by itself, which can come a moment later than this look. A press the player asked for to turn it on or off
