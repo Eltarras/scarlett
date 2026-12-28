@@ -5,10 +5,45 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.9.2 (2026-12-29)
+
+This experimental build has new features and fixes to try before the next stable release. Only the Experimental update channel
+offers it. Most of it has been tried only on a Windows test PC, not on a real handheld, so some things can be broken. Please
+tell us on Discord how it goes.
+
+- **Steam's license and other questions no longer wait unseen behind the loading screen.** Before the first start of some
+  games, Steam shows a license you have to accept, and it draws it inside its own main window, where Scarlett didn't
+  notice it. Scarlett now sees in Steam's log that Steam is waiting, says what for (a license, which version, cloud saves
+  or something else) and shows the right window at a press. You read and accept the license in Steam yourself, and the
+  controller works there even with desktop controls off: the left stick moves the pointer, the right stick scrolls, A
+  chooses and Y goes back to Scarlett. When Steam has your answer, the loading screen comes back. If you cancel, you are
+  soon back on the game's page, which says the license wasn't accepted. Before you install such a game, its page says that
+  Steam may ask. Checked against the logs of a real license, not tried with one yet. Reported by CowpokeMorgan on Reddit.
+- **Scarlett asks for the version again with a current Steam.** In December, Steam began to keep its list of games in 256
+  small files instead of one, and Scarlett no longer found it. Besides the version question, that took away game names in
+  your language and the offer of Mouse controls. Both the old and the new form are read now.
 - **Home runs at its normal refresh rate while a game waits behind it.** With a game preset that sets a lower refresh rate,
   such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
   to the normal rate while you are on Home and sets the game's again when you return to it. Not tried on a
   handheld yet.
+- **Experimental: Enhanced trackpad on the Legion Go 2.** It takes the place of Quicker trackpad and is off until you turn
+  it on, also if you had Quicker trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
+  Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
+  missing. It works on Scarlett's own screens, on the desktop and in other programs, and in every game without anti-cheat;
+  the game's **Options → Controls → Enhanced trackpad** turns it off for one. With an anti-cheat game suspended in Quick
+  Resume it keeps working on the desktop, in other programs and in games that show a pointer. While one is running it works
+  on Scarlett's own screens only. It stays off in games with anti-cheat, in games Scarlett can't check for it, in streams and
+  over programs that run as administrator. Settings and Quick access say when it is off and why. On the Experimental channel
+  only. Not tried on a handheld yet.
+- **Experimental: Trackball on the Legion Go 2.** After a quick flick on the trackpad the pointer glides on and slows down,
+  like a spinning ball: Short, Medium or Long, off at first. It is under Enhanced trackpad for Scarlett and Windows, and each
+  game has its own under **Options → Controls**, where a flick keeps turning the view for a moment. Touch the trackpad to
+  stop it; a short tap also clicks. Not tried on a handheld yet.
+- **Experimental: trackpad speed and pointer acceleration on the Legion Go 2.** Two rows under Enhanced trackpad while it is
+  on. **Trackpad speed** goes from 1 to 10, or stays as you have it in Windows. **Pointer acceleration** off moves the
+  pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected
+  mouse. Both change Windows' own settings while Scarlett runs, and yours come back when you turn them off, when Scarlett
+  closes, and if it crashes. They need Windows 11 24H2 or newer. Not tried on a handheld yet.
 - **Xbox games can install through Microsoft's own Store tool** (Experimental channel). Scarlett normally asks Windows itself to
   install Xbox and Game Pass games, through a part of Windows that Microsoft means for its own apps. If Windows ever refuses
   that, Microsoft's Store tool now takes over, but only before a download has begun. To always use the tool, turn on
@@ -177,28 +212,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Scaling, and its window used to open over the game for a moment. Scarlett now starts it minimized, also when it scales a
   game as it starts, and the game keeps the front. A window that opens all the same is minimized at once. **Open Lossless
   Scaling** still shows its window. Not tried with the real Lossless Scaling yet.
-- **Experimental: Enhanced trackpad on the Legion Go 2.** It takes the place of Quicker trackpad and is off until you turn
-  it on, also if you had Quicker trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
-  Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
-  missing. It now also works in Windows itself and in other programs, such as Start, Windows Settings, the Microsoft Store
-  and the Xbox app, not only on Scarlett's own screens and with desktop controls. It works right after a tap, while you drag
-  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. It stays off over programs
-  that run as administrator. On the Experimental channel only. Not tried on a handheld yet.
-- **Experimental: Enhanced trackpad works in more places on the Legion Go 2.** With it on, it now works in every game
-  without anti-cheat, and you can turn it off for one: the game's **Options → Controls → Enhanced trackpad**. A choice you
-  made for a game stays. With an anti-cheat game suspended in Quick Resume it keeps working on the desktop, in other
-  programs and in games that show a pointer. While one is running it works on Scarlett's own screens only. It stays off in
-  games with anti-cheat, in games Scarlett can't check for it, and in streams. Settings and Quick access say when it is off
-  and why. It also no longer misses the first strokes after you switch to another program. Not tried on a handheld yet.
-- **Experimental: trackpad speed and pointer acceleration on the Legion Go 2.** Two rows under Enhanced trackpad while it is
-  on. **Trackpad speed** goes from 1 to 10, or stays as you have it in Windows. **Pointer acceleration** off moves the
-  pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected
-  mouse. Both change Windows' own settings while Scarlett runs, and yours come back when you turn them off, when Scarlett
-  closes, and if it crashes. They need Windows 11 24H2 or newer. Not tried on a handheld yet.
-- **Experimental: Trackball on the Legion Go 2.** After a quick flick on the trackpad the pointer glides on and slows down,
-  like a spinning ball: Short, Medium or Long, off at first. It is under Enhanced trackpad for Scarlett and Windows, and each
-  game has its own under **Options → Controls**, where a flick keeps turning the view for a moment. Touch the trackpad to
-  stop it; a short tap also clicks. Not tried on a handheld yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.
@@ -243,17 +256,6 @@ channel offers it. Little of it has been tried on a real handheld or PC yet, so 
 - **A question from Steam or another launcher is easier to notice while a game starts.** The loading screen now says
   "Steam needs you", with a button that shows the window, after about three seconds. Before, it was one small line after
   fifteen. The windows launchers open at every start, such as Steam's "Launching…", don't count.
-- **Steam's license and other questions no longer wait unseen behind the loading screen.** Before the first start of some
-  games, Steam shows a license you have to accept, and it draws it inside its own main window, where Scarlett didn't
-  notice it. Scarlett now sees in Steam's log that Steam is waiting, says what for (a license, which version, cloud saves
-  or something else) and shows the right window at a press. You read and accept the license in Steam yourself, and the
-  controller works there even with desktop controls off: the left stick moves the pointer, the right stick scrolls, A
-  chooses and Y goes back to Scarlett. When Steam has your answer, the loading screen comes back. If you cancel, you are
-  soon back on the game's page, which says the license wasn't accepted. Before you install such a game, its page says that
-  Steam may ask. Checked against the logs of a real license, not tried with one yet. Reported by CowpokeMorgan on Reddit.
-- **Scarlett asks for the version again with a current Steam.** In December, Steam began to keep its list of games in 256
-  small files instead of one, and Scarlett no longer found it. Besides the version question, that took away game names in
-  your language and the offer of Mouse controls. Both the old and the new form are read now.
 - **Add a whole folder of games at once.** Library → Add a game → **Scan a folder for games**: open the folder your
   games are in with the controller, choose Scan this folder, and Scarlett lists the games in it and its subfolders.
   Add all takes every one, or A adds one and stays in the list for the next. Each game folder is one game, named after
