@@ -237,6 +237,25 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>
+        /// Windows keeps only the small hibernation file, which serves its fast startup and can't hold a hibernated PC (powercfg
+        /// /h /type reduced). Whether <see cref="CanHibernate"/> says no there already isn't documented. False when it can't be read.
+        /// </summary>
+        public static bool OnlyFastStartupFile
+        {
+            get
+            {
+                IntPtr capabilities = Marshal.AllocHGlobal(256);
+                try
+                {
+                    // SYSTEM_POWER_CAPABILITIES: HiberFileType is the byte at 22 (winnt.h), HIBERFILE_TYPE_REDUCED is 1.
+                    return GetPwrCapabilities(capabilities) && Marshal.ReadByte(capabilities, 22) == 1;
+                }
+                catch { return false; }
+                finally { Marshal.FreeHGlobal(capabilities); }
+            }
+        }
+
         [DllImport("powrprof.dll")]
         [return: MarshalAs(UnmanagedType.U1)]
         private static extern bool IsPwrHibernateAllowed();
