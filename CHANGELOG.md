@@ -48,6 +48,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **LB and RB move in Task View in Xbox mode.** They did nothing there; now they go left and right, as the D-pad does. This
+  works when Task View was opened with Scarlett (a hold shortcut, the View button or a widget button), like the other
+  buttons there. Not tried on a handheld yet. Reported in an app report.
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
   are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
   still aren't suspended at all.
