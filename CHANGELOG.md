@@ -34,6 +34,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **ROG Allys: stick lights that match the screen** (Experimental channel). Turn on **Settings → System → Lights → Match the
+  screen in games**, and in your library's games the lights take their colours from the picture: each stick from its half,
+  or both in one colour. They follow calmly, about half a second behind, never brighter than the Brightness you chose, and
+  a limit that can't be turned off keeps them from flashing with the picture. Outside games, below 20% battery and with
+  Energy saver on, they show the lights you chose. Nothing is put into the game, and no picture is saved or sent. If the
+  controller has trouble while the lights change, the setting turns itself off and says so. Off by default. Not tried on a
+  handheld yet; the Legion Go line-up doesn't have it. Suggested by Vincent K. Badguy and King26 on Discord.
 - **Report a problem sends everything you wrote.** What you added was cut off after 200 characters. The report now carries
   up to 4,000, with names, addresses and keys taken out of all of it as before. Found through app reports that ended in the
   middle of a sentence.
