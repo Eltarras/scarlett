@@ -1444,6 +1444,18 @@ namespace Scarlett.Surfaces
             }, game ? Palette.Danger : null);
         }
 
+        /// <summary>Hibernate's icon, drawn, because Windows' icon font has no snowflake.</summary>
+        private const string Snowflake = "M12,2 L12,22 M3.3,7 L20.7,17 M20.7,7 L3.3,17 M9.5,3.5 L12,6 L14.5,3.5 M9.5,20.5 L12,18 L14.5,20.5";
+
+        private static FrameworkElement SnowflakeIcon()
+        {
+            var icon = ControllerMapPreview.Shape(Snowflake, null, Paint(Palette.Text), 1.5, round: true);
+            icon.Stretch = Stretch.Uniform;
+            icon.Width = icon.Height = TypeRamp.Title;
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            return icon;
+        }
+
         /// <summary>
         /// The Hibernate tile: at once, as Sleep does. It only asks after a hibernate the device couldn't come back from, until
         /// one has worked again.
@@ -4792,7 +4804,7 @@ namespace Scarlett.Surfaces
                         Child = new StackPanel
                         {
                             Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-                            Children = { new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
+                            Children = { t.Icon == Snowflake ? SnowflakeIcon() : new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
                         },
                     };
                     Grid.SetColumn(tile, i);
@@ -5182,7 +5194,7 @@ namespace Scarlett.Surfaces
                         (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null),
                     };
                     if (HibernateTile.Shown)
-                        tiles.Insert(1, (L10n.Get("Hibernate"), "\uE9CA", MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere))));
+                        tiles.Insert(1, (L10n.Get("Hibernate"), Snowflake, MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere))));
                     ActionTiles(body, tiles.ToArray());
                     // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
                     // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
