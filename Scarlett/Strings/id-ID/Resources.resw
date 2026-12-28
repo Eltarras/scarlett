@@ -12617,6 +12617,7 @@
     <value>Pilih folder yang hanya berisi data simpanan game ini.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>Performa</value></data>
   <data name="ArtworkOwnImage" xml:space="preserve">
     <value>Gunakan gambar sendiri</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
