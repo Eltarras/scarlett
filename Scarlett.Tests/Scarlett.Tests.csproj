@@ -279,6 +279,7 @@
     <Compile Include="../Scarlett/Services/Sleep/SuspendCatchRules.cs" Link="Sleep/SuspendCatchRules.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SuspendCatchNote.cs" Link="Sleep/SuspendCatchNote.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernatePlanner.cs" Link="Sleep/HibernatePlanner.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/HibernateTile.cs" Link="Sleep/HibernateTile.cs" />
     <Compile Include="../Scarlett/Services/Sleep/IdleSleepRules.cs" Link="Sleep/IdleSleepRules.cs" />
     <Compile Include="../Scarlett/Services/NoticeRules.cs" Link="Services/NoticeRules.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernateTimeoutPlans.cs" Link="Sleep/HibernateTimeoutPlans.cs" />

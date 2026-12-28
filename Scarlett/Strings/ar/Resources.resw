@@ -13148,4 +13148,28 @@ X / Y · X / Y
     <value>أكّد في مشغّل Epic Games لإلغاء تثبيت {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>إسبات</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>يقطع الطاقة بعد حوالي دقيقة حتى لا تُستنزف البطارية. يستغرق بدء التشغيل وقتًا أطول قليلًا.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>يقطع الطاقة حتى لا تُستنزف البطارية. يستغرق بدء التشغيل وقتًا أطول قليلًا.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>هل تريد إدخال الجهاز في الإسبات؟</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>في المرة الماضية تعذّر على جهازك العودة من الإسبات. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>لم ينجح الإسبات</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
 </root>
