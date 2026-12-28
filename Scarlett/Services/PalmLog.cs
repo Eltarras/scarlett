@@ -8,13 +8,17 @@ namespace Scarlett.Services
     /// <summary>
     /// What <see cref="PalmRules"/> says of the touches, put into lines for the log: at most one a minute, with the touches
     /// one by one, so one evening's play shows which rule was wrong about which, and which only just let one through. How
-    /// long and how far, never where, and nothing about what was in front. No Windows calls.
+    /// long, how far and what it did, never where, and nothing about what was in front. No Windows calls.
     /// </summary>
-    internal sealed class PalmLog
+    /// <param name="clock">The time of day of a moment on the reports' clock: the pauses between touches tell a trial's steps apart.</param>
+    internal sealed class PalmLog(Func<double, DateTime> clock)
     {
         internal const double EveryMs = 60_000;
-        /// <summary>So many touches are listed in a line; the ones that tell nothing are left out first.</summary>
-        internal const int Listed = 40;
+        /// <summary>
+        /// So many touches are listed in a line; the ones that tell nothing are left out first. More than anyone makes in a
+        /// minute without stroking all the while, so each touch of a trial is there; a full line is 3 to 5 KB.
+        /// </summary>
+        internal const int Listed = 60;
 
         private readonly List<PalmTouch> _touches = new();
         private double _since;
@@ -35,19 +39,22 @@ namespace Scarlett.Services
         /// <summary>The line, if its minute is over.</summary>
         internal string? Due(double now) => _touches.Count > 0 && now - _since >= EveryMs ? Line() : null;
 
+        /// <summary>When the line under way will be due; null without one.</summary>
+        internal double? DueAt => _touches.Count > 0 ? _since + EveryMs : null;
+
         /// <summary>What wasn't logged yet, or null.</summary>
         internal string? Rest() => _touches.Count > 0 ? Line() : null;
 
         /// <summary>Everything since the start, for the end; null when neither the trackpad nor the right stick was used.</summary>
         internal string? Total()
         {
-            var all = _all.With(new Sum(0, 0, 0, 0, 0, 0, _uses));
+            var all = _all.With(new Sum(0, 0, 0, 0, 0, 0, 0, _uses));
             return all.Touches == 0 && all.Uses == 0 ? null : "in all: " + all;
         }
 
         private string Line()
         {
-            var sum = new Sum(_touches.Count, _touches.Count(t => t.Ignored), _touches.Count(t => t.FreedMs != null), _touches.Count(t => t.Near != PalmReason.None),
+            var sum = new Sum(_touches.Count, _touches.Count(t => t.Ignored), _touches.Count(t => t.Ignored && t.DidSomething), _touches.Count(t => t.FreedMs != null), _touches.Count(t => t.Near != PalmReason.None),
                 _touches.Count(t => Meanwhile(t.Stick)), _touches.Count(t => Meanwhile(t.Buttons)), _uses);
             _all = _all.With(sum);
             _uses = 0;
@@ -73,20 +80,27 @@ namespace Scarlett.Services
             return by.Length == 0 ? "" : $", {name}: {string.Join(", ", by)}";
         }
 
-        private readonly record struct Sum(int Touches, int Ignored, int Freed, int Near, int Stick, int Buttons, int Uses)
+        private readonly record struct Sum(int Touches, int Ignored, int Harmful, int Freed, int Near, int Stick, int Buttons, int Uses)
         {
-            internal Sum With(Sum more) => new(Touches + more.Touches, Ignored + more.Ignored, Freed + more.Freed, Near + more.Near, Stick + more.Stick, Buttons + more.Buttons, Uses + more.Uses);
+            internal Sum With(Sum more) => new(Touches + more.Touches, Ignored + more.Ignored, Harmful + more.Harmful, Freed + more.Freed, Near + more.Near, Stick + more.Stick, Buttons + more.Buttons, Uses + more.Uses);
 
-            public override string ToString() => $"{Touches} touches, {Ignored} would have been ignored, {Freed} held at first and let go for moving, {Near} nearly held, "
+            public override string ToString() => $"{Touches} touches, {Ignored} would have been ignored ({Harmful} of them moved the pointer or clicked), {Freed} held at first and let go for moving, {Near} nearly held, "
                 + $"{Stick} with the right stick in use (used {Uses} times), {Buttons} with A, B, X or Y";
         }
 
-        /// <summary>"stick 480 ms 0.4 mm (0.2 in 100 ms), stick from 0 for 480 ms", "ok 90 ms 21 mm, stick 240 ms before".</summary>
-        private static string Text(PalmTouch t) => $"{Names(t.Held)} {F(t.Ms)} ms {Mm(t.Mm)} mm"
-            + ((t.Held & (PalmReason.Stick | PalmReason.Buttons | PalmReason.NotMeant)) != 0 && t.FreedMs == null ? $" ({Mm(t.EarlyMm)} in {F(PalmRules.FreeMs)} ms)" : "")
+        /// <summary>
+        /// "14:03:12.4 stick 480 ms 0.4 mm (0.2 in 100 ms), stick from 0 for 480 ms, did nothing", "14:03:15.0 ok 90 ms 21 mm,
+        /// stick 240 ms before, moved": when it landed, and one that was over within the 100 ms went all its way in them.
+        /// </summary>
+        private string Text(PalmTouch t) => $"{clock(t.At).ToString("HH:mm:ss.f", CultureInfo.InvariantCulture)} {Names(t.Held)} {F(t.Ms)} ms {Mm(t.Mm)} mm"
+            + (t.Ms > PalmRules.FreeMs ? $" ({Mm(t.EarlyMm)} in {F(PalmRules.FreeMs)} ms)" : "")
             + (t.FreedMs is { } freed ? $", free after {F(freed)} ms" : "")
             + Use("stick", t.Stick) + Use("buttons", t.Buttons) + ((t.Near & PalmReason.Edge) != 0 ? ", near the edge" : "")
-            + (t.Others ? ", with another finger" : "") + (t.Lost ? ", became a palm" : "") + (t.Misplaced > 0 ? $", {t.Misplaced} impossible places" : "");
+            + (t.Others ? ", with another finger" : "") + (t.Lost ? ", became a palm" : "") + (t.Misplaced > 0 ? $", {t.Misplaced} impossible places" : "")
+            + Did(t.Did);
+
+        private static string Did(PalmDid did) => (did & PalmDid.Moved) != 0 ? (did & PalmDid.Clicked) != 0 ? ", moved and clicked" : ", moved"
+            : (did & PalmDid.Clicked) != 0 ? ", clicked" : (did & PalmDid.Unheard) != 0 ? ", what it did wasn't heard" : ", did nothing";
 
         private static string Use(string name, PalmUse use) => (use.Before > 0 ? $", {name} {F(use.Before.Value)} ms before" : "")
             + (use.From is { } from ? $", {name} from {F(from)} for {F(use.For)} ms" : "");

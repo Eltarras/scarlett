@@ -252,9 +252,14 @@ namespace Scarlett.Services
             return ok;
         }
 
+        private static long _pressSentAt;
+        /// <summary>When <see cref="SetMouseButton"/> last pressed (Stopwatch ticks), to tell it from a tap on the trackpad (PalmWatch). Any thread.</summary>
+        internal static long PressSentAt => System.Threading.Volatile.Read(ref _pressSentAt);
+
         /// <summary>A mouse button the desktop controls press: 0 left, 1 right, 2 middle.</summary>
         internal static bool SetMouseButton(int button, bool down)
         {
+            if (down) System.Threading.Volatile.Write(ref _pressSentAt, Stopwatch.GetTimestamp()); // before it can be heard
             uint flags = button switch
             {
                 0 => down ? 0x0002u : 0x0004u, // LEFTDOWN / LEFTUP

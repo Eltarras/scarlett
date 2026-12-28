@@ -15,8 +15,21 @@ namespace Scarlett.Tests
             internal readonly List<PalmTouch> Ended = new();
             internal double Now = 5000;
             internal RightHand Hand = RightHand.Free;
+            /// <summary>A lifted touch is told as Scarlett does it, once what it did is known; otherwise at once.</summary>
+            internal bool Waits;
+            internal bool Heard = true;
 
-            internal void Send(params PadFinger[] fingers) => Rules.Report(fingers, Now, Hand, Ended);
+            internal void Send(params PadFinger[] fingers)
+            {
+                Rules.Report(fingers, Now, Hand, Heard, Ended);
+                if (!Waits) Settle();
+            }
+
+            internal PalmTouch Settle()
+            {
+                Rules.Settle(double.PositiveInfinity, Ended);
+                return Ended.LastOrDefault();
+            }
 
             /// <summary>One finger from (x, y) going dx in ms, and its lift.</summary>
             internal PalmTouch Touch(double dx, double ms, double x = 14, double y = 14, bool meant = true, Action<double>? each = null)
@@ -29,7 +42,7 @@ namespace Scarlett.Tests
                     Send(new PadFinger(1, meant, true, x + dx * i / n, y));
                 }
                 Send();
-                return Ended.Last();
+                return Ended.LastOrDefault();
             }
 
             internal static RightHand StickAt(double at, bool now = false) => new(now, false, at, double.NegativeInfinity);
@@ -256,40 +269,182 @@ namespace Scarlett.Tests
             Assert.InRange(touch.EarlyMm, 0.45, 0.55); // what the way out went by
         }
 
+        [Theory]
+        [InlineData(20, 80, 20)]
+        [InlineData(20, 400, 5)]
+        [InlineData(0, 300, 0)]
+        public void HowFarATouchWentAtFirstIsKnownAlsoWhenNothingHeldIt(double mm, double ms, double early)
+        {
+            var touch = new Pad().Touch(mm, ms);
+            Assert.Equal(PalmReason.None, touch.Held);
+            Assert.Equal(early, touch.EarlyMm, 3);
+        }
+
+        [Fact]
+        public void ATouchKnowsWhenItLanded()
+        {
+            var pad = new Pad();
+            pad.Now = 7000;
+            Assert.Equal(7000, pad.Touch(4, 600).At);
+        }
+
+        [Fact]
+        public void MovementAndPressesWhileTheFingerIsDownAreItsDoing()
+        {
+            var pad = new Pad();
+            Assert.Equal(PalmDid.Nothing, pad.Touch(10, 300).Did);
+            Assert.Equal(PalmDid.Moved, pad.Touch(10, 300, each: ms => { if (ms == 120) pad.Rules.Did(PalmDid.Moved, pad.Now); }).Did);
+            Assert.Equal(PalmDid.Clicked, pad.Touch(10, 300, each: ms => { if (ms == 120) pad.Rules.Did(PalmDid.Clicked, pad.Now); }).Did);
+            Assert.True(pad.Ended.Last().DidSomething);
+            Assert.Equal(PalmDid.Nothing, pad.Touch(10, 300).Did); // and not the next one's
+        }
+
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(248, true)]
+        [InlineData(252, false)]
+        public void AClickRightAfterTheLiftIsTheTaps(double after, bool its)
+        {
+            var pad = new Pad { Waits = true };
+            pad.Touch(0.5, 60);
+            Assert.Empty(pad.Ended); // not told before that is known
+            Assert.True(pad.Rules.Waiting);
+            pad.Now += after;
+            pad.Rules.Did(PalmDid.Clicked, pad.Now);
+            Assert.Equal(its ? PalmDid.Clicked : PalmDid.Nothing, pad.Settle().Did);
+            Assert.False(pad.Rules.Waiting);
+        }
+
+        [Fact]
+        public void LateMovementIsTheLastTouchsOnly()
+        {
+            var pad = new Pad { Waits = true };
+            pad.Touch(10, 80);
+            pad.Now += 4;
+            pad.Touch(10, 80);
+            pad.Now += 40;
+            pad.Rules.Did(PalmDid.Moved, pad.Now);
+            pad.Settle();
+            Assert.Equal([PalmDid.Nothing, PalmDid.Moved], pad.Ended.Select(t => t.Did));
+        }
+
+        [Fact]
+        public void AClickIsTheTapsAlsoWithTheNextFingerDownAndTheNextClickIsThatFingers()
+        {
+            var pad = new Pad { Waits = true };
+            pad.Touch(0.5, 60);
+            pad.Now += 4;
+            pad.Send(new PadFinger(1, true, true, 14, 14));
+            pad.Rules.Did(PalmDid.Clicked, pad.Now);
+            pad.Now += 4;
+            pad.Rules.Did(PalmDid.Moved, pad.Now);
+            pad.Send(new PadFinger(1, true, true, 14, 14));
+            pad.Now += 4;
+            pad.Send();
+            pad.Settle();
+            Assert.Equal([PalmDid.Clicked, PalmDid.Moved], pad.Ended.Select(t => t.Did));
+
+            pad.Ended.Clear();
+            pad.Touch(0.5, 60);
+            pad.Rules.Did(PalmDid.Clicked, pad.Now);
+            pad.Send(new PadFinger(1, true, true, 14, 14));
+            pad.Rules.Did(PalmDid.Clicked, pad.Now);
+            pad.Send();
+            pad.Settle();
+            Assert.Equal([PalmDid.Clicked, PalmDid.Clicked], pad.Ended.Select(t => t.Did));
+        }
+
+        [Fact]
+        public void AClickAfterAStrokeIsTheFingersThatIsDown()
+        {
+            var pad = new Pad { Waits = true };
+            pad.Touch(12, 80);
+            pad.Now += 4;
+            pad.Send(new PadFinger(1, true, true, 14, 14));
+            pad.Rules.Did(PalmDid.Clicked, pad.Now);
+            pad.Send();
+            pad.Settle();
+            Assert.Equal([PalmDid.Nothing, PalmDid.Clicked], pad.Ended.Select(t => t.Did));
+        }
+
+        [Fact]
+        public void ATouchIsToldWithTheFirstReportAfterItSettled()
+        {
+            var pad = new Pad { Waits = true };
+            pad.Touch(10, 80);
+            pad.Now += PalmRules.SettleMs - 4;
+            pad.Send(new PadFinger(1, true, true, 14, 14));
+            Assert.Empty(pad.Ended);
+            pad.Now += 4;
+            pad.Send(new PadFinger(1, true, true, 14, 14));
+            Assert.Single(pad.Ended);
+        }
+
+        [Fact]
+        public void WithoutTheMouseHeardForAllOfItWhatATouchDidIsNotKnown()
+        {
+            var pad = new Pad { Heard = false };
+            Assert.Equal(PalmDid.Unheard, pad.Touch(10, 300).Did);
+            Assert.Equal(PalmDid.Unheard, pad.Touch(10, 300, each: ms => pad.Heard = ms > 0).Did);
+            Assert.False(pad.Ended.Last().DidSomething);
+            Assert.Equal(PalmDid.Nothing, pad.Touch(10, 300).Did);
+        }
+
+        [Fact]
+        public void OnlyWhatWindowsMakesOfATrackpadIsATouchsDoing()
+        {
+            static PalmDid Heard(bool device = false, bool touchScreen = false, bool place = false, bool moved = false, bool pressed = false, double sincePress = 5000) =>
+                PalmRules.Heard(device, touchScreen, place, moved, pressed, sincePress);
+            Assert.Equal(PalmDid.Nothing, Heard());
+            Assert.Equal(PalmDid.Moved, Heard(moved: true));
+            Assert.Equal(PalmDid.Clicked, Heard(pressed: true));
+            Assert.Equal(PalmDid.Moved | PalmDid.Clicked, Heard(moved: true, pressed: true));
+            Assert.Equal(PalmDid.Nothing, Heard(device: true, moved: true, pressed: true)); // a mouse
+            Assert.Equal(PalmDid.Nothing, Heard(touchScreen: true, moved: true, pressed: true));
+            Assert.Equal(PalmDid.Nothing, Heard(place: true, moved: true)); // the right stick's pointer
+            Assert.Equal(PalmDid.Nothing, Heard(pressed: true, sincePress: 100)); // a trigger's click
+            Assert.Equal(PalmDid.Clicked, Heard(pressed: true, sincePress: 101));
+        }
+
         private static readonly PalmTouch Fine = new(90, 21.3, PalmReason.None, null, false, false, 0);
+
+        /// <summary>The reports' clock from noon on.</summary>
+        private static PalmLog NewLog() => new(at => new DateTime(2026, 1, 1, 12, 0, 0).AddMilliseconds(at));
 
         private static readonly PalmUse Used = new(0, 0, 480), Before = new(240, null, 0), Later = new(null, 60, 320);
 
         [Fact]
         public void TheLogSaysWhichRuleHeldWhichTouch()
         {
-            var log = new PalmLog();
+            var log = NewLog();
             Assert.Null(log.Add(Fine, 0));
-            Assert.Null(log.Add(new PalmTouch(480, 0.42, PalmReason.Stick | PalmReason.Edge, null, false, false, 0, Stick: Used, EarlyMm: 0.2), 1000));
-            Assert.Null(log.Add(new PalmTouch(62, 14, PalmReason.Stick, 24, false, false, 1), 2000));
-            Assert.Equal("4 touches, 2 would have been ignored, 1 held at first and let go for moving, 0 nearly held, 1 with the right stick in use (used 0 times), "
+            Assert.Null(log.Add(new PalmTouch(480, 0.42, PalmReason.Stick | PalmReason.Edge, null, false, false, 0, Stick: Used, EarlyMm: 0.2, At: 1000), 1480));
+            Assert.Null(log.Add(new PalmTouch(62, 14, PalmReason.Stick, 24, false, false, 1, At: 2040, Did: PalmDid.Moved), 2102));
+            Assert.Equal("4 touches, 2 would have been ignored (1 of them moved the pointer or clicked), 1 held at first and let go for moving, 0 nearly held, 1 with the right stick in use (used 0 times), "
                 + "0 with A, B, X or Y, ignored: stick 1, edge 1, tap 1: "
-                + "ok 90 ms 21 mm; stick+edge 480 ms 0.4 mm (0.2 in 100 ms), stick from 0 for 480 ms; stick 62 ms 14 mm, free after 24 ms, 1 impossible places; tap 40 ms 0.0 mm, with another finger",
-                log.Add(new PalmTouch(40, 0, PalmReason.Tap, null, true, false, 0), 60_000));
+                + "12:00:00.0 ok 90 ms 21 mm, did nothing; 12:00:01.0 stick+edge 480 ms 0.4 mm (0.2 in 100 ms), stick from 0 for 480 ms, did nothing; "
+                + "12:00:02.0 stick 62 ms 14 mm, free after 24 ms, 1 impossible places, moved; 12:00:59.9 tap 40 ms 0.0 mm, with another finger, clicked",
+                log.Add(new PalmTouch(40, 0, PalmReason.Tap, null, true, false, 0, At: 59_960, Did: PalmDid.Clicked), 60_000));
             Assert.Null(log.Rest());
         }
 
         [Fact]
         public void AndWhichWereNearlyHeld()
         {
-            var log = new PalmLog();
+            var log = NewLog();
             log.StickUsed(3);
             log.StickUsed(2);
-            log.Add(new PalmTouch(800, 12, PalmReason.None, null, false, false, 0, PalmReason.Stick, Before), 0);
-            log.Add(new PalmTouch(500, 9, PalmReason.None, null, false, false, 0, PalmReason.Buttons | PalmReason.Edge, Buttons: Later), 0);
-            Assert.Equal("2 touches, 0 would have been ignored, 0 held at first and let go for moving, 2 nearly held, 0 with the right stick in use (used 5 times), "
-                + "1 with A, B, X or Y, nearly: stick 1, buttons 1, edge 1: ok 800 ms 12 mm, stick 240 ms before; ok 500 ms 9.0 mm, buttons from 60 for 320 ms, near the edge", log.Rest());
+            log.Add(new PalmTouch(800, 12, PalmReason.None, null, false, false, 0, PalmReason.Stick, Before, EarlyMm: 1.6, Did: PalmDid.Moved | PalmDid.Clicked), 0);
+            log.Add(new PalmTouch(500, 9, PalmReason.None, null, false, false, 0, PalmReason.Buttons | PalmReason.Edge, Buttons: Later, EarlyMm: 2, At: 3_723_400, Did: PalmDid.Unheard), 0);
+            Assert.Equal("2 touches, 0 would have been ignored (0 of them moved the pointer or clicked), 0 held at first and let go for moving, 2 nearly held, 0 with the right stick in use (used 5 times), "
+                + "1 with A, B, X or Y, nearly: stick 1, buttons 1, edge 1: 12:00:00.0 ok 800 ms 12 mm (1.6 in 100 ms), stick 240 ms before, moved and clicked; "
+                + "13:02:03.4 ok 500 ms 9.0 mm (2.0 in 100 ms), buttons from 60 for 320 ms, near the edge, what it did wasn't heard", log.Rest());
         }
 
         [Fact]
         public void AtMostOneLineAMinuteAndTheOnesThatTellSomethingAreNeverLeftOut()
         {
-            var log = new PalmLog();
+            var log = NewLog();
             for (int i = 0; i < 100; i++) Assert.Null(log.Add(Fine, i * 100));
             Assert.Null(log.Add(new PalmTouch(300, 0.1, PalmReason.Stick, null, false, false, 0), 11_000));
             Assert.Null(log.Add(new PalmTouch(301, 9, PalmReason.None, null, false, false, 0, PalmReason.Edge), 11_000));
@@ -299,19 +454,55 @@ namespace Scarlett.Tests
             Assert.Contains("stick 300 ms 0.1 mm", line);
             Assert.Contains("ok 301 ms", line);
             Assert.Contains("ok 302 ms", line);
-            Assert.EndsWith("; and 63 more", line);
+            Assert.EndsWith("; and 43 more", line);
+        }
+
+        [Fact]
+        public void EveryTouchOfABusyMinuteIsListed()
+        {
+            var log = NewLog();
+            for (int i = 0; i < 60; i++) log.Add(Fine with { At = i * 900 }, i * 900 + 90);
+            string line = log.Due(60_090)!;
+            Assert.Equal(60, line.Split("ok 90 ms").Length - 1);
+            Assert.DoesNotContain("more", line);
+        }
+
+        [Fact]
+        public void ALineIsDueAMinuteAfterItsFirstTouch()
+        {
+            var log = NewLog();
+            Assert.Null(log.DueAt);
+            log.Add(Fine, 500);
+            log.Add(Fine, 9000);
+            Assert.Equal(60_500, log.DueAt);
+            Assert.NotNull(log.Due(60_500));
+            Assert.Null(log.DueAt);
+        }
+
+        [Fact]
+        public void WhatIgnoredTouchesDidIsAddedUp()
+        {
+            var log = NewLog();
+            foreach (var did in new[] { PalmDid.Moved, PalmDid.Clicked, PalmDid.Nothing, PalmDid.Unheard })
+            {
+                log.Add(new PalmTouch(300, 0.1, PalmReason.Stick, null, false, false, 0, Did: did), 0);
+                log.Add(new PalmTouch(300, 9, PalmReason.Stick, 40, false, false, 0, Did: did), 0); // let go: not ignored
+            }
+            Assert.StartsWith("8 touches, 4 would have been ignored (2 of them moved the pointer or clicked), 4 held", log.Rest());
+            log.Add(new PalmTouch(300, 0.1, PalmReason.Stick, null, false, false, 0, Did: PalmDid.Moved), 70_000);
+            Assert.Contains("| in all: 9 touches, 5 would have been ignored (3 of them", log.Rest());
         }
 
         [Fact]
         public void EachLineAfterTheFirstEndsWithEverythingSoFar()
         {
-            var log = new PalmLog();
+            var log = NewLog();
             log.StickUsed(1);
             log.Add(Fine, 0);
             Assert.DoesNotContain("in all", log.Due(60_000));
             log.StickUsed(1);
             log.Add(new PalmTouch(300, 0.1, PalmReason.Stick, null, false, false, 0), 70_000);
-            const string All = "in all: 2 touches, 1 would have been ignored, 0 held at first and let go for moving, 0 nearly held, 0 with the right stick in use (used 2 times), 0 with A, B, X or Y";
+            const string All = "in all: 2 touches, 1 would have been ignored (0 of them moved the pointer or clicked), 0 held at first and let go for moving, 0 nearly held, 0 with the right stick in use (used 2 times), 0 with A, B, X or Y";
             Assert.EndsWith(" | " + All, log.Rest());
             Assert.Equal(All, log.Total());
         }
@@ -319,7 +510,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AStickThatWasUsedWithoutAnyTouchIsToldAtTheEnd()
         {
-            var log = new PalmLog();
+            var log = NewLog();
             Assert.Null(log.Total());
             log.StickUsed(7);
             Assert.StartsWith("in all: 0 touches", log.Total());
