@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>How many steps Quicker trackpad sends for one of Windows' own (TrackpadStartSpeed).</summary>
+    /// <summary>How many steps Enhanced trackpad sends for one of Windows' own (TrackpadStartSpeed).</summary>
     public sealed class TrackpadStartSpeedTests
     {
         [Theory]

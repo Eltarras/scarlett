@@ -1,6 +1,8 @@
 using Microsoft.UI.Dispatching;
+using Scarlett.Models;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Library;
+using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -13,7 +15,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Quicker trackpad (Settings → Controller, experimental, Legion Go 2): Windows leaves out the first tenth of a second
+    /// Enhanced trackpad (Settings → Controller, experimental, Legion Go 2): Windows leaves out the first tenth of a second
     /// of every stroke on the trackpad, and Scarlett sends it instead (<see cref="TrackpadStartRules"/>). This decides when:
     /// <see cref="TrackpadStartGate"/>, asked again at each change of the window in front, of the settings and of desktop
     /// controls, when a game starts and when Quick Resume suspends one or lets it go, never on a timer. What takes a look at other
@@ -27,7 +29,9 @@ namespace Scarlett.Services
         private static DispatcherQueue? _dispatcher;
         private static bool _on, _lent;
         private static int _ask;
+        private const long LookAgainMs = 1000;
         private static string _state = "";
+        private static long _lookedAt;
         private static int _heardX, _heardY, _heardPlace, _heardPosted;
 
         private static string? Device => LegionModel.Current?.Id;
@@ -44,6 +48,8 @@ namespace Scarlett.Services
             _dispatcher = dispatcher;
             TrackpadStartInput.MouseHeard = Heard;
             TrackpadStartInput.MouseLeft = () => dispatcher.TryEnqueue(() => { if (!_on) Lend(false); });
+            TrackpadStartInput.PointerHidden = () => PointerHider.Parked;
+            TrackpadStartInput.Landed = Landed;
             ForegroundMonitor.Changed += Refresh;
             SettingsStore.Changed += Later;
             QuickResume.Changed += Later;
@@ -58,7 +64,7 @@ namespace Scarlett.Services
             ForegroundMonitor.Changed -= Refresh;
             SettingsStore.Changed -= Later;
             QuickResume.Changed -= Later;
-            _ask++;
+            Interlocked.Increment(ref _ask);
             TrackpadStartInput.Stop();
             WindowsPalmRejection.Close();
         }
@@ -88,26 +94,38 @@ namespace Scarlett.Services
         }
 
         /// <summary>Look again at whether movement may be sent: also after desktop controls went on or off.</summary>
-        internal static void Refresh()
+        internal static void Refresh() => Refresh(waits: false);
+
+        /// <summary>A game started: nothing is sent until it is known whether it has anti-cheat, over Scarlett neither.</summary>
+        internal static void GameStarted()
+        {
+            AntiCheatCheck.Forget();
+            Refresh(waits: false, started: true);
+        }
+
+        /// <param name="waits">Movement already waits for the answer (<see cref="Landed"/>), so it needn't be stopped first.</param>
+        private static void Refresh(bool waits, bool started = false)
         {
             Palm();
             // While Scarlett's window is put away for a moment, who is in front says nothing; the news comes afterwards.
             if (_dispatcher is not { } dispatcher || ForegroundMonitor.Holding) return;
-            int ask = ++_ask;
+            int ask = Interlocked.Increment(ref _ask);
             var front = GetForegroundWindow();
             uint pid = 0;
             if (front != IntPtr.Zero) GetWindowThreadProcessId(front, out pid);
             bool own = pid == (uint)Environment.ProcessId;
             TrackpadStartInput.ScarlettInFront = own;
-            var facts = new TrackpadStartFacts(SettingsStore.Data.QuickerTrackpad, ExperimentalFeatures.Channel, Device,
-                ScarlettScreens.IsScreen(front), DesktopControlsService.Active, own ? false : null, null);
+            var facts = new TrackpadStartFacts(SettingsStore.Data.EnhancedTrackpad, ExperimentalFeatures.Channel, Device,
+                SettingsStore.Data.EnhancedTrackpad ? Front(front) : ScarlettScreens.IsScreen(front) ? TrackpadFront.Scarlett : TrackpadFront.Unknown,
+                DesktopControlsService.Active, own ? false : null, null);
             if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
             {
                 Apply(facts);
                 return;
             }
             // Another program in front: nothing over it before it has been looked at. Over Scarlett it may go on meanwhile.
-            if (!own) Apply(facts);
+            if (started || (!own && !waits)) Apply(facts);
+            Interlocked.Exchange(ref _lookedAt, Environment.TickCount64);
             var games = PowerService.RunningGames().Where(game => !game.IsApp).ToArray();
             // Before the look, so that a game let go meanwhile makes it worthless.
             int ticket = TrackpadStartInput.Ticket;
@@ -120,22 +138,53 @@ namespace Scarlett.Services
                     var running = games.Select(game =>
                     {
                         string? folder = GameIdentity.Folder(game);
-                        return new AntiCheatFacts { Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
+                        string? app = GameControlsService.SteamApp(game); // also of a game added by hand that Steam starts
+                        return new AntiCheatFacts { Source = app != null ? GameSource.Steam : BattleNetClient.SourceOf(game), SourceId = app ?? game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
                     }).ToArray();
+                    bool vac = games.Any(HasVac);
                     facts = facts with
                     {
                         AntiCheat = TrackpadStartGate.AntiCheatNear(running,
-                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)),
+                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase), vac),
                     };
-                    if (TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
+                    if (!vac && TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
                     {
                         suspended = () => OnlySuspended(running);
                         facts = facts with { AntiCheatSuspended = suspended() };
                     }
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Trackpad] what is running can't be told: {ex.Message}"); }
-                dispatcher.TryEnqueue(() => { if (ask == _ask) Apply(facts, ticket, suspended); });
+                dispatcher.TryEnqueue(() => { if (ask == Volatile.Read(ref _ask)) Apply(facts, ticket, suspended); });
             });
+        }
+
+        /// <summary>Steam lists the game with Valve's anti-cheat (kept in memory; read from Steam's file the first time). Any thread.</summary>
+        private static bool HasVac(Models.Game game) =>
+            GameControlsService.SteamApp(game) is { } app && GameDisplayName.Apps()?.TryGetValue(app, out var record) == true && record.Controls.Vac;
+
+        /// <summary>What the window in front is. A lookup and a few questions to Windows, as desktop controls ask them on every change.</summary>
+        private static TrackpadFront Front(IntPtr window)
+        {
+            bool screen = ScarlettScreens.IsScreen(window);
+            var facts = screen ? new DesktopFacts() : DesktopControlsService.WindowFacts(window);
+            return TrackpadStartGate.FrontOf(screen, !screen && DesktopControlsService.IsGame(facts.ProcessId), facts);
+        }
+
+        /// <summary>
+        /// A finger landed over another program. One that goes full screen, or starts something with anti-cheat, needn't
+        /// change what is in front: looked at again, at most every <see cref="LookAgainMs"/>, and the touch's movement waits
+        /// for the answer. On the listener's thread.
+        /// </summary>
+        /// <returns>Whether it has to wait.</returns>
+        private static bool Landed()
+        {
+            if (TrackpadStartInput.ScarlettInFront || _dispatcher is not { } dispatcher) return false;
+            long now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _lookedAt) < LookAgainMs) return false;
+            Interlocked.Exchange(ref _lookedAt, now);
+            Interlocked.Increment(ref _ask); // the answer of a look from before says nothing any more
+            dispatcher.TryEnqueue(() => Refresh(waits: true));
+            return true;
         }
 
         /// <summary>The same moment, asked for counting unwanted touches (PalmWatch) instead of sending movement: the same places, a switch of its own.</summary>
@@ -172,16 +221,16 @@ namespace Scarlett.Services
         {
             string? why = TrackpadStartGate.Why(facts);
             var place = suspended != null && TrackpadStartGate.Places(facts)
-                ? new TrackpadStartInput.PlaceLeave(ticket, suspended, ScarlettScreens.IsScreen, () => PointerHider.Parked, Later) : null;
+                ? new TrackpadStartInput.PlaceLeave(ticket, suspended, ScarlettScreens.IsScreen, Later) : null;
             _on = why == null || place != null;
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
-            TrackpadStartInput.Set(send: why == null, count: TrackpadStartGate.On(Counting(facts)), place);
+            TrackpadStartInput.Set(send: why == null, count: TrackpadStartGate.On(Counting(facts)), place, inGame: facts.Front == TrackpadFront.Game);
             string state = why == null ? "on" : place != null ? "on over Scarlett only, without sending anything (a game with anti-cheat is suspended)" : $"off ({why})";
             // Known only a moment later: not worth a line.
             if (state == _state || (!_on && TrackpadStartGate.Here(facts) && facts.AntiCheat == null)) return;
             _state = state;
-            DebugLogger.Log($"[Trackpad] Quicker trackpad {state}");
+            DebugLogger.Log($"[Trackpad] Enhanced trackpad {state}");
         }
 
         private static void Lend(bool lent)

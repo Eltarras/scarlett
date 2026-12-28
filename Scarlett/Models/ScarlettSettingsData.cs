@@ -546,10 +546,12 @@ namespace Scarlett.Models
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
-        /// Settings → Controller → Quicker trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
-        /// Windows leaves out (TrackpadStart). On by default. Does nothing on Stable (ExperimentalFeature.QuickerTrackpad).
+        /// Settings → Controller → Enhanced trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
+        /// Windows leaves out (TrackpadStart). Off by default. It replaces QuickerTrackpad, which was on by default: a saved
+        /// "on" doesn't say the player chose it, so it isn't carried over. Does nothing on Stable
+        /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
-        public bool QuickerTrackpad { get; set; } = true;
+        public bool EnhancedTrackpad { get; set; }
         /// <summary>
         /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
         /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).

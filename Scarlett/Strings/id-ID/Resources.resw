@@ -6692,11 +6692,11 @@
   <data name="TouchpadDescription" xml:space="preserve">
     <value>Nyalakan atau matikan touchpad kontroler. Satu pengaturan untuk semua game dan aplikasi.</value>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>Touchpad lebih cepat (eksperimental)</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>Touchpad lanjutan (eksperimental)</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett mengirim bagian yang hilang, di layarnya sendiri dan dengan kontrol desktop. Tidak pernah di game lain, dan tidak pernah saat game dengan anti-cheat berjalan.</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, dan di program lain. Tidak di game, kecuali yang memakai kontrol mouse, tidak di atas program yang berjalan sebagai administrator, dan tidak ada yang dikirim selama game dengan anti-cheat terbuka.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>

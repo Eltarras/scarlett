@@ -11,14 +11,14 @@ namespace Scarlett.Services
     internal readonly record struct SeenProgram(int Pid, string Name, int Threads = 0, int Suspended = 0);
 
     /// <summary>What <see cref="TrackpadPlaceRules.May"/> goes by, read right before the pointer is moved.</summary>
-    /// <param name="Leave">Quicker trackpad may place the pointer (TrackpadStartGate), and no suspended game was let go since.</param>
+    /// <param name="Leave">Enhanced trackpad may place the pointer (TrackpadStartGate), and no suspended game was let go since.</param>
     /// <param name="ConfirmedAgo">Milliseconds since the last look that found every game with anti-cheat suspended; null: none yet.</param>
     /// <param name="ScreenInFront">The window in front is one of Scarlett's own screens.</param>
     /// <param name="OverScreen">The pointer is over that screen, and so is the place it is to go to.</param>
     internal readonly record struct TrackpadPlaceFacts(bool Leave, double? ConfirmedAgo, bool ScreenInFront, bool OverScreen);
 
     /// <summary>
-    /// Quicker trackpad while a game with anti-cheat is suspended by Quick Resume: Scarlett then sends no mouse movement at
+    /// Enhanced trackpad while a game with anti-cheat is suspended by Quick Resume: Scarlett then sends no mouse movement at
     /// all, and puts the pointer in its new place itself, over its own screens only. No program sees an event for that. This
     /// says when it may; any doubt counts as no. No Windows calls.
     /// </summary>
@@ -80,7 +80,7 @@ namespace Scarlett.Services
     {
         /// <summary>
         /// Windows' own pixels for a step, measured in a virtual machine at touchpad speed 10 with strokes of 24 mm in 48 to
-        /// 800 ms. At other touchpad speeds they went as far in proportion.
+        /// 800 ms, on a screen at 100 %. At other touchpad speeds they went as far in proportion.
         /// </summary>
         private static readonly (double MmPerMs, double Pixels)[] Measured =
         {
@@ -94,6 +94,9 @@ namespace Scarlett.Services
 
         /// <summary>Settings → Touchpad → Cursor speed (1 to 20).</summary>
         internal int TouchpadSpeed { get; set; } = (int)MeasuredAt;
+
+        /// <summary>The screen's scaling, 1 at 100 %: Windows moves the pointer further on a scaled screen, by just that much.</summary>
+        internal double Scale { get; set; } = 1;
 
         /// <summary>A finger landed. One that goes on where a broken stroke left off (<see cref="TrackpadStartRules.JoinMs"/>) keeps its speed.</summary>
         internal void Land(double now)
@@ -111,7 +114,7 @@ namespace Scarlett.Services
             _seenAt = now;
             if (x == 0 && y == 0) return default;
             _way += Math.Sqrt((double)x * x + (double)y * y);
-            double each = PerStep(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1)) * TouchpadSpeed / MeasuredAt;
+            double each = PerStep(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1)) * TouchpadSpeed / MeasuredAt * Scale;
             _owedX += x * each;
             _owedY += y * each;
             var whole = ((int)_owedX, (int)_owedY);

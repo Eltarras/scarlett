@@ -177,6 +177,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Scaling, and its window used to open over the game for a moment. Scarlett now starts it minimized, also when it scales a
   game as it starts, and the game keeps the front. A window that opens all the same is minimized at once. **Open Lossless
   Scaling** still shows its window. Not tried with the real Lossless Scaling yet.
+- **Experimental: Enhanced trackpad on the Legion Go 2.** It takes the place of Quicker trackpad and is off until you turn
+  it on, also if you had Quicker trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
+  Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
+  missing. It now also works in Windows itself and in other programs, such as Start, Windows Settings, the Microsoft Store
+  and the Xbox app, not only on Scarlett's own screens and with desktop controls. It works right after a tap, while you drag
+  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. It stays off in games,
+  except those with mouse controls, and over programs that run as administrator, and nothing is sent while a game with
+  anti-cheat is open. On the Experimental channel only. Not tried on a handheld yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.

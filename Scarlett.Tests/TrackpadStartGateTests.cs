@@ -7,24 +7,65 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>Where Quicker trackpad may send movement (TrackpadStartGate).</summary>
+    /// <summary>Where Enhanced trackpad may send movement (TrackpadStartGate).</summary>
     public sealed class TrackpadStartGateTests
     {
         private static readonly TrackpadStartFacts OverScarlett = new(Chosen: true, UpdateChannel.Experimental, "legion-go-2",
-            ScarlettScreen: true, DesktopControls: false, FrontIsAdministrator: false, AntiCheat: false);
+            TrackpadFront.Scarlett, DesktopControls: false, FrontIsAdministrator: false, AntiCheat: false);
 
-        private static readonly TrackpadStartFacts WithDesktopControls = OverScarlett with { ScarlettScreen = false, DesktopControls = true };
+        private static readonly TrackpadStartFacts WithDesktopControls = OverScarlett with { Front = TrackpadFront.Program, DesktopControls = true };
+        private static readonly TrackpadStartFacts OverAProgram = OverScarlett with { Front = TrackpadFront.Program };
 
         [Fact]
-        public void OnOverScarlettAndWithDesktopControls()
+        public void OnOverScarlettProgramsAndWithDesktopControls()
         {
+            Assert.True(TrackpadStartGate.On(OverAProgram));
             Assert.True(TrackpadStartGate.On(OverScarlett));
             Assert.True(TrackpadStartGate.On(WithDesktopControls));
         }
 
+        [Theory]
+        [InlineData("game")]
+        [InlineData("unknown")] // the lock screen, an approval screen
+        public void NotInAGameNorWhereItCannotBeTold(string front) =>
+            Assert.False(TrackpadStartGate.On(OverScarlett with { Front = front == "game" ? TrackpadFront.Game : TrackpadFront.Unknown }));
+
         [Fact]
-        public void NeverInAnotherGameOrApp() =>
-            Assert.False(TrackpadStartGate.On(OverScarlett with { ScarlettScreen = false }));
+        public void AGameWithMouseControlsHasIt() =>
+            Assert.True(TrackpadStartGate.On(OverScarlett with { Front = TrackpadFront.Game, DesktopControls = true }));
+
+        [Theory]
+        [InlineData(@"C:\Windows\ImmersiveControlPanel\SystemSettings.exe", "ApplicationFrameWindow")]
+        [InlineData(@"C:\Program Files\WindowsApps\Microsoft.WindowsStore_1_x64\WinStore.App.exe", "ApplicationFrameWindow")]
+        [InlineData(@"C:\Program Files\WindowsApps\Microsoft.GamingApp_1_x64\XboxPcAppCE.exe", "WinUIDesktopWin32WindowClass")]
+        [InlineData(@"C:\Windows\System32\ShellHost.exe", "ShellUXFrameWindowClass")]
+        [InlineData(@"C:\Windows\SystemApps\StartMenuExperienceHost.exe", "Windows.UI.Core.CoreWindow")]
+        [InlineData(@"C:\Windows\explorer.exe", "GamingFallbackWindow")]
+        [InlineData(@"C:\Program Files (x86)\Steam\steamwebhelper.exe", "SDL_app")]
+        [InlineData(@"C:\Apps\editor.exe", "Editor", false)]
+        public void WindowsAndProgramsArePrograms(string path, string windowClass, bool fullScreen = true) =>
+            Assert.Equal(TrackpadFront.Program, Front(path, windowClass, fullScreen));
+
+        [Fact]
+        public void WhatFillsTheScreenAndIsNotKnownIsAGame() => Assert.Equal(TrackpadFront.Game, Front(@"C:\Games\One\one.exe", "UnityWndClass", true));
+
+        [Fact]
+        public void AGameOfTheLibraryIsAGameInAWindowToo()
+        {
+            var window = new DesktopFacts { ProcessId = 500, ProgramPath = @"C:\Windows\explorer.exe", WindowClass = "x" };
+            Assert.Equal(TrackpadFront.Game, TrackpadStartGate.FrontOf(screen: false, game: true, window));
+            Assert.Equal(TrackpadFront.Scarlett, TrackpadStartGate.FrontOf(screen: true, game: false, new DesktopFacts()));
+        }
+
+        [Theory]
+        [InlineData(0, null)]   // no window, an approval screen
+        [InlineData(500, null)] // it doesn't let itself be looked at
+        [InlineData(500, @"C:\Windows\SystemApps\LockApp.exe")]
+        public void WithoutAProgramToReadItCannotBeTold(int pid, string? path) =>
+            Assert.Equal(TrackpadFront.Unknown, TrackpadStartGate.FrontOf(screen: false, game: false, new DesktopFacts { ProcessId = pid, ProgramPath = path }));
+
+        private static TrackpadFront Front(string path, string windowClass, bool fullScreen) => TrackpadStartGate.FrontOf(screen: false, game: false,
+            new DesktopFacts { ProcessId = 500, ProgramPath = path, WindowClass = windowClass, FullScreen = fullScreen });
 
         [Fact]
         public void NeverOnTheStableChannelWhateverWasChosen()
@@ -49,7 +90,7 @@ namespace Scarlett.Tests
             var counting = OverScarlett with { Feature = ExperimentalFeature.TrackpadPalmRejection };
             Assert.True(TrackpadStartGate.On(counting));
             Assert.False(TrackpadStartGate.On(counting with { Channel = UpdateChannel.Stable }));
-            Assert.False(TrackpadStartGate.On(counting with { ScarlettScreen = false }));
+            Assert.False(TrackpadStartGate.On(counting with { Front = TrackpadFront.Program }));
             Assert.False(TrackpadStartGate.On(counting with { AntiCheat = null }));
             Assert.False(TrackpadStartGate.Offered(UpdateChannel.Experimental, "legion-go", ExperimentalFeature.TrackpadPalmRejection));
         }
@@ -65,7 +106,7 @@ namespace Scarlett.Tests
         [InlineData(true)]
         [InlineData(null)] // not known yet, or it doesn't let itself be looked at
         public void NeverOverAnAdministratorsProgram(bool? administrator) =>
-            Assert.False(TrackpadStartGate.On(WithDesktopControls with { FrontIsAdministrator = administrator }));
+            Assert.False(TrackpadStartGate.On(OverAProgram with { FrontIsAdministrator = administrator }));
 
         [Theory]
         [InlineData(true)]
@@ -74,6 +115,7 @@ namespace Scarlett.Tests
         {
             Assert.False(TrackpadStartGate.On(WithDesktopControls with { AntiCheat = antiCheat }));
             Assert.False(TrackpadStartGate.On(OverScarlett with { AntiCheat = antiCheat }));
+            Assert.False(TrackpadStartGate.On(OverAProgram with { AntiCheat = antiCheat }));
         }
 
         private static readonly TrackpadStartFacts NextToASuspendedOne = OverScarlett with { AntiCheat = true, AntiCheatSuspended = true };
@@ -88,8 +130,8 @@ namespace Scarlett.Tests
         [Fact]
         public void ItIsPlacedOverScarlettsOwnScreensOnly()
         {
-            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { ScarlettScreen = false }));
-            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { ScarlettScreen = false, DesktopControls = true }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { Front = TrackpadFront.Program }));
+            Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { Front = TrackpadFront.Program, DesktopControls = true }));
             Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { DesktopControls = true }));
             Assert.False(TrackpadStartGate.Places(NextToASuspendedOne with { FrontIsAdministrator = null }));
         }
@@ -143,6 +185,10 @@ namespace Scarlett.Tests
         [Fact]
         public void AnyRunningGameWithAntiCheatCounts() =>
             Assert.True(Near([Game(new(FolderOutcome.Clean)), Game(new(FolderOutcome.Found, "BattlEye"))]));
+
+        [Fact]
+        public void AGameSteamListsWithVacCountsThoughItsFilesAreClean() =>
+            Assert.True(TrackpadStartGate.AntiCheatNear([Game(new(FolderOutcome.Clean))], new HashSet<string>(), vac: true));
 
         [Fact]
         public void AGameThatCannotBeLookedAtCounts() => Assert.True(Near([Game(FolderScan.Unknown)]));

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>When Quicker trackpad may put the pointer in its place itself, next to a suspended game with anti-cheat, and how far (TrackpadPlaceRules).</summary>
+    /// <summary>When Enhanced trackpad may put the pointer in its place itself, next to a suspended game with anti-cheat, and how far (TrackpadPlaceRules).</summary>
     public sealed class TrackpadPlaceRulesTests
     {
         // ── Right before the pointer is moved ──
@@ -156,6 +156,11 @@ namespace Scarlett.Tests
             Assert.InRange(Stroke(24, 72, touchpad: 5), 480 / 2 * 0.95, 480 / 2 * 1.05);
             Assert.InRange(Stroke(24, 72, touchpad: 20), 480 * 2 * 0.95, 480 * 2 * 1.05);
         }
+
+        // Measured in a virtual machine: at 200 % Windows takes the pointer twice as many pixels.
+        [Fact]
+        public void OnAScaledScreenItGoesFurtherInProportion() =>
+            Assert.InRange(Stroke(24, 72, curve: new TrackpadPlaceCurve { Scale = 1.5 }), 480 * 1.5 * 0.95, 480 * 1.5 * 1.05);
 
         [Fact]
         public void AFasterFingerGoesFurtherButNotWithoutEnd()

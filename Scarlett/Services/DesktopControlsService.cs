@@ -675,6 +675,10 @@ namespace Scarlett.Services
             return _resolvedGame;
         }
 
+        /// <summary>The process belongs to a game of the library, or plays a stream. UI thread.</summary>
+        internal static bool IsGame(int pid) => pid > 4 && (PowerService.IsRunningGameProcess(pid)
+            || (_instance is { } me ? me.GameInFront(pid) : PowerService.GameForForegroundProcess(pid) ?? Streaming.StreamSession.Of(pid)) != null);
+
         private static string ClassName(IntPtr hwnd)
         {
             var sb = new StringBuilder(256);

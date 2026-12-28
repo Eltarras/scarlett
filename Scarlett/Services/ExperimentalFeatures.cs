@@ -57,10 +57,11 @@ namespace Scarlett.Services
         /// </summary>
         EpicChat,
         /// <summary>
-        /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
-        /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
+        /// Legion Go 2: Settings → Controller → Enhanced trackpad, the start of a stroke that Windows leaves out
+        /// (TrackpadStart), added on Scarlett's own screens, in Windows and in other programs; in games only with mouse
+        /// controls. Off, the trackpad isn't read for it and nothing is sent, whatever was chosen.
         /// </summary>
-        QuickerTrackpad,
+        EnhancedTrackpad,
         /// <summary>
         /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
         /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).

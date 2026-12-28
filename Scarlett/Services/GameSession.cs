@@ -213,7 +213,7 @@ namespace Scarlett.Services
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred
         /// times a second while aiming, so it allocates nothing: the one INPUT is passed by reference (it is blittable,
         /// so it is pinned in place, not copied) and its size is worked out once. <paramref name="mark"/> goes with the
-        /// movement as its extra information, for a listener that has to know it again (Quicker trackpad).
+        /// movement as its extra information, for a listener that has to know it again (Enhanced trackpad).
         /// </summary>
         internal static bool MoveMouse(int dx, int dy, uint mark = 0)
         {

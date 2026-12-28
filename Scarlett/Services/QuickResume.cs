@@ -327,7 +327,7 @@ namespace Scarlett.Services
         /// </summary>
         internal static HashSet<int> HeldPids(string? exceptKey = null) => QuickResumeRules.Held(Snapshot(), exceptKey, SameProcess);
 
-        /// <summary>For each game Quick Resume holds, its processes that are still there (Quicker trackpad). Any thread.</summary>
+        /// <summary>For each game Quick Resume holds, its processes that are still there (Enhanced trackpad). Any thread.</summary>
         internal static List<int[]> HeldByGame() =>
             Snapshot().Select(s => s.Pids.Where((pid, i) => SameProcess(pid, s.Starts.ElementAtOrDefault(i))).ToArray())
                 .Where(pids => pids.Length > 0).ToList();
