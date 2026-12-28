@@ -13127,13 +13127,13 @@ Menu · M    View · V</value>
     <value>Приложение {0} не установлено</value>
   </data>
   <data name="BattleNetGameNotFrozen" xml:space="preserve">
-    <value>Это игра Battle.net. Заморозка может привести к разрыву соединения или быть расценена как читерство.</value>
+    <value>Это игра Battle.net: заморозка может привести к разрыву соединения или быть расценена как читерство</value>
   </data>
   <data name="MouseControlsBattleNet" xml:space="preserve">
     <value>Это игра Battle.net. Программную имитацию ввода с мыши и клавиатуры могут принять за читерство.</value>
   </data>
   <data name="MouseControlsPillBattleNet0" xml:space="preserve">
-    <value>Отключено — {0} относится к играм Battle.net</value>
+    <value>Выключено: {0} — игра Battle.net</value>
   </data>
   <data name="EpicGamesLauncher" xml:space="preserve">
     <value>Epic Games Launcher</value>
@@ -13210,7 +13210,7 @@ Menu · M    View · V</value>
     <value>Запись удалена. Игра {0} возвращена в исходное состояние.</value>
   </data>
   <data name="EpicRecordStays" xml:space="preserve">
-    <value>Epic уже использует запись или её не удалось удалить. Повторите попытку чуть позже.</value>
+    <value>Epic уже использует запись или её не удалось удалить. Повторите попытку чуть позже</value>
   </data>
   <data name="EpicListUnreadable" xml:space="preserve">
     <value>Не удалось прочитать список игр Epic. Повторите попытку чуть позже.</value>
