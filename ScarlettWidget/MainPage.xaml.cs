@@ -1370,6 +1370,9 @@ namespace ScarlettWidget
             return b;
         }
 
+        // The refresh rate button took the screen from VRR to the lowest rate.
+        private bool _vrrBefore;
+
         private void ToggleRefresh()
         {
             var d = _state?.Obj("disp");
@@ -1377,7 +1380,12 @@ namespace ScarlettWidget
             if (rates.Count < 2) return;
             int cur = d.Int("hz") ?? rates[0];
             int next = cur == rates.Max() ? rates.Min() : rates.Max();
-            Bridge.Send(Bridge.Cmd("display").With("hz", next));
+            // VRR that was on comes back with the highest rate: the lowest, a fixed one, turned it off.
+            bool? vrr = d.Bool("vrr");
+            var cmd = Bridge.Cmd("display").With("hz", next);
+            if (next == rates.Max() && vrr != null && _vrrBefore) cmd.With("vrr", true);
+            _vrrBefore = next != rates.Max() && vrr == true;
+            Bridge.Send(cmd);
         }
 
         // ── Power ───────────────────────────────────────────────────────
@@ -2081,7 +2089,7 @@ namespace ScarlettWidget
                     var rates = d?.Arr("rates")?.Select(x => (int)x.GetNumber()).ToList() ?? new List<int>();
                     // VRR first, where Scarlett says the screen has it: the highest rate, following the game.
                     bool? vrr = d?.Bool("vrr");
-                    var choices = rates.Select(r => Chip(r + " Hz", r == d.Int("hz") && vrr != true, () => { Bridge.Send(Bridge.Cmd("display").With("hz", r)); CloseSheet(); }));
+                    var choices = rates.Select(r => Chip(r + " Hz", r == d.Int("hz") && vrr != true, () => { _vrrBefore = false; Bridge.Send(Bridge.Cmd("display").With("hz", r)); CloseSheet(); }));
                     if (vrr != null && rates.Count > 0)
                         choices = new[] { Chip("VRR", vrr == true, () => { Bridge.Send(Bridge.Cmd("display").With("hz", rates.Max()).With("vrr", true)); CloseSheet(); }) }.Concat(choices);
                     Group("Refresh rate", choices);
