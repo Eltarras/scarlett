@@ -77,6 +77,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+- **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
+  Command Center widget and the installer stay in English. Contributed by
+  [atrishchenkov](https://github.com/atrishchenkov).
 
 ## 0.2.9.1 (2026-12-26)
 
