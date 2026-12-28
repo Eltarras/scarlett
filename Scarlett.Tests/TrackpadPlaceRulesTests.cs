@@ -157,6 +157,11 @@ namespace Scarlett.Tests
             Assert.InRange(Stroke(24, 72, touchpad: 20), 480 * 2 * 0.95, 480 * 2 * 1.05);
         }
 
+        // Measured in a virtual machine: at 200 % Windows takes the pointer twice as many pixels.
+        [Fact]
+        public void OnAScaledScreenItGoesFurtherInProportion() =>
+            Assert.InRange(Stroke(24, 72, curve: new TrackpadPlaceCurve { Scale = 1.5 }), 480 * 1.5 * 0.95, 480 * 1.5 * 1.05);
+
         [Fact]
         public void AFasterFingerGoesFurtherButNotWithoutEnd()
         {
