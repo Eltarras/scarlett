@@ -6343,6 +6343,38 @@ X / Y · X / Y
     <value>التأثير</value>
     <comment>Settings → System — stick lighting effect</comment>
   </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>مطابقة الشاشة في الألعاب</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>في الألعاب، تأخذ الأضواء ألوانها من الصورة، بتأخير نحو نصف ثانية. وفي ما عدا ذلك تعرض الأضواء التي اخترتها، وكذلك عندما تقل البطارية عن 20% أو يكون توفير الطاقة مفعّلًا. قد تزعج الأضواء المتغيرة باستمرار بعض الأشخاص.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>توقف من تلقاء نفسه: واجهت وحدة التحكم مشكلة أثناء تغيّر الأضواء. شغّله للمحاولة مرة أخرى</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>يتطلب ضبط {0} على «{1}»</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>الجانبان</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>يمكن لكل عصا أن تتبع نصفها من الصورة، أو أن تشترك العصوان في لون واحد.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>اليسار واليمين منفصلان</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>لون واحد</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>ثابت</value>
     <comment>Settings → System — stick lighting effect: one steady colour</comment>
