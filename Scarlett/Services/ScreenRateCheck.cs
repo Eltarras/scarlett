@@ -13,12 +13,18 @@ namespace Scarlett.Services
     /// </summary>
     internal static class ScreenRateCheck
     {
-        private static readonly TimeSpan First = TimeSpan.FromSeconds(2), Again = TimeSpan.FromSeconds(1.5);
-        // Scarlett in front but busy (a switch being written, its window minimised for a moment): this many looks, Again apart.
-        private const int Tries = 4;
+        private static readonly TimeSpan First = TimeSpan.FromSeconds(2), Again = TimeSpan.FromSeconds(1.5), Later = TimeSpan.FromSeconds(10);
+        // A screen that stayed behind and can't be freed yet (a game or a menu in front, a switch being written, the sleep
+        // flow): this many looks Again apart, then this many Later apart. Scarlett coming in front looks at once (InFront).
+        private const int SoonLooks = 4, LaterLooks = 30;
         private static int _asked;
-        // The rate before the change that left the screen behind, while Scarlett wasn't in front to free it (0: nothing owed).
+        // The rate before the change that left the screen behind, while it can't be freed yet (0: nothing owed).
         private static int _owedFrom;
+        // The rate the screen was last found stuck at, until it is found right again: another game's preset can come and
+        // go in between, and the screen is then still at the first one's rate.
+        private static int _stuckAt;
+        // The switch was made and changed nothing: not tried again while Scarlett runs, or every way Home would flicker.
+        private static volatile bool _gaveUp;
 
         /// <summary>
         /// The refresh rate was just changed from <paramref name="before"/> (0: not known). Any thread; returns at once. A
@@ -46,31 +52,43 @@ namespace Scarlett.Services
         {
             bool Newer() => asked != Volatile.Read(ref _asked);
             await Task.Delay(First);
-            if (Newer() || !Off(out _, out _)) return;
-            int set = 0;
-            double real = 0;
-            for (int i = 0; i < Tries; i++)
+            if (Newer()) return;
+            if (!Off(out int set, out double real)) { Volatile.Write(ref _stuckAt, 0); return; }
+            for (int i = 0; i < SoonLooks + LaterLooks; i++)
             {
-                await Task.Delay(Again);
-                if (Newer() || !Off(out set, out real)) return;
-                if (i == 0) DebugLogger.Log($"[Display] the screen runs at {real:0} Hz although {set} Hz is set, after a game preset changed the refresh rate from {before}");
-                if (!PresetScreenRules.StayedBehind(before, set, real)) return;
-                if (!await GamePresets.MayFreeScreenAsync()) continue;
+                await Task.Delay(i < SoonLooks ? Again : Later);
                 if (Newer()) return;
-                // Once for this change, whatever comes of it.
-                var (done, said) = CommandCenterBridge.RenewDisplayMode();
-                if (done)
+                if (!Off(out set, out real)) break;
+                if (i == 0) DebugLogger.Log($"[Display] the screen runs at {real:0} Hz although {set} Hz is set, after a game preset changed the refresh rate from {before}");
+                if (PresetScreenRules.StayedBehind(before, set, real)) Volatile.Write(ref _stuckAt, before);
+                else if (PresetScreenRules.StayedBehind(Volatile.Read(ref _stuckAt), set, real)) before = Volatile.Read(ref _stuckAt);
+                else return;
+                if (_gaveUp) return;
+                if (!await GamePresets.MayFreeScreenAsync())
                 {
-                    await Task.Delay(First);
-                    if (Newer()) return;
-                    said += Off(out set, out real) ? $", but it still runs at {real:0} Hz" : $", it runs at {real:0} Hz again";
+                    if (i == 0) DebugLogger.Log("[Display] the screen is freed once Scarlett is in front with nothing else going on");
+                    Volatile.Write(ref _owedFrom, before);
+                    if (!Newer()) continue;
+                    Volatile.Write(ref _owedFrom, 0);
+                    return;
                 }
-                DebugLogger.Log($"[Display] freeing the screen: {said}");
+                Volatile.Write(ref _owedFrom, 0);
+                var (done, said) = CommandCenterBridge.RenewDisplayMode(set, () => !Newer() && GameSession.IsForeground(App.MainHwnd));
+                if (!done)
+                {
+                    if (i == 0) DebugLogger.Log($"[Display] freeing the screen: not now ({said})");
+                    continue;
+                }
+                await Task.Delay(First);
+                if (Newer()) { DebugLogger.Log($"[Display] freeing the screen: {said}"); return; }
+                bool still = Off(out set, out real);
+                _gaveUp = still;
+                if (!still) Volatile.Write(ref _stuckAt, 0);
+                DebugLogger.Log($"[Display] freeing the screen: {said}, {(still ? $"but it still runs at {real:0} Hz: not tried again until Scarlett restarts" : $"it runs at {real:0} Hz again")}");
                 return;
             }
-            Volatile.Write(ref _owedFrom, before);
-            if (Newer()) Volatile.Write(ref _owedFrom, 0);
-            else DebugLogger.Log("[Display] the screen is freed when Scarlett is next in front");
+            // Right again by itself, or not freed in all that time: Scarlett coming in front still looks once more.
+            if (!Off(out _, out _)) { Volatile.Write(ref _stuckAt, 0); Volatile.Write(ref _owedFrom, 0); }
         }
 
         private static bool Off(out int set, out double real)

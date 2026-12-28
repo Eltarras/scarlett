@@ -603,6 +603,7 @@ namespace Scarlett.Services
             _settle?.Stop();
             _front?.Stop();
             ForegroundMonitor.Changed -= FrontSoon;
+            CommandCenterBridge.EndRenewals(); // or the screen could be left at the resolution it only steps to
             if (dropped) DebugLogger.Log("[GamePreset] Scarlett is closing: a switch of settings not started yet is dropped");
             if (running.IsCompleted) return;
             try

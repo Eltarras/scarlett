@@ -733,7 +733,12 @@ namespace Scarlett.Services
         /// doesn't run at the rate that is set (ScreenRateCheck). Nothing is saved: Windows keeps its own mode throughout.
         /// Blocks for about half a second: call it off the UI thread. What was done, and whether it was.
         /// </summary>
-        internal static (bool Done, string Said) RenewDisplayMode() => Display.Renew();
+        /// <param name="hz">The rate the screen was found not to run at: with another one set by now, nothing is done.</param>
+        /// <param name="still">Asked last, right before the switch: whether it may still be made.</param>
+        internal static (bool Done, string Said) RenewDisplayMode(int hz, Func<bool> still) => Display.Renew(hz, still);
+
+        /// <summary>Scarlett is closing: no such switch starts any more, and one being made is waited for, so none is left halfway.</summary>
+        internal static void EndRenewals() => Display.EndRenewals();
 
         /// <summary>
         /// The same state the widget sees (metrics, power, display, system, overlay). With <paramref name="microphone"/>
@@ -1163,9 +1168,17 @@ namespace Scarlett.Services
             }
 
             private static readonly object ModeGate = new();
+            private static volatile bool _noRenewals;
+
+            /// <inheritdoc cref="CommandCenterBridge.EndRenewals"/>
+            public static void EndRenewals()
+            {
+                _noRenewals = true;
+                if (System.Threading.Monitor.TryEnter(ModeGate, 2000)) System.Threading.Monitor.Exit(ModeGate);
+            }
 
             /// <inheritdoc cref="RenewDisplayMode"/>
-            public static (bool Done, string Said) Renew()
+            public static (bool Done, string Said) Renew(int hz, Func<bool> still)
             {
                 if (DeviceProfile.IsLivingRoom) return (false, "not on a living-room PC");
                 lock (ModeGate)
@@ -1175,10 +1188,12 @@ namespace Scarlett.Services
                     if (!EnumDisplaySettings(null, -1, ref back)) return (false, "the current mode couldn't be read");
                     // Something else has a mode of its own on the screen (a game's full screen): not ours to touch.
                     if ((back.dmPelsWidth, back.dmPelsHeight, back.dmDisplayFrequency) != saved) return (false, "the screen isn't in the mode Windows keeps");
+                    if (saved.Hz != hz) return (false, $"{saved.Hz} Hz is set by now");
                     if (PresetScreenRules.StepAside(Modes(), saved) is not { } step) return (false, $"no other resolution at {saved.Hz} Hz");
                     back.dmFields = 0x80000 | 0x100000 | 0x400000; // width, height, frequency
                     var aside = back;
                     (aside.dmPelsWidth, aside.dmPelsHeight) = step;
+                    if (_noRenewals || !still()) return (false, "something else came up");
                     var took = System.Diagnostics.Stopwatch.StartNew();
                     int result = ApplyMode(null, ref aside, 0);
                     if (result != 0) return (false, $"{step.W}x{step.H} wasn't accepted ({result})");

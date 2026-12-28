@@ -6,17 +6,16 @@ namespace Scarlett.Services
     /// Which refresh rate the built-in screen has while a game's preset is in force: the game's while the game can be
     /// seen, the normal one while Scarlett's Home covers it. Everything else in the preset stays in force either way.
     ///
-    /// Seen on the Legion Go 2 (2026-12-28, build 0.2.8.96, one run of Forza Horizon 6 with a 30 Hz preset): put back to
-    /// 144 Hz straight from the game, twice, the screen really ran at 144 again. With Home shown at the game's 30 Hz
-    /// for two minutes first, it stayed at 30 scans a second though Windows had 144 Hz set, and neither minimising the
-    /// window, writing the refresh rate again nor restarting Scarlett changed that. So Home isn't left at the game's
-    /// rate. Free of WinUI and Windows so it can be tested on its own.
+    /// On the Legion Go 2 (2026-12-29, build 0.2.8.97, Forza Horizon 6 at 30 and 60 Hz) the screen then often stays at the
+    /// game's rate though Windows has 144 Hz set: the write reaches it, Windows' compositor stays at the old rate, and the
+    /// screen falls back to that. Minimising the window, writing the rate again and restarting Scarlett don't change it,
+    /// so ScreenRateCheck frees it (<see cref="StepAside"/>). Free of WinUI and Windows so it can be tested on its own.
     /// </summary>
     internal static class PresetScreenRules
     {
         /// <summary>
         /// Who is in front has to stay this long before the rate follows, so passing through a screen changes nothing.
-        /// Short: the two good returns above were written within about a second of the game leaving the front.
+        /// Short: until then Home is drawn at the game's rate.
         /// </summary>
         internal const int SettleMs = 150;
         /// <summary>
