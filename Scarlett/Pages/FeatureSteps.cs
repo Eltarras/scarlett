@@ -964,7 +964,7 @@ namespace Scarlett.Pages
             void ShowSample()
             {
                 bool off = _popups == AchievementPopupRule.Off;
-                var sample = AchievementPopup.Sample(_popupStyle, _popupPosition, ShellPreview.GameName, L10n.Get("AchievementSampleName"), (7, 24));
+                var sample = AchievementPopup.Sample(_popupStyle, _popupPosition, SampleGames.Main, L10n.Get("AchievementSampleName"), (7, 24));
                 sample.Opacity = off ? 0.25 : 1;
                 sampleHolder.Children.Clear();
                 sampleHolder.Children.Add(sample);
