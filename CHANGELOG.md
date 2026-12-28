@@ -65,10 +65,9 @@ tell us on Discord how it goes.
 - **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, as the Legion Go 2's does, **VRR** is at
   the top of the Refresh rate list in Quick access and the in-game menu, and in game presets. The screen then follows the
   game's frames at its highest refresh rate, and the frame rate limit has more steps, up to 141 on a 144 Hz screen. The Game
-  Bar widget has VRR too. A fixed rate turns VRR off. Nothing changes until you choose. What a game
-  preset changed is put back when the game ends or Scarlett closes. If the graphics driver refuses, Scarlett tells you.
-  Experimental channel only, and not tried in games yet. In a dark scene some screens can flicker with VRR; choose a
-  fixed rate then.
+  Bar widget has VRR too. A fixed rate turns VRR off. Nothing changes until you choose. What a game preset changed is put
+  back when the game ends or Scarlett closes. If the graphics driver refuses, Scarlett tells you. Experimental channel only.
+  Not tried on a handheld or in a game yet. In a dark scene some screens can flicker with VRR; choose a fixed rate then.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick
