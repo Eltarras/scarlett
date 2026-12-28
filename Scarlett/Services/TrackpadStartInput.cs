@@ -81,7 +81,7 @@ namespace Scarlett.Services
         private static int _errors, _touches, _filled, _refused;
         private static bool _touching, _sentThisTouch;
         private static long _settingsAt = long.MinValue;
-        private static bool _padOn, _settingsInGame;
+        private static bool _padOn, _settingsInGame, _settingsView;
         private static volatile bool _readAgain;
         private static bool _placing; // for this touch, instead of sending: at speeds where what is sent doesn't go as far as Windows' own
 
@@ -91,8 +91,6 @@ namespace Scarlett.Services
         internal static void Set(bool send, bool count = false, PlaceLeave? place = null, bool inGame = false)
         {
             _inGame = inGame;
-            bool asked = _asking;
-            _asking = false;
             var way = send ? Way.Send : place != null ? Way.Place : Way.Off;
             lock (PlaceGate)
             {
@@ -103,12 +101,15 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_quit) return;
-                if (_wanted == way && _count == count)
+                bool same = _wanted == way && _count == count, asked = _asking;
+                // The answer before the end of the wait for it: what waited looks at it, and a "no" must not let it out.
+                (_wanted, _count) = (way, count);
+                _asking = false;
+                if (same)
                 {
                     if (asked && _window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
                     return;
                 }
-                (_wanted, _count) = (way, count);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
                 else if ((way != Way.Off || count) && _thread == null)
                 {
@@ -374,6 +375,7 @@ namespace Scarlett.Services
         /// <summary>Move the pointer on: sent as movement, or placed where that wouldn't go as far.</summary>
         private static void Move(int right, int below, int x, int y)
         {
+            if (_wanted != Way.Send) return; // not allowed any more, and this thread hasn't followed yet
             if (!(_placing ? PlaceBy(right, below, x, y) : GameSession.MoveMouse(x, y, Mark))) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
@@ -467,6 +469,13 @@ namespace Scarlett.Services
             return window != IntPtr.Zero && (GetAncestor(window, 2 /* GA_ROOT */) == screen || GetAncestor(window, 3 /* GA_ROOTOWNER */) == screen);
         }
 
+        /// <summary>The program in front shows a pointer. One Windows leaves out only because a touch screen was used counts as shown.</summary>
+        private static bool PointerDrawn()
+        {
+            var info = new CURSORINFO { cbSize = (uint)Marshal.SizeOf<CURSORINFO>() };
+            return !GetCursorInfo(ref info) || info.flags != 0;
+        }
+
         private static bool ButtonDown() => Down(0x01) || Down(0x02) || Down(0x04); // left, right, middle
         private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 
@@ -477,9 +486,10 @@ namespace Scarlett.Services
         private static void ReadSettings()
         {
             long now = Environment.TickCount64;
-            if (!_readAgain && _settingsAt != long.MinValue && now - _settingsAt < SettingsMs && _settingsInGame == _inGame) return;
+            bool view = _inGame && !PointerDrawn();
+            if (!_readAgain && _settingsAt != long.MinValue && now - _settingsAt < SettingsMs && _settingsInGame == _inGame && _settingsView == view) return;
             _readAgain = false; // before reading: a change from here on asks again
-            (_settingsAt, _settingsInGame) = (now, _inGame);
+            (_settingsAt, _settingsInGame, _settingsView) = (now, _inGame, view);
             const uint GetTouchpad = 0xAE, GetMouseSpeed = 0x70, GetMouse = 0x03;
             var pad = new int[11];
             pad[0] = 1; // TOUCHPAD_PARAMETERS_V1
@@ -493,7 +503,7 @@ namespace Scarlett.Services
             // It is placed then: that has a curve of its own, which needs only the touchpad's speed. Nothing to be done in a game.
             // Without acceleration Windows' own movement is as plain as what is sent, so that fits as it is.
             bool plain = TrackpadStartSpeed.Plain((pad[4] & TrackpadStartSpeed.FollowsPrecision) != 0, mouse[2] != 0);
-            double? factor = TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0, plain);
+            double? factor = TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0, plain, steps: view);
             _placing = _way == Way.Send && factor == null;
             if (_padOn && pad[6] is >= 1 and <= 20 && !(_placing && _settingsInGame))
             {
@@ -636,6 +646,7 @@ namespace Scarlett.Services
 
         [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
         [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] private struct CURSORINFO { public uint cbSize, flags; public IntPtr hCursor; public POINT ptScreenPos; }
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential)] private struct RAWINPUTDEVICE { public ushort usUsagePage, usUsage; public uint dwFlags; public IntPtr hwndTarget; }
         [StructLayout(LayoutKind.Sequential)] private struct RAWINPUTHEADER { public uint dwType, dwSize; public IntPtr hDevice, wParam; }
@@ -652,6 +663,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
         [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CURSORINFO info);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT point, uint flags);
         [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
