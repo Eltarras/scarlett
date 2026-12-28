@@ -9,7 +9,7 @@ namespace Scarlett.Services.Devices
     /// Follows an Ally's controller as it comes back (a wake, Windows saying devices changed) and does what
     /// <see cref="AllyControllerReturnRules"/> decides: the lights sent again once the gamepad is back (the X20's Xbox
     /// button light is lost whenever the chip restarts), or a controller left switched off brought back on. Every notice
-    /// returns at once; the looks run on a pool thread, one at a time, each a few milliseconds (a switch-on up to 10 s).
+    /// returns at once; the looks run on a pool thread, one at a time.
     /// </summary>
     internal static class AllyControllerReturn
     {
@@ -49,8 +49,9 @@ namespace Scarlett.Services.Devices
                     bool leftOff = !gamepad && AllyController.LeftOff();
                     // Armoury Crate having the buttons (PowerService.MakerHasButtons) doesn't count: a controller gone
                     // from Windows is brought back under it too, and switching it on writes no mapping.
-                    bool heldOff = ControlsPower.IsOff || ControllerPowerHold.Active || PowerService.ThirdPartyHasButtons;
+                    bool heldOff = (ControlsPower.IsOff && !ControlsPower.RecoveryPending) || ControllerPowerHold.Active || PowerService.ThirdPartyHasButtons;
                     lock (Gate) step = AllyControllerReturnRules.Decide(State, TimeSpan.FromMilliseconds(Environment.TickCount64), gamepad, leftOff, heldOff);
+                    if (gamepad && ControlsPower.RecoveryPending && !heldOff) ControlsPower.Recover();
                     if (step.Why.Length > 0 && step.Why != _lastSaid) DebugLogger.Log($"[Ally] controller: {step.Why}");
                     _lastSaid = step.Why;
                     switch (step.Kind)
@@ -61,8 +62,8 @@ namespace Scarlett.Services.Devices
                             break;
                         case AllyControllerReturnRules.Kind.SwitchOn:
                             DebugLogger.Log("[Ally] controller left off: switching it on");
-                            // Through the hold (Handheld.Current), so nothing is switched on behind another controller.
-                            Handheld.Current.ControllerPower?.TurnOn(null);
+                            // Recheck the hold and intentional switch-off under the switch's lock.
+                            ControlsPower.Recover();
                             break;
                     }
                 }

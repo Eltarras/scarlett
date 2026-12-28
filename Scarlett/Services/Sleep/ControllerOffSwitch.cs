@@ -14,16 +14,12 @@ namespace Scarlett.Services.Sleep
         bool SetChip(bool on);
         /// <summary>The gamepad is missing from Windows although the chip is there.</summary>
         bool LeftOff();
-        /// <summary>Watch for the gamepad arriving in Windows, from now until disposed.</summary>
-        IGamepadArrival WatchArrival();
+        bool GamepadPresent();
+        bool WaitForGamepad();
+        bool Reconnect();
+        bool RecoveryBlocked { get; }
         /// <summary>Write the mapping to the chip again.</summary>
         void Rewrite();
-    }
-
-    internal interface IGamepadArrival : IDisposable
-    {
-        /// <summary>Wait, briefly, until the gamepad has arrived.</summary>
-        void Wait();
     }
 
     /// <summary>
@@ -36,6 +32,10 @@ namespace Scarlett.Services.Sleep
 
         private readonly Func<string> _file;
         private readonly IControllerSwitches _switches;
+        private readonly object _gate = new();
+        // A failed restore still needs its crash flag, but is no longer an intentional switch-off.
+        private volatile bool _recoveryPending;
+        public bool RecoveryPending => _recoveryPending;
 
         public ControllerOffSwitch(Func<string> file, IControllerSwitches switches)
         {
@@ -53,6 +53,15 @@ namespace Scarlett.Services.Sleep
         }
 
         public bool TurnOff()
+        {
+            lock (_gate)
+            {
+                _recoveryPending = false;
+                return SwitchOff();
+            }
+        }
+
+        private bool SwitchOff()
         {
             if (_switches.GamepadInstalled)
             {
@@ -79,39 +88,86 @@ namespace Scarlett.Services.Sleep
 
         public void TurnOn(Action<Action>? post)
         {
+            lock (_gate) Restore(post);
+        }
+
+        public void Recover()
+        {
+            lock (_gate)
+            {
+                if (_switches.RecoveryBlocked || (IsOff && !RecoveryPending)) return;
+                Restore(null);
+            }
+        }
+
+        // Quick Resume writes the mapping itself on success. A late return still needs it.
+        public bool ReconnectWhole()
+        {
+            lock (_gate)
+            {
+                if (_switches.RecoveryBlocked || IsOff) return false;
+                _recoveryPending = !ReconnectAndWait();
+                return !RecoveryPending;
+            }
+        }
+
+        private bool ReconnectAndWait() => _switches.Reconnect() && _switches.WaitForGamepad();
+
+        private void Restore(Action<Action>? post)
+        {
             string? flag = null;
             try { if (File.Exists(_file())) flag = File.ReadAllText(_file()).Trim(); } catch { flag = ""; }
+            if (RecoveryPending && _switches.GamepadPresent())
+            {
+                Restored(post);
+                return;
+            }
             if (flag == GamepadFlag)
             {
                 // Only the gamepad was off: the chip still has its mapping and lights, so nothing is written again.
                 if (_switches.GamepadOn())
                 {
+                    if (RecoveryPending) { Restored(post); return; }
                     try { File.Delete(_file()); } catch { }
                     DebugLogger.Log("[Sleep] gamepad on");
                     return;
                 }
-                DebugLogger.Log("[Sleep] the gamepad didn't come back on; switching the whole controller off and on");
-                _switches.SetChip(false);
+                DebugLogger.Log("[Sleep] the gamepad didn't come back on in Windows");
             }
-            else if (flag == null)
+            else if (flag == null && !RecoveryPending)
             {
-                if (!_switches.LeftOff()) return;
+                if (!_switches.LeftOff() || _switches.RecoveryBlocked) return;
                 DebugLogger.Log("[Sleep] the built-in controller is switched off and nothing of Scarlett's says why; switching it on");
                 // Left off in Windows (the tasks set up, Scarlett ended while it was off): that switch first.
-                if (_switches.GamepadOn() && !_switches.LeftOff()) { DebugLogger.Log("[Sleep] gamepad on"); return; }
+                if (_switches.GamepadOn() && _switches.GamepadPresent()) { DebugLogger.Log("[Sleep] gamepad on"); return; }
             }
-            using (var arrival = _switches.WatchArrival())
+            if (flag != GamepadFlag && _switches.SetChip(true) && _switches.WaitForGamepad())
             {
-                if (!_switches.SetChip(true))
+                Restored(post);
+                return;
+            }
+            // Keep the existing gamepad-only fallback on older Allys too. Without that flag,
+            // only cycle a chip positively identified as missing its gamepad.
+            bool missing = flag == GamepadFlag ? !_switches.GamepadPresent() : _switches.LeftOff();
+            if (missing && !_switches.RecoveryBlocked)
+            {
+                DebugLogger.Log("[Sleep] no built-in gamepad in Windows; reconnecting the whole controller");
+                if (ReconnectAndWait())
                 {
-                    DebugLogger.Log("[Sleep] the controller didn't come back on; trying again next start");
+                    Restored(post);
                     return;
                 }
-                try { File.Delete(_file()); } catch { }
-                // The chip acknowledges before Windows has added the gamepad (as after Reconnect); then write the mapping again.
-                arrival.Wait();
-                DebugLogger.Log("[Sleep] controller on");
             }
+            _recoveryPending = true;
+            DebugLogger.Log("[Sleep] controller restore unconfirmed; the built-in gamepad is still missing");
+        }
+
+        private void Restored(Action<Action>? post)
+        {
+            try { File.Delete(_file()); }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] could not clear the controller flag: {ex.Message}"); }
+            _recoveryPending = false;
+            DebugLogger.Log("[Sleep] controller on (built-in gamepad present)");
             if (post == null) _switches.Rewrite();
             else post(_switches.Rewrite);
         }

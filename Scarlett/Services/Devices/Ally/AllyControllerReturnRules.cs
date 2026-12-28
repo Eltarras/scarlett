@@ -52,7 +52,12 @@ namespace Scarlett.Services.Devices
             public int SwitchOns;
 
             /// <summary>The device woke: the chip has restarted, so the lights are owed once the gamepad is seen.</summary>
-            public void Woke() => Had = false;
+            public void Woke()
+            {
+                Had = false;
+                LeftOffSince = null;
+                SwitchOns = 0;
+            }
         }
 
         /// <param name="gamepad">Windows has the built-in gamepad (AllyController.GamepadPresent).</param>
