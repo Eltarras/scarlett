@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,8 @@ namespace Scarlett.Services
     // Threads that run on in a frozen game. A program can start threads that a process freeze (NtSuspendProcess) passes
     // over: Forza Horizon 6 kept seven, which used a quarter of a core and held 100-190 MB for as long as it was suspended
     // (Legion Go 2, 2026-12-27). They are stopped one by one, and noted with the game: letting the process go passes over
-    // them too, so each has to be let go by itself, also by a Scarlett that started since.
+    // them too, so each has to be let go by itself, also by a Scarlett that started since. Forza itself is left out since:
+    // it closed after a longer suspend with them stopped (QuickResumeRules.StopsRunning).
     public static partial class QuickResume
     {
         /// <summary>
@@ -22,7 +24,8 @@ namespace Scarlett.Services
             if (!ExperimentalFeatures.IsOn(ExperimentalFeature.FullSuspend)) return;
             try
             {
-                var (stopped, failed) = QuickResumeRules.StopRunning(() => ThreadIds(process), id => WithThread(pid, id, SuspendThread), id => WithThread(pid, id, ResumeThread));
+                var (stopped, failed) = QuickResumeRules.StopRunning(PowerService.DescribeProcess(pid).Path, () => ThreadIds(process),
+                    id => WithThread(pid, id, SuspendThread), id => WithThread(pid, id, ResumeThread));
                 // A new list each time: the settings may be saved from another thread meanwhile.
                 if (stopped.Count > 0) entry.Threads = entry.Threads.Concat(stopped).ToList();
                 if (stopped.Count > 0 || failed > 0)
@@ -33,7 +36,7 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Let go of the threads of this process that Scarlett stopped one by one, once the process itself runs again. On
-        /// either channel: they may have been stopped before the player changed it.
+        /// either channel and for every game: they may have been stopped before the player changed it, or by an older Scarlett.
         /// </summary>
         private static void LetThreadsGo(SuspendedGame entry, int pid)
         {

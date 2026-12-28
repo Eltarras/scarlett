@@ -1,8 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Layout.Rendering;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Theming;
 using Windows.UI;
@@ -38,7 +38,7 @@ namespace Scarlett.Controls
             var tile = new Border
             {
                 CornerRadius = Shape.CornerMedium,
-                Background = new ImageBrush { ImageSource = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill },
+                Background = ShellPreview.TileArt(SampleGames.Main),
             };
             var ringBorder = new Border
             {
@@ -57,7 +57,7 @@ namespace Scarlett.Controls
             var running = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             running.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = Shape.PillCorner(8),
                 Background = Palette.Paint(accentColor), VerticalAlignment = VerticalAlignment.Center });
-            running.Children.Add(new TextBlock { Text = ShellPreview.GameName, FontSize = TypeRamp.BodySmall,
+            running.Children.Add(new TextBlock { Text = SampleGames.Main, FontSize = TypeRamp.BodySmall,
                 Foreground = Palette.Paint(Palette.TextStrong), TextTrimming = TextTrimming.CharacterEllipsis });
             column.Children.Add(running);
 
