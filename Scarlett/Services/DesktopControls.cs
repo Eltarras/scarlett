@@ -29,6 +29,11 @@ namespace Scarlett.Services
         /// </summary>
         public bool LoadingScreen { get; init; }
         /// <summary>
+        /// The window in front is Steam's with a question in it (a game's license, its cloud saves), which Scarlett shows for
+        /// the player to answer while a game starts.
+        /// </summary>
+        public bool SteamQuestion { get; init; }
+        /// <summary>
         /// Game Bar is on screen over what is in front (CommandCenterBridge.GameBarOnScreen). In Xbox mode it never
         /// becomes the window in front, so the program in front says nothing about it.
         /// </summary>
@@ -131,9 +136,11 @@ namespace Scarlett.Services
     /// over Windows' own surfaces that the controller drives itself (Start, Search, the notification centre, Quick settings).
     /// <see cref="TaskView"/>: desktop controls are off, but Scarlett presses Task View's own keys for the controller
     /// (<see cref="DesktopControls.TaskViewSettings"/>).
+    /// <see cref="Question"/>: on with a layout of its own (<see cref="DesktopControls.QuestionSettings"/>), over the window
+    /// Steam asks something in.
     /// </summary>
     internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle, string? GameKey = null,
-        bool PointerOnly = false, bool TaskView = false);
+        bool PointerOnly = false, bool TaskView = false, bool Question = false);
 
     /// <summary>
     /// What the desktop controls toggle acts on: an app by its name, or a library game by its key (<see cref="GameKey"/> and
@@ -271,7 +278,7 @@ namespace Scarlett.Services
             // The switch in Settings is about apps and the desktop: Mouse controls are a game's own choice, and Start or
             // another of Windows' surfaces over that game keeps the pointer.
             bool overMouse = facts.MouseControlsOffered && facts.OnBehind && app != null && WindowsSurface(app, facts);
-            if (!settings.Enabled && !mouse && !overMouse) return Off("turned off in Settings");
+            if (!settings.Enabled && !mouse && !overMouse && !facts.SteamQuestion) return Off("turned off in Settings");
             if (facts.Sleeping) return Off("sleep");
             if (!facts.OnboardingDone) return Off("setup isn't finished");
             // Armoury Crate has the controller on an Ally unless Scarlett is in control, but not in a game the player chose these for.
@@ -281,6 +288,9 @@ namespace Scarlett.Services
             // Game Bar navigates with the controller itself, over an app or a game alike. The toggle still acts on
             // what is behind it.
             if (facts.GameBarOnScreen) return Off("Game Bar is on screen");
+            // The player has to answer before the game starts, and Steam's window doesn't take the controller: on whatever
+            // the settings and the rules say (over the whole screen, Steam's window counts as its Big Picture).
+            if (facts.SteamQuestion && facts.ProcessId > 4 && app != null) return new(true, "Steam asks something", app, false, false, Question: true);
             // A game keeps its own controls unless desktop controls were turned on for it; the app lists don't count
             // for it (its program may be a browser that is on or off as an app elsewhere).
             if (facts.KnownGame != null)
@@ -420,6 +430,27 @@ namespace Scarlett.Services
 
             static bool IsDPad(GamepadInputId id) =>
                 id is GamepadInputId.DPadUp or GamepadInputId.DPadDown or GamepadInputId.DPadLeft or GamepadInputId.DPadRight;
+        }
+
+        /// <summary>
+        /// The layout over a window Steam asks something in, whatever the Desktop map says: the left stick moves the pointer,
+        /// the right one scrolls, A and RT click, X opens the on-screen keyboard (a key to type) and the D-pad is the arrow
+        /// keys. No Enter, Space or Escape on any button: with Steam's Accept or Cancel focused, one would answer without the
+        /// player pointing at it, and Y also goes back to Scarlett. No aim assist for the same reason: it ends with a glide
+        /// onto what can be clicked, which may be Accept.
+        /// </summary>
+        public static DesktopControlsSettings QuestionSettings(DesktopControlsSettings settings)
+        {
+            var s = new DesktopControlsSettings
+            {
+                LeftStick = DesktopMap.StickPointer, RightStick = DesktopMap.StickScroll, PointerSpeed = settings.PointerSpeed, ScrollSpeed = settings.ScrollSpeed,
+                AimAssistStrength = 0,
+            };
+            foreach (var id in DesktopMap.Buttons)
+                if (id is not (GamepadInputId.RT or GamepadInputId.X or GamepadInputId.View
+                    or GamepadInputId.DPadUp or GamepadInputId.DPadDown or GamepadInputId.DPadLeft or GamepadInputId.DPadRight)) s.Map[id] = DesktopMap.Nothing;
+            s.Map[GamepadInputId.A] = DesktopMap.Mouse(DesktopMap.LeftClick);
+            return s;
         }
 
         /// <summary>Only moving repeats while held in Task View: X held must close one window, not one after another.</summary>

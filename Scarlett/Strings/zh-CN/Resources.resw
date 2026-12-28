@@ -12771,10 +12771,6 @@ X / Y · X / Y
     <value>每次询问</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>{0} 可能在询问要玩 {1} 的哪个版本。Scarlett 无法从这里读取它：显示它才能回答。</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>存档备份</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -13215,5 +13211,33 @@ X / Y · X / Y
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>休眠未成功</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>{0} 有一份需要接受的许可协议</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>Steam 需要您确认 {0} 的云存档</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>Steam 有一个问题</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>您在 Steam 中回答后，游戏就会启动。请显示 Steam 以阅读并回答。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>左摇杆：指针 · 右摇杆：滚动 · A：选择 · Y：返回 Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>首次启动时，Steam 可能会要求您接受许可协议。</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0} 未启动：许可协议未被接受</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
   </data>
 </root>

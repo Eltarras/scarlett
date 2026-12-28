@@ -343,6 +343,8 @@
     <Compile Include="../Scarlett/Services/Library/StoreDeals.cs" Link="Library/StoreDeals.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamAppInfo.cs" Link="Library/SteamAppInfo.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamVersions.cs" Link="Library/SteamVersions.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamLaunchLog.cs" Link="Library/SteamLaunchLog.cs" />
+    <Compile Include="../Scarlett/Services/LogTail.cs" Link="Services/LogTail.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicRockstar.cs" Link="Library/EpicRockstar.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicHandover.cs" Link="Library/EpicHandover.cs" />

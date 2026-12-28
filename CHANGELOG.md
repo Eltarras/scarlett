@@ -225,6 +225,17 @@ channel offers it. Little of it has been tried on a real handheld or PC yet, so 
 - **A question from Steam or another launcher is easier to notice while a game starts.** The loading screen now says
   "Steam needs you", with a button that shows the window, after about three seconds. Before, it was one small line after
   fifteen. The windows launchers open at every start, such as Steam's "Launching…", don't count.
+- **Steam's license and other questions no longer wait unseen behind the loading screen.** Before the first start of some
+  games, Steam shows a license you have to accept, and it draws it inside its own main window, where Scarlett didn't
+  notice it. Scarlett now sees in Steam's log that Steam is waiting, says what for (a license, which version, cloud saves
+  or something else) and shows the right window at a press. You read and accept the license in Steam yourself, and the
+  controller works there even with desktop controls off: the left stick moves the pointer, the right stick scrolls, A
+  chooses and Y goes back to Scarlett. When Steam has your answer, the loading screen comes back. If you cancel, you are
+  soon back on the game's page, which says the license wasn't accepted. Before you install such a game, its page says that
+  Steam may ask. Checked against the logs of a real license, not tried with one yet. Reported by CowpokeMorgan on Reddit.
+- **Scarlett asks for the version again with a current Steam.** In December, Steam began to keep its list of games in 256
+  small files instead of one, and Scarlett no longer found it. Besides the version question, that took away game names in
+  your language and the offer of Mouse controls. Both the old and the new form are read now.
 - **Add a whole folder of games at once.** Library → Add a game → **Scan a folder for games**: open the folder your
   games are in with the controller, choose Scan this folder, and Scarlett lists the games in it and its subfolders.
   Add all takes every one, or A adds one and stays in the list for the next. Each game folder is one game, named after

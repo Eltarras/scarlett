@@ -434,7 +434,8 @@
             </StackPanel>
 
             <!-- Main actions: one main button, the store picker, more -->
-            <StackPanel x:Name="GpActions" Orientation="Horizontal" Spacing="12">
+            <StackPanel x:Name="GpActions" Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
                 <Border x:Name="GpPrimary" Height="54" Padding="24,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <Border x:Name="GpPrimaryGlyph" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpPrimaryGlyphText" Text="A" Style="{StaticResource GlyphText}"/></Border>
@@ -458,6 +459,8 @@
                 <Border x:Name="GpMore" Height="54" Width="54" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                     <FontIcon Glyph="&#xE700;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/>
                 </Border>
+              </StackPanel>
+              <TextBlock x:Name="GpInstallNote" Height="18" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed"/>
             </StackPanel>
 
             <!-- Downloading: progress replaces the main button -->

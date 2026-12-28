@@ -85,6 +85,7 @@ namespace Scarlett.Services
         private bool _onBehind;
         private readonly Func<bool> _menuOpen;
         private readonly Func<bool> _loadingScreen;
+        private readonly Func<IntPtr, bool> _steamQuestion;
         private bool _disposed;
         private string _state = "";
         private IntPtr _candidate;
@@ -108,11 +109,13 @@ namespace Scarlett.Services
         private volatile bool _menu, _cardOpen, _cardIntro;
         private int _sendFailures, _errors;
 
-        public DesktopControlsService(DispatcherQueue dispatcher, Func<bool> menuOpen, Func<bool> loadingScreen)
+        /// <param name="steamQuestion">Steam asks the player something in this window (DesktopFacts.SteamQuestion).</param>
+        public DesktopControlsService(DispatcherQueue dispatcher, Func<bool> menuOpen, Func<bool> loadingScreen, Func<IntPtr, bool> steamQuestion)
         {
             _dispatcher = dispatcher;
             _menuOpen = menuOpen;
             _loadingScreen = loadingScreen;
+            _steamQuestion = steamQuestion;
             _instance = this;
             _maintenance = dispatcher.CreateTimer();
             _maintenance.Interval = TimeSpan.FromSeconds(2);
@@ -220,9 +223,12 @@ namespace Scarlett.Services
                 TurnOff(decision.Reason);
                 return;
             }
-            // Between desktop controls and Task View's keys nothing carries over: one ends before the other starts.
+            // Between desktop controls and Task View's keys, or the layout for Steam's question, nothing carries over: one
+            // ends before the other starts, and a button held meanwhile does nothing until it is let go.
             if (_snapshot is { } running && running.TaskView != decision.TaskView)
                 TurnOff(decision.TaskView ? "Task View came up" : "Task View went");
+            else if (_snapshot is { } other && other.Question != decision.Question)
+                TurnOff(decision.Question ? "Steam asks something" : "Steam's question went");
             if (_snapshot == null)
             {
                 long now = Environment.TickCount64;
@@ -239,7 +245,7 @@ namespace Scarlett.Services
             // Desktop map, as in an app.
             string? mouseGame = GameControlsService.Available ? decision.GameKey : null;
             var used = mouseGame != null ? GameControlsService.Resolved(mouseGame, settings) : settings;
-            var snapshot = BuildSnapshot(used, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView, mouseGame);
+            var snapshot = BuildSnapshot(used, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView, decision.Question, mouseGame);
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
             if (decision.TaskView)
@@ -260,7 +266,8 @@ namespace Scarlett.Services
             }
             // Game Bar takes the same keys, and only its widget tells Scarlett when it comes up: without the widget
             // running they pass, as they did before, rather than leave Game Bar without the controller.
-            bool keysPass = !CommandCenterBridge.WidgetRunning;
+            // Over Steam's question they are always held back: one of them could answer it.
+            bool keysPass = !CommandCenterBridge.WidgetRunning && !decision.Question;
             if (keysPass != _keysPass)
             {
                 _keysPass = keysPass;
@@ -273,17 +280,18 @@ namespace Scarlett.Services
             GamepadKeyMute.Set(keysPass || decision.PointerOnly ? IntPtr.Zero : window);
             if (current == null)
             {
-                TurnOn(used, mouseGame, quiet: decision.PointerOnly);
+                TurnOn(decision.Question ? DesktopControls.QuestionSettings(used) : used, mouseGame, quiet: decision.PointerOnly || decision.Question);
+                if (decision.Question) DesktopControlsOverlay.ShowPill("Steam", L10n.Get("SteamQuestionControls"), DesktopControlsOverlay.LongPillMs);
                 if (!decision.PointerOnly) _onBehind = true;
             }
-            else GameControllerMapping.SetDesktop(true, used);
+            else GameControllerMapping.SetDesktop(true, decision.Question ? DesktopControls.QuestionSettings(used) : used);
             // With the window's class: what tells one of an app's windows from another (File Explorer, the desktop, a switcher).
             Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
         }
 
         /// <param name="gameKey">The game whose Mouse controls they are; null for the Desktop map.</param>
         /// <param name="quiet">No pill and no first-time layout card: over a pointer-only surface (Start opened from Scarlett),
-        /// where neither says what the buttons do there.</param>
+        /// where neither says what the buttons do there, or over Steam's question, which has a pill of its own.</param>
         private void TurnOn(DesktopControlsSettings settings, string? gameKey, bool quiet = false)
         {
             _candidate = IntPtr.Zero;
@@ -602,6 +610,7 @@ namespace Scarlett.Services
                 ScarlettInFront = scarlett,
                 MenuOpen = menu,
                 LoadingScreen = GameControlsService.Available && _loadingScreen(),
+                SteamQuestion = _steamQuestion(window),
                 GameBarOnScreen = CommandCenterBridge.GameBarOnScreen,
                 KnownGame = game?.Name,
                 KnownGameKey = game?.Key,
@@ -766,19 +775,21 @@ namespace Scarlett.Services
             public bool PointerOnly;
             /// <summary>Task View's keys instead of the Desktop map (DesktopControls.TaskViewSettings); desktop controls are off.</summary>
             public bool TaskView;
+            /// <summary>The layout for a window Steam asks something in (DesktopControls.QuestionSettings); holding Menu opens no card.</summary>
+            public bool Question;
 
             public bool SameAs(Snapshot other) =>
                 TaskView == other.TaskView && GameKey == other.GameKey && ReferenceEquals(Source, other.Source) && Window == other.Window && ScreenHeight == other.ScreenHeight
-                && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask && PointerOnly == other.PointerOnly;
+                && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask && PointerOnly == other.PointerOnly && Question == other.Question;
         }
 
-        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, string? gameKey)
+        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, bool question, string? gameKey)
         {
-            var settings = taskView ? DesktopControls.TaskViewSettings() : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
+            var settings = taskView ? DesktopControls.TaskViewSettings() : question ? DesktopControls.QuestionSettings(source) : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
             bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.AppHasMapping;
             var s = new Snapshot
             {
-                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, GameKey = gameKey,
+                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, Question = question, GameKey = gameKey,
                 GameLayout = gameKey != null && MouseLayouts.Get(GameControlsService.Saved(gameKey)?.Layout).Id != MouseLayouts.SameAsDesktop,
                 Aim = AimSettings.Of(gameKey != null ? GameControlsService.Saved(gameKey) : null),
                 LeftStick = DesktopMap.StickMode(settings, left: true), RightStick = DesktopMap.StickMode(settings, left: false),
@@ -1177,7 +1188,7 @@ namespace Scarlett.Services
                 if ((taps & ViewMenuEvents.TapView) != 0) { if (s.GameKey != null) _viewTapUntil = StartTap(s.View, now); else Tap(s.View); }
                 if ((taps & ViewMenuEvents.TapMenu) != 0) { if (s.GameKey != null) _menuTapUntil = StartTap(s.Menu, now); else Tap(s.Menu); }
                 bool tapping = HoldTap(s.View, ref _viewTapUntil, now, ref mouseWanted) | HoldTap(s.Menu, ref _menuTapUntil, now, ref mouseWanted);
-                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly && !s.TaskView) _service.OpenCard(intro: false);
+                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly && !s.TaskView && !s.Question) _service.OpenCard(intro: false);
 
                 bool turning = TurnWheel(live, now);
 
