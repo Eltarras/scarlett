@@ -79,6 +79,7 @@ namespace Scarlett.Services
                 Prune();
                 FrozenGameTrace.CheckAll(Snapshot());
                 LookAtMemoryWhenDue();
+                KeepClearWhenDue();
             };
             _watch.Start();
         }
@@ -281,6 +282,7 @@ namespace Scarlett.Services
                 bool changed = on == _displayOff;
                 if (changed) FrozenGameTrace.CheckAll(Snapshot(), on ? "screen on" : "screen off");
                 _displayOff = !on;
+                if (_displayOff) StopKeepingClear();
                 if (changed) LookAtMemory(on ? "screen on" : "screen off");
             });
         }
@@ -979,6 +981,7 @@ namespace Scarlett.Services
         private static bool Unfreeze(SuspendedGame entry, bool inPart = false)
         {
             TrackpadStart.LettingGo(); // before the game runs again: it may have anti-cheat
+            StopKeepingClear(); // it needs its memory now
             return QuickResumeRules.LetGo(entry, Thaw, i => Refreeze(entry, i), inPart);
 
             QuickResumeRules.Thaw Thaw(int i)
