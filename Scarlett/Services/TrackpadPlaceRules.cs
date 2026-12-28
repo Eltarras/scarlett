@@ -80,7 +80,7 @@ namespace Scarlett.Services
     {
         /// <summary>
         /// Windows' own pixels for a step, measured in a virtual machine at touchpad speed 10 with strokes of 24 mm in 48 to
-        /// 800 ms. At other touchpad speeds they went as far in proportion.
+        /// 800 ms, on a screen at 100 %. At other touchpad speeds they went as far in proportion.
         /// </summary>
         private static readonly (double MmPerMs, double Pixels)[] Measured =
         {
@@ -98,6 +98,9 @@ namespace Scarlett.Services
         /// <summary>Pixels for every step while Windows moves the pointer without acceleration (<see cref="TrackpadStartSpeed.Plain"/>); null: the curve.</summary>
         internal double? Plain { get; set; }
 
+        /// <summary>The screen's scaling, 1 at 100 %: Windows moves the pointer further on a scaled screen, by just that much.</summary>
+        internal double Scale { get; set; } = 1;
+
         /// <summary>A finger landed. One that goes on where a broken stroke left off (<see cref="TrackpadStartRules.JoinMs"/>) keeps its speed.</summary>
         internal void Land(double now)
         {
@@ -114,7 +117,7 @@ namespace Scarlett.Services
             _seenAt = now;
             if (x == 0 && y == 0) return default;
             _way += Math.Sqrt((double)x * x + (double)y * y);
-            double each = Plain ?? PerStep(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1)) * TouchpadSpeed / MeasuredAt;
+            double each = Each(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1));
             _owedX += x * each;
             _owedY += y * each;
             var whole = ((int)_owedX, (int)_owedY);
@@ -122,6 +125,9 @@ namespace Scarlett.Services
             _owedY -= whole.Item2;
             return whole;
         }
+
+        /// <summary>Pixels for a step, by all of the above: without acceleration the same at any speed of the finger.</summary>
+        internal double Each(double mmPerMs) => (Plain ?? PerStep(mmPerMs) * TouchpadSpeed / MeasuredAt) * Scale;
 
         internal static double PerStep(double mmPerMs)
         {
