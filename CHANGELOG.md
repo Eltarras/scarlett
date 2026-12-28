@@ -94,14 +94,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   still aren't suspended at all.
 - **Forza Horizon 6 is left out of that** (Experimental channel). In test builds that stopped it completely too, it closed
   a few seconds after you resumed it, once it had been suspended for about a minute or longer. A few of its threads now run
-  on while it is suspended, as in 0.2.9.1, which takes about a quarter of a processor core. On a Legion Go 2 that stayed
-  awake, it came back from suspends of up to about 7 minutes, the longest tried. Those threads also brought 100 to 190 MB of
-  memory back. Scarlett now clears that up to twice a second while the screen is on, which should leave about 10 to 30 MB
-  most of the time. That clearing isn't tried with Forza yet. Forza can still close after the device has been asleep.
-- **Forza Horizon 6 is left out of that** (Experimental channel). In a test build that stopped it completely too, it closed
-  a few seconds after you resumed it from a longer suspend. It is now suspended as in 0.2.9.1, which costs 100 to 190 MB of
-  memory and about a quarter of a processor core while it is suspended. Whether that ends the closing isn't confirmed on a
-  handheld yet, and Forza can still close after the device has been asleep.
+  on while it is suspended, as in 0.2.9.1, which takes about a fifth of a processor core. Those threads also brought 100 to
+  190 MB of memory back. Scarlett now clears that up to twice a second while the screen is on, which left about 14 MB on
+  average. On a Legion Go 2 that stayed awake, it came back after 6 and after 12 minutes at its title screen, and after
+  2 minutes in the game. Forza can still close after the device has been asleep.
 - **Xbox Ally and Ally X: Scarlett checks that the controller is back after hibernation.** After a sleep that went on to
   hibernate, the buttons and sticks could stay dead until Windows was restarted: the controller said it was on again, but
   Windows didn't have it. Scarlett now looks, disconnects and reconnects the controller when it is missing, and keeps
