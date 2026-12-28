@@ -4787,11 +4787,17 @@ namespace Scarlett.Surfaces
                     foreach (var t in tiles) Row(host, RowKind.Button, t.Label, _ => "", t.Run, null, t.Detail);
                     return;
                 }
-                var grid = new Grid { ColumnSpacing = 8 };
+                // Side by side while the names fit; four with a longer name (in Russian, say) stand two by two.
+                const double gap = 8;
+                int across = tiles.Length;
+                if (across > 3 && tiles.Any(t => NameWidth(t.Label) > (inner - gap * (across - 1)) / across - 2 * Shape.FocusRingThicknessLarge.Left)) across = 2;
+                int down = (tiles.Length + across - 1) / across;
+                var grid = new Grid { ColumnSpacing = gap, RowSpacing = gap };
+                for (int i = 0; i < across; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+                for (int i = 0; i < down; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 for (int i = 0; i < tiles.Length; i++)
                 {
                     var t = tiles[i];
-                    grid.ColumnDefinitions.Add(new ColumnDefinition());
                     // One line with "…"; on the lit tile a name that doesn't fit scrolls (the tile can't grow).
                     var name = new FitText
                     {
@@ -4807,7 +4813,8 @@ namespace Scarlett.Surfaces
                             Children = { t.Icon == Snowflake ? SnowflakeIcon() : new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
                         },
                     };
-                    Grid.SetColumn(tile, i);
+                    Grid.SetColumn(tile, i % across);
+                    Grid.SetRow(tile, i / across);
                     grid.Children.Add(tile);
                     var item = AddItem(tile, 0, 0, t.Run).Fit(name);
                     item.Tile = true;
@@ -4815,7 +4822,14 @@ namespace Scarlett.Surfaces
                     item.Detail = t.Detail;
                 }
                 host.Children.Add(grid);
-                estimate += 82;
+                estimate += 82 * down + gap * (down - 1);
+
+                static double NameWidth(string label)
+                {
+                    var probe = new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold };
+                    probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+                    return probe.DesiredSize.Width;
+                }
             }
             // A note in a card (or the sidebar): smaller text across it.
             void Note(StackPanel host, string text, Color color, double? size = null, double top = 4)
