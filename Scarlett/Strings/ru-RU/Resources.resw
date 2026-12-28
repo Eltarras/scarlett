@@ -8506,17 +8506,17 @@ Menu · M    View · V</value>
     <value>Включает и выключает тачпад контроллера. Общая настройка для всех игр и приложений.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>Быстрый тачпад (экспериментально)</value>
-    <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, Experimental channel only</comment>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>Улучшенный тачпад (экспериментально)</value>
+    <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, off until turned on, Experimental channel only</comment>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett отправляет недостающие данные на своих экранах и при включённом управлении на рабочем столе. Никогда — в других играх и при запущенной игре с античитом.</value>
-    <comment>Controller settings — what Quicker trackpad does</comment>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett добавляет недостающее на своих экранах, в Windows и в других программах. Не работает в играх, кроме игр с управлением мышью, и поверх программ, запущенных от имени администратора; пока открыта игра с античитом, ничего не отправляется.</value>
+    <comment>Controller settings — what Enhanced trackpad does</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Защита от касаний ладонью (Scarlett, экспериментально)</value>
-    <comment>Controller settings — switch under Quicker trackpad on a Legion Go 2, Experimental channel only</comment>
+    <comment>Controller settings — switch under Enhanced trackpad on a Legion Go 2, Experimental channel only</comment>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
     <value>Собственная защита Windows отключается на время управления рабочим столом или мышью в игре и включается потом. Защита Scarlett пока ничего не блокирует: она лишь записывает в журнал, какие касания были бы проигнорированы и почему, но не координаты на тачпаде.</value>

@@ -435,6 +435,71 @@ namespace Scarlett.Tests
             Assert.Equal(0, pad.SentX);
         }
 
+        /// <summary>A tap on another window brings it to the front, and listening starts again while the tap's button is down.</summary>
+        [Fact]
+        public void ATapThatChangesTheWindowIsStillATap()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(10, 14, 0, 0, 48);
+            pad.Held = true;
+            pad.Now += 20;
+            pad.Rules.Reset(pad.Now);
+            pad.Now += 60;
+            pad.Id = 2;
+            pad.Stroke(2, 14, 24, 0, 72);
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void APressThatChangesTheWindowLeavesTheTouchToWindows()
+        {
+            var pad = new Pad(Never) { Held = true };
+            pad.Rules.Reset(pad.Now);
+            pad.Now += 4;
+            pad.Stroke(2, 14, 24, 0, 72);
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void TheButtonOfADragPressedAgainLeavesTheTouchToWindows()
+        {
+            var pad = new Pad(Never) { Held = true };
+            pad.Send(new PadFinger(1, true, true, 2, 14));
+            pad.Now += 4;
+            pad.Held = false;
+            pad.Send(new PadFinger(1, true, true, 2, 14));
+            pad.Held = true;
+            for (int i = 1; i <= 24; i++) { pad.Now += 4; pad.Send(new PadFinger(1, true, true, 2 + i, 14)); }
+            pad.Send();
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void APressBetweenTwoPiecesOfAFlickIsNoDrag()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(2, 14, 8, 0, 32);
+            int before = pad.SentX;
+            pad.Now += 8;
+            pad.Id = 2;
+            pad.Held = true;
+            pad.Stroke(11, 14, 12, 0, 48);
+            Assert.True(before > 0);
+            Assert.Equal(before, pad.SentX);
+        }
+
+        [Fact]
+        public void ADragBrokenIntoPiecesIsFilledInAllTheWay()
+        {
+            var pad = new Pad(Never) { Held = true };
+            pad.Stroke(2, 14, 8, 0, 32);
+            int before = pad.SentX;
+            pad.Now += 8;
+            pad.Id = 2;
+            pad.Stroke(11, 14, 12, 0, 48);
+            Assert.True(pad.SentX > before + 100);
+        }
+
         [Fact]
         public void ASecondTapIsATapToo()
         {
@@ -478,7 +543,7 @@ namespace Scarlett.Tests
         {
             var pad = new Pad(Never);
             pad.Stroke(2, 14, 2.5, 0, 20, lift: false);
-            pad.Rules.Reset();
+            pad.Rules.Reset(pad.Now);
             pad.Stroke(4.5, 14, 2.5, 0, 20);
             Assert.Equal(0, pad.SentX);
         }

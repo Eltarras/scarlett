@@ -37,8 +37,10 @@ namespace Scarlett.Services
 
         /// <summary>The pointer is hidden and parked over Scarlett: what the finger did is then only passed on (<see cref="MouseHeard"/>). Any thread.</summary>
         internal static Func<bool>? PointerHidden;
-        /// <summary>A finger landed while movement is sent. On this thread.</summary>
-        internal static Action? Landed;
+        /// <summary>A finger landed while movement is sent. Whether that has to wait for the next <see cref="Set"/>. On this thread.</summary>
+        internal static Func<bool>? Landed;
+        /// <summary>Movement that waited longer than this is dropped: the pointer would jump well after the finger did.</summary>
+        private const double WaitMs = 250;
 
         /// <summary>What placing the pointer goes by; without it nothing is placed. Any thread.</summary>
         /// <param name="Ticket"><see cref="Ticket"/> from before it was looked at whether the games are suspended.</param>
@@ -53,7 +55,7 @@ namespace Scarlett.Services
         private static readonly object Gate = new();
         private static Thread? _thread;
         private static IntPtr _window;
-        private static volatile bool _count, _quit, _inGame;
+        private static volatile bool _count, _quit, _inGame, _asking;
         private static volatile Way _wanted;
 
         // Held while the pointer is placed, so that once LettingGo has returned, no more of it comes.
@@ -70,7 +72,9 @@ namespace Scarlett.Services
         private static bool Active => _way != Way.Off;
         private static readonly TrackpadStartRules Rules = new();
         private static readonly TrackpadPlaceCurve Curve = new();
-        private static int _waitX, _waitY, _waitStepsX, _waitStepsY; // to be placed once the look has answered
+        private static int _waitX, _waitY, _waitStepsX, _waitStepsY; // to be placed or sent once the look has answered
+        private static double? _waitsSince;
+        private static bool _waitHeld;
         private static readonly Dictionary<IntPtr, Pad?> Pads = new();
         private static IntPtr _buffer;
         private static uint _bufferSize;
@@ -86,6 +90,8 @@ namespace Scarlett.Services
         internal static void Set(bool send, bool count = false, PlaceLeave? place = null, bool inGame = false)
         {
             _inGame = inGame;
+            bool asked = _asking;
+            _asking = false;
             var way = send ? Way.Send : place != null ? Way.Place : Way.Off;
             lock (PlaceGate)
             {
@@ -95,7 +101,12 @@ namespace Scarlett.Services
             }
             lock (Gate)
             {
-                if ((_wanted == way && _count == count) || _quit) return;
+                if (_quit) return;
+                if (_wanted == way && _count == count)
+                {
+                    if (asked && _window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
+                    return;
+                }
                 (_wanted, _count) = (way, count);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
                 else if ((way != Way.Off || count) && _thread == null)
@@ -188,7 +199,11 @@ namespace Scarlett.Services
                 if (msg == WmSet) Follow();
                 else if (msg == WmDeviceChange && wParam.ToInt64() == 2 /* gone */ && Pads.Remove(lParam, out var gone)) gone?.Release();
                 else if (msg == WmInput && (_registered || Active)) Read(lParam);
-                else if (msg == WmLooked) Place();
+                else if (msg == WmLooked)
+                {
+                    if (_way == Way.Place) Place();
+                    else Waited();
+                }
             }
             catch (Exception ex) { if (_errors++ < 3) DebugLogger.Log($"[Trackpad] reading failed: {ex.Message}"); }
             return DefWindowProc(hwnd, msg, wParam, lParam);
@@ -219,9 +234,10 @@ namespace Scarlett.Services
                 if (_wanted != Way.Off && way == Way.Off) MouseLeft?.Invoke();
                 return;
             }
-            Rules.Reset();
+            Rules.Reset(Now);
             _touching = false;
             _settingsAt = long.MinValue;
+            _waitsSince = null;
             _waitX = _waitY = _waitStepsX = _waitStepsY = 0;
             if (way != Way.Off)
             {
@@ -309,7 +325,7 @@ namespace Scarlett.Services
                 _touches++;
                 _sentThisTouch = false;
                 ReadSettings();
-                if (_way == Way.Send) Landed?.Invoke();
+                if (_way == Way.Send && Landed?.Invoke() == true) _asking = true;
                 if (_way == Way.Place || _placing) Curve.Land(now);
                 if (_way == Way.Place && _padOn) LookAgain(now);
             }
@@ -325,14 +341,32 @@ namespace Scarlett.Services
                 Place();
                 return;
             }
-            if (_placing && (down || was))
+            var (right, below) = _placing && (down || was) ? Curve.Pixels(x, y, now) : (0, 0);
+            if (x == 0 && y == 0) return;
+            if (_asking)
             {
-                var (right, below) = Curve.Pixels(x, y, now);
-                if (x == 0 && y == 0) return;
-                if (!PlaceBy(right, below, x, y)) { _refused++; return; }
+                if (_waitsSince == null) (_waitsSince, _waitHeld) = (now, held);
+                (_waitX, _waitY, _waitStepsX, _waitStepsY) = (_waitX + right, _waitY + below, _waitStepsX + x, _waitStepsY + y);
+                return;
             }
-            else if (x == 0 && y == 0) return;
-            else if (!GameSession.MoveMouse(x, y, Mark)) { _refused++; return; }
+            Waited(); // what came before this; its message may still be on its way
+            Move(right, below, x, y);
+        }
+
+        /// <summary>The look has answered, and movement may still be sent: now what waited for that.</summary>
+        private static void Waited()
+        {
+            if (_asking || _waitsSince is not { } since) return;
+            var (right, below, x, y) = (_waitX, _waitY, _waitStepsX, _waitStepsY);
+            (_waitX, _waitY, _waitStepsX, _waitStepsY, _waitsSince) = (0, 0, 0, 0, null);
+            // Pressed or let go while it waited: it would drag, or fall short of where the drag ended.
+            if (_way == Way.Send && Now - since <= WaitMs && ButtonDown() == _waitHeld) Move(right, below, x, y);
+        }
+
+        /// <summary>Move the pointer on: sent as movement, or placed where that wouldn't go as far.</summary>
+        private static void Move(int right, int below, int x, int y)
+        {
+            if (!(_placing ? PlaceBy(right, below, x, y) : GameSession.MoveMouse(x, y, Mark))) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
         }
@@ -455,7 +489,7 @@ namespace Scarlett.Services
             else
             {
                 _padOn = false;
-                Rules.Reset();
+                Rules.Reset(Now);
             }
         }
 

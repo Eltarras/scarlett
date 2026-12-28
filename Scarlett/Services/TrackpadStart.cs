@@ -27,9 +27,8 @@ namespace Scarlett.Services
         private static DispatcherQueue? _dispatcher;
         private static bool _on, _lent;
         private static int _ask;
-        private const long LookAgainMs = 2000;
+        private const long LookAgainMs = 1000;
         private static string _state = "";
-        private static (IntPtr, TrackpadFront) _looked;
         private static long _lookedAt;
         private static int _heardX, _heardY, _heardPlace, _heardPosted;
 
@@ -63,7 +62,7 @@ namespace Scarlett.Services
             ForegroundMonitor.Changed -= Refresh;
             SettingsStore.Changed -= Later;
             QuickResume.Changed -= Later;
-            _ask++;
+            Interlocked.Increment(ref _ask);
             TrackpadStartInput.Stop();
             WindowsPalmRejection.Close();
         }
@@ -93,15 +92,18 @@ namespace Scarlett.Services
         }
 
         /// <summary>Look again at whether movement may be sent: also after desktop controls went on or off.</summary>
-        internal static void Refresh() => Refresh(goOn: false);
+        internal static void Refresh() => Refresh(waits: false);
 
-        /// <param name="goOn">Only looking again: over a window that was looked at and still is what it was, movement goes on until the answer.</param>
-        private static void Refresh(bool goOn)
+        /// <summary>A game started: nothing is sent until it is known whether it has anti-cheat, over Scarlett neither.</summary>
+        internal static void GameStarted() => Refresh(waits: false, started: true);
+
+        /// <param name="waits">Movement already waits for the answer (<see cref="Landed"/>), so it needn't be stopped first.</param>
+        private static void Refresh(bool waits, bool started = false)
         {
             Palm();
             // While Scarlett's window is put away for a moment, who is in front says nothing; the news comes afterwards.
             if (_dispatcher is not { } dispatcher || ForegroundMonitor.Holding) return;
-            int ask = ++_ask;
+            int ask = Interlocked.Increment(ref _ask);
             var front = GetForegroundWindow();
             uint pid = 0;
             if (front != IntPtr.Zero) GetWindowThreadProcessId(front, out pid);
@@ -116,8 +118,7 @@ namespace Scarlett.Services
                 return;
             }
             // Another program in front: nothing over it before it has been looked at. Over Scarlett it may go on meanwhile.
-            if (!own && !(goOn && _looked == (front, facts.Front))) Apply(facts);
-            _looked = (front, facts.Front);
+            if (started || (!own && !waits)) Apply(facts);
             Interlocked.Exchange(ref _lookedAt, Environment.TickCount64);
             var games = PowerService.RunningGames().Where(game => !game.IsApp).ToArray();
             // Before the look, so that a game let go meanwhile makes it worthless.
@@ -145,7 +146,7 @@ namespace Scarlett.Services
                     }
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Trackpad] what is running can't be told: {ex.Message}"); }
-                dispatcher.TryEnqueue(() => { if (ask == _ask) Apply(facts, ticket, suspended); });
+                dispatcher.TryEnqueue(() => { if (ask == Volatile.Read(ref _ask)) Apply(facts, ticket, suspended); });
             });
         }
 
@@ -159,13 +160,19 @@ namespace Scarlett.Services
 
         /// <summary>
         /// A finger landed over another program. One that goes full screen, or starts something with anti-cheat, needn't
-        /// change what is in front: looked at again, at most every <see cref="LookAgainMs"/>. The touch goes on meanwhile. On
-        /// the listener's thread.
+        /// change what is in front: looked at again, at most every <see cref="LookAgainMs"/>, and the touch's movement waits
+        /// for the answer. On the listener's thread.
         /// </summary>
-        private static void Landed()
+        /// <returns>Whether it has to wait.</returns>
+        private static bool Landed()
         {
-            if (!TrackpadStartInput.ScarlettInFront && Environment.TickCount64 - Interlocked.Read(ref _lookedAt) >= LookAgainMs)
-                _dispatcher?.TryEnqueue(() => Refresh(goOn: true));
+            if (TrackpadStartInput.ScarlettInFront || _dispatcher is not { } dispatcher) return false;
+            long now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _lookedAt) < LookAgainMs) return false;
+            Interlocked.Exchange(ref _lookedAt, now);
+            Interlocked.Increment(ref _ask); // the answer of a look from before says nothing any more
+            dispatcher.TryEnqueue(() => Refresh(waits: true));
+            return true;
         }
 
         /// <summary>The same moment, asked for counting unwanted touches (PalmWatch) instead of sending movement: the same places, a switch of its own.</summary>

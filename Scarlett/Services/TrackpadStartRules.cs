@@ -71,7 +71,8 @@ namespace Scarlett.Services
             // two fingers isn't one: that touch stays Windows'.)
             if (_touch is Touch.Counting or Touch.Windows && fingers.Length == 1 && finger.Id != _id) sent = Lift(now);
             if (_touch == Touch.None) Land(finger, now, held);
-            if (!held) _afterTap = false;
+            // Up once, the button's next press is one during this touch. (Not asked once Windows moves the pointer.)
+            if (!held && _touch == Touch.Counting) _afterTap = _drag = false;
             if (fingers.Length > 1 || !finger.Meant || (held && !_drag && !_afterTap)) _touch = Touch.Left;
             // After a tap with its button still down: Windows' drag, or up in a moment. The stroke counts from there.
             if (_touch is Touch.Left or Touch.Windows || !finger.Placed || _afterTap) return sent;
@@ -95,11 +96,15 @@ namespace Scarlett.Services
             _touch = Touch.Windows;
         }
 
-        /// <summary>Forget the touch under way. A finger already down when listening starts again counts as just landed.</summary>
-        internal void Reset()
+        /// <summary>
+        /// Forget the touch under way. A finger already down when listening starts again counts as just landed, and a button
+        /// already down as a tap's: a tap on another window brings that to the front, which ends up here.
+        /// </summary>
+        internal void Reset(double now)
         {
             _touch = Touch.None;
-            _liftedAt = _tapAt = double.NegativeInfinity;
+            _liftedAt = double.NegativeInfinity;
+            _tapAt = now;
             _joinable = false;
         }
 
@@ -118,7 +123,7 @@ namespace Scarlett.Services
                 _windowsBefore = false;
             }
             _afterTap = now - _tapAt <= AfterTapMs;
-            _drag = held && !_afterTap;
+            _drag = held && (!_joined || _drag); // pressed between two pieces: during the touch
             // A piece of a touch that was left to Windows is left to it too.
             _touch = !_joined && soon ? Touch.Left : Touch.Counting;
         }
