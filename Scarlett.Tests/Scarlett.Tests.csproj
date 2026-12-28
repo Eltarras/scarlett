@@ -386,6 +386,7 @@
     <Compile Include="../Scarlett/Services/DesktopControls.cs" Link="Services/DesktopControls.cs" />
     <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
     <Compile Include="../Scarlett/Models/GameMouseControls.cs" Link="Models/GameMouseControls.cs" />
+    <Compile Include="../Scarlett/Models/GameTrackpad.cs" Link="Models/GameTrackpad.cs" />
     <Compile Include="../Scarlett/Services/MouseControls/MouseLayouts.cs" Link="MouseControls/MouseLayouts.cs" />
     <Compile Include="../Scarlett/Services/MouseControls/StickAim.cs" Link="MouseControls/StickAim.cs" />
     <Compile Include="../Scarlett/Services/MouseControls/SteamControls.cs" Link="MouseControls/SteamControls.cs" />
