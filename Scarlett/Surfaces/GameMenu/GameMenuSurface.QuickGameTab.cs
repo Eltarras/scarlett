@@ -743,7 +743,7 @@ namespace Scarlett.Surfaces
             try
             {
                 // Known from an earlier build: no look on disk again (AppIconFiles).
-                var path = KnownAppIcon(app) ?? await ArtworkService.GetAsync(app, ArtKind.Icon);
+                var path = KnownAppIcon(app) ?? await ArtworkService.AppIconOrArtAsync(app);
                 if (path == null || ClipSheet.ArtBrush(path, QuickAppIconPixels) is not { } brush) return;
                 RememberAppIcon(app, path);
                 picture.Background = brush;

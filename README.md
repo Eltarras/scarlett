@@ -41,6 +41,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
   On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app and Battle.net.
+  A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
+  **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
   RetroBat, RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
   drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't

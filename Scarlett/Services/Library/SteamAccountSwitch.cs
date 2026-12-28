@@ -60,7 +60,7 @@ namespace Scarlett.Services.Library
         public static bool Offered => ExperimentalFeatures.IsOn(ExperimentalFeature.SteamAccountPerGame) && Accounts().Count >= 2;
 
         /// <summary>Whether a game can have its own account: a Steam game, while Steam remembers two accounts or more.</summary>
-        public static bool Applies(Game g) => g.Source == GameSource.Steam && !g.IsApp && Offered;
+        public static bool Applies(Game g) => g.Source == GameSource.Steam && TitleKinds.IsGameAtHeart(g) && Offered;
 
         /// <summary>The account Steam is signed in to now, or will sign in to when it starts.</summary>
         public static SteamAccount? Current() => Current(Accounts());
