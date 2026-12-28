@@ -167,8 +167,14 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? XboxButtonLightBattery { get; set; }
         /// <summary>
-        /// Scarlett last sent the Ally's stick lights lit only while awake (dark asleep, at boot, shut down), for rings set
-        /// to off (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
+        /// Settings → System → Lights → Lights while asleep, switched off: the Ally's sticks are lit only while awake (dark
+        /// asleep, at boot, shut down), also with their lights on. Off (the default): as the device or Armoury Crate has it.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool StickLightsDarkAsleep { get; set; }
+        /// <summary>
+        /// Scarlett last sent the Ally's stick lights lit only while awake, for rings set to off or
+        /// <see cref="StickLightsDarkAsleep"/> (AllyAuraLights.SendLitStates). The chip can't be read, so this is how Scarlett knows to undo it once
         /// they are on again, and leaves the chip's own setting alone otherwise.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -304,6 +310,8 @@ namespace Scarlett.Models
         public long GameUpdatesCheckedAt { get; set; }
         /// <summary>What that check found, by Epic's app name.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> EpicUpdatesFound { get; set; } = new();
+        /// <summary>What Scarlett wrote to hand Epic games over to Epic's launcher, by app name, until Epic has them (EpicHandovers).</summary>
+        public Dictionary<string, Scarlett.Services.Library.EpicHandoverRecord> EpicHandovers { get; set; } = new();
         /// <summary>Updates the player skipped, by game key: out of the list until a newer version comes.</summary>
         public Dictionary<string, Scarlett.Services.Updates.KeptUpdate> UpdatesSkipped { get; set; } = new();
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
@@ -462,6 +470,11 @@ namespace Scarlett.Models
         public string OverlayPos { get; set; } = "top-right";
         /// <summary>S / M / L.</summary>
         public string OverlaySize { get; set; } = "M";
+        /// <summary>
+        /// Show the overlay only while a game is played, not over the desktop and other apps (OverlayGameRules). Off for a
+        /// game Scarlett can't tell from an app: one outside the library, in a window. Missing in older settings: true.
+        /// </summary>
+        public bool OverlayOnlyInGames { get; set; } = true;
         /// <summary>What the row and compact styles show (cpu, gpu, temp, apu, draw, ram, bat, fan).</summary>
         /// <summary>Older single item list (row and compact). New lists per style are in OverlayStyleItems.</summary>
         public List<string> OverlayItems { get; set; } = new() { "fps", "cpu", "gpu", "temp", "apu", "draw", "ram", "bat" };
@@ -700,6 +713,23 @@ namespace Scarlett.Models
         /// </summary>
         public const int InstantPoint = 5;
         public static int Effective(int point) => System.Math.Max(InstantPoint, point);
+
+        /// <summary>The triggers' whole travel, as the chip has it by itself.</summary>
+        [JsonIgnore]
+        public bool IsFull => Left >= 100 && Right >= 100;
+
+        /// <summary>
+        /// Whether these settings hold an actuation point: a default below a full press, or any game with its own.
+        /// </summary>
+        public static bool EverSet(TriggerRange? fallback, int gamesWithOwn) => gamesWithOwn > 0 || fallback is { IsFull: false };
+
+        /// <summary>
+        /// Whether a range may be written to the chip. One that says it supports user calibration gets every range, as
+        /// always. On one that doesn't say so (<paramref name="confirmed"/> false) only a range set here is written, or a
+        /// full one to undo it (<paramref name="shortened"/>: Scarlett's last write was below a full press): until then the
+        /// trigger dead zones set in G-Helper or Armoury Crate stay.
+        /// </summary>
+        public static bool MayWrite(bool confirmed, bool everSet, bool shortened) => confirmed || everSet || shortened;
 
         /// <summary>"Instant", "35%", "Full press".</summary>
         public static string Describe(int point) => point <= 0 ? L10n.Get("Instant") : point >= 100 ? L10n.Get("FullPress") : $"{point}%";

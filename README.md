@@ -40,6 +40,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
+  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app and Battle.net.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
   RetroBat, RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
   drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't
@@ -374,6 +375,8 @@ From 0.2.9, the Experimental channel adds:
 - your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
 - playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
   console yet)
+- installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
+  launchers yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
@@ -401,6 +404,17 @@ maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W
 levels are 6, 15 and 20 W.
 
 ### Uninstall
+
+If Scarlett controls performance, first give it back to Armoury Crate or Legion Space: **Settings → Performance →
+Performance control**. Their services are switched off while Scarlett has control. If you skip this, they are switched on
+again a few minutes after the next start or sign-in, provided control was given to a version of Scarlett newer than 0.2.9.1.
+
+If Scarlett is already gone and Armoury Crate won't start or keeps installing itself, open PowerShell as administrator,
+run this, and restart:
+
+```powershell
+'ArmouryCrateSEService', 'ArmouryCrateControlInterface' | ForEach-Object { Set-Service $_ -StartupType Automatic; sc.exe start $_ }
+```
 
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up
@@ -477,7 +491,9 @@ one on first run, so import the release certificate first if you have it).
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick
   access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
   on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
-  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
+  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**. If you
+  leave Xbox mode there with Windows' own switch, Scarlett goes to the background; start it again, or press the menu
+  button for Quick access, to get back to it.
 
 Found a bug? Send it with **Report a problem**, or open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

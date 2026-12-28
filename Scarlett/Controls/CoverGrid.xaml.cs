@@ -640,6 +640,20 @@ namespace Scarlett.Controls
             }
         }
 
+        /// <summary>
+        /// Adds tiles after the ones there are, which keep their places, art and ring, and the cursor stays where it is. For a
+        /// list that comes in parts; <see cref="SetItems"/> first, as it says what an empty list shows.
+        /// </summary>
+        public void AddItems(IEnumerable<CoverItem> items)
+        {
+            foreach (var item in items)
+            {
+                item.Tapped = OnTileTapped;
+                _items.Add(item);
+            }
+            if (_items.Count > 0) EmptyText.Visibility = Visibility.Collapsed;
+        }
+
         /// <returns>True when the tap only selected the tile.</returns>
         private bool OnTileTapped(CoverItem item, bool mouse)
         {

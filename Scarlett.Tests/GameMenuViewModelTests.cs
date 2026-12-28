@@ -347,6 +347,33 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGameWithoutAchievementsHasNoAchievementsTab()
+        {
+            var none = new HashSet<string> { "steam:none" };
+            var model = new GameMenuViewModel(Array.Empty<SuspendedGame>, () => null, () => false, (_, _) => { },
+                lastTab: () => "achievements", withoutAchievements: none.Contains);
+            var without = new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+
+            model.OpenQuick("steam:none", fullMenu: true);
+            Assert.Equal(without, model.Tabs);
+            Assert.Equal(MenuTab.Game, model.Tab); // the last tab isn't here
+            // Known otherwise while it is open: nothing moves until it opens again.
+            none.Clear();
+            model.RefreshPluginTabs();
+            Assert.Equal(without, model.Tabs);
+            model.OpenQuick("steam:none", fullMenu: true);
+            Assert.Contains(MenuTab.Achievements, model.Tabs);
+            Assert.Equal(MenuTab.Achievements, model.Tab);
+
+            // The full menu too; the tour's preview keeps every tab.
+            none.Add("steam:none");
+            model.OpenOverGame("steam:none");
+            Assert.Equal(without, model.Tabs);
+            model.Preview("steam:none");
+            Assert.Contains(MenuTab.Achievements, model.Tabs);
+        }
+
+        [Fact]
         public void OverAGameEveryTabShowsAndItOpensOnTheGame()
         {
             var model = new Harness().Model;

@@ -151,7 +151,8 @@ namespace Scarlett.Surfaces
                 QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key),
                 where => plugins.Tabs(where, IsTabHidden).Select(t => t.Key).ToList(),
                 () => new QuickTabArrangement(SettingsStore.Data.QuickTabOrder, SettingsStore.Data.QuickTabsHidden),
-                () => SettingsStore.Data.QuickAccessOpensLastTab ? _lastQuickTab : null, key => _lastQuickTab = key);
+                () => SettingsStore.Data.QuickAccessOpensLastTab ? _lastQuickTab : null, key => _lastQuickTab = key,
+                key => _menuGame is { } game && game.Key == key && PlayStats.KnownWithoutAchievements(game));
             // Plugins add and take tabs while the menu is open; the tab on screen is told when it leaves, the page too.
             host.Lifetime.On(() => plugins.TabsChanged += OnPluginTabsChanged, () => plugins.TabsChanged -= OnPluginTabsChanged, "PluginHost.TabsChanged");
             host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
@@ -5086,6 +5087,7 @@ namespace Scarlett.Surfaces
                     }
                     void Actuation(StackPanel body)
                     {
+                        if (!ControllerMap.LeftToMaker && ControllerPages.TriggersUnconfirmed is { } unconfirmed) Note(body, unconfirmed, noteColor);
                         foreach (var left in new[] { true, false })
                             Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
                                 dir => ControllerPages.AdjustTrigger(tgame, left, dir),
@@ -5156,7 +5158,8 @@ namespace Scarlett.Surfaces
                     switch (_host.DesktopModeRow)
                     {
                         case DesktopPowerRow.BackAndClose:
-                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null, L10n.Get("BackToScarlettDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null,
+                                DesktopModeRules.ReturnEntersXboxMode(DeviceProfile.IsLivingRoom) ? L10n.Get("BackToScarlettDescription") : null, icon: "\uE80F");
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         case DesktopPowerRow.CloseOnly:

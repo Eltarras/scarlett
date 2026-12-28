@@ -786,7 +786,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>  
 <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>Quanto a fondo premere il grilletto prima che venga registrata la corsa completa.</value>
+    <value>Quanto premere il grilletto prima che i giochi vedano la corsa completa (la zona morta esterna)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  
 <data name="HowGamesOnHomeLookCan" xml:space="preserve">
@@ -868,6 +868,9 @@
 <data name="InstalledPrograms0" xml:space="preserve">
     <value>Programmi installati ({0})</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Questo controller non conferma di accettare questa impostazione. Provala in un gioco per vedere se funziona.</value>
   </data>
   <data name="ProgramGroupPrograms" xml:space="preserve">
     <value>Programmi</value>
@@ -7265,9 +7268,25 @@ Menu · M    View · V</value>
     <value>Luce del tasto Xbox</value>
     <comment>Settings → System — switch for the light in the Xbox button (ROG Xbox Ally X20 only)</comment>
   </data>
+<data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>Solo nei giochi</value>
+    <comment>OverlaySettingsRows.cs — Settings → Overlay, a switch under Style: show the overlay only while a game is played</comment>
+</data>
+<data name="OverlayOnlyInGamesDescription" xml:space="preserve">
+    <value>Nascosto sul desktop e nelle altre app. Se non appare in un gioco in finestra, aggiungi il gioco alla tua raccolta o disattiva questa opzione.</value>
+    <comment>OverlaySettingsRows.cs — description of the switch OverlayOnlyInGames; the subject is the performance overlay. Scarlett can't tell a game in a window from an app unless it is in the library</comment>
+</data>
   <data name="XboxButtonLightDescription" xml:space="preserve">
     <value>La luce nel tasto Xbox. Scarlett la riaccende dopo l'avvio o la riattivazione dell'handheld.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Luci durante la sospensione</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Se disattivata, le levette restano spente mentre l'handheld è sospeso, si avvia o è spento.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
   </data>
   <data name="DifferentLightsOnBattery" xml:space="preserve">
     <value>Luci diverse con la batteria</value>
@@ -10704,7 +10723,7 @@ Menu · M    View · V</value>
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>Prima che un gioco venga congelato per la sospensione, il controller passa a DirectInput, così il gioco vede uscire il controller Xbox mentre è ancora in esecuzione, e torna alla modalità Xbox quando il gioco riparte. Per i giochi che perdono il controller dopo la sospensione. Per riattivare, premi Legion L o R, tocca lo schermo o usa la tastiera. Ogni volta cambia un'impostazione del controller.</value>
+    <value>Prima che un gioco venga congelato per la sospensione, il controller passa a DirectInput, così il gioco vede uscire il controller Xbox mentre è ancora in esecuzione, e torna alla modalità Xbox quando il gioco riparte. Lo stesso vale per un gioco sospeso prima, quando lo riprendi dopo una sospensione: ci vogliono circa cinque secondi in più. Per i giochi che perdono il controller dopo la sospensione. Per riattivare, premi Legion L o R, tocca lo schermo o usa la tastiera. Ogni volta cambia un'impostazione del controller.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">
@@ -12955,4 +12974,156 @@ Menu · M    View · V</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
   <data name="PerformanceSection" xml:space="preserve"><value>Prestazioni</value></data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>Usa una mia immagine</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>Impossibile usare l'immagine. Prova con un PNG o JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>Scegli di nuovo Scarlett perché Armoury Crate torni da solo se un giorno disinstalli Scarlett (una richiesta di amministratore).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
+  </data>
+  <data name="Open0" xml:space="preserve">
+    <value>Apri {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>Apre {0} per disinstallarlo da lì</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>Disinstalla {0} in {1}, poi torna qui</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>Disinstallalo da {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>{0} non è installato</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>È un gioco di Battle.net: congelarlo può disconnetterti o sembrare un trucco</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>È un gioco di Battle.net. Gli input di mouse e tastiera inviati da un programma potrebbero essere scambiati per un trucco.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Disattivati: {0} è un gioco di Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>Passa a Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>Aggiunge una registrazione per Epic. I file del gioco restano come sono.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>Fatto. Epic non l'ha ancora rilevato</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>Questo gioco si avvia solo dall'Epic Games Launcher</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>Apre l'Epic Games Launcher</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} si avvia con il launcher di Rockstar, che accetta solo i giochi presenti nell'elenco dell'Epic Games Launcher. Questo l'ha scaricato Scarlett, quindi Epic non lo conosce ancora.
+
+Passalo a Epic: da quel momento sarà Epic ad avviarlo, aggiornarlo e disinstallarlo. Potrai comunque avviarlo da Scarlett. Scarlett aggiunge solo una registrazione per Epic: i file del gioco non vengono spostati, modificati o eliminati.</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>La registrazione è pronta. Ora falla trovare a Epic:
+
+1. Apri qui sotto le impostazioni di Epic e accedi con l'account che possiede {0}.
+2. In Libreria, scegli la ricerca dei giochi installati ("Scan for installed games").
+3. Quando {0} risulta installato in Epic, torna qui e premi Gioca.
+
+Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>Apri le impostazioni di Epic</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>Apri l'Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>Annulla il passaggio</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>Rimuove solo la registrazione scritta da Scarlett. Il gioco resta installato.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>Epic ha già un'installazione di {0} non completata, quindi Scarlett non la tocca. Controllala nell'Epic Games Launcher: quando {0} risulterà installato lì, potrai avviarlo da Scarlett.</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} si avvia solo dall'Epic Games Launcher, che non è installato su questo dispositivo. Installalo da epicgames.com, accedi e riprova qui.</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>Apri una volta l'Epic Games Launcher, lascia che si aggiorni e accedi. Dopo potrai passargli {0}.</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} si avvia con il launcher di Rockstar, che accetta solo giochi installati dall'Epic Games Launcher. Installalo quindi lì. Al termine comparirà qui nella tua raccolta e potrai avviarlo con Gioca.</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>Installa nell'Epic Games Launcher</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>Ora Epic ha {0}. Premi Gioca per avviarlo.</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>{0} non è installato del tutto. Completa prima il download o l'aggiornamento.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>A Scarlett manca ciò che serve a Epic per riconoscere {0}. Non è stato modificato nulla.</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>Impossibile scrivere la registrazione di {0}. I file del gioco non sono cambiati.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>Registrazione rimossa. {0} è come prima.</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>Epic sta già usando la registrazione, oppure non è stato possibile rimuoverla. Riprova tra poco</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>Impossibile leggere l'elenco dei giochi di Epic. Riprova tra poco.</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>Conferma nell'Epic Games Launcher per disinstallare {0}.</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
 </root>

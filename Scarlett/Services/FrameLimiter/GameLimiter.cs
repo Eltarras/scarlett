@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
+using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -203,7 +204,7 @@ namespace Scarlett.Services.FrameLimiter
             var processes = LaunchMonitor.RunningProcesses().Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var antiCheat = AntiCheatCheck.Decide(new AntiCheatFacts
             {
-                Source = game.Source, SourceId = game.SourceId, Program = program, Folder = folder,
+                Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Program = program, Folder = folder,
                 Files = AntiCheatCheck.ScanFolder(folder), Processes = processes, PlayerMark = ask.Mark,
             });
             return facts with
@@ -232,7 +233,7 @@ namespace Scarlett.Services.FrameLimiter
                     };
                     var withModules = AntiCheatCheck.Decide(new AntiCheatFacts
                     {
-                        Source = game.Source, SourceId = game.SourceId, Program = ProgramOf(pid), Folder = GameIdentity.Folder(game),
+                        Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Program = ProgramOf(pid), Folder = GameIdentity.Folder(game),
                         Files = AntiCheatCheck.ScanFolder(GameIdentity.Folder(game)), PlayerMark = ask.Mark, Modules = modules,
                     });
                     if (withModules.Refuse) facts = facts with { AntiCheat = withModules };

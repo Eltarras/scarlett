@@ -185,6 +185,8 @@ namespace Scarlett.Pages
             if (DownloadManager.Find(s) is DownloadJob job && job.Active) { _gameOptions.OpenOptions(); return; }
             // A theme preview signs in to nothing and downloads nothing (docs/theme-packages.md, section 4).
             if (ThemePreview.Holds(PreviewGate.Install)) return;
+            // One that only Epic's launcher can start is installed by it too.
+            if (EpicHandovers.InstallsThroughEpic(s)) { EpicHandoverPanel.OfferInstall(this, s); return; }
             if (s.Source == GameSource.Epic)
             {
                 var place = Place;

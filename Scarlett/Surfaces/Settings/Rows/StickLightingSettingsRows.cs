@@ -119,6 +119,20 @@ namespace Scarlett.Surfaces
                         SettingsStore.Save();
                         XboxButtonLight.Changed();
                     } });
+            var asleep = new List<PadRow>();
+            if (AllyLighting.AsleepSupported)
+                // One for battery and plugged in: the controller keeps it by itself while the device sleeps.
+                asleep.Add(new PadRow { Label = L10n.Get("LightsWhileAsleep"), Glyph = "\uE708",
+                    Detail = L10n.Get("LightsWhileAsleepDescription"),
+                    Blocked = StickLightingBlocked,
+                    Note = () => d.StickLightsDarkAsleep || Shown().On ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("StickLighting")),
+                    IsOn = () => !d.StickLightsDarkAsleep,
+                    Adjust = _ =>
+                    {
+                        d.StickLightsDarkAsleep = !d.StickLightsDarkAsleep;
+                        SettingsStore.Save();
+                        AllyLighting.Changed();
+                    } });
             List<PadRow> bySource =
             [
                 new() { Label = L10n.Get("DifferentLightsOnBattery"), Glyph = "\uE83F",
@@ -202,6 +216,7 @@ namespace Scarlett.Surfaces
                     Choose = i => Change(lighting => lighting.Effect = effects[i].Id),
                     Preview = () => StickLightingPicture(Shown()),
                     PreviewOption = i => { var lighting = Shown().Copy(); lighting.Effect = effects[i].Id; return StickLightingPicture(lighting); } },
+                .. asleep,
                 .. dynamicLighting,
                 .. xboxButton,
             ];

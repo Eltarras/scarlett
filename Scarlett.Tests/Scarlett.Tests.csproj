@@ -45,6 +45,7 @@
     <Compile Include="../Scarlett/Services/Library/IconTileMath.cs" Link="Library/IconTileMath.cs" />
     <Compile Include="../Scarlett/Services/Library/RowIconQueue.cs" Link="Library/RowIconQueue.cs" />
     <Compile Include="../Scarlett/Services/Library/SgdbPick.cs" Link="Library/SgdbPick.cs" />
+    <Compile Include="../Scarlett/Services/Library/OwnArt.cs" Link="Library/OwnArt.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />
@@ -218,8 +219,10 @@
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />
+    <Compile Include="../Scarlett/Services/Power/MakerReturnScripts.cs" Link="Power/MakerReturnScripts.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
     <Compile Include="../Scarlett/Services/FrameTimeGraph.cs" Link="Services/FrameTimeGraph.cs" />
+    <Compile Include="../Scarlett/Services/OverlayGameRules.cs" Link="Services/OverlayGameRules.cs" />
     <Compile Include="../Scarlett/Services/OverlayItemRules.cs" Link="Services/OverlayItemRules.cs" />
     <Compile Include="../Scarlett/Services/PdhReading.cs" Link="Services/PdhReading.cs" />
     <Compile Include="../Scarlett/Services/ElevatedCommand.cs" Link="Services/ElevatedCommand.cs" />
@@ -328,6 +331,8 @@
     <Compile Include="../Scarlett/Services/Library/SteamAppInfo.cs" Link="Library/SteamAppInfo.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamVersions.cs" Link="Library/SteamVersions.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicRockstar.cs" Link="Library/EpicRockstar.cs" />
+    <Compile Include="../Scarlett/Services/Library/EpicHandover.cs" Link="Library/EpicHandover.cs" />
     <Compile Include="../Scarlett/Services/Library/GameMetadata.cs" Link="Library/GameMetadata.cs" />
     <Compile Include="../Scarlett/Services/Library/GameFacts.cs" Link="Library/GameFacts.cs" />
     <Compile Include="../Scarlett/Services/Library/GameTimes.cs" Link="Library/GameTimes.cs" />
@@ -337,6 +342,11 @@
     <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
     <Compile Include="../Scarlett/Services/Library/Vdf.cs" Link="Library/Vdf.cs" />
     <Compile Include="../Scarlett/Services/Library/GogInstalls.cs" Link="Library/GogInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/LauncherGames.cs" Link="Library/LauncherGames.cs" />
+    <Compile Include="../Scarlett/Services/Library/WindowsApps.cs" Link="Library/WindowsApps.cs" />
+    <Compile Include="../Scarlett/Services/Library/EaInstalls.cs" Link="Library/EaInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/BattleNetInstalls.cs" Link="Library/BattleNetInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/UbisoftInstalls.cs" Link="Library/UbisoftInstalls.cs" />
     <Compile Include="../Scarlett/Services/Library/PlaytimeRules.cs" Link="Library/PlaytimeRules.cs" />
     <Compile Include="../Scarlett/Services/Library/ScanTurns.cs" Link="Library/ScanTurns.cs" />
     <Compile Include="../Scarlett/Services/Library/StorePrice.cs" Link="Library/StorePrice.cs" />

@@ -798,7 +798,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>Насколько глубоко нужно нажать курок</value>
+    <value>Насколько глубоко нужно нажать курок, чтобы игра засчитала полное нажатие (внешняя мёртвая зона)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
@@ -10775,7 +10775,7 @@ Menu · M    View · V</value>
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>Перед заморозкой игры для сна геймпад переключается на DirectInput, поэтому игра видит отключение геймпада Xbox, хотя продолжает работать, а после возобновления игры возвращается в режим Xbox. Для игр, которые теряют геймпад после сна. Для пробуждения нажмите Legion L или R, коснитесь экрана или используйте клавиатуру. Каждый раз это меняет настройку в самом геймпаде.</value>
+    <value>Для игр, которые теряют связь с геймпадом после сна. Перед заморозкой игры геймпад переключается на DirectInput, чтобы игра успела заметить отключение геймпада Xbox. Когда игра возобновляется, геймпад возвращается в режим Xbox. Если игра была приостановлена ещё до перехода в спящий режим, при её возобновлении после сна происходит то же самое. Это занимает примерно на пять секунд больше. Для пробуждения нажмите Legion L или R, коснитесь экрана или используйте клавиатуру. При каждом переключении меняется настройка самого геймпада.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">
@@ -13079,4 +13079,135 @@ Menu · M    View · V</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
   <data name="PerformanceSection" xml:space="preserve"><value>Производительность</value></data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>Геймпад не подтверждает применение этой настройки. Проверьте в игре, работает ли она.</value>
+  </data>
+  <data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>Только в играх</value>
+  </data>
+  <data name="OverlayOnlyInGamesDescription" xml:space="preserve">
+    <value>Скрывать на рабочем столе и в других приложениях. Если оверлей не виден в игре в оконном режиме, добавьте игру в библиотеку или отключите эту настройку.</value>
+  </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>Подсветка в спящем режиме</value>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>Если отключить эту настройку, стики не будут светиться, когда консоль спит, запускается или выключена.</value>
+  </data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>Выбрать своё изображение</value>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>Не удалось использовать это изображение. Попробуйте файл PNG или JPG.</value>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>Снова выберите Scarlett, чтобы при удалении Scarlett автоматически вернулась Armoury Crate. Потребуется один раз подтвердить запрос прав администратора.</value>
+  </data>
+  <data name="Open0" xml:space="preserve">
+    <value>Открыть {0}</value>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>Откроется {0}, где можно удалить игру</value>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>Удалите {0} в {1}, затем вернитесь</value>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>Удалите игру через {0}</value>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>Приложение {0} не установлено</value>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>Это игра Battle.net. Заморозка может привести к разрыву соединения или быть расценена как читерство.</value>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>Это игра Battle.net. Программную имитацию ввода с мыши и клавиатуры могут принять за читерство.</value>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>Отключено — {0} относится к играм Battle.net</value>
+  </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>Передать управление Epic</value>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>Добавляет запись для Epic. Файлы игры останутся без изменений.</value>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>Запись создана. Epic пока её не распознал</value>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>Эту игру можно запустить только через Epic Games Launcher</value>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>Открывает Epic Games Launcher</value>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>{0} запускается через лаунчер Rockstar, который принимает только игры из списка Epic Games Launcher. Игру скачала Scarlett, поэтому её пока нет в этом списке.
+
+После передачи Epic будет отвечать за запуск, обновление и удаление игры. Вы по-прежнему сможете запускать её из Scarlett. Scarlett лишь добавит запись для Epic. Файлы игры не будут перемещены, изменены или удалены.</value>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>Запись создана. Чтобы Epic распознал игру, выполните следующие действия.
+
+1. Откройте настройки Epic кнопкой ниже и войдите в учётную запись, которой принадлежит {0}.
+2. В разделе «Библиотека» выберите «Поиск установленных игр».
+3. Когда в Epic у игры {0} появится статус «Установлено», вернитесь и нажмите «Играть».
+
+Не нажимайте «Установить» в Epic, иначе игра может загрузиться заново целиком.</value>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>Открыть настройки Epic</value>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>Открыть Epic Games Launcher</value>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>Отменить передачу</value>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>Удаляет только запись, созданную Scarlett. Игра останется установленной.</value>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>В Epic уже есть незавершённая установка {0}. Scarlett не будет её менять. Проверьте статус игры в Epic Games Launcher. Когда {0} будет отмечена как установленная, её можно будет запустить из Scarlett.</value>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>{0} запускается только через Epic Games Launcher, а он не установлен на этом устройстве. Скачайте его с epicgames.com, установите, войдите в учётную запись и повторите попытку.</value>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>Откройте Epic Games Launcher, дождитесь обновления и войдите в учётную запись. После этого можно будет передать {0} в Epic.</value>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>{0} запускается через лаунчер Rockstar, который принимает только игры, установленные через Epic Games Launcher. Установите игру там. После установки она появится в библиотеке Scarlett, и её можно будет запустить кнопкой «Играть».</value>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>Установить через Epic Games Launcher</value>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>Теперь {0} есть в Epic. Для запуска нажмите «Играть».</value>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>Установка {0} не завершена. Сначала дождитесь окончания загрузки или обновления.</value>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>У Scarlett нет данных, необходимых Epic для распознавания игры {0}. Ничего не изменилось.</value>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>Не удалось создать запись для {0}. Файлы игры не изменены.</value>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>Запись удалена. Игра {0} возвращена в исходное состояние.</value>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>Epic уже использует запись или её не удалось удалить. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>Не удалось прочитать список игр Epic. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>Подтвердите удаление игры {0} в Epic Games Launcher.</value>
+  </data>
 </root>
