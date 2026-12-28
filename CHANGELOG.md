@@ -25,11 +25,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Games you buy on Steam show up without Refresh library.** Scarlett read the list of games you own when it started, and a
+  handheld that sleeps rather than restarts doesn't start it again for days. Now the list is also read again when you come
+  back to Scarlett or wake the device there, at most every 15 minutes, and never while a game is running. It needs your
+  Steam sign-in in Scarlett (**Settings → Accounts**). Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
 - **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
   Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
   Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
   Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
+- **A game can be chosen in Xbox mode's Task View again after going to Scarlett.** Scarlett holds a running game still while
+  Scarlett is in front, and kept holding it when Task View came up, so the game chosen there didn't come back; only going
+  through the Library worked. Now the game goes on as soon as Task View opens. It also goes on under Windows' Quick settings
+  in Xbox mode, which Scarlett can't tell from Task View. Not tried on a handheld yet. Reported in an app report.
 - **ROG Allys: keep the stick lights dark while asleep.** The controller lights the sticks by itself while the device
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
@@ -40,6 +48,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **LB and RB move in Task View in Xbox mode.** They did nothing there; now they go left and right, as the D-pad does. This
+  works when Task View was opened with Scarlett (a hold shortcut, the View button or a widget button), like the other
+  buttons there. Not tried on a handheld yet. Reported in an app report.
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
   are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
   still aren't suspended at all.
@@ -85,9 +96,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
   trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
   whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **ROG Ally: the controller's settings no longer go missing after a cold start.** With Armoury Crate and G-Helper not
+  running, the original ROG Ally's controller didn't answer Scarlett after a full shutdown. The trigger, stick and
+  vibration settings were missing, and Scarlett couldn't set the buttons or the stick lights either. Scarlett now sends
+  the controller ASUS's greeting first, and again if it stops answering. An earlier version of this was tried on a ROG
+  Ally Z1 Extreme; sleep and the other Allys weren't. Contributed by [jagogardiner](https://github.com/jagogardiner).
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+- **Performance comes before Achievements in the in-game menus.** The tabs in the full in-game menu are now Game, Performance,
+  Achievements, Controller and System, and the same in Quick access, where Performance is called Command Center. If you put
+  the tabs in an order of your own (**Settings → In game → Arrange tabs**), it stays as it is. Not tried on a handheld yet.
+  Suggested by Online on Discord.
 - **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
   Command Center widget and the installer stay in English. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
