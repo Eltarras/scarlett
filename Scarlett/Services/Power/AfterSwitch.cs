@@ -31,6 +31,7 @@ namespace Scarlett.Services.Power
             var front = new SwitchFront(wasInFront);
             long ended = Stopwatch.GetTimestamp(), tookFrom = 0, tookTo = 0, input = 0;
             int presses = ControllerInput.Presses;
+            var moves = MouseModeWatch.Movements;
             GetCursorPos(out var pointer);
             var timer = ui.CreateTimer();
             timer.Interval = Every;
@@ -69,7 +70,8 @@ namespace Scarlett.Services.Power
                     DebugLogger.Log($"[Power] {since.TotalSeconds:F0} s after it {what}: in front {ForegroundMonitor.Describe()} (lost {front.Lost}, taken back {front.TakenBack}); "
                         + $"controller mode {controls}; gamepads {Gamepad.Gamepads.Count}{(AllyModel.Current != null ? $", the built-in one is {(AllyController.GamepadPresent() ? "" : "not ")}in Windows" : "")}; "
                         + $"controller presses {ControllerInput.Presses - presses}, any input {(input > ended ? "yes" : "no")}, "
-                        + $"pointer moved {(now.X != pointer.X || now.Y != pointer.Y ? "yes" : "no")}");
+                        + $"pointer moved {(now.X != pointer.X || now.Y != pointer.Y ? "yes" : "no")}"
+                        + (AllyModel.Current == null ? "" : $", by the controller {MouseModeWatch.Movements.Controller - moves.Controller} times, by others {MouseModeWatch.Movements.Others - moves.Others} (heard since the start: {MouseModeWatch.Heard})"));
                 }
                 catch (Exception ex)
                 {

@@ -7,9 +7,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **ROG Allys: the controller should keep working in Scarlett after you choose who controls the device.** Switching between
   Scarlett and Armoury Crate could leave the controls in Armoury Crate's mouse mode, or another window in front of Scarlett,
-  and its screens then get nothing from the controller. Scarlett now sets the controls back to a gamepad after a switch, on the
-  ROG Xbox Ally X20 at its start too, and comes back to the front by itself. Not tried on an X20 yet. Reported by Pezalski
-  on Discord.
+  and its screens then get nothing from the controller. Scarlett now sets the controls back to a gamepad after a switch and
+  comes back to the front by itself. During first setup, and on the ROG Xbox Ally X20 at any time, it does so only when it
+  sees the sticks moving the mouse pointer, because changing the mode may reset the buttons you set in Armoury Crate. Not
+  tried on an X20 yet. Reported by Pezalski on Discord.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick

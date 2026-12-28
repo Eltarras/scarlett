@@ -231,26 +231,19 @@ namespace Scarlett.Services.Power
             bool came = inFront && !_launcherInFront;
             _launcherInFront = inFront;
             if (!came || AllyModel.Current == null || ControlChange.CurrentCount == 0) return;
-            if (SetOwedGamepad()) return;
             if (DateTime.UtcNow - _lastGamepadReassert < TimeSpan.FromSeconds(10)) return;
             var status = ControlStatus;
             if (!ControlSoftware.ReassertsGamepad(status)) return;
             _lastGamepadReassert = DateTime.UtcNow;
             var beside = status.Conflicts.First(c => c.Resource == ControlResource.Controller).Apps.Where(name => name != "Scarlett");
-            _ = ResetAllyControlsAsync($"Scarlett is in front beside {string.Join(", ", beside)}");
+            _ = ResetAllyControlsAsync($"Scarlett is in front beside {string.Join(", ", beside)}", lights: true);
         }
 
-        /// <summary>The controls are still to be put in gamepad mode (<see cref="ControlSoftware.GamepadDue"/>). UI thread, but set from any.</summary>
-        private static volatile bool _gamepadOwed;
-
-        /// <summary>Put the controls in gamepad mode if that is still to be done and may be done now. True when it was asked for.</summary>
-        private static bool SetOwedGamepad()
-        {
-            if (!ControlSoftware.GamepadDue(_gamepadOwed, SettingsStore.Data.OnboardingCompleted, AppHasMapping, SafeStart.Active)) return false;
-            _gamepadOwed = false;
-            _ = ResetAllyControlsAsync("still to be done since the start or first-run setup");
-            return true;
-        }
+        /// <summary>
+        /// What first-run setup was told so far: whether who controls the device was answered, and whether Armoury Crate is
+        /// to get the buttons too (<see cref="ControlSoftware.MouseModeLeftAlone"/>). UI thread.
+        /// </summary>
+        internal static (bool Answered, bool MakerButtons) SetupAnswer { get; set; }
 
         public static string OemSoftware => ControlOwner.Name;
         /// <summary>Scarlett's power texts name Armoury Crate; they name the software that has this device instead (or <paramref name="name"/>).</summary>
@@ -355,10 +348,9 @@ namespace Scarlett.Services.Power
             _gameDispatcher = dispatcher;
             if (AllyModel.Current != null)
             {
-                // Where Scarlett writes a mapping, that sets the mode (AllyChipWrites). On the X20 nothing did.
-                _gamepadOwed = ScarlettControl && !GameControllerMapping.HardwareRemappingAvailable;
-                // First-run setup finished, for one.
-                SettingsStore.Changed += () => { if (_gamepadOwed) dispatcher.TryEnqueue(() => SetOwedGamepad()); };
+                MouseModeWatch.Start(dispatcher, () => ControlSoftware.MouseModeLeftAlone(SettingsStore.Data.OnboardingCompleted,
+                    SetupAnswer.Answered, SetupAnswer.MakerButtons, GameControllerMapping.HardwareRemappingAvailable, AppHasMapping,
+                    SafeStart.Active, switching: ControlChange.CurrentCount == 0, _launcherInFront));
             }
             _scanTimer = dispatcher.CreateTimer();
             _scanTimer.Interval = TimeSpan.FromSeconds(15);
@@ -586,7 +578,7 @@ namespace Scarlett.Services.Power
                 if (endsGHelper) steps.Reach(ControlSwitchStep.Controls);
                 // Armoury Crate is running by now and sets the controls itself when it has the buttons.
                 if (ControlSoftware.SwitchSetsGamepad(scarlett, makerOn, givesButtons))
-                    controls = await ResetAllyControlsAsync(endsGHelper ? "G-Helper was ended" : $"{(scarlett ? "Scarlett" : into.Name)} got the device");
+                    controls = await ResetAllyControlsAsync(endsGHelper ? "G-Helper was ended" : $"{(scarlett ? "Scarlett" : into.Name)} got the device", lights: endsGHelper);
             }
             steps.Reach(ControlSwitchStep.Finish);
             bool settles = WindowsPowerRules.Settles(hadControl: ScarlettControl, getsControl: scarlett);
@@ -622,7 +614,7 @@ namespace Scarlett.Services.Power
         {
             if (_gameDispatcher is not { } ui) return;
             string mode = controls switch { true => "written", false => "not written", _ => "left alone" };
-            Action? again = makerOn && AllyModel.Current != null
+            Action? again = makerOn && GameControllerMapping.HardwareRemappingAvailable
                 ? () => { if (!MakerHasButtons && !ThirdPartyHasButtons) _ = ResetAllyControlsAsync($"{OemSoftware} has started"); } : null;
             ui.TryEnqueue(() => AfterSwitch.Watch(ui, what, wasInFront, mode, again));
         }
@@ -656,17 +648,24 @@ namespace Scarlett.Services.Power
         /// Another control app was switched off or on, or runs beside Scarlett and took the controller: an Ally's controls
         /// stay the way it left them (in mouse mode when no game was in front, perhaps with its own button mapping). Make
         /// them a gamepad again and write Scarlett's mapping, where it writes one. Logs one line, saying
-        /// <paramref name="why"/>. True when the controller took the mode.
+        /// <paramref name="why"/>. Whether the controller took the mode, or null when it was left alone: in first-run setup,
+        /// and where Scarlett writes no mapping (the X20), since a mode change may cost the player theirs. There
+        /// <see cref="MouseMode"/> sets it when the controls are stuck. <paramref name="lights"/>: an app that sets the
+        /// lights too was there, so they are written again even so.
         /// </summary>
-        private static async Task<bool> ResetAllyControlsAsync(string why)
+        private static async Task<bool?> ResetAllyControlsAsync(string why, bool lights = false)
         {
-            if (AllyModel.Current == null) return false;
-            // Nothing is written to the controller before first-run setup is finished; then it is (SetOwedGamepad).
+            if (AllyModel.Current == null) return null;
             if (!SettingsStore.Data.OnboardingCompleted)
             {
-                _gamepadOwed = true;
-                DebugLogger.Log($"[Power] {why}: the controls are left as they are until setup is finished");
-                return false;
+                DebugLogger.Log($"[Power] {why}: the controls are left as they are until setup is finished, unless they are stuck as a mouse");
+                return null;
+            }
+            if (!GameControllerMapping.HardwareRemappingAvailable)
+            {
+                DebugLogger.Log($"[Power] {why}: Scarlett writes no button mapping here, so the controls are left as they are unless they are stuck as a mouse");
+                if (lights) _gameDispatcher?.TryEnqueue(GameControllerMapping.Rewrite);
+                return null;
             }
             bool ok = false;
             await Task.Run(() =>
@@ -765,7 +764,7 @@ namespace Scarlett.Services.Power
                 ControlChanged?.Invoke(true);
                 _gameDispatcher?.TryEnqueue(() => CheckControlStatus(switched: true));
                 // Armoury Crate went off in the switch that didn't finish, with the controls however it had them.
-                bool controls = await ResetAllyControlsAsync("Scarlett got the device");
+                bool? controls = await ResetAllyControlsAsync("Scarlett got the device");
                 WatchAfterSwitch("finished the switch to Scarlett", _launcherInFront, controls, makerOn: false);
                 return true;
             }

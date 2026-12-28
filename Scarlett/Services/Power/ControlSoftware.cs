@@ -249,13 +249,23 @@ namespace Scarlett.Services.Power
         public static bool SwitchSetsGamepad(bool toScarlett, bool toMaker, bool givesButtons) => toScarlett || (toMaker && !givesButtons);
 
         /// <summary>
-        /// Whether the gamepad mode is still to be set: <paramref name="owed"/> by a switch during first-run setup, when
-        /// nothing may be written to the controller, or by a start with Scarlett in control on an Ally whose mapping it
-        /// doesn't write (the mapping sets the mode itself). Only once setup is finished, not while another app has the
-        /// controller's mapping (<paramref name="appHasMapping"/>), and not in a safe start.
+        /// Why an Ally's controls that are stuck as a mouse (<see cref="MouseMode"/>) are left so, for the log; null when
+        /// Scarlett may put them back in gamepad mode. It may in first-run setup, once the player has said who controls the
+        /// device, and later only where Scarlett writes no mapping (the X20): elsewhere the mapping sets the mode.
         /// </summary>
-        public static bool GamepadDue(bool owed, bool setupDone, bool appHasMapping, bool safeStart) =>
-            owed && setupDone && !appHasMapping && !safeStart;
+        /// <param name="setupAnswered">The Device control page of first-run setup was answered.</param>
+        /// <param name="setupMakerButtons">In first-run setup the player gave the buttons to Armoury Crate.</param>
+        /// <param name="writesMapping">Scarlett writes this Ally's button mapping.</param>
+        /// <param name="appHasMapping">Another app has the controller's mapping.</param>
+        public static string? MouseModeLeftAlone(bool setupDone, bool setupAnswered, bool setupMakerButtons, bool writesMapping,
+            bool appHasMapping, bool safeStart, bool switching, bool inFront) =>
+            safeStart ? "a safe start"
+            : !inFront ? "Scarlett isn't in front"
+            : switching ? "a switch of control is under way"
+            : appHasMapping || (!setupDone && setupMakerButtons) ? "another app has the buttons"
+            : !setupDone ? (setupAnswered ? null : "setup hasn't been told who controls the device yet")
+            : writesMapping ? "Scarlett's button mapping sets the mode here"
+            : null;
 
         /// <summary>
         /// The steps a switch of the device to <paramref name="target"/> (null = Scarlett) goes through, in order. It

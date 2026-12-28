@@ -220,6 +220,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperBacklog.cs" Link="Devices/LegionHelperBacklog.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/SwitchFront.cs" Link="Power/SwitchFront.cs" />
+    <Compile Include="../Scarlett/Services/Power/MouseMode.cs" Link="Power/MouseMode.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />
     <Compile Include="../Scarlett/Services/Power/MakerReturnScripts.cs" Link="Power/MakerReturnScripts.cs" />

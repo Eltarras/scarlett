@@ -35,6 +35,9 @@ namespace Scarlett.Services
         /// <summary>Movement in the device's own steps (right and down positive). UI thread.</summary>
         internal static Action<int, int>? Moved;
 
+        /// <summary>The same movement, by the device it came from (zero: a program sent it). Not while Quicker trackpad has the mouse. UI thread.</summary>
+        internal static Action<IntPtr>? MovedBy;
+
         /// <summary>Movement arrives here while Scarlett is in front.</summary>
         internal static bool Listening { get; private set; }
 
@@ -146,6 +149,7 @@ namespace Scarlett.Services
             if (input.Mouse.lLastX == 0 && input.Mouse.lLastY == 0) return; // a button or the wheel
             Absolute = false;
             Moved?.Invoke(input.Mouse.lLastX, input.Mouse.lLastY);
+            MovedBy?.Invoke(input.Header.hDevice);
         }
 
         private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
