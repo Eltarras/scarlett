@@ -9,6 +9,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
   to the normal rate while you are on Home and sets the game's again when you return to it. Not tried on a
   handheld yet.
+- **Xbox games can install through Microsoft's own Store tool** (Experimental channel). Scarlett normally asks Windows itself to
+  install Xbox and Game Pass games, through a part of Windows that Microsoft means for its own apps. If Windows ever refuses
+  that, Microsoft's Store tool now takes over, but only before a download has begun. To always use the tool, turn on
+  **Settings → Library → Use Microsoft's Store tool**, under Xbox. With it you can't pause a download, you cancel one in the
+  Microsoft Store, and updates don't show while a game starts. Tried with a free app from the Microsoft Store; not tried with a
+  Game Pass game yet. Suggested by miaz and Rael on Discord.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick

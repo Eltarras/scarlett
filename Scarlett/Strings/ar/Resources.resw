@@ -13152,6 +13152,30 @@ X / Y · X / Y
     <value>أكّد في مشغّل Epic Games لإلغاء تثبيت {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>استخدام أداة المتجر من Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>تتولى أداة Microsoft نفسها تثبيت ألعاب Xbox وتحديثها، بدلًا من أن يطلب Scarlett ذلك من Windows. لا يمكنك إيقاف هذه التنزيلات مؤقتًا، ويتم إلغاؤها من Microsoft Store، ولا تظهر التحديثات أثناء بدء اللعبة.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>أداة المتجر من Microsoft غير موجودة على هذا الكمبيوتر أو قديمة جدًا. حدّث Microsoft Store للحصول عليها.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>لم يبدأ Windows التنزيل بعد. قد يبدأ لاحقًا: تحقق من التنزيلات في Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>متوقف مؤقتًا في Microsoft Store أو تطبيق Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>لا يمكن إيقاف هذه التنزيلات مؤقتًا في Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
   <data name="Hibernate" xml:space="preserve">
     <value>إسبات</value>
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>

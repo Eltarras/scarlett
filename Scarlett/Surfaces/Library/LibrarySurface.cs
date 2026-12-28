@@ -1304,7 +1304,7 @@ namespace Scarlett.Surfaces
                     if (_dlCol == MainColumn)
                     {
                         if (DownloadManager.ResumesAll) DownloadManager.ResumeAll();
-                        else if (!DownloadManager.PauseAll()) _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+                        else if (DownloadManager.PauseAll() is { } cantPause) _host.ShowToast(cantPause);
                     }
                     else if (DownloadManager.Jobs.Any(j => j.Active))
                         _host.Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
@@ -1315,7 +1315,7 @@ namespace Scarlett.Surfaces
                     else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
                     else if (job.State == DownloadState.Failed) DownloadManager.Retry(job);
                     else if (job.CanPause) DownloadManager.Pause(job);
-                    else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+                    else _host.ShowToast(job.CantPauseText);
                     return true;
                 case PadButton.A when job != null && _dlCol == FirstColumn: PutFirst(job); return true;
                 case PadButton.A or PadButton.X when job != null:

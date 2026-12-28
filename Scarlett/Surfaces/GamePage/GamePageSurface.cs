@@ -1027,7 +1027,7 @@ namespace Scarlett.Surfaces
             if (StandsStill(j)) DownloadManager.Continue(j);
             else if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
-            else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+            else _host.ShowToast(j.CantPauseText);
             Refresh();
         }
 

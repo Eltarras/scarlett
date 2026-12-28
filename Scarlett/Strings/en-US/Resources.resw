@@ -13243,6 +13243,30 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>Confirm in the Epic Games Launcher to uninstall {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Use Microsoft's Store tool</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>Microsoft's own tool installs and updates Xbox games, instead of Scarlett asking Windows. You can't pause these downloads, you cancel them in the Microsoft Store, and updates don't show while a game starts.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>Microsoft's Store tool isn't on this PC, or is too old. Update the Microsoft Store to get it.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows hasn't begun the download yet. It may still start: check the downloads in the Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>Paused in the Microsoft Store or the Xbox app</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>These downloads can't be paused in Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
   <data name="Hibernate" xml:space="preserve">
     <value>Hibernate</value>
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>

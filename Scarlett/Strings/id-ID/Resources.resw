@@ -12870,6 +12870,30 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Konfirmasi di Epic Games Launcher untuk menghapus {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Gunakan alat Store dari Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>Alat milik Microsoft sendiri yang memasang dan memperbarui game Xbox, bukan Scarlett yang memintanya ke Windows. Unduhan ini tidak dapat dijeda, dibatalkan di Microsoft Store, dan pembaruan tidak ditampilkan saat game dimulai.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>Alat Store dari Microsoft tidak ada di PC ini atau terlalu lama. Perbarui Microsoft Store untuk mendapatkannya.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows belum memulai unduhan. Unduhan mungkin masih akan dimulai: periksa unduhan di Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>Dijeda di Microsoft Store atau aplikasi Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>Unduhan ini tidak dapat dijeda di Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
   <data name="Hibernate" xml:space="preserve">
     <value>Hibernasi</value>
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>

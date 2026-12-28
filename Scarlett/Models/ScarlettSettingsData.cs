@@ -368,6 +368,12 @@ namespace Scarlett.Models
         /// Galaxy installed; without it games start directly either way (GogGalaxy).
         /// </summary>
         public bool LaunchGogViaGalaxy { get; set; }
+        /// <summary>
+        /// Xbox games are installed and updated by Microsoft's Store tool, and Scarlett doesn't use Windows' install service
+        /// itself (Settings → Library, under Xbox; XboxStoreTool). Off by default. Does nothing on Stable
+        /// (ExperimentalFeature.XboxStoreTool).
+        /// </summary>
+        public bool XboxStoreTool { get; set; }
         /// <summary>Preload game launchers: start them quietly a while after Scarlett (PreloadLaunchers). Every installed one, less <see cref="PreloadLeftOut"/>.</summary>
         public bool PreloadLaunchers { get; set; }
         /// <summary>The launchers the player took out of preloading, by id ("steam", "ubisoft", "ea", "epic", "gog", "battlenet").</summary>

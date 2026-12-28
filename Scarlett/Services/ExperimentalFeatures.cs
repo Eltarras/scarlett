@@ -131,6 +131,12 @@ namespace Scarlett.Services
         /// </summary>
         EpicHandover,
         /// <summary>
+        /// Xbox games installed and updated by Microsoft's own Store tool (Downloads.XboxStoreTool): by choice under Settings →
+        /// Library → Xbox, or by itself where Windows refuses Scarlett. Off, only Scarlett's own way is there, whatever was
+        /// chosen.
+        /// </summary>
+        XboxStoreTool,
+        /// <summary>
         /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
         /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
         /// </summary>

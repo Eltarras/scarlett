@@ -179,7 +179,7 @@ namespace Scarlett.Services.Updates
                     EpicNotChecked = !ok && !busy;
                 }
                 else EpicNotChecked = false;
-                await ReadXboxAsync(ask: byPlayer);
+                await ReadXboxAsync(ask: byPlayer, check: true);
             }
             catch (Exception ex)
             {
@@ -195,13 +195,27 @@ namespace Scarlett.Services.Updates
             return true;
         }
 
-        private static async Task ReadXboxAsync(bool ask)
+        /// <param name="ask">Windows is asked to look for updates as well.</param>
+        /// <param name="check">
+        /// Part of a check of the stores: the Store's tool is asked too, where the player chose it. In between, what it found
+        /// is only looked over for games updated meanwhile.
+        /// </param>
+        private static async Task ReadXboxAsync(bool ask, bool check = false)
         {
             _xboxReadAt = DateTimeOffset.UtcNow;
             var games = LibraryService.Games.Concat(LibraryService.Apps).Where(g => g.Source == GameSource.Xbox).ToList();
             if (games.Count == 0) return;
-            if (ask) await XboxUpdates.AskAsync(games.Where(g => !IsOpen(g.Key)).ToList());
-            _xbox = await Task.Run(() => XboxUpdates.Queue(games));
+            if (XboxStoreTool.Chosen)
+            {
+                var found = check ? await XboxUpdates.AskToolAsync(games) : null;
+                var known = _xbox;
+                _xbox = found ?? await Task.Run(() => XboxUpdates.StillWaiting(known, games));
+            }
+            else
+            {
+                if (ask) await XboxUpdates.AskAsync(games.Where(g => !IsOpen(g.Key)).ToList());
+                _xbox = await Task.Run(() => XboxUpdates.Queue(games));
+            }
             await RefreshAsync();
         }
 
