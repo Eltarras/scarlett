@@ -5424,6 +5424,10 @@ X / Y · X / Y
     <value>لم يسمح Windows لـ Scarlett بتجميد اللعبة</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>اللعبة تعمل كمسؤول. أوقف ذلك لها ولمشغّلها: انقر بزر الماوس الأيمن على ملف ‎.exe، ثم خصائص ← التوافق ← تشغيل هذا البرنامج كمسؤول.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>لم يبدأ Windows تشغيل برنامج إعداد Scarlett.</value>
     <comment>UpdateCheck.cs</comment>

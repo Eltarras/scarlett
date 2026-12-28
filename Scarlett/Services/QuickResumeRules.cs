@@ -66,6 +66,18 @@ namespace Scarlett.Services
         internal static bool FreezeHolds(uint windowPid, IReadOnlyCollection<int> frozen, IEnumerable<int> missed, Func<int, bool> running) =>
             frozen.Count > 0 && (windowPid != 0 ? frozen.Contains((int)windowPid) : !missed.Any(running));
 
+        /// <summary>
+        /// Whether a freeze that didn't hold (<see cref="FreezeHolds"/>) failed because the game runs as administrator, which
+        /// the player can turn off. Windows lets a program freeze only what runs at its own level or below. Only a process
+        /// read as elevated counts: when it can't be read, or Scarlett is elevated too, the reason is another one.
+        /// </summary>
+        /// <param name="windowPid">The process with the game's window, or 0 when it has none.</param>
+        /// <param name="missed">Those Windows didn't let Scarlett freeze.</param>
+        /// <param name="elevated">Whether one runs as administrator, null when that can't be read.</param>
+        /// <param name="scarlett">The same for Scarlett.</param>
+        internal static bool RefusedAsAdministrator(int windowPid, IReadOnlyCollection<int> missed, Func<int, bool?> elevated, bool? scarlett) =>
+            scarlett != true && missed.Any(pid => (windowPid == 0 || pid == windowPid) && elevated(pid) == true);
+
         /// <summary>What came of letting one frozen process go.</summary>
         internal enum Thaw
         {

@@ -123,6 +123,23 @@ namespace Scarlett.Tests
             Assert.Equal("b", Assert.Single(gone).Key);
         }
 
+        // ── Why a freeze didn't hold ────────────────────────────────
+
+        [Theory]
+        [InlineData(5, true, false, true)]
+        [InlineData(5, false, false, false)]
+        [InlineData(5, null, false, false)]  // can't be read: Windows' refusal is all that is known
+        [InlineData(5, true, true, false)]   // Scarlett runs as administrator too: it isn't that
+        [InlineData(5, true, null, true)]
+        [InlineData(0, true, false, true)]   // no window: any that was refused could be the game
+        [InlineData(6, true, false, false)]  // the one with the window wasn't refused
+        public void AGameThatRunsAsAdministratorIsNamedAsTheReason(int windowPid, bool? game, bool? scarlett, bool named) =>
+            Assert.Equal(named, RefusedAsAdministrator(windowPid, new[] { 5 }, pid => pid == 5 ? game : null, scarlett));
+
+        [Fact]
+        public void AnElevatedHelperIsNotTheReasonWhenTheGameItselfIsNot() =>
+            Assert.False(RefusedAsAdministrator(5, new[] { 4, 5 }, pid => pid == 4, false));
+
         // ── Freezing and letting go ─────────────────────────────────
 
         [Theory]

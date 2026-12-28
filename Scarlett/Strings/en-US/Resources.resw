@@ -5500,6 +5500,10 @@
     <value>Windows didn't allow Scarlett to freeze the game</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>The game runs as administrator. Turn that off for it and its launcher: right-click the .exe, then Properties → Compatibility → Run this program as an administrator.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows did not start Scarlett Setup.</value>
     <comment>UpdateCheck.cs</comment>

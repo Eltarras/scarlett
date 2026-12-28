@@ -5423,6 +5423,10 @@ Menu · M    Exibir · V</value>
     <value>O Windows não permitiu que o Scarlett congelasse o jogo</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>O jogo é executado como administrador. Desative isso no jogo e no launcher dele: clique com o botão direito no .exe e vá em Propriedades → Compatibilidade → Executar este programa como administrador.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>O Windows não iniciou o instalador do Scarlett.</value>
     <comment>UpdateCheck.cs</comment>

@@ -5450,6 +5450,10 @@
     <value>Windows tidak mengizinkan Scarlett membekukan game ini</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>Game ini berjalan sebagai administrator. Matikan untuk game dan launcher-nya: klik kanan file .exe, lalu Properti → Kompatibilitas → Jalankan program ini sebagai administrator.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows gagal menjalankan pemasang Scarlett.</value>
     <comment>UpdateCheck.cs</comment>

@@ -474,7 +474,10 @@ namespace Scarlett.Services
                     Unfreeze(entry, inPart: true);
                     DebugLogger.Log($"[QuickResume] couldn't freeze {g.Name}'s process {(windowPid != 0 ? $"{windowPid} (it has the game's window)" : $"{string.Join(", ", missed)} (it has no window, so any could be the game itself)")}; unfroze the other {entry.Pids.Count}");
                 }
-                return (null, L10n.Get("WindowsDidnTAllowScarlettToFreeze"));
+                bool administrator = QuickResumeRules.RefusedAsAdministrator((int)windowPid, missed, pid => ProcessElevation.Of((uint)pid),
+                    ProcessElevation.Of((uint)Environment.ProcessId));
+                DebugLogger.Log($"[QuickResume] Windows didn't let Scarlett freeze {g.Name} ({string.Join(", ", missed)}); because it runs as administrator: {administrator}");
+                return (null, L10n.Get(administrator ? "TheGameRunsAsAdministrator" : "WindowsDidnTAllowScarlettToFreeze"));
             }
             if (missed.Count > 0)
                 DebugLogger.Log($"[QuickResume] {g.Name}: Windows didn't let Scarlett freeze {missed.Count} of its processes ({string.Join(", ", missed)}); they keep running");

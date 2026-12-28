@@ -1276,6 +1276,7 @@ YouTurnedQuickResumeOffForThisGame,You turned Quick Resume off for this game,ل�
 ItUsesAntiCheatFrozenGameAsTampering,"It uses anti-cheat, which can treat a frozen game as tampering",تستخدم نظام مكافحة غش قد يعتبر تجميد اللعبة تلاعبًا,QuickResume.cs,
 TheGameIsNotRunning,The game isn't running,اللعبة لا تعمل,QuickResume.cs,
 WindowsDidnTAllowScarlettToFreeze,Windows didn't allow Scarlett to freeze the game,لم يسمح Windows لـ Scarlett بتجميد اللعبة,QuickResume.cs,
+TheGameRunsAsAdministrator,"The game runs as administrator. Turn that off for it and its launcher: right-click the .exe, then Properties → Compatibility → Run this program as an administrator.",اللعبة تعمل كمسؤول. أوقف ذلك لها ولمشغّلها: انقر بزر الماوس الأيمن على ملف ‎.exe، ثم خصائص ← التوافق ← تشغيل هذا البرنامج كمسؤول.,"QuickResume.cs — why it can’t be suspended, after ""Can’t suspend: ""; the names are those of the Windows dialog",
 WindowsDidNotStartScarlettSetup,Windows did not start Scarlett Setup.,لم يبدأ Windows تشغيل برنامج إعداد Scarlett.,UpdateCheck.cs,
 ScarlettSetupIsLargerThanExpected,Scarlett Setup is larger than expected.,برنامج إعداد Scarlett أكبر من المتوقع.,UpdateCheck.cs,
 SetupDownloadCouldNotBeVerified,The Scarlett Setup download could not be verified.,تعذر التحقق من تنزيل برنامج إعداد Scarlett.,UpdateCheck.cs,
