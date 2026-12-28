@@ -113,7 +113,12 @@ namespace Scarlett.Services
         /// <summary>Whether what runs on in this frozen program is stopped too. Not in one that can't be read: that costs some memory, the other way could cost the game.</summary>
         /// <param name="program">The program the process runs, with or without its path; null when it can't be read.</param>
         internal static bool StopsRunning(string? program) =>
-            program != null && !ThreadsRunOn.Contains(program[(program.LastIndexOfAny(new[] { '\\', '/' }) + 1)..], StringComparer.OrdinalIgnoreCase);
+            program != null && !RunsOn(program);
+
+        /// <summary>Whether this is a game whose threads run on while it is suspended, which bring its memory back all the time (<see cref="KeepClearWait"/>).</summary>
+        /// <param name="program">The program the process runs, with or without its path; null when it can't be read.</param>
+        internal static bool RunsOn(string? program) =>
+            program != null && ThreadsRunOn.Contains(program[(program.LastIndexOfAny(new[] { '\\', '/' }) + 1)..], StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Stops the threads that run on in a frozen process, unless it is one of the games that need them
@@ -174,6 +179,29 @@ namespace Scarlett.Services
             if (last is not { } moved || moved.Ago > sinceChange) return true;
             return moved.Ago >= TimeSpan.FromMinutes(Math.Min(MoveOutEvery.TotalMinutes, Math.Pow(2, moved.Times - 1)));
         }
+
+        // ── A game that brings its memory back all the time ──────────
+
+        /// <summary>What a game whose threads run on should hold at most when it is moved out of RAM again.</summary>
+        internal const long KeepClearBytes = 20L << 20;
+
+        /// <summary>
+        /// The shortest and longest wait between two times. Measured with a stand-in in a VM that held 140 MB on average when
+        /// cleared every 30 seconds: 31 MB every second and 17 MB every half second, which took a percent of one core for the
+        /// clearing and about 5 more in the game, and wrote next to nothing to the drive.
+        /// </summary>
+        internal static readonly TimeSpan KeepClearShortest = TimeSpan.FromSeconds(0.5), KeepClearLongest = TimeSpan.FromSeconds(10);
+
+        /// <summary>How long to wait until the next time: sooner when it held more than <see cref="KeepClearBytes"/>, later when less, at most twice as long as before.</summary>
+        /// <param name="held">What it held just now, after <paramref name="waited"/>.</param>
+        internal static TimeSpan KeepClearWait(long held, TimeSpan waited)
+        {
+            double next = waited.TotalSeconds * Math.Min(2, (double)KeepClearBytes / Math.Max(1, held));
+            return TimeSpan.FromSeconds(Math.Clamp(next, KeepClearShortest.TotalSeconds, KeepClearLongest.TotalSeconds));
+        }
+
+        /// <summary>Not with the screen off (the device sleeps, or is about to), nor right after a wake.</summary>
+        internal static bool MayKeepClear(bool displayOff, TimeSpan sinceWake) => !displayOff && sinceWake >= MoveOutSettle;
 
         // ── Room for the next game ──────────────────────────────────
 
