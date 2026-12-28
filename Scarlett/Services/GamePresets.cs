@@ -367,6 +367,25 @@ namespace Scarlett.Services
                 builtIn: !DeviceProfile.IsLivingRoom && BuiltInDisplay.Contains(App.MainHwnd));
         }
 
+        /// <summary>Whether a screen that stayed at a game's refresh rate may be freed now (PresetScreenRules.MayFree). UI thread.</summary>
+        private static bool MayFreeScreen() =>
+            _menuOverGame != null && _gameStarting != null && !_stopping && !ForegroundMonitor.Holding
+            && PresetScreenRules.MayFree(GameSession.IsForeground(App.MainHwnd), _menuOverGame(), _gameStarting(), SwitchBusy,
+                builtIn: !DeviceProfile.IsLivingRoom && BuiltInDisplay.Contains(App.MainHwnd),
+                Sleep.SleepCoordinator.Current == Sleep.SleepFlowState.Idle, DesktopMode.Active);
+
+        /// <summary><see cref="MayFreeScreen"/> from any thread; no while the UI thread can't be asked.</summary>
+        internal static System.Threading.Tasks.Task<bool> MayFreeScreenAsync()
+        {
+            var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (_ui == null || !_ui.TryEnqueue(() =>
+                {
+                    try { answer.TrySetResult(MayFreeScreen()); }
+                    catch (Exception ex) { answer.TrySetException(ex); }
+                })) answer.TrySetResult(false);
+            return answer.Task;
+        }
+
         private static void Soon()
         {
             if (_ui == null || _updateQueued || _stopping) return;
@@ -524,7 +543,7 @@ namespace Scarlett.Services
             DebugLogger.Log(job.Covered ? $"[GamePreset] Scarlett is over {job.Name}: the normal {hz} Hz meanwhile"
                 : $"[GamePreset] {job.Name} is in front again: {hz} Hz");
             if (!job.Covered) _paceResetOwed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: true, refreshChanged: true);
-            ScreenRateCheck.Soon();
+            ScreenRateCheck.Soon(before: saved.Hz);
             return true;
         }
 
@@ -542,7 +561,7 @@ namespace Scarlett.Services
             if (rsrDue && live.Rsr == null && RsrUnread && (job.Values?.Rsr ?? target.Rsr) is bool rsr)
                 AmdGraphics.SetRsr(rsr, rsr ? job.Values?.RsrSharpness ?? target.RsrSharpness : null, background: true);
             bool owed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: want != null && !job.Covered, refreshChanged);
-            if (refreshChanged) ScreenRateCheck.Soon();
+            if (refreshChanged) ScreenRateCheck.Soon(before: live.RefreshRate ?? 0);
             if (owed && !_paceResetOwed)
                 DebugLogger.Log("[GamePreset] the refresh rate changed under a game: Scarlett's window gets its frame pace back when it is next in front");
             _paceResetOwed = owed;

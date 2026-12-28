@@ -84,5 +84,38 @@ namespace Scarlett.Services
 
         /// <summary>The screen doesn't run at the rate that is set: more than a tenth apart (59.94 for 60 is the same). Unknown (0) is not off.</summary>
         internal static bool RateIsOff(double set, double real) => set > 0 && real > 0 && System.Math.Abs(set - real) > set * 0.1;
+
+        /// <summary>
+        /// The screen stayed behind when the rate went up: it still runs at the rate it had <paramref name="before"/> the
+        /// change. Any other rate below the one set is Windows' own doing (its dynamic refresh rate), so it isn't stuck.
+        /// </summary>
+        internal static bool StayedBehind(double before, double set, double real) =>
+            before < set && RateIsOff(set, real) && before > 0 && !RateIsOff(before, real);
+
+        /// <summary>
+        /// Whether a screen that stayed behind may be freed now, by another resolution for a moment (<see cref="StepAside"/>):
+        /// only with Scarlett's own window in front, on the device's own screen, and nothing else going on that the picture
+        /// or a game would suffer from.
+        /// </summary>
+        internal static bool MayFree(bool scarlettInFront, bool menuOverGame, bool gameStarting, bool switchBusy, bool builtIn,
+            bool sleepIdle, bool desktopMode) =>
+            scarlettInFront && builtIn && sleepIdle && !menuOverGame && !gameStarting && !switchBusy && !desktopMode;
+
+        /// <summary>
+        /// The resolution to step to and back from: the largest other one no bigger than <paramref name="now"/> either way,
+        /// at the same refresh rate, so the picture changes as little as it can. On the Legion Go 2 (2026-12-29, build
+        /// 0.2.8.97, Forza Horizon 6 at 30 and 60 Hz) 1920 × 1080 at 144 Hz and straight back freed the screen 7 times
+        /// of 7, in about 0.4 s. Setting the rate again, FreeSync off and on, and another window over Scarlett's did not.
+        /// </summary>
+        internal static (int W, int H)? StepAside(System.Collections.Generic.IEnumerable<(int W, int H, int Hz)> modes, (int W, int H, int Hz) now)
+        {
+            (int W, int H)? best = null;
+            foreach (var (w, h, hz) in modes)
+            {
+                if (hz != now.Hz || w > now.W || h > now.H || (w, h) == (now.W, now.H)) continue;
+                if (best is not { } b || (long)w * h > (long)b.W * b.H) best = (w, h);
+            }
+            return best;
+        }
     }
 }

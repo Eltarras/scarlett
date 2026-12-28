@@ -140,5 +140,47 @@ namespace Scarlett.Tests
         [InlineData(0, 30, false)]      // unknown
         [InlineData(144, 0, false)]
         public void ARateIsOffOnlyWhenClearlyDifferent(double set, double real, bool off) => Assert.Equal(off, R.RateIsOff(set, real));
+
+        [Theory]
+        [InlineData(30, 144, 30, true)]    // the Legion Go 2, stuck after a 30 Hz game
+        [InlineData(60, 144, 60.0004, true)]
+        [InlineData(60, 144, 144, false)]
+        [InlineData(60, 144, 113, false)]  // on its way up
+        [InlineData(144, 30, 144, false)]  // into a game's lower rate: not this
+        [InlineData(30, 120, 60, false)]   // Windows' own dynamic rate
+        [InlineData(0, 144, 60, false)]    // the rate before isn't known
+        [InlineData(60, 144, 0, false)]    // nor the real one
+        public void AScreenStayedBehindOnlyAtTheRateItHadBefore(double before, double set, double real, bool behind) =>
+            Assert.Equal(behind, R.StayedBehind(before, set, real));
+
+        [Fact]
+        public void TheScreenIsFreedOnlyWithScarlettInFrontAndNothingElseGoingOn()
+        {
+            static bool May(bool front = true, bool menu = false, bool starting = false, bool busy = false, bool builtIn = true, bool idle = true, bool desktop = false) =>
+                R.MayFree(front, menu, starting, busy, builtIn, idle, desktop);
+            Assert.True(May());
+            Assert.False(May(front: false));
+            Assert.False(May(menu: true));
+            Assert.False(May(starting: true));
+            Assert.False(May(busy: true));
+            Assert.False(May(builtIn: false));
+            Assert.False(May(idle: false));
+            Assert.False(May(desktop: true));
+        }
+
+        [Fact]
+        public void TheStepAsideIsTheClosestSmallerResolutionAtTheSameRate()
+        {
+            var modes = new[] { (1280, 800, 144), (1920, 1200, 144), (1920, 1080, 144), (1920, 1080, 60), (2560, 1600, 144), (1600, 1200, 60) };
+            Assert.Equal((1920, 1080), R.StepAside(modes, (1920, 1200, 144)));
+            Assert.Equal((1920, 1080), R.StepAside(new[] { (1280, 800, 60), (1920, 1080, 60) }, (1920, 1200, 60)));
+        }
+
+        [Fact]
+        public void NoStepAsideWithoutAnotherResolutionAtThatRate()
+        {
+            Assert.Null(R.StepAside(new[] { (1920, 1200, 144), (1280, 800, 60), (2560, 1600, 144) }, (1920, 1200, 144)));
+            Assert.Null(R.StepAside(System.Array.Empty<(int, int, int)>(), (1920, 1200, 144)));
+        }
     }
 }
