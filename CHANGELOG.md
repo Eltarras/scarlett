@@ -199,7 +199,8 @@ channel offers it. Little of it has been tried on a real handheld or PC yet, so 
   games, Steam shows a license you have to accept, and it draws it inside its own main window, where Scarlett didn't
   notice it. Scarlett now sees in Steam's log that Steam is waiting, says what for (a license, which version, cloud saves
   or something else) and shows the right window at a press. You read and accept the license in Steam yourself; when Steam
-  has your answer, the loading screen comes back. Not tried with a real license yet. Reported by CowpokeMorgan on Reddit.
+  has your answer, the loading screen comes back. If you cancel it, you are soon back on the game's page. Checked against
+  the logs of a real license, not tried with one yet. Reported by CowpokeMorgan on Reddit.
 - **Scarlett asks for the version again with a current Steam.** In December, Steam began to keep its list of games in 256
   small files instead of one, and Scarlett no longer found it. Besides the version question, that took away game names in
   your language and the offer of Mouse controls. Both the old and the new form are read now.

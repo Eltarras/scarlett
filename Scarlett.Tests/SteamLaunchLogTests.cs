@@ -23,13 +23,14 @@ namespace Scarlett.Tests
         private static string Waits(string step, string app = "322170") => Line($"waiting for user response to {step} \"\"", app);
         private static string Goes(string step) => Line($"continues with user response \"{step}\"");
 
-        private SteamQuestion Look(double seconds, string written = "")
+        private SteamQuestion Look(double seconds, string written = "", bool progress = true)
         {
             _new += written;
-            return _log.Look(Start.AddSeconds(seconds));
+            return _log.Look(Start.AddSeconds(seconds), progress);
         }
 
         [Theory]
+        [InlineData("SynchronizingControllerConfig", nameof(SteamQuestion.Other))]
         [InlineData("ShowEula", nameof(SteamQuestion.License))]
         [InlineData("ShowLaunchOption", nameof(SteamQuestion.Version))]
         [InlineData("SynchronizingCloud", nameof(SteamQuestion.CloudSaves))]
@@ -37,7 +38,7 @@ namespace Scarlett.Tests
         {
             Assert.Equal(SteamQuestion.None, Look(0, Line($"changed task to {step} with \"\"") + Waits(step)));
             Assert.Equal(SteamQuestion.None, Look(1.5));
-            Assert.Equal(question, Look(2.5).ToString());
+            Assert.Equal(question, Look(6).ToString());
             Assert.Equal(question, Look(90).ToString());
             Assert.Equal(SteamQuestion.None, Look(91, Goes(step)));
             Assert.Equal(SteamQuestion.None, Look(120));
@@ -55,6 +56,8 @@ namespace Scarlett.Tests
         [Fact]
         public void AStepNotKnownIsAQuestionOnlyAfterLonger()
         {
+            Look(-10, Waits("ShowEula"));
+            Assert.Equal(SteamQuestion.License, Look(-7.5));
             Assert.Equal(SteamQuestion.None, Look(0, Waits("ShowSomethingNew")));
             Assert.Equal(SteamQuestion.None, Look(4));
             Assert.Equal(SteamQuestion.Other, Look(6));
@@ -84,6 +87,34 @@ namespace Scarlett.Tests
             Look(0, Waits("ShowEula"));
             Assert.Equal(SteamQuestion.License, Look(3));
             Assert.Equal(SteamQuestion.None, Look(4, Line("failed with AppError_18 with \"\"")));
+        }
+
+        [Fact]
+        public void ACancelledQuestionLeavesNoLineButTheLaunchingWindowGoes()
+        {
+            // Assetto Corsa's first start on a Legion Go 2 on 28 December 2026: these two lines, and never another for it.
+            Look(0, Line("changed task to ShowEula with \"\"") + Waits("ShowEula"));
+            Assert.Equal(SteamQuestion.License, Look(3));
+            Assert.Equal(SteamQuestion.License, Look(60, progress: false));
+            Assert.Equal(SteamQuestion.License, Look(62)); // back: it had only been missed
+            Assert.Equal(SteamQuestion.License, Look(70, progress: false));
+            Assert.Equal((SteamQuestion.None, false), (Look(74, progress: false), _log.GivenUp));
+            Assert.Equal((SteamQuestion.None, true), (Look(79, progress: false), _log.GivenUp));
+        }
+
+        [Fact]
+        public void WithoutALaunchingWindowTheLogAloneCounts()
+        {
+            Look(0, Waits("ShowEula"), progress: false);
+            Assert.Equal((SteamQuestion.License, false), (Look(100, progress: false), _log.GivenUp));
+        }
+
+        [Fact]
+        public void AStartThatGoesOnIsNotGivenUpWhenTheWindowCloses()
+        {
+            Look(0, Waits("CreatingProcess"));
+            Look(1, progress: false);
+            Assert.Equal((SteamQuestion.None, false), (Look(60, progress: false), _log.GivenUp));
         }
 
         [Fact]

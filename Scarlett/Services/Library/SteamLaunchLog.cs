@@ -27,11 +27,20 @@ namespace Scarlett.Services.Library
     /// </code>
     /// Steam's own window answers some of these by itself at once, so a step counts as a question only once it has gone
     /// unanswered for a while. Steam's names for its steps aren't documented: one not known here still counts, later.
+    /// A start that ends while Steam still waits (the player cancels) can leave no line at all: seen on a Legion Go 2 on
+    /// 28 December 2026, where a start waited at ShowEula and the next line was the next start's, two minutes later. Steam
+    /// closes its "Launching..." window when a start ends, whichever way, so that window going is the other sign.
     /// </summary>
     internal sealed class SteamLaunchLog
     {
         /// <summary>How long a step must wait: one known to be a question, and any other.</summary>
         internal static readonly TimeSpan Known = TimeSpan.FromSeconds(2), Unknown = TimeSpan.FromSeconds(5);
+
+        /// <summary>
+        /// How long "Launching..." must be gone while the log still waits: for the question to be over, and for the start to
+        /// count as ended. The second is later, so a window shown for the question is put away first.
+        /// </summary>
+        internal static readonly TimeSpan Over = TimeSpan.FromSeconds(3), Ended = TimeSpan.FromSeconds(8);
 
         private static readonly Regex Step = new(@"GameAction \[AppID (\d+), ActionID \d+\] : LaunchApp (?:waiting for user response to (\w+))?",
             RegexOptions.CultureInvariant);
@@ -41,12 +50,18 @@ namespace Scarlett.Services.Library
         private string? _waitsFor;
         private DateTime _since;
         private string? _said;
+        private bool _progressSeen;
+        private DateTime? _progressGone;
 
         /// <param name="readNew">What Steam wrote into its log since the last call (<see cref="LogTail"/>).</param>
         public SteamLaunchLog(string appId, Func<string> readNew) { _appId = appId; _readNew = readNew; }
 
+        /// <summary>Steam gave the start up while it waited for the player.</summary>
+        public bool GivenUp { get; private set; }
+
         /// <summary>One look at the log: what Steam is asking the player now.</summary>
-        public SteamQuestion Look(DateTime now)
+        /// <param name="progress">Steam's "Launching..." window is open.</param>
+        public SteamQuestion Look(DateTime now, bool progress)
         {
             foreach (var line in _readNew().Split('\n'))
             {
@@ -54,8 +69,13 @@ namespace Scarlett.Services.Library
                 _waitsFor = step.Groups[2].Success ? step.Groups[2].Value : null;
                 _since = now;
             }
+            _progressSeen |= progress;
+            if (progress || !_progressSeen) _progressGone = null;
+            else _progressGone ??= now;
+            var gone = now - _progressGone ?? TimeSpan.Zero;
             var question = _waitsFor == null ? SteamQuestion.None : Meaning(_waitsFor);
-            if (question == SteamQuestion.None || now - _since < (question == SteamQuestion.Other ? Unknown : Known)) return SteamQuestion.None;
+            GivenUp = question != SteamQuestion.None && gone >= Ended;
+            if (question == SteamQuestion.None || gone >= Over || now - _since < (question == SteamQuestion.Other ? Unknown : Known)) return SteamQuestion.None;
             // Only the step's name: what follows it in Steam's log can be the game's key.
             if (_said != _waitsFor) DebugLogger.Log($"[Launch] Steam waits for the player: {_said = _waitsFor}");
             return question;
@@ -67,7 +87,7 @@ namespace Scarlett.Services.Library
             "ShowLaunchOption" => SteamQuestion.Version,
             "SynchronizingCloud" => SteamQuestion.CloudSaves,
             // Steam at work, however long it takes.
-            "CreatingProcess" or "ProcessingShaderCache" or "SynchronizingControllerConfig" => SteamQuestion.None,
+            "CreatingProcess" or "ProcessingShaderCache" => SteamQuestion.None,
             _ => SteamQuestion.Other,
         };
     }

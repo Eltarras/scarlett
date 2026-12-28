@@ -150,6 +150,8 @@ namespace Scarlett.Services
         private DateTime? _windowSeenAt;
         private IntPtr _startingWindow;
         private readonly Dictionary<IntPtr, DateTime> _seenWindows = new();
+        /// <summary>Steam's "Launching..." window was open at the last look.</summary>
+        private bool _steamProgress;
         private string _lastLauncher = "";
         private readonly HashSet<IntPtr> _loggedWindows = new();
         private bool _gameSeen;
@@ -284,7 +286,7 @@ namespace Scarlett.Services
                              .Select(p => p.Launcher!).Distinct().ToList();
             StartedLaunchers = _folderLauncherName is string own ? running.Append(own).ToList() : running;
 
-            SteamAsks = SteamLog?.Look(DateTime.UtcNow) ?? SteamQuestion.None;
+            SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
             if (gameWindow != IntPtr.Zero)
@@ -342,6 +344,10 @@ namespace Scarlett.Services
                         Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
             }
             else _gameGoneAt = null;
+
+            // The player cancelled what Steam asked (its license, say): Steam ended the start, and nothing more comes.
+            if (SteamLog is { GivenUp: true } && gamePids.Count == 0 && _folderLaunchers.Count == 0 && prompt is not { Native: true })
+                return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null, Failure: L10n.Format("NothingStartedFor0", _game.Name));
 
             // A launch with no news at all — no process of the game's, nothing the launch started, no window
             // from a program that wasn't already there, nothing asking the player — has gone nowhere: the
@@ -748,6 +754,7 @@ namespace Scarlett.Services
             // The launchers' own windows, and how each would be offered (LauncherWindows.ToOffer picks one).
             var launcherWindows = new List<(LauncherWindow Window, LaunchPrompt Prompt)>();
             var steamWindows = new List<SteamWindow>();
+            _steamProgress = false;
             var adoptionCandidates = new List<(IntPtr Hwnd, uint Pid)>();
             _progressDialog = null;
             _xboxScreen = false;
@@ -784,6 +791,7 @@ namespace Scarlett.Services
                     && GetWindow(hwnd, 4 /* GW_OWNER */) == IntPtr.Zero && (GetWindowLong(hwnd, -20 /* GWL_EXSTYLE */) & 0x80 /* WS_EX_TOOLWINDOW */) == 0
                     && GetWindowTextLength(hwnd) > 0 && !IsHidden(hwnd))
                     _xboxApp = hwnd;
+                if (SteamLog != null && fromLauncher && launcherName == "Steam" && LauncherQuestion.IsProgress(WindowText(hwnd).Trim())) _steamProgress = true;
                 if (IsIconic(hwnd))
                 {
                     // The game's own window minimized while the launch was still going (a game can minimize itself
