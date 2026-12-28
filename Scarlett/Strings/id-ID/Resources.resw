@@ -6642,10 +6642,10 @@
     <value>Kecepatan touchpad</value>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>Seberapa jauh penunjuk bergerak untuk satu gerakan jari. Ini mengubah kecepatan touchpad milik Windows selama Scarlett berjalan; setelahnya kecepatan Anda kembali.</value>
+    <value>Seberapa jauh penunjuk bergerak saat jari digerakkan. Kecepatan Anda di Windows kembali saat Scarlett ditutup.</value>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>Seperti di Windows</value>
+    <value>Windows</value>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>Akselerasi penunjuk</value>

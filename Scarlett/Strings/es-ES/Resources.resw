@@ -2706,10 +2706,10 @@
     <value>Velocidad del panel táctil</value>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>La distancia que recorre el puntero con un movimiento del dedo. Cambia la velocidad del panel táctil de Windows mientras Scarlett está en ejecución; después vuelve la tuya.</value>
+    <value>Cuánto avanza el puntero al mover el dedo. Tu velocidad de Windows vuelve al cerrar Scarlett.</value>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>Como en Windows</value>
+    <value>Windows</value>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>Aceleración del puntero</value>

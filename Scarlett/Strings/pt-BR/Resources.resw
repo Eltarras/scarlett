@@ -8412,10 +8412,10 @@ Menu · M    Exibir · V</value>
     <value>Velocidade do touchpad</value>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>A distância que o ponteiro percorre com um movimento do dedo. Muda a velocidade do touchpad do próprio Windows enquanto o Scarlett está em execução; depois a sua volta.</value>
+    <value>Quanto o ponteiro anda quando você move o dedo. Sua velocidade do Windows volta ao fechar o Scarlett.</value>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>Como no Windows</value>
+    <value>Windows</value>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>Aceleração do ponteiro</value>

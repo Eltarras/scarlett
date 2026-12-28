@@ -8562,10 +8562,10 @@ Menu · M    View · V</value>
     <value>Velocità del touchpad</value>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>Quanta strada fa il puntatore per un movimento del dito. Cambia la velocità del touchpad di Windows mentre Scarlett è in esecuzione; poi torna la tua.</value>
+    <value>Quanto si sposta il puntatore quando muovi il dito. La tua velocità di Windows torna alla chiusura di Scarlett.</value>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>Come in Windows</value>
+    <value>Windows</value>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>Accelerazione del puntatore</value>

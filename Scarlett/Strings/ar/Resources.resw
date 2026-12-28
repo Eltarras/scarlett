@@ -8430,10 +8430,10 @@ X / Y · X / Y
     <value>سرعة لوحة اللمس</value>
   </data>
   <data name="TrackpadSpeedDescription" xml:space="preserve">
-    <value>المسافة التي يقطعها المؤشر مقابل حركة إصبعك. يغيّر هذا سرعة لوحة اللمس في Windows نفسه أثناء تشغيل Scarlett، ثم تعود سرعتك بعد ذلك.</value>
+    <value>المسافة التي يقطعها المؤشر عند تحريك إصبعك. تعود سرعتك في Windows عند إغلاق Scarlett.</value>
   </data>
   <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
-    <value>كما في Windows</value>
+    <value>Windows</value>
   </data>
   <data name="TrackpadAcceleration" xml:space="preserve">
     <value>تسارع المؤشر</value>
