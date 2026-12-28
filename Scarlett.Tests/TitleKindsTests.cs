@@ -128,17 +128,21 @@ namespace Scarlett.Tests
             Move(None, true, game);
             Assert.True(TitleKinds.IsGameAtHeart(game)); // so it can still be uninstalled
             Assert.False(TitleKinds.ShownByIcon(game));
+            Assert.True(TitleKinds.ArtStandsInForIcon(game)); // no program found: the game's art, not an empty tile
 
             var software = Title("Lossless Scaling", app: true);
             Assert.False(TitleKinds.IsGameAtHeart(software));
             Assert.True(TitleKinds.ShownByIcon(software));
+            Assert.False(TitleKinds.ArtStandsInForIcon(software));
             Move(None, false, software);
             Assert.True(TitleKinds.IsGameAtHeart(software));
             Assert.False(TitleKinds.ShownByIcon(software));
+            Assert.False(TitleKinds.ArtStandsInForIcon(software));
 
             var byHand = Title("Spotify", source: GameSource.Manual);
             Move(None, true, byHand);
             Assert.True(TitleKinds.ShownByIcon(byHand)); // any art it had was only looked up by its name
+            Assert.False(TitleKinds.ArtStandsInForIcon(byHand));
         }
 
         [Fact]

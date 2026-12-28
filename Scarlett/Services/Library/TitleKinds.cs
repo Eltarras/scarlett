@@ -35,6 +35,9 @@ namespace Scarlett.Services.Library
         /// </summary>
         public static bool ShownByIcon(Game g) => g.IsApp && (g.Source == GameSource.Manual || FoundAsApp(g));
 
+        /// <summary>A store's game moved to Apps: its art is that game's for certain, so it can stand in for an icon it doesn't have.</summary>
+        public static bool ArtStandsInForIcon(Game g) => g.IsApp && !ShownByIcon(g);
+
         /// <summary>Puts the title where the player chose, or back where it was found when there is no choice. Safe to call more than once.</summary>
         public static void Apply(Game g, IReadOnlyDictionary<string, bool> moved)
         {

@@ -270,6 +270,15 @@ namespace Scarlett.Services.Library
 
         // ── Public API ──────────────────────────────────────────────────
 
+        /// <summary>
+        /// What an app is shown by where apps are icons: its own icon. A game moved to Apps whose program isn't found (many
+        /// keep it in a folder of its own) is shown by the game's art instead. Null when there is neither.
+        /// </summary>
+        public static async Task<string?> AppIconOrArtAsync(Game app) =>
+            await GetAsync(app, ArtKind.Icon) is string icon ? icon
+            : !TitleKinds.ArtStandsInForIcon(app) ? null
+            : await GetAsync(app, ArtKind.Square) ?? await GetAsync(app, ArtKind.Cover);
+
         /// <summary>Returns a local file path for the art, or null if none could be found.</summary>
         public static async Task<string?> GetAsync(Game game, ArtKind kind)
         {
