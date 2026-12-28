@@ -2749,15 +2749,63 @@
     <value>Panel táctil mejorado (experimental)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett añade lo que falta, en sus propias pantallas, en Windows y en otros programas. En los juegos solo funciona con controles de ratón o donde lo actives en los controles del juego, no funciona sobre programas que se ejecutan como administrador, y no se envía nada mientras hay abierto un juego con antitrampas.</value>
+    <value>Los gestos rápidos mueven el puntero desde el primer momento. Windows omite el comienzo de cada movimiento, así que un gesto corto puede no hacer nada; Scarlett añade lo que falta, en sus propias pantallas, en Windows, en otros programas y en los juegos. Puedes desactivarlo para un juego en sus controles. Sigue desactivado en los juegos con antitrampas, en todas partes menos en Scarlett mientras hay uno en marcha, y sobre programas que se ejecutan como administrador.</value>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
-    <value>Los gestos rápidos también cuentan desde el primer momento en este juego. Scarlett envía el movimiento que Windows omite, como lo haría un ratón.</value>
+    <value>Los gestos rápidos también cuentan desde el primer momento en este juego. Scarlett envía el movimiento que Windows omite, como lo haría un ratón. Activado hasta que lo desactives aquí.</value>
     <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
   </data>
   <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
     <value>Scarlett no puede comprobar si este juego tiene antitrampas, así que esto sigue desactivado.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Ahora solo en Scarlett, porque hay en marcha un juego con antitrampas: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Ahora solo en Scarlett: {0} está en marcha y Scarlett no puede comprobar si tiene antitrampas.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} está suspendido. Hasta que lo cierres, en otros juegos esto solo funciona donde muestran un puntero.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>El panel táctil mejorado funciona en {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} está suspendido, así que el panel táctil mejorado solo funciona en {0} mientras muestre un puntero.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>El panel táctil mejorado está desactivado en {0}. Puedes activarlo en los controles del juego.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>El panel táctil mejorado sigue desactivado en {0}: tiene antitrampas.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>El panel táctil mejorado sigue desactivado en {0}: Scarlett no puede comprobar si tiene antitrampas.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>El panel táctil mejorado sigue desactivado en {0}: se ejecuta como administrador.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>El panel táctil mejorado sigue desactivado en {0}: es una transmisión.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>El panel táctil mejorado está desactivado en {0} mientras hay en marcha un juego con antitrampas: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>El panel táctil mejorado está desactivado en {0} mientras {1} está en marcha: Scarlett no puede comprobar si tiene antitrampas.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadSpeed" xml:space="preserve">
     <value>Velocidad del panel táctil</value>

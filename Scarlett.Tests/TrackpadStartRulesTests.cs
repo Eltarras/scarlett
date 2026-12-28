@@ -547,5 +547,47 @@ namespace Scarlett.Tests
             pad.Stroke(4.5, 14, 2.5, 0, 20);
             Assert.Equal(0, pad.SentX);
         }
+
+        // ── Handed over to Windows ──
+
+        [Fact]
+        public void ATouchHandedOverStaysWithWindowsUntilThePadIsEmpty()
+        {
+            var rules = new TrackpadStartRules();
+            int Stroke(double from, int start, bool handOver)
+            {
+                int steps = 0;
+                for (int i = 0; i <= 10; i++)
+                {
+                    if (handOver && i == 5) rules.HandOver();
+                    int more = rules.Report([new PadFinger(1, true, true, from + 2 * i, 14)], start + 4 * i, held: false).X;
+                    if (!handOver || i >= 5) steps += more;
+                }
+                return steps + rules.Report([], start + 44, held: false).X;
+            }
+            Assert.Equal(0, Stroke(2, 1000, handOver: true));
+            Assert.InRange(Stroke(2, 2000, handOver: false), 250, 270); // the next one is as ever
+        }
+
+        [Fact]
+        public void HandingOverSaysNothingAboutTheNextTouch()
+        {
+            var rules = new TrackpadStartRules();
+            rules.HandOver();
+            Assert.True(rules.AsksForButtons);
+        }
+
+        [Theory]
+        [InlineData(@"\\?\HID#VID_17EF&PID_61EB&MI_02#8&1a2b&0&0000#{378de44c-56ef-11d1-bc8c-00a0c91405dd}", 0x17EFu, 0x61EBu)]
+        [InlineData(@"\\?\HID#vid_046d&pid_c52b#1", 0x046Du, 0xC52Bu)]
+        [InlineData(@"\\?\HID#{00001812-0000-1000-8000-00805f9b34fb}_Dev_VID&0217ef_PID&61eb#1", null, null)]
+        [InlineData("VID_17EF&PID_61", null, null)]
+        [InlineData(null, null, null)]
+        public void ADevicesNumbersAreReadFromItsName(string? name, uint? vendor, uint? product)
+        {
+            var numbers = TrackpadStartRules.UsbNumbers(name);
+            Assert.Equal(vendor, numbers?.Vendor);
+            Assert.Equal(product, numbers?.Product);
+        }
     }
 }

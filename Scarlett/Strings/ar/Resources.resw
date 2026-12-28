@@ -8484,15 +8484,63 @@ X / Y · X / Y
     <value>لوحة لمس محسّنة (تجريبي)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى. في الألعاب يعمل فقط مع تحكم الماوس أو حيث تشغّله في صفحة «عناصر التحكم» للعبة، ولا يعمل فوق البرامج التي تعمل كمسؤول، ولا يُرسَل شيء أثناء فتح لعبة فيها مكافحة غش.</value>
+    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى وفي الألعاب. يمكنك إيقافه للعبة معيّنة من صفحة «عناصر التحكم» الخاصة بها. يبقى متوقفًا في الألعاب التي فيها مكافحة غش، وفي كل مكان عدا Scarlett أثناء تشغيل إحداها، وفوق البرامج التي تعمل كمسؤول.</value>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
-    <value>تُحسب السحبات السريعة من لحظتها الأولى في هذه اللعبة أيضًا. يرسل Scarlett الحركة التي يتجاهلها Windows كما يفعل الماوس.</value>
+    <value>تُحسب السحبات السريعة من لحظتها الأولى في هذه اللعبة أيضًا. يرسل Scarlett الحركة التي يتجاهلها Windows كما يفعل الماوس. يبقى مشغّلًا حتى توقفه هنا.</value>
     <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
   </data>
   <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
     <value>لا يستطيع Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة، لذا يبقى هذا متوقفًا.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>يعمل الآن في Scarlett فقط، لأن لعبة فيها مكافحة غش قيد التشغيل: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>يعمل الآن في Scarlett فقط: {0} قيد التشغيل، ولا يستطيع Scarlett التحقق من وجود مكافحة غش فيها.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} معلّقة. حتى تغلقها، يعمل هذا في الألعاب الأخرى فقط حيث تُظهر مؤشرًا.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>تعمل لوحة اللمس المحسّنة في {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} معلّقة، لذا تعمل لوحة اللمس المحسّنة في {0} فقط أثناء ظهور المؤشر.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0}. يمكنك تشغيلها من صفحة «عناصر التحكم» للعبة.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: فيها مكافحة غش.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: لا يستطيع Scarlett التحقق من وجود مكافحة غش.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: يعمل كمسؤول.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: هذا بث.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0} أثناء تشغيل لعبة فيها مكافحة غش: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0} أثناء تشغيل {1}: لا يستطيع Scarlett التحقق من وجود مكافحة غش فيها.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadSpeed" xml:space="preserve">
     <value>سرعة لوحة اللمس</value>

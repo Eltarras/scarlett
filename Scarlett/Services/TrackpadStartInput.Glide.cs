@@ -8,9 +8,10 @@ namespace Scarlett.Services
     /// (<see cref="TrackpadGlide"/>). The listener's thread moves it between two messages, every <see cref="StepMs"/>, with
     /// reports of the trackpad first, so a finger that lands stops it at once. While nothing glides there is no timer and
     /// nothing to do; with the setting off the reports aren't even looked at for it.
-    /// Only while Enhanced trackpad may send (Way.Send), and not at all next to a suspended game with anti-cheat. Over
-    /// Scarlett's screens and desktop programs the pointer is put in its place, which is exact whatever the mouse's speed, and
-    /// no program hears it as mouse movement; a game gets raw steps with Scarlett's mark, the only thing that turns its view.
+    /// Over Scarlett's screens and other programs the pointer is put in its place, which is exact whatever the mouse's speed,
+    /// and no program hears it as mouse movement: every step asks <see cref="TrackpadPlaceRules"/>, as for the finger itself. A
+    /// game gets raw steps with Scarlett's mark, the only thing that turns its view, and none next to a suspended game with
+    /// anti-cheat: there the pointer is placed too, if the game shows it.
     /// </summary>
     internal static partial class TrackpadStartInput
     {
@@ -36,7 +37,8 @@ namespace Scarlett.Services
             }
         }
 
-        // Held for each step, so that once EndGlide has returned no other comes. Nothing else is locked while it is held.
+        // Held for each step, so that once EndGlide has returned no other comes. Only PlaceGate is locked while it is held,
+        // and this never while that is.
         private static readonly object GlideGate = new();
         private static volatile bool _gliding;
         private static bool _paused;
@@ -85,7 +87,7 @@ namespace Scarlett.Services
         /// <summary>A report, before anything else is done with it: what it means for the glide, already stopped or paused.</summary>
         private static GlideDo GlideTouched(ReadOnlySpan<PadFinger> fingers)
         {
-            if (_length == TrackpadGlideLength.Off || _way != Way.Send)
+            if (_length == TrackpadGlideLength.Off || _way == TrackpadWay.Off)
             {
                 if (_followed) Flicks.Reset();
                 _followed = false;
@@ -116,7 +118,7 @@ namespace Scarlett.Services
             if (what == GlideDo.Start)
             {
                 var flick = (Flicks.Speed, Flicks.X, Flicks.Y, Now);
-                if (_asking) _flickWaits = flick; // nothing glides either before it is known what is in front
+                if (_asking || Unconfirmed()) _flickWaits = flick; // nothing glides either before it is known what is in front
                 else StartGlide(flick);
             }
             else if (what == GlideDo.Resume)
@@ -134,7 +136,7 @@ namespace Scarlett.Services
         /// <summary>The look has answered, and movement may still be sent: now the flick that waited for that.</summary>
         private static void GlideWaited()
         {
-            if (_asking || _flickWaits is not { } flick) return;
+            if (_asking || _flickWaits is not { } flick || Unconfirmed()) return;
             _flickWaits = null;
             if (Now - flick.At <= GlideWaitMs) StartGlide(flick);
         }
@@ -145,8 +147,9 @@ namespace Scarlett.Services
             if (length == TrackpadGlideLength.Off || !_touchpadOn || ButtonDown()) return;
             var front = GetForegroundWindow();
             if (front == IntPtr.Zero || front != _landedOver || !GetCursorPos(out var at)) return;
-            bool game = _inGame;
-            var over = !game ? GlideOver.Pointer : PointerDrawn() ? GlideOver.GamePointer : GlideOver.View;
+            bool place = _way == TrackpadWay.Place, game = !place;
+            if (place && _inGame && !PointerDrawn()) return; // its view can't be turned without sending
+            var over = place ? GlideOver.Pointer : PointerDrawn() ? GlideOver.GamePointer : GlideOver.View;
             if (over == GlideOver.Pointer && (!_padOn || Parked())) return;
             var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
             var monitor = MonitorFromPoint(at, 2 /* MONITOR_DEFAULTTONEAREST */);
@@ -158,7 +161,7 @@ namespace Scarlett.Services
             {
                 if (_gliding) Ended(GlideEnd.NextPiece);
                 WriteEnded();
-                if (_wanted != Way.Send) return; // set before the glide is ended, so one of the two sees it
+                if (_wanted != _way) return; // set before the glide is ended, so one of the two sees it
                 (_glide, _over, _screen, _paused) = (glide, over, info.rcMonitor, false);
                 Trail.Start((at.X, at.Y));
                 (_flickMm, _glideX, _glideY, _glideSince, _nextStep) = (flick.Mm, flick.X, flick.Y, now, now + StepMs);
@@ -199,6 +202,7 @@ namespace Scarlett.Services
         private static void StepGlide()
         {
             bool stick = RightStick?.Invoke() == true;
+            if (_over == GlideOver.Pointer) LookAgain(Now, gliding: true);
             lock (GlideGate)
             {
                 if (!_gliding) return;
@@ -215,7 +219,7 @@ namespace Scarlett.Services
             // Everything that can have changed without a word is looked at before each step.
             static GlideEnd? Next()
             {
-                if (_wanted != Way.Send || _asking) return GlideEnd.NotAllowed;
+                if (_wanted != _way || _asking) return GlideEnd.NotAllowed;
                 if (GetForegroundWindow() != _landedOver) return GlideEnd.Window;
                 if (_over == GlideOver.Pointer ? Parked() : PointerDrawn() == (_over == GlideOver.View)) return GlideEnd.Hidden;
                 double now = Now;
@@ -227,7 +231,12 @@ namespace Scarlett.Services
                         : Sent(x, y) ? end : GlideEnd.Refused;
                 if (Trail.From((at.X, at.Y), late: now - _glideSince <= LateMoveMs) is not { } from) return GlideEnd.Pointer;
                 var (to, edge) = TrackpadGlideRules.Target(from, (x, y), _screen.Left, _screen.Top, _screen.Right, _screen.Bottom);
-                if (to != from && !SetCursorPos(to.X, to.Y)) return GlideEnd.Refused;
+                lock (PlaceGate)
+                {
+                    if (MayPlace(from, (to.X - from.X, to.Y - from.Y)) is not { } may) return GlideEnd.NotAllowed;
+                    if (may != to) (to, edge) = (may, true); // the edge of Scarlett's own screen
+                    if (to != from && !SetCursorPos(to.X, to.Y)) return GlideEnd.Refused;
+                }
                 Trail.Put(to);
                 return edge ? GlideEnd.Edge : end;
             }

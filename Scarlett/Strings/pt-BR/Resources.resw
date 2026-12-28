@@ -8466,15 +8466,63 @@ Menu · M    Exibir · V</value>
     <value>Touchpad aprimorado (experimental)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Gestos rápidos movem o ponteiro desde o primeiro instante. O Windows deixa de fora o começo de cada movimento, então um gesto curto pode não fazer nada; o Scarlett acrescenta o que falta, nas próprias telas, no Windows e em outros programas. Em jogos, só funciona com controles de mouse ou onde você ligar nos controles do jogo; não funciona sobre programas executados como administrador, e nada é enviado enquanto um jogo com anti-cheat está aberto.</value>
+    <value>Gestos rápidos movem o ponteiro desde o primeiro instante. O Windows deixa de fora o começo de cada movimento, então um gesto curto pode não fazer nada; o Scarlett acrescenta o que falta, nas próprias telas, no Windows, em outros programas e nos jogos. Você pode desligar para um jogo nos controles dele. Continua desligado em jogos com anti-cheat, em todo lugar menos no Scarlett enquanto um deles está em execução, e sobre programas executados como administrador.</value>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
-    <value>Gestos rápidos contam desde o primeiro instante neste jogo também. O Scarlett envia o movimento que o Windows deixa de fora, como um mouse faria.</value>
+    <value>Gestos rápidos contam desde o primeiro instante neste jogo também. O Scarlett envia o movimento que o Windows deixa de fora, como um mouse faria. Ligado até você desligar aqui.</value>
     <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
   </data>
   <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
     <value>O Scarlett não consegue verificar se este jogo tem anti-cheat, então isto continua desligado.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Agora só no Scarlett, porque um jogo com anti-cheat está em execução: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Agora só no Scarlett: {0} está em execução, e o Scarlett não consegue verificar se tem anti-cheat.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} está suspenso. Até você fechá-lo, isto só funciona em outros jogos onde eles mostram um ponteiro.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>O touchpad aprimorado funciona em {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} está suspenso, então o touchpad aprimorado só funciona em {0} enquanto ele mostra um ponteiro.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>O touchpad aprimorado está desligado em {0}. Você pode ligar nos controles do jogo.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>O touchpad aprimorado continua desligado em {0}: tem anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>O touchpad aprimorado continua desligado em {0}: o Scarlett não consegue verificar se tem anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>O touchpad aprimorado continua desligado em {0}: é executado como administrador.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>O touchpad aprimorado continua desligado em {0}: é uma transmissão.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>O touchpad aprimorado está desligado em {0} enquanto um jogo com anti-cheat está em execução: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>O touchpad aprimorado está desligado em {0} enquanto {1} está em execução: o Scarlett não consegue verificar se tem anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadSpeed" xml:space="preserve">
     <value>Velocidade do touchpad</value>

@@ -9,9 +9,12 @@ namespace Scarlett.Services
     {
         private static readonly GameTrackpad None = new();
 
-        /// <summary>What was chosen for a game; all off when nothing was. Not to be changed.</summary>
+        /// <summary>What was chosen for a game, or the defaults when nothing was. Not to be changed.</summary>
         internal static GameTrackpad Of(string? gameKey) =>
             gameKey != null && SettingsStore.Data.GameTrackpads?.TryGetValue(gameKey, out var own) == true && own != null ? own : None;
+
+        /// <summary>Enhanced trackpad may work in this game: unless the player turned it off there.</summary>
+        internal static bool Enhanced(string? gameKey) => Of(gameKey).Enhanced != false;
 
         /// <summary>Change a game's choices and save.</summary>
         internal static void Change(string gameKey, Action<GameTrackpad> change)

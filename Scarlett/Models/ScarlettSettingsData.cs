@@ -566,7 +566,7 @@ namespace Scarlett.Models
         /// on; each game has its own (<see cref="GameTrackpad.Trackball"/>).
         /// </summary>
         public string TrackpadTrackball { get; set; } = "off";
-        /// <summary>Enhanced trackpad per game (by Game.Key), all off at first. Entries are replaced, never changed in place.</summary>
+        /// <summary>What was chosen for Enhanced trackpad per game (by Game.Key). Entries are replaced, never changed in place.</summary>
         public Dictionary<string, GameTrackpad> GameTrackpads { get; set; } = new();
         /// <summary>
         /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and

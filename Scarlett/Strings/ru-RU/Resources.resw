@@ -8579,7 +8579,7 @@ Menu · M    View · V</value>
     <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, off until turned on, Experimental channel only</comment>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett добавляет недостающее на своих экранах, в Windows и в других программах. В играх работает только при управлении мышью или там, где вы включите это в управлении игры; не работает поверх программ, запущенных от имени администратора; пока открыта игра с античитом, ничего не отправляется.</value>
+    <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett добавляет недостающее на своих экранах, в Windows, в других программах и в играх. Для отдельной игры это можно выключить в её управлении. Функция остаётся выключенной в играх с античитом, везде, кроме Scarlett, пока такая игра запущена, и поверх программ, запущенных от имени администратора.</value>
     <comment>Controller settings — what Enhanced trackpad does</comment>
   </data>
   <data name="TrackpadTrackball" xml:space="preserve">
@@ -8627,12 +8627,60 @@ Menu · M    View · V</value>
     <comment>Controller settings — what Pointer acceleration does; Enhance pointer precision is the name in Windows' mouse settings</comment>
   </data>
   <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
-    <value>Быстрые движения учитываются с первого мгновения и в этой игре. Scarlett отправляет движение, которое пропускает Windows, как это делала бы мышь.</value>
+    <value>Быстрые движения учитываются с первого мгновения и в этой игре. Scarlett отправляет движение, которое пропускает Windows, как это делала бы мышь. Включено, пока вы не выключите это здесь.</value>
     <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
   </data>
   <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
     <value>Scarlett не может проверить эту игру на античит, поэтому функция остаётся выключенной.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Сейчас только в Scarlett: запущена игра с античитом ({0}).</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Сейчас только в Scarlett: запущена игра {0}, и Scarlett не может проверить её на античит.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>Игра {0} приостановлена. Пока вы её не закроете, в других играх это работает только там, где виден курсор.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>Улучшенный тачпад работает в {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>Игра {1} приостановлена, поэтому улучшенный тачпад работает в {0}, только пока виден курсор.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>Улучшенный тачпад выключен в {0}. Его можно включить в управлении игры.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: там есть античит.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: Scarlett не может проверить наличие античита.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: программа запущена от имени администратора.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: это трансляция.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>Улучшенный тачпад выключен в {0}, пока запущена игра с античитом: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>Улучшенный тачпад выключен в {0}, пока запущена игра {1}: Scarlett не может проверить её на античит.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Защита от касаний ладонью (Scarlett, экспериментально)</value>

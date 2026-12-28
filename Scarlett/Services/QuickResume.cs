@@ -328,9 +328,9 @@ namespace Scarlett.Services
         internal static HashSet<int> HeldPids(string? exceptKey = null) => QuickResumeRules.Held(Snapshot(), exceptKey, SameProcess);
 
         /// <summary>For each game Quick Resume holds, its processes that are still there (Enhanced trackpad). Any thread.</summary>
-        internal static List<int[]> HeldByGame() =>
-            Snapshot().Select(s => s.Pids.Where((pid, i) => SameProcess(pid, s.Starts.ElementAtOrDefault(i))).ToArray())
-                .Where(pids => pids.Length > 0).ToList();
+        internal static List<(string Key, string Name, int[] Pids)> HeldByGame() =>
+            Snapshot().Select(s => (s.Key, s.Name, Pids: s.Pids.Where((pid, i) => SameProcess(pid, s.Starts.ElementAtOrDefault(i))).ToArray()))
+                .Where(held => held.Pids.Length > 0).ToList();
 
         /// <summary>
         /// Drop entries whose game is gone (Scarlett restarted after a reboot, game killed…): every process gone, or the one

@@ -182,10 +182,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
   missing. It now also works in Windows itself and in other programs, such as Start, Windows Settings, the Microsoft Store
   and the Xbox app, not only on Scarlett's own screens and with desktop controls. It works right after a tap, while you drag
-  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. In games it works where
-  you use mouse controls, or where you turn it on: the game's **Options → Controls → Enhanced trackpad**, off at first. It
-  stays off over programs that run as administrator, and nothing is sent while a game with anti-cheat is open. On the
-  Experimental channel only. Not tried on a handheld yet.
+  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. It stays off over programs
+  that run as administrator. On the Experimental channel only. Not tried on a handheld yet.
+- **Experimental: Enhanced trackpad works in more places on the Legion Go 2.** With it on, it now works in every game
+  without anti-cheat, and you can turn it off for one: the game's **Options → Controls → Enhanced trackpad**. A choice you
+  made for a game stays. With an anti-cheat game suspended in Quick Resume it keeps working on the desktop, in other
+  programs and in games that show a pointer. While one is running it works on Scarlett's own screens only. It stays off in
+  games with anti-cheat, in games Scarlett can't check for it, and in streams. Settings and Quick access say when it is off
+  and why. It also no longer misses the first strokes after you switch to another program. Not tried on a handheld yet.
 - **Experimental: trackpad speed and pointer acceleration on the Legion Go 2.** Two rows under Enhanced trackpad while it is
   on. **Trackpad speed** goes from 1 to 10, or stays as you have it in Windows. **Pointer acceleration** off moves the
   pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected

@@ -6,6 +6,7 @@ using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -17,24 +18,35 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// Enhanced trackpad (Settings → Controller, experimental, Legion Go 2): Windows leaves out the first tenth of a second
-    /// of every stroke on the trackpad, and Scarlett sends it instead (<see cref="TrackpadStartRules"/>). This decides when:
-    /// <see cref="TrackpadStartGate"/>, asked again at each change of the window in front, of the settings and of desktop
-    /// controls, when a game starts and when Quick Resume suspends one or lets it go, never on a timer. What takes a look at other
-    /// programs (administrator, anti-cheat) is found out off the UI thread, and nothing is sent until it is known.
-    /// While a game with anti-cheat is suspended nothing is sent at all; over Scarlett's own screens the pointer is put in its
-    /// new place instead (<see cref="TrackpadPlaceRules"/>), and before such a game runs again that has stopped
-    /// (<see cref="LettingGo"/>). UI thread unless said otherwise.
+    /// of every stroke on the trackpad, and Scarlett fills it in (<see cref="TrackpadStartRules"/>). This decides when, and by
+    /// what: <see cref="TrackpadStartGate"/>, asked again at each change of the window in front, of the settings and of desktop
+    /// controls, when a game starts or ends, when Quick Resume suspends one or lets it go, and after a sleep; and every few
+    /// seconds only while anti-cheat that runs keeps it off (<see cref="TrackpadStartGate.LookAgainIn"/>).
+    /// Looking for anti-cheat takes a moment, off the UI thread. Over Scarlett nothing depends on it; over another program what
+    /// was seen last counts until the answer is there, so that nothing is left out after a switch; in a game nothing is sent
+    /// before it. A game Quick Resume lets go takes all of that away at once (<see cref="LettingGo"/>). UI thread unless said
+    /// otherwise.
     /// </summary>
     internal static class TrackpadStart
     {
         private static DispatcherQueue? _dispatcher;
         private static bool _on, _lent;
-        private static int _ask;
+        private static int _ask, _looks;
         private const long LookAgainMs = 1000;
         private static string _state = "";
         private static long _lookedAt;
         private static int _heardX, _heardY, _heardPlace, _heardPosted;
-        private static string? _game; // the key of the one in front
+        private static IntPtr _window; // the one in front when it was last looked at
+        private static volatile bool _sending, _nextToSuspended;
+
+        /// <summary>What was found near, and what tells whether it is still so.</summary>
+        /// <param name="Ticket"><see cref="TrackpadStartInput.Ticket"/> from before the look: a game let go since makes it worthless.</param>
+        private sealed record Seen(TrackpadNear Near, int Ticket, Func<bool> StillSuspended, Func<uint, bool> IsSuspended);
+        private static volatile Seen? _seen;
+
+        /// <summary>What was in front last that isn't Scarlett's.</summary>
+        private sealed record Front(TrackpadStartFacts Facts, string Name, string? GameKey);
+        private static Front? _behind;
 
         private static string? Device => LegionModel.Current?.Id;
 
@@ -83,21 +95,24 @@ namespace Scarlett.Services
         }
 
         private static void Later() => _dispatcher?.TryEnqueue(Refresh);
-        private static void CheckedGame(string key) { if (GameTrackpads.Of(key).Enhanced) Later(); }
+        private static void CheckedGame(string key) { if (GameTrackpads.Enhanced(key)) Later(); }
 
-        private static void Display(bool on) { if (!on) TrackpadStartInput.EndGlide(GlideEnd.Sleep); }
-        private static void Sleeping() { if (SleepCoordinator.Active) TrackpadStartInput.EndGlide(GlideEnd.Sleep); }
+        // What was in front may have changed during a sleep, without a word.
+        private static void Display(bool on) => Slept(!on);
+        private static void Sleeping() => Slept(SleepCoordinator.Active);
+        private static void Slept(bool sleeps) { if (sleeps) TrackpadStartInput.EndGlide(GlideEnd.Sleep); else Later(); }
 
         /// <summary>How far a flick glides on in a game, by its key (Game.Key). Its own choice: Scarlett's and the desktop's doesn't count there.</summary>
         internal static TrackpadGlideLength GameTrackball(string? gameKey) => TrackpadGlideRules.LengthOf(GameTrackpads.Of(gameKey).Trackball);
 
         /// <summary>
         /// Quick Resume is about to let a suspended game run again, which may have anti-cheat: once this returns, the pointer
-        /// isn't placed any more. Looked at again afterwards, also for when the game couldn't be let go. Any thread.
+        /// isn't placed any more, and nothing glides. Looked at again afterwards, also for when the game couldn't be let go. Any thread.
         /// </summary>
         internal static void LettingGo()
         {
             if (_dispatcher == null) return;
+            _seen = null;
             TrackpadStartInput.LettingGo();
             Later();
         }
@@ -135,126 +150,200 @@ namespace Scarlett.Services
             SettingsStore.Save();
         }
 
-        /// <summary>Look again at whether movement may be sent: also after desktop controls went on or off.</summary>
+        /// <summary>Look again at where the pointer may be moved: also after desktop controls went on or off.</summary>
         internal static void Refresh() => Refresh(waits: false);
 
-        /// <summary>A game started: nothing is sent until it is known whether it has anti-cheat, over Scarlett neither.</summary>
+        /// <summary>A game started: over anything but Scarlett nothing is moved until it is known whether it has anti-cheat.</summary>
         internal static void GameStarted()
         {
             AntiCheatCheck.Forget();
-            Refresh(waits: false, started: true);
+            _seen = null;
+            Refresh(waits: false);
         }
 
-        /// <param name="waits">Movement already waits for the answer (<see cref="Landed"/>), so it needn't be stopped first.</param>
-        private static void Refresh(bool waits, bool started = false)
+        /// <summary>A game ended: with it goes what kept the trackpad to fewer places. UI thread.</summary>
+        internal static void GameEnded()
+        {
+            _looks = 0;
+            Later();
+        }
+
+        /// <param name="waits">A touch in a game waits for the answer (<see cref="Landed"/>): it isn't switched off first.</param>
+        private static void Refresh(bool waits)
         {
             Palm();
             Pointer();
+            if (_dispatcher is not { } dispatcher) return;
             // While Scarlett's window is put away for a moment, who is in front says nothing; the news comes afterwards.
-            if (_dispatcher is not { } dispatcher || ForegroundMonitor.Holding) return;
+            if (ForegroundMonitor.Holding)
+            {
+                ForegroundMonitor.AskAgain();
+                return;
+            }
             int ask = Interlocked.Increment(ref _ask);
             var front = GetForegroundWindow();
             uint pid = 0;
             if (front != IntPtr.Zero) GetWindowThreadProcessId(front, out pid);
             bool own = pid == (uint)Environment.ProcessId;
             TrackpadStartInput.ScarlettInFront = own;
+            Volatile.Write(ref _window, front);
             if (own) WindowsTouchpad.Look();
-            var facts = new TrackpadStartFacts(SettingsStore.Data.EnhancedTrackpad, ExperimentalFeatures.Channel, Device,
-                SettingsStore.Data.EnhancedTrackpad ? Front(front) : ScarlettScreens.IsScreen(front) ? TrackpadFront.Scarlett : TrackpadFront.Unknown,
-                DesktopControlsService.Active, own ? false : null, null);
-            // The process inside a Store game's frame, as Front goes by.
-            int gamePid = facts.Front == TrackpadFront.Game ? DesktopControlsService.WindowProcessId(front) : 0;
-            var inFront = gamePid != 0 ? DesktopControlsService.LibraryGame(gamePid) : null;
-            // As for Mouse controls, looked at afresh as it runs; until that is known (GameControlsService.Checked) it isn't on.
-            facts = facts with
-            {
-                ChosenInGame = inFront != null && GameTrackpads.Of(inFront.Key).Enhanced
-                    && GameControlsService.KnownRunning(inFront, gamePid)?.Allowed == MouseControlsAllowed.Yes,
-            };
-            _game = inFront?.Key;
-            if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
-            {
-                Apply(facts);
-                return;
-            }
-            // Another program in front: nothing over it before it has been looked at. Over Scarlett it may go on meanwhile.
-            if (started || (!own && !waits)) Apply(facts);
+            bool chosen = SettingsStore.Data.EnhancedTrackpad, screen = ScarlettScreens.IsScreen(front);
+            var window = screen || !chosen ? new DesktopFacts() : DesktopControlsService.WindowFacts(front);
+            // The process inside a Store game's frame.
+            bool game = chosen && !screen && DesktopControlsService.IsGame(window.ProcessId);
+            var facts = new TrackpadStartFacts(chosen, ExperimentalFeatures.Channel, Device,
+                screen ? TrackpadFront.Scarlett : chosen ? TrackpadStartGate.FrontOf(screen, game, window) : TrackpadFront.Unknown,
+                DesktopControlsService.Active, own ? false : pid == 0 ? null : ProcessElevation.Of(pid), new TrackpadNear(null));
+            var inFront = facts.Front == TrackpadFront.Game ? DesktopControlsService.LibraryGame(window.ProcessId) : null;
+            if (facts.Front == TrackpadFront.Game) facts = facts with { Game = GameOf(inFront, window.ProcessId) };
+            string name = facts.Front == TrackpadFront.Scarlett ? "Scarlett" : inFront?.Name ?? DesktopMap.AppName(window.ProgramPath) ?? "?";
+            // In a game nothing is sent on an answer from before it was in front.
+            var seen = facts.Front == TrackpadFront.Game ? null : _seen;
+            if (seen?.Ticket != TrackpadStartInput.Ticket) seen = null;
+            if (seen != null) facts = facts with { Near = seen.Near };
+            if (!waits || facts.Front != TrackpadFront.Game) Apply(facts, front, name, inFront?.Key, seen);
+            if (!TrackpadStartGate.NeedsLook(facts) && !TrackpadStartGate.CountsHere(Counting(facts))) return;
+
             Interlocked.Exchange(ref _lookedAt, Environment.TickCount64);
             // The one in front among them even if Scarlett hasn't noticed its start yet.
             var games = PowerService.RunningGames().Where(game => !game.IsApp).Concat(inFront != null ? [inFront] : []).DistinctBy(game => game.Key).ToArray();
+            var library = LibraryService.Games;
             // Before the look, so that a game let go meanwhile makes it worthless.
             int ticket = TrackpadStartInput.Ticket;
-            Func<bool>? suspended = null;
+            var took = Stopwatch.StartNew();
             Task.Run(() =>
             {
+                Seen? found = null;
                 try
                 {
-                    if (!own) facts = facts with { FrontIsAdministrator = pid == 0 ? null : ProcessElevation.Of(pid) };
-                    var running = games.Select(game =>
-                    {
-                        string? folder = GameIdentity.Folder(game);
-                        string? app = GameControlsService.SteamApp(game); // also of a game added by hand that Steam starts
-                        return new AntiCheatFacts { Source = app != null ? GameSource.Steam : BattleNetClient.SourceOf(game), SourceId = app ?? game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
-                    }).ToArray();
-                    bool vac = games.Any(HasVac);
-                    facts = facts with
-                    {
-                        AntiCheat = TrackpadStartGate.AntiCheatNear(running,
-                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase), vac),
-                    };
-                    if (!vac && TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
-                    {
-                        suspended = () => OnlySuspended(running);
-                        facts = facts with { AntiCheatSuspended = suspended() };
-                    }
+                    var running = games.Select(NearGame).ToArray();
+                    var held = Held(library);
+                    var programs = LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var near = TrackpadStartGate.NearOf([.. running, .. held.Select(game => game.Game)], programs);
+                    bool Still() => OnlySuspended(running, library);
+                    if (near.AntiCheat == true && held.Count > 0) near = near with { Suspended = Still() };
+                    var pids = held.SelectMany(game => game.Pids).Select(id => (uint)id).ToHashSet();
+                    found = new Seen(near, ticket, Still, pids.Contains);
+                    if (facts is { Front: TrackpadFront.Game, Game: TrackpadGame.Unknown } && inFront == null)
+                        facts = facts with { Game = OfProgram(window.ProcessId, window.ProgramPath, programs) };
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Trackpad] what is running can't be told: {ex.Message}"); }
-                dispatcher.TryEnqueue(() => { if (ask == Volatile.Read(ref _ask)) Apply(facts, ticket, suspended); });
+                dispatcher.TryEnqueue(() =>
+                {
+                    if (took.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[Trackpad] looking at what runs took {took.ElapsedMilliseconds} ms");
+                    if (found?.Ticket != TrackpadStartInput.Ticket) found = null; // let go since: looked at again already
+                    if (ask != Volatile.Read(ref _ask)) return;
+                    _seen = found;
+                    facts = facts with { Near = found?.Near ?? new TrackpadNear(null) };
+                    Apply(facts, front, name, inFront?.Key, found);
+                    if (TrackpadStartGate.LookAgainIn(facts, _looks) is not { } wait) { _looks = 0; return; }
+                    _looks++;
+                    // Any other look meanwhile takes its place.
+                    Task.Delay(wait).ContinueWith(_ => dispatcher.TryEnqueue(() => { if (ask == Volatile.Read(ref _ask)) Refresh(waits: false); }));
+                });
             });
         }
+
+        /// <summary>Longer than this and the first strokes in a game are lost: worth a line in the log.</summary>
+        private const long SlowMs = 500;
+
+        /// <summary>The game in front, of the library or a stream. As for Mouse controls, it is looked at afresh as it runs (GameControlsService.Checked says when).</summary>
+        private static TrackpadGame GameOf(Models.Game? game, int pid)
+        {
+            if (game == null) return Streaming.StreamSession.Of(pid) != null ? TrackpadGame.Stream : TrackpadGame.Unknown;
+            return GameControlsService.KnownRunning(game, pid)?.Allowed switch
+            {
+                MouseControlsAllowed.AntiCheat => TrackpadGame.AntiCheat,
+                MouseControlsAllowed.Unchecked => TrackpadGame.Unchecked,
+                _ when !GameTrackpads.Enhanced(game.Key) => TrackpadGame.TurnedOff,
+                MouseControlsAllowed.Yes => TrackpadGame.Fine,
+                _ => TrackpadGame.Unknown,
+            };
+        }
+
+        private static readonly ConcurrentDictionary<(int Pid, string Path), FolderScan> Programs = new();
+
+        /// <summary>A full-screen program that isn't in the library, looked at as a game. Its folder once for each time it runs. Off the UI thread.</summary>
+        private static TrackpadGame OfProgram(int pid, string? path, IReadOnlyCollection<string> running)
+        {
+            if (path == null || TrackpadStartGate.OwnFolder(path, GameIdentity.IsShared) is not { } folder) return TrackpadGame.Unchecked;
+            if (Programs.Count > 50) Programs.Clear();
+            var files = Programs.GetOrAdd((pid, path), _ => AntiCheatCheck.ScanUncached(folder));
+            return TrackpadStartGate.OfProgram(new AntiCheatFacts { Source = GameSource.Manual, Program = path, Folder = folder, Files = files, Processes = running });
+        }
+
+        /// <summary>A game as it is looked at for anti-cheat. Any thread.</summary>
+        private static TrackpadNearGame NearGame(Models.Game game)
+        {
+            string? folder = GameIdentity.Folder(game);
+            string? app = GameControlsService.SteamApp(game); // also of a game added by hand that Steam starts
+            return new TrackpadNearGame(game.Name, new AntiCheatFacts
+            {
+                Source = app != null ? GameSource.Steam : BattleNetClient.SourceOf(game), SourceId = app ?? game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder),
+            }, HasVac(game));
+        }
+
+        /// <summary>The games Quick Resume holds, looked at like the running ones. One that has left the library can't be told. Any thread.</summary>
+        private static List<TrackpadHeldGame> Held(IReadOnlyList<Models.Game> library) =>
+            QuickResume.HeldByGame().Select(held => new TrackpadHeldGame(
+                library.FirstOrDefault(game => game.Key == held.Key) is { } game ? NearGame(game) : new TrackpadNearGame(held.Name, new AntiCheatFacts()), held.Pids)).ToList();
 
         /// <summary>Steam lists the game with Valve's anti-cheat (kept in memory; read from Steam's file the first time). Any thread.</summary>
         private static bool HasVac(Models.Game game) =>
             GameControlsService.SteamApp(game) is { } app && GameDisplayName.Apps()?.TryGetValue(app, out var record) == true && record.Controls.Vac;
 
-        /// <summary>What the window in front is. A lookup and a few questions to Windows, as desktop controls ask them on every change.</summary>
-        private static TrackpadFront Front(IntPtr window)
-        {
-            bool screen = ScarlettScreens.IsScreen(window);
-            var facts = screen ? new DesktopFacts() : DesktopControlsService.WindowFacts(window);
-            return TrackpadStartGate.FrontOf(screen, !screen && DesktopControlsService.IsGame(facts.ProcessId), facts);
-        }
-
         /// <summary>
         /// A finger landed over another program. One that goes full screen, or starts something with anti-cheat, needn't
-        /// change what is in front: looked at again, at most every <see cref="LookAgainMs"/>, and the touch's movement waits
-        /// for the answer. On the listener's thread.
+        /// change what is in front: looked at again, at most every <see cref="LookAgainMs"/>. Only where movement is sent
+        /// does the touch wait for that, and then no longer than for the names of what runs: a game's start is told
+        /// (<see cref="GameStarted"/>). On the listener's thread.
         /// </summary>
         /// <returns>Whether it has to wait.</returns>
         private static bool Landed()
         {
-            if (TrackpadStartInput.ScarlettInFront || _dispatcher is not { } dispatcher) return false;
+            if (_dispatcher is not { } dispatcher) return false;
+            var front = GetForegroundWindow();
+            if (!_sending && ScarlettScreens.IsScreen(front)) return false;
+            if (front != Volatile.Read(ref _window))
+            {
+                // Just switched, and the news of it is still on its way.
+                dispatcher.TryEnqueue(() => Refresh(waits: true));
+                return true;
+            }
             long now = Environment.TickCount64;
             if (now - Interlocked.Read(ref _lookedAt) < LookAgainMs) return false;
             Interlocked.Exchange(ref _lookedAt, now);
-            Interlocked.Increment(ref _ask); // the answer of a look from before says nothing any more
-            dispatcher.TryEnqueue(() => Refresh(waits: true));
+            if (!_sending)
+            {
+                // Next to suspended games every touch is looked at by itself (TrackpadStartInput.LookAgain).
+                if (!_nextToSuspended) dispatcher.TryEnqueue(() => Refresh(waits: false));
+                return false;
+            }
+            Task.Run(() =>
+            {
+                bool found = true;
+                try { found = LaunchMonitor.RunningProcesses().Any(process => TrackpadStartGate.AntiCheatNamed(process.Name) != null); }
+                catch (Exception ex) { DebugLogger.Log($"[Trackpad] what is running can't be told: {ex.Message}"); }
+                if (!found) TrackpadStartInput.Looked();
+                else dispatcher.TryEnqueue(() => Refresh(waits: true));
+            });
             return true;
         }
 
         /// <summary>The same moment, asked for counting unwanted touches (PalmWatch) instead of sending movement: the same places, a switch of its own.</summary>
         private static TrackpadStartFacts Counting(TrackpadStartFacts facts) =>
-            facts with { Chosen = SettingsStore.Data.TrackpadPalmRejection, Feature = ExperimentalFeature.TrackpadPalmRejection };
+            facts with { Chosen = SettingsStore.Data.TrackpadPalmRejection };
 
         /// <summary>
         /// One look at every process there is: whether all anti-cheat near belongs to games that are suspended. No game is
         /// opened for more than when it started, as Quick Resume does every few seconds. Off the UI thread.
         /// </summary>
-        private static bool OnlySuspended(AntiCheatFacts[] running)
+        private static bool OnlySuspended(TrackpadNearGame[] running, IReadOnlyList<Models.Game> library)
         {
-            var held = QuickResume.HeldByGame();
+            var held = Held(library);
             if (held.Count == 0) return false;
-            var pids = held.SelectMany(game => game).ToHashSet();
+            var pids = held.SelectMany(game => game.Pids).ToHashSet();
             var programs = new List<SeenProgram>();
             foreach (var process in Process.GetProcesses())
                 using (process)
@@ -272,23 +361,55 @@ namespace Scarlett.Services
             return TrackpadPlaceRules.OnlySuspended(running, held, programs);
         }
 
-        private static void Apply(TrackpadStartFacts facts, int ticket = 0, Func<bool>? suspended = null)
+        private static void Apply(TrackpadStartFacts facts, IntPtr window, string name, string? gameKey, Seen? seen)
         {
-            string? why = TrackpadStartGate.Why(facts);
-            var place = suspended != null && TrackpadStartGate.Places(facts)
-                ? new TrackpadStartInput.PlaceLeave(ticket, suspended, ScarlettScreens.IsScreen, Later) : null;
-            _on = why == null || place != null;
+            var way = TrackpadStartGate.WayOf(facts);
+            var near = TrackpadStartGate.PlaceNear(facts.Near);
+            var place = way == TrackpadWay.Place
+                ? new TrackpadStartInput.PlaceLeave(seen?.Ticket ?? TrackpadStartInput.Ticket, window, near, ScarlettScreens.IsScreen, seen?.StillSuspended, seen?.IsSuspended, Lost) : null;
+            _on = way != TrackpadWay.Off;
+            (_sending, _nextToSuspended) = (way == TrackpadWay.Send, near == TrackpadPlaceNear.Suspended);
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
-            var length = facts.Front == TrackpadFront.Game ? GameTrackball(_game) : TrackpadGlideRules.LengthOf(SettingsStore.Data.TrackpadTrackball);
+            bool game = facts.Front == TrackpadFront.Game;
+            var length = game ? GameTrackball(gameKey) : TrackpadGlideRules.LengthOf(SettingsStore.Data.TrackpadTrackball);
             TrackpadStartInput.Trackball = length;
-            BackgroundGamepad.SetGlideWatch(why == null && length != TrackpadGlideLength.Off);
-            TrackpadStartInput.Set(send: why == null, count: TrackpadStartGate.On(Counting(facts)), place, inGame: facts.Front == TrackpadFront.Game);
-            string state = why == null ? "on" : place != null ? "on over Scarlett only, without sending anything (a game with anti-cheat is suspended)" : $"off ({why})";
+            BackgroundGamepad.SetGlideWatch(_on && length != TrackpadGlideLength.Off);
+            string where = (game ? "in " : "over ") + name;
+            TrackpadStartInput.Set(way, count: TrackpadStartGate.Counts(Counting(facts)), place, inGame: game, where);
+            if (facts.Front is TrackpadFront.Game or TrackpadFront.Program) _behind = new Front(facts, name, gameKey);
             // Known only a moment later: not worth a line.
-            if (state == _state || (!_on && TrackpadStartGate.Here(facts) && facts.AntiCheat == null)) return;
+            if (TrackpadStartGate.Why(facts) == TrackpadOff.Looking) return;
+            string state = TrackpadStatus.Line(facts, where);
+            if (state == _state) return;
             _state = state;
             DebugLogger.Log($"[Trackpad] Enhanced trackpad {state}");
+        }
+
+        /// <summary>A suspended game runs, or something with anti-cheat started next to it. Any thread.</summary>
+        private static void Lost()
+        {
+            _seen = null;
+            Later();
+        }
+
+        /// <summary>Settings → Controller, under Enhanced trackpad: what keeps it to fewer places right now; null: nothing.</summary>
+        internal static string? NearNote()
+        {
+            if (!SettingsStore.Data.EnhancedTrackpad || _seen is not { } seen || TrackpadStatus.Near(seen.Near) is not { } note) return null;
+            return L10n.Format(note.Key, note.Name);
+        }
+
+        /// <summary>Quick access over a game or program: whether Enhanced trackpad works there, and why not; null with the setting off.</summary>
+        internal static string? BehindNote()
+        {
+            if (!Offered || !SettingsStore.Data.EnhancedTrackpad || _behind is not { } behind) return null;
+            var facts = behind.Facts with { Chosen = true };
+            if (_seen is { } seen) facts = facts with { Near = seen.Near };
+            // Turned on or off for the game since, in its Controls.
+            if (behind.GameKey != null && facts.Game is TrackpadGame.Fine or TrackpadGame.TurnedOff)
+                facts = facts with { Game = GameTrackpads.Enhanced(behind.GameKey) ? TrackpadGame.Fine : TrackpadGame.TurnedOff };
+            return TrackpadStatus.Behind(facts, behind.Name) is { } note ? L10n.Format(note.Key, note.Names) : null;
         }
 
         private static void Lend(bool lent)

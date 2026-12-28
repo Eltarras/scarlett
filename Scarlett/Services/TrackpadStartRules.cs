@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace Scarlett.Services
 {
@@ -94,6 +95,21 @@ namespace Scarlett.Services
             if (_touch != Touch.Counting) return;
             if (_joined && _windowsBefore && now - _landedAt < LateMs) return;
             _touch = Touch.Windows;
+        }
+
+        /// <summary>Whether Windows moves for this touch can't be told any more: nothing further for it, or it could count twice.</summary>
+        internal void HandOver()
+        {
+            if (_touch == Touch.Counting) _touch = Touch.Left;
+        }
+
+        /// <summary>The USB numbers in a device's name ("\\?\HID#VID_17EF&amp;PID_61EB&amp;MI_02#..."); null without them.</summary>
+        internal static (uint Vendor, uint Product)? UsbNumbers(string? name)
+        {
+            return Number("VID_") is { } vendor && Number("PID_") is { } product ? (vendor, product) : null;
+
+            uint? Number(string before) => name?.IndexOf(before, StringComparison.OrdinalIgnoreCase) is int at and >= 0 && at + 8 <= name.Length
+                && uint.TryParse(name.AsSpan(at + 4, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint number) ? number : null;
         }
 
         /// <summary>
