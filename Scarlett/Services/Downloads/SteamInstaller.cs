@@ -175,7 +175,8 @@ namespace Scarlett.Services.Downloads
         private static bool TokenUsable() => SteamCommunity.SignIn != SteamSignInState.Expired // Steam can end a sign-in before its token runs out
             && SteamRemoteClient.Account is string user && SteamCommunity.HasUsableToken(user);
 
-        private static bool Online()
+        /// <summary>Windows says there is internet (or can't say). Any thread.</summary>
+        internal static bool Online()
         {
             try
             {
