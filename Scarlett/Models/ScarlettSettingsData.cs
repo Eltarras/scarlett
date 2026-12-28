@@ -534,6 +534,14 @@ namespace Scarlett.Models
         /// </summary>
         public bool EnhancedTrackpad { get; set; }
         /// <summary>
+        /// Settings → Controller → Trackpad speed, while Enhanced trackpad is on: 1 to 10, each two of Windows' 20. Null: as
+        /// in Windows. Windows' own setting, changed only while Scarlett runs (WindowsTouchpad).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? TrackpadSpeed { get; set; }
+        /// <summary>Settings → Controller → Pointer acceleration, while Enhanced trackpad is on: a faster finger moves the pointer further, as in Windows. Off, WindowsTouchpad changes that.</summary>
+        public bool TrackpadAcceleration { get; set; } = true;
+        /// <summary>
         /// Settings → Controller → Trackball: how far the pointer glides on after a flick on Scarlett's screens and in Windows,
         /// "off", "short", "medium" or "long" (TrackpadGlideRules). Unknown = off. Only while <see cref="EnhancedTrackpad"/> is
         /// on; each game has its own (<see cref="GameTrackpad.Trackball"/>).

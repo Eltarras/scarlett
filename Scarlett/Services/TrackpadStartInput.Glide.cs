@@ -74,13 +74,12 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The pointer's own speed for a finger's (millimetres a second), in pixels a second: what a glide over Scarlett and the
-        /// desktop starts with. The one place that knows. By TrackpadPlaceCurve's curve, whose pixels are those of a screen at
-        /// 100 %: at 200 % Windows takes the pointer twice as far, measured in a virtual machine.
+        /// desktop starts with: as TrackpadPlaceCurve has it for the same screen, with or without acceleration.
         /// </summary>
         private static double PointerSpeed(double mmPerSecond, IntPtr monitor)
         {
-            double scale = GetDpiForMonitor(monitor, 0 /* MDT_EFFECTIVE_DPI */, out uint dpi, out _) == 0 ? dpi / 96.0 : 1;
-            return mmPerSecond * TrackpadStartRules.StepsPerMm * TrackpadPlaceCurve.PerStep(mmPerSecond / 1000) * Curve.TouchpadSpeed / 10 * scale;
+            Curve.Scale = ScaleOf(monitor);
+            return mmPerSecond * TrackpadStartRules.StepsPerMm * Curve.Each(mmPerSecond / 1000);
         }
 
         /// <summary>A report, before anything else is done with it: what it means for the glide, already stopped or paused.</summary>
@@ -292,9 +291,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool PeekMessage(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
         [DllImport("user32.dll")] private static extern uint MsgWaitForMultipleObjectsEx(uint count, ref IntPtr handles, uint milliseconds, uint wakeMask, uint flags);
         [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CURSORINFO info);
-        [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT point, uint flags);
         [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
-        [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
         [DllImport("kernel32.dll")] private static extern IntPtr CreateWaitableTimerExW(IntPtr attributes, string? name, uint flags, uint access);
         [DllImport("kernel32.dll")] private static extern bool SetWaitableTimer(IntPtr timer, ref long dueTime, int period, IntPtr completion, IntPtr argument, bool resume);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);

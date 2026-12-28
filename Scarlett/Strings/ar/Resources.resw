@@ -8416,7 +8416,30 @@ X / Y · X / Y
     <value>لوحة لمس محسّنة (تجريبي)</value>
   </data>
   <data name="EnhancedTrackpadDescription" xml:space="preserve">
-    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى. لا يعمل في الألعاب، باستثناء الألعاب التي فُعّل فيها تحكم الماوس، ولا فوق البرامج التي تعمل كمسؤول، ولا يُرسَل شيء أثناء فتح لعبة فيها مكافحة غش.</value>
+    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى. في الألعاب يعمل فقط مع تحكم الماوس أو حيث تشغّله في صفحة «عناصر التحكم» للعبة، ولا يعمل فوق البرامج التي تعمل كمسؤول، ولا يُرسَل شيء أثناء فتح لعبة فيها مكافحة غش.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>تُحسب السحبات السريعة من لحظتها الأولى في هذه اللعبة أيضًا. يرسل Scarlett الحركة التي يتجاهلها Windows كما يفعل الماوس.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>لا يستطيع Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة، لذا يبقى هذا متوقفًا.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>سرعة لوحة اللمس</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>المسافة التي يقطعها المؤشر عند تحريك إصبعك. تعود سرعتك في Windows عند إغلاق Scarlett.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>تسارع المؤشر</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett. وتنطبق سرعة لوحة اللمس التي تختارها حينها على الماوس أيضًا.</value>
   </data>
   <data name="TrackpadTrackball" xml:space="preserve">
     <value>كرة التتبع</value>

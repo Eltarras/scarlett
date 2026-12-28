@@ -389,6 +389,8 @@ From 0.2.9, the Experimental channel adds:
 - Epic messages on the Friends page
 - Enhanced trackpad on the Legion Go 2, off until you turn it on (it takes the place of Quicker trackpad after 0.2.9.1;
   not tried on a handheld yet)
+- with Enhanced trackpad on: trackpad speed, pointer acceleration, a trackball mode, and a choice per game (not tried on a
+  handheld yet)
 - palm rejection on the Legion Go 2's trackpad, which only counts for now
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
