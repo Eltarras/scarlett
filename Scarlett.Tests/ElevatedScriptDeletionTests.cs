@@ -37,6 +37,8 @@ namespace Scarlett.Tests
             new("LegionScripts.cs", GameBarSlot, "the same value on a Legion Go"),
             new(MakerReturn, GameBarSlot, "the same value on a Legion Go, while Scarlett's widget is still in it"),
             new(MakerReturn, @"Unregister-ScheduledTask -TaskName 'ScarlettReturnDevice' -TaskPath '\' -Confirm:$false", "the return's own task"),
+            new(MakerReturn, "Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq 'ScarlettWidget_33vtajdqryaqa' } | Remove-AppxPackage -AllUsers -ErrorAction Stop",
+                "Scarlett's own Game Bar widget, by its whole package family name, once Scarlett is uninstalled for every user"),
             new(MakerReturn, "Remove-Item -LiteralPath $returnFolder -Recurse -Force -ErrorAction SilentlyContinue", "the folder of the return's script, once the device is given back"),
             new(MakerReturn, "Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue", "the folder the return's script itself is in"),
             new(MakerReturn, "Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue", @"Program Files\Scarlett, only when it is empty", When: Empty),

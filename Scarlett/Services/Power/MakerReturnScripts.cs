@@ -126,8 +126,7 @@ namespace Scarlett.Services.Power
             }
             # Scarlett's own Game Bar widget, for every user: it does nothing without Scarlett.
             try {
-                Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq '{{Quote(widgetFamily)}}' } |
-                    Remove-AppxPackage -AllUsers -ErrorAction Stop
+                Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq '{{Quote(widgetFamily)}}' } | Remove-AppxPackage -AllUsers -ErrorAction Stop
             } catch { }
             if ($failed) { exit 1 }
             Unregister-ScheduledTask -TaskName '{{ReturnTask}}' -TaskPath '\' -Confirm:$false -ErrorAction SilentlyContinue
