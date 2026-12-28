@@ -597,6 +597,7 @@ namespace Scarlett.Services
             _instance?.RefreshContext();
             GyroAimService.MenuContextChanged();
             DesktopControlsService.MenuContextChanged();
+            ScreenLights.ScreenLightsService.MenuContextChanged();
         }
 
         private void Reload()

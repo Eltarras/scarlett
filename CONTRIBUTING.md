@@ -212,6 +212,10 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 - Adjust vibration (below the controller picture): do Off, Low, Medium and High feel different? Does going
   back to 100% give the strength you had before?
 - The log lines start with `[Lighting]` and `[Legion]`: each command sent, and whether the controller took it.
+- Legion Go 2, for stick lights that match the screen in games, which only the ROG Allys have so far. With **Set the
+  lights → Through Windows Dynamic Lighting**, three things have to be known first: the number of lamps and the fastest
+  update the log names once the lights are set, whether the left and right stick can show different colours, and
+  whether the lights still follow Scarlett while a game is in front (Windows' **Background light control**).
 - With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
   of the way?
 

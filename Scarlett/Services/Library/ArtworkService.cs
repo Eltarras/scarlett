@@ -270,6 +270,15 @@ namespace Scarlett.Services.Library
 
         // ── Public API ──────────────────────────────────────────────────
 
+        /// <summary>
+        /// What an app is shown by where apps are icons: its own icon. A game moved to Apps whose program isn't found (many
+        /// keep it in a folder of its own) is shown by the game's art instead. Null when there is neither.
+        /// </summary>
+        public static async Task<string?> AppIconOrArtAsync(Game app) =>
+            await GetAsync(app, ArtKind.Icon) is string icon ? icon
+            : !TitleKinds.ArtStandsInForIcon(app) ? null
+            : await GetAsync(app, ArtKind.Square) ?? await GetAsync(app, ArtKind.Cover);
+
         /// <summary>Returns a local file path for the art, or null if none could be found.</summary>
         public static async Task<string?> GetAsync(Game game, ArtKind kind)
         {
@@ -356,7 +365,7 @@ namespace Scarlett.Services.Library
         {
             var xbox = XboxChoiceAsync(game, kind, search);
             var steam = SteamChoiceAsync(game, kind, search);
-            var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.MatchName);
+            var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.LookupName);
             await SecretStore.ReadAsync(SecretStore.SteamGridDb);
             bool hasKey = ApiKey != null, notKnown = KeyNotKnown;
             int rejectedBefore = Volatile.Read(ref _sgdbKeyRejections), failedBefore = Volatile.Read(ref _sgdbFailures);
@@ -447,7 +456,7 @@ namespace Scarlett.Services.Library
             if (search == null && await XboxArtUrlAsync(game, kind) is string known)
                 return new ArtChoice(label, known, known, CropToFill: true);
 
-            var name = search ?? game.MatchName;
+            var name = search ?? game.LookupName;
             var key = UnifiedStore.Key(name);
             if (key.Length == 0) return null;
             try
@@ -466,7 +475,7 @@ namespace Scarlett.Services.Library
         {
             if (kind == ArtKind.Square) return null;
             var steamId = search == null ? await SteamAppIdAsync(game) : null;
-            steamId ??= await SteamTitleAppIdAsync(search ?? game.MatchName);
+            steamId ??= await SteamTitleAppIdAsync(search ?? game.LookupName);
             if (steamId != null)
                 foreach (var url in SteamCdnUrls(steamId, kind))
                     if (await ExistsAsync(url)) return new ArtChoice("Steam", url, url);
@@ -545,8 +554,8 @@ namespace Scarlett.Services.Library
         /// <summary>Fetch art again (your picks are kept).</summary>
         public static void Forget(Game game)
         {
-            SgdbMatches.TryRemove(game.MatchName, out _);
-            SteamTitleMatches.TryRemove(UnifiedStore.Key(game.MatchName), out _);
+            SgdbMatches.TryRemove(game.LookupName, out _);
+            SteamTitleMatches.TryRemove(UnifiedStore.Key(game.LookupName), out _);
             if (!string.IsNullOrWhiteSpace(game.StoreId)) XboxImages.TryRemove(game.StoreId.Trim().ToUpperInvariant(), out _);
             foreach (var k in Enum.GetValues<ArtKind>()) DeleteCached(game, k);
         }
@@ -724,11 +733,22 @@ namespace Scarlett.Services.Library
                     if (game.IsApp && game.Source == GameSource.Steam)
                         return await SteamAppArtAsync(game, kind, file) ?? await IconTileAsync(game, kind, file);
                     // Apps you added aren't games: looking them up by name only finds some game's art. They get their own icon.
-                    if (game.IsApp) return await IconTileAsync(game, kind, file);
+                    // (A store's game moved to Apps is still that game, and keeps its art.)
+                    if (TitleKinds.ShownByIcon(game)) return await IconTileAsync(game, kind, file);
 
                     bool landscape = kind == ArtKind.Landscape;
                     if (landscape && game.Source == GameSource.Steam && game.LocalLandscape is string header
                         && CopyLocal(header, file)) return file;
+                    // RecompLauncher's own picture of a version of a game, or the one the player gave it there: the name leads to
+                    // the original's. Only what it has on disk (GameSources.Launchers).
+                    if (game.Source == GameSource.RecompLauncher && (landscape ? game.LocalLandscape : LocalSource(game, kind)) is string theirs
+                        && CopyLocal(theirs, file + "_local")) return file + "_local";
+                    // It has no square ones: a tile is composed of the banner and logo it has, or shows the cover.
+                    if (game.Source == GameSource.RecompLauncher && kind == ArtKind.Square)
+                    {
+                        if ((game.LocalHero ?? game.LocalLandscape) != null) return null;
+                        if (game.LocalCover is string cover && CopyLocal(cover, file + "_local")) return file + "_local";
+                    }
                     // An emulated game's box art that ES-DE or RetroArch already scraped is the right edition of the game.
                     if (kind == ArtKind.Cover && game.Source == GameSource.Emulated && game.LocalCover is string scraped
                         && CopyLocal(scraped, file + "_local")) return file + "_local";
@@ -766,8 +786,8 @@ namespace Scarlett.Services.Library
                     // Whatever the store keeps on disk (e.g. Xbox splash screens)
                     if (LocalSource(game, kind) is string local && CopyLocal(local, file + "_local")) return file + "_local";
 
-                    // A game you added yourself, or a launcher's, that has no art anywhere: its own icon
-                    return game.Source == GameSource.Manual || LauncherGames.Of(game.Source) != null ? await IconTileAsync(game, kind, file) : null;
+                    // A game you added yourself, a launcher's, or a title you moved, that has no art anywhere: its own icon
+                    return game.Source == GameSource.Manual || LauncherGames.Of(game.Source) != null || TitleKinds.IsMoved(game) ? await IconTileAsync(game, kind, file) : null;
                 }
                 finally
                 {
@@ -796,7 +816,7 @@ namespace Scarlett.Services.Library
             var steamId = await SteamAppIdAsync(game);
             if (await DownloadSteamArtAsync(steamId, kind, file)) return true;
             if ((landscape || kind == ArtKind.Hero) && game.Source != GameSource.Steam
-                && await SteamTitleAppIdAsync(game.MatchName) is string exact && exact != steamId
+                && await SteamTitleAppIdAsync(game.LookupName) is string exact && exact != steamId
                 && await DownloadSteamArtAsync(exact, kind, file)) return true;
 
             if (ApiKey == null) return false;
@@ -827,7 +847,7 @@ namespace Scarlett.Services.Library
             string rom = game.SourceId.Split('#')[0];
             bool namedFile = Path.GetExtension(rom).ToLowerInvariant() is not (".rpx" or ".xex")
                              && !Path.GetFileName(rom).Equals("EBOOT.BIN", StringComparison.OrdinalIgnoreCase);
-            foreach (var name in new[] { namedFile ? Path.GetFileNameWithoutExtension(rom) : game.MatchName, game.MatchName }.Distinct())
+            foreach (var name in new[] { namedFile ? Path.GetFileNameWithoutExtension(rom) : game.LookupName, game.LookupName }.Distinct())
             {
                 var url = $"https://thumbnails.libretro.com/{Uri.EscapeDataString(system)}/Named_Boxarts/{Uri.EscapeDataString(RomNames.ThumbnailName(name))}.png";
                 if (await DownloadAsync(url, file)) return true;
@@ -962,7 +982,8 @@ namespace Scarlett.Services.Library
                         }
                 return null;
             }
-            string? program = game.LaunchKind == LaunchKind.Exe && File.Exists(game.LaunchTarget) ? game.LaunchTarget
+            // (RecompLauncher's games all start its program, whose icon says nothing about them.)
+            string? program = game.LaunchKind == LaunchKind.Exe && game.Source != GameSource.RecompLauncher && File.Exists(game.LaunchTarget) ? game.LaunchTarget
                 : game.Source != GameSource.Manual && game.InstallDir is string dir && Directory.Exists(dir)
                     ? new DirectoryInfo(dir).EnumerateFiles("*.exe").OrderByDescending(exe => exe.Length).FirstOrDefault()?.FullName
                     : null;
@@ -1083,10 +1104,10 @@ namespace Scarlett.Services.Library
         internal static async Task<string?> SteamAppIdAsync(Game game)
         {
             if (game.Source == GameSource.Steam) return game.SourceId;
-            if (game.IsApp) return null;
+            if (TitleKinds.ShownByIcon(game)) return null;
             if (SteamShortcutAppId(game.LaunchTarget) is string shortcut) return shortcut;
-            if (ApiKey == null || await SgdbGameIdAsync(game.MatchName, single: true) is not int gid)
-                return await SteamTitleAppIdAsync(game.MatchName);
+            if (ApiKey == null || await SgdbGameIdAsync(game.LookupName, single: true) is not int gid)
+                return await SteamTitleAppIdAsync(game.LookupName);
             if (SteamIdsForSgdb.TryGetValue(gid, out var cached)) return cached;
             string? steam = null;
             using (var doc = await GetJsonAsync($"https://www.steamgriddb.com/api/v2/games/id/{gid}?platformdata=steam"))
@@ -1144,7 +1165,7 @@ namespace Scarlett.Services.Library
         {
             if (game.Source == GameSource.Steam)
                 return await SgdbArtAsync("steam/" + game.SourceId, kind);
-            return await SgdbTitleChoicesAsync(game.MatchName, kind);
+            return await SgdbTitleChoicesAsync(game.LookupName, kind);
         }
 
         /// <summary>
@@ -1161,7 +1182,7 @@ namespace Scarlett.Services.Library
                 var byId = SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/steam/{steam}{query}"));
                 if (byId.Count > 0) return byId;
             }
-            return await SgdbGameIdAsync(game.MatchName, single: true) is int id
+            return await SgdbGameIdAsync(game.LookupName, single: true) is int id
                 ? SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/game/{id}{query}")) : new();
         }
 
@@ -1179,7 +1200,7 @@ namespace Scarlett.Services.Library
                     await foreach (var page in SgdbArtPagesAsync("steam/" + steam, kind)) { any = true; yield return page; }
                 if (any) yield break;
             }
-            if ((sgdbGame ?? await SgdbGameIdAsync(search ?? game.MatchName, single: false)) is int id)
+            if ((sgdbGame ?? await SgdbGameIdAsync(search ?? game.LookupName, single: false)) is int id)
                 await foreach (var page in SgdbArtPagesAsync("game/" + id, kind)) yield return page;
         }
 

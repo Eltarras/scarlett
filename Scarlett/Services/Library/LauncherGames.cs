@@ -19,8 +19,9 @@ namespace Scarlett.Services.Library
     internal sealed record OwnTitle(string Key, IReadOnlyList<string> Programs, IReadOnlyList<string> Links, string Arguments);
 
     /// <summary>
-    /// The games of launchers that aren't stores Scarlett works with: Ubisoft Connect, the EA app and Battle.net. They are
-    /// listed, started through their launcher and handed to it to uninstall; nothing is installed, and no account is read.
+    /// The games of launchers that aren't stores Scarlett works with: Ubisoft Connect, the EA app, Battle.net
+    /// and RecompLauncher. They are listed, started through their launcher and handed to it to uninstall; nothing is
+    /// installed, and no account is read.
     /// Each launcher reads its own records in a file of its own and is one line in <see cref="All"/>. Here is what they
     /// share: the switches, and which of two copies of one install is listed. Free of Windows calls.
     /// </summary>
@@ -31,6 +32,7 @@ namespace Scarlett.Services.Library
             new(GameSource.Ubisoft, "Ubisoft Connect", "uplay", (game, own) => own.Links.Any(link => UbisoftInstalls.IdFromLink(link) == game.SourceId)),
             new(GameSource.Ea, "EA app", "origin2", (game, own) => own.Links.Any(link => EaInstalls.IdsFromLink(link).Contains(game.SourceId, StringComparer.OrdinalIgnoreCase))),
             new(GameSource.BattleNet, "Battle.net", "battlenet", (game, own) => BattleNetInstalls.Starts(game.SourceId, own), SharesFolders: true),
+            new(GameSource.RecompLauncher, RecompLauncherInstalls.Name, RecompLauncherInstalls.Link, (game, own) => RecompLauncherInstalls.Starts(game.SourceId, own), SharesFolders: true),
         };
 
         internal static LauncherSource? Of(GameSource source) => All.FirstOrDefault(launcher => launcher.Source == source);
@@ -80,7 +82,9 @@ namespace Scarlett.Services.Library
         {
             if (Of(game.Source)!.SameStart(game, own)) return true;
             if (Folder(game.InstallDir) is not { } folder) return false;
-            if (own.Programs.Any(program => Within(program, folder))) return true;
+            // With more than one of them in the folder, nothing says which it is.
+            if (own.Programs.Any(program => Within(program, folder)))
+                return all.Count(other => string.Equals(Folder(other.InstallDir), folder, StringComparison.OrdinalIgnoreCase)) == 1;
             // A game kept in a part of a shared folder ("World of Warcraft\_retail_") is started by a program above it. With
             // more than one of them there, nothing says which it is.
             return SharedRoot(folder) is { } root

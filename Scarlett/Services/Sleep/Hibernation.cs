@@ -70,6 +70,9 @@ namespace Scarlett.Services.Sleep
         /// <summary>In use: Enhanced sleep is running, the PC can hibernate and the setting isn't off.</summary>
         public static bool Enabled => Available && PowerButtonService.Enabled && Mode != HibernatePlanner.Off;
 
+        /// <summary>The power plans have, or are to have, a timeout of Scarlett's: the setting, or a sleep the tile asked for.</summary>
+        private static bool InUse => Enabled || Own.Once;
+
         /// <summary>Adaptive: the standby time a sleep started now would get, in minutes; null otherwise, or before anything is planned.</summary>
         public static int? AdaptiveMinutesNow
         {
@@ -86,6 +89,7 @@ namespace Scarlett.Services.Sleep
             get
             {
                 bool onBattery = _battery?.OnBattery ?? false;
+                if (Own.Once) return HibernatePlanner.SoonMinutes(HibernatePlanner.Once, onBattery);
                 return Enabled && _plan is { } last ? HibernatePlanner.SoonMinutes(last.Plan, onBattery) : null;
             }
         }
@@ -119,7 +123,7 @@ namespace Scarlett.Services.Sleep
             {
                 if (_watch?.FoundFailedResume(QueryEventLog, Mode) != true) return;
                 DebugLogger.Log($"[Sleep] hibernate: Windows couldn't resume from the last hibernate (Kernel-Boot 16); setting {Mode} → off");
-                if (Mode == HibernatePlanner.Off) return;
+                SettingsStore.Data.HibernateAskFirst = true;
                 SettingsStore.Data.Hibernate = HibernatePlanner.Off;
                 SettingsStore.Save();
             }
@@ -169,9 +173,10 @@ namespace Scarlett.Services.Sleep
         /// sleep, and calls <see cref="FlowOver"/> when the flow is over, whether or not the device slept. A sleep
         /// still held from before is replaced by this one.
         /// </summary>
-        public static Task<HibernatePlan?> PrepareAsync()
+        /// <param name="once">Hibernate after this sleep whatever the setting says (the Hibernate tile).</param>
+        public static Task<HibernatePlan?> PrepareAsync(bool once = false)
         {
-            Own.Begin();
+            Own.Begin(once && Available);
             return Task.Run(() => Refresh("sleep"));
         }
 
@@ -186,7 +191,7 @@ namespace Scarlett.Services.Sleep
             if (_stateFolder == null) return;
             // A screen-on notice that never came: the sleep is remembered all the same.
             OnWake();
-            switch (Own.FlowOver(sleptAt, () => Enabled, UserActivity.InputSince))
+            switch (Own.FlowOver(sleptAt, () => InUse, UserActivity.InputSince))
             {
                 case OwnSleepTimeout.Over.NeverSlept:
                     Task.Run(() => Refresh("awake"));
@@ -299,7 +304,7 @@ namespace Scarlett.Services.Sleep
             {
                 // A change of setting can come before the check at start is through; that check plans when it is.
                 if (_shutDown || !StartCheck.Task.IsCompleted) return null;
-                if (!Enabled)
+                if (!InUse)
                 {
                     // Nothing of a sleep Scarlett started is kept either.
                     Own.Clear();
@@ -313,7 +318,7 @@ namespace Scarlett.Services.Sleep
                     _watch?.End();
                     return null;
                 }
-                var (leaveAlone, p, look) = Own.Look(why, battery.OnBattery, () =>
+                var (leaveAlone, p, look) = Own.Look(why, battery.OnBattery, () => Own.Once ? HibernatePlanner.Once :
                     HibernatePlanner.Plan(Mode, DateTime.Now, battery.OnBattery, battery.Percent, _history, SettingsStore.Data.HibernateBudget));
                 if (leaveAlone) return _plan?.Plan;
                 if (look is not { } want) return null;
@@ -338,6 +343,27 @@ namespace Scarlett.Services.Sleep
             }
         }
 
+        /// <summary>Windows is about to be asked to hibernate directly: a failed resume is noticed at the next start.</summary>
+        public static void DirectBegins()
+        {
+            lock (Gate) { if (!_shutDown && StartCheck.Task.IsCompleted) _watch?.Begin(); }
+        }
+
+        /// <summary>The PC is back from it, or Windows refused.</summary>
+        public static void DirectOver(bool cameBack)
+        {
+            if (cameBack) HibernateWorked();
+            lock (Gate) { if (!InUse && StartCheck.Task.IsCompleted) _watch?.End(); }
+        }
+
+        /// <summary>The device came back from a hibernate: the tile needn't ask any more.</summary>
+        private static void HibernateWorked()
+        {
+            if (!SettingsStore.Data.HibernateAskFirst) return;
+            SettingsStore.Data.HibernateAskFirst = false;
+            SettingsStore.Save();
+        }
+
         /// <summary>A sleep ended: work out what it was, remember it, and plan the next one.</summary>
         private static void Remember(DateTime offUtc, DateTime wokeUtc, int beats, Battery? before, HibernateTimes? applied)
         {
@@ -357,6 +383,7 @@ namespace Scarlett.Services.Sleep
                 var record = SleepEvidence.Record(offUtc.ToLocalTime(), minutes, onBattery, before?.Percent, after.OnBattery, after.Percent, applied, logged);
                 int timeoutSeconds = record.TimeoutSeconds;
                 bool expected = SleepEvidence.TimeoutPassed(timeoutSeconds, minutes), hibernated = record.Hibernated;
+                if (logged == true) HibernateWorked();
                 double? drain;
                 lock (Gate)
                 {
