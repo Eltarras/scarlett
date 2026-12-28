@@ -11,7 +11,7 @@ namespace Scarlett.Services
     /// limit). Calls go straight through the ADLX C vtables (layout from the ADLX SDK headers). Everything is
     /// optional: on other GPUs, or older drivers, the features report as unsupported.
     /// </summary>
-    public static unsafe class AmdGraphics
+    public static unsafe partial class AmdGraphics
     {
         /// <param name="Waiting">The driver can't say whether it has the feature until AMD Software's service runs (RSR on the
         /// Legion Go 2). Not supported yet: shown, and a press starts AMD Software.</param>
@@ -24,10 +24,11 @@ namespace Scarlett.Services
 
         internal const string RsrName = "RSR", Fsr4Name = "FSR 4.1", FrameGenName = "frame generation", LimitName = "a frame rate limit";
         public sealed record FrameRate(bool Supported, bool On, int Fps = 0, int Min = 0, int Max = 0);
-        public sealed record Snapshot(Feature Rsr, Feature Fsr4, Feature FrameGen, Feature Sharpening, FrameRate FrameLimit);
+        public sealed record Snapshot(Feature Rsr, Feature Fsr4, Feature FrameGen, Feature Sharpening, FrameRate FrameLimit, Sync FreeSync);
 
         private static readonly Feature None = new(false, false);
         private static readonly FrameRate NoLimit = new(false, false);
+        private static readonly Sync NoSync = new(false, false); // here, not in AmdGraphics.FreeSync.cs: Unknown below is made with it
         private static readonly object Gate = new();
         private static IntPtr _system;
         private static bool _tried;
@@ -55,7 +56,7 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_cached != null && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(5)) return _cached;
-                _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null));
+                _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null), FreeSync(null));
                 _cachedAt = DateTime.UtcNow;
                 return _shown = _cached;
             }
@@ -63,7 +64,7 @@ namespace Scarlett.Services
 
         // The last state read, for Shown: kept through changes (a change clears _cached only).
         private static volatile Snapshot? _shown;
-        private static readonly Snapshot Unknown = new(None, None, None, None, NoLimit);
+        private static readonly Snapshot Unknown = new(None, None, None, None, NoLimit, NoSync);
 
         /// <summary>
         /// The state to show on the UI thread (menu tiles and rows): <see cref="Read"/>, except while another thread holds
@@ -237,7 +238,7 @@ namespace Scarlett.Services
         {
             var dropped = new System.Collections.Generic.Dictionary<string, Asked>();
             lock (Gate)
-                foreach (string name in new[] { RsrName, Fsr4Name, FrameGenName })
+                foreach (string name in new[] { RsrName, Fsr4Name, FrameGenName, FreeSyncName })
                     if (Waiting.Remove(name, out var change))
                     {
                         dropped[name] = change.Wanted;

@@ -280,10 +280,10 @@ namespace Scarlett.Surfaces
                 }
                 case GamePerformanceStrip.Display:
                 {
-                    int hz = usable.RefreshRate ?? normal.RefreshRate ?? 0;
+                    var rate = VrrRules.Shown(usable, normal);
                     int w = usable.Width ?? normal.Width ?? 0, h = usable.Height ?? normal.Height ?? 0;
                     bool follows = Follows(PresetRow.Resolution) && Follows(PresetRow.RefreshRate);
-                    return (hz > 0 ? $"{hz} Hz" : "–", Join(w > 0 ? $"{w}×{h}" : null, follows ? normalTag : null), follows);
+                    return (rate.Hz > 0 ? rate.ToString() : "–", Join(w > 0 ? $"{w}×{h}" : null, follows ? normalTag : null), follows);
                 }
                 case GamePerformanceStrip.Graphics:
                 {

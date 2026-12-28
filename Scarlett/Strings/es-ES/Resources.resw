@@ -7310,4 +7310,28 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>{0} no se inició: no se aceptó la licencia</value>
     <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
   </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>La pantalla sigue el ritmo del juego</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>La pantalla sigue el ritmo del juego, {0}–{1} Hz</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>Un límite de FPS sigue ahorrando batería.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>El controlador gráfico no activó VRR. La pantalla sigue como estaba.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>La pantalla está a {0} Hz, pero el controlador gráfico no desactivó VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>El controlador gráfico no devolvió VRR a como estaba antes del juego.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
 </root>

@@ -278,6 +278,13 @@ namespace Scarlett.Services
                 case "display":
                     // Living-room PCs change the game's display only through the in-game menu, which reverts unconfirmed modes.
                     if (DeviceProfile.IsLivingRoom) { _lastError = "Change the display from Scarlett's in-game menu"; break; }
+                    // A refresh rate alone, where the screen has VRR: "vrr" says when it is that, and a fixed rate turns it off.
+                    if ((int?)c["hz"] is int rate and > 0 && ((int?)c["w"] ?? 0) == 0 && AmdGraphics.Read().FreeSync.Supported)
+                    {
+                        (var outcome, _lastError) = ScreenRates.Choose(new ScreenRate(rate, (bool?)c["vrr"] == true), forGame: (string?)c["scope"] != "default");
+                        if (outcome is not (VrrOutcome.NotOn or VrrOutcome.RateRefused)) Keep(PresetPart.RefreshRate, c);
+                        break;
+                    }
                     _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
                     if (_lastError == null)
                         Keep(((int?)c["w"] > 0 && (int?)c["h"] > 0 ? PresetPart.Resolution : PresetPart.None) | ((int?)c["hz"] > 0 ? PresetPart.RefreshRate : PresetPart.None), c);
@@ -864,6 +871,9 @@ namespace Scarlett.Services
                             ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = livingRoom ? null : _brightness, ["locked"] = displayLocked,
                             ["modes"] = new JsonArray(modes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                             ["rates"] = new JsonArray(rates.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                            // VRR is the refresh rate chosen; null where the screen has none that Scarlett can set.
+                            ["vrr"] = !livingRoom && AmdGraphics.Shown().FreeSync is { Supported: true } sync
+                                ? VrrRules.Live(true, sync.On, hz, rates.Count > 0 ? rates[0] : 0) == Vrr.On : null,
                         },
                         ["sys"] = new JsonObject
                         {

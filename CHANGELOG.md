@@ -62,6 +62,12 @@ tell us on Discord how it goes.
   comes back to the front by itself. During first setup, and on the ROG Xbox Ally X20 at any time, it does so only when it
   sees the sticks moving the mouse pointer, because changing the mode may reset the buttons you set in Armoury Crate. Not
   tried on an X20 yet. Reported by Pezalski on Discord.
+- **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, as the Legion Go 2's does, **VRR** is at
+  the top of the Refresh rate list in Quick access and the in-game menu, and in game presets. The screen then follows the
+  game's frames at its highest refresh rate. A fixed rate turns VRR off. Nothing changes until you choose. What a game
+  preset changed is put back when the game ends or Scarlett closes. If the graphics driver refuses, Scarlett tells you.
+  Experimental channel only, and not tried in games yet. In a dark scene some screens can flicker with VRR; choose a
+  fixed rate then.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick

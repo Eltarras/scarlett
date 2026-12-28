@@ -136,12 +136,12 @@ namespace Scarlett.Surfaces
         }
 
         private static bool SameValues(PresetValues a, PresetValues b) =>
-            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
+            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Vrr == b.Vrr && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
             && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.StopBoosting == b.StopBoosting && a.FanMode == b.FanMode;
 
         private static bool SameChoices(PresetChoices a, PresetChoices b) =>
             a.Rsr == b.Rsr && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.StopBoosting == b.StopBoosting
-            && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
+            && a.Vrr == b.Vrr && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
 
         private static bool SameList<T>(IReadOnlyList<T>? a, IReadOnlyList<T>? b) => a == null ? b == null : b != null && a.SequenceEqual(b);
 
@@ -267,7 +267,7 @@ namespace Scarlett.Surfaces
                     var (w, h) = Resolution(usable);
                     return w > 0 ? $"{w} × {h}" : "–";
                 }
-                case PresetRow.RefreshRate: return (usable.RefreshRate ?? _normal.RefreshRate) is int hz and > 0 ? $"{hz} Hz" : "–";
+                case PresetRow.RefreshRate: return VrrRules.Shown(usable, _normal) is { Hz: > 0 } rate ? rate.ToString() : "–";
                 case PresetRow.Rsr: return OnOff(usable.Rsr ?? _normal.Rsr);
                 case PresetRow.RsrSharpness: return SharpnessText(usable.RsrSharpness ?? _normal.RsrSharpness);
                 case PresetRow.Fsr4: return OnOff(usable.Fsr4 ?? _normal.Fsr4);
@@ -346,10 +346,10 @@ namespace Scarlett.Surfaces
                 case PresetRow.RefreshRate:
                 {
                     var (w, h) = Resolution(usable);
-                    int current = usable.RefreshRate ?? _normal.RefreshRate ?? 0;
-                    var rates = GamePresetEdits.Rates(_choices.Modes ?? Array.Empty<(int, int, int)>(), w, h);
-                    int next = GamePresetEdits.Stepped(rates, current, dir);
-                    return next == current && !Follows(row) || next <= 0 ? null : GamePresets.SetRefreshRate(Game, next);
+                    var current = VrrRules.Shown(usable, _normal);
+                    var rates = VrrRules.Choices(GamePresetEdits.Rates(_choices.Modes ?? Array.Empty<(int, int, int)>(), w, h), _choices.Vrr);
+                    var next = GamePresetEdits.Stepped(rates, current, dir);
+                    return next == current && !Follows(row) || next.Hz <= 0 ? null : GamePresets.SetRefreshRate(Game, next, _choices.Vrr);
                 }
                 case PresetRow.RsrSharpness:
                 {

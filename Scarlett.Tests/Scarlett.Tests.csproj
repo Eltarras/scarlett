@@ -395,6 +395,9 @@
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
     <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />
+    <Compile Include="../Scarlett/Services/FreeSyncKept.cs" Link="Services/FreeSyncKept.cs" />
+    <Compile Include="../Scarlett/Services/VrrRules.cs" Link="Services/VrrRules.cs" />
+    <Compile Include="../Scarlett/Services/VrrScreen.cs" Link="Services/VrrScreen.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/Rows/PerformanceSettingsPlan.cs" Link="Surfaces/PerformanceSettingsPlan.cs" />
     <Compile Include="../Scarlett/Services/RefreshPaceRules.cs" Link="Services/RefreshPaceRules.cs" />
     <Compile Include="../Scarlett/Services/PresetScreenRules.cs" Link="Services/PresetScreenRules.cs" />

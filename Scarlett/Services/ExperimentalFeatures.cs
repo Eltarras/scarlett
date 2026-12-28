@@ -159,6 +159,11 @@ namespace Scarlett.Services
         /// readings bridged for longer (GyroOutput.Quicker). Off, it works as in 0.2.9.
         /// </summary>
         QuickerGyro,
+        /// <summary>
+        /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
+        /// Off, FreeSync is neither read nor written and stays as it is; a preset's VRR is its highest refresh rate.
+        /// </summary>
+        VariableRefreshRate,
     }
 
     internal static partial class ExperimentalFeatures

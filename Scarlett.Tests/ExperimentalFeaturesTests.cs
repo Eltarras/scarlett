@@ -52,6 +52,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.HibernateTile, // after 0.2.9.1
                 ExperimentalFeature.GyroSource, // after 0.2.9.1
                 ExperimentalFeature.QuickerGyro,
+                ExperimentalFeature.VariableRefreshRate, // after 0.2.9.1
             }, ExperimentalFeatures.All);
         }
 
