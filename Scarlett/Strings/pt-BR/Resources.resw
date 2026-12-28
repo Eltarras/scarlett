@@ -7224,8 +7224,8 @@ Menu · M    Exibir · V</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
   </data>
   <data name="AchievementSampleName" xml:space="preserve">
-    <value>Fora da Trilha</value>
-    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+    <value>Uma Luz na Névoa</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Lanternmoor)</comment>
   </data>
   <data name="AchievementPopupsLater" xml:space="preserve">
     <value>Esquerda / Direita  Mudar   ·   Você pode mudar depois em {0}.</value>
