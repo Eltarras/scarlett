@@ -241,6 +241,33 @@ namespace Scarlett.Services.Power
             status.Scarlett && status.Conflicts.Any(conflict => conflict.Resource == ControlResource.Controller);
 
         /// <summary>
+        /// Whether a switch ends with an Ally's controls put in gamepad mode. The maker's software has a mouse mode for the
+        /// desktop, and switching it off or on can leave the controls in it: Scarlett's screens then get no gamepad. Not
+        /// when a third-party app gets the device (it sets the mode itself), nor when the maker's software gets the buttons
+        /// too (<paramref name="givesButtons"/>): nothing may be written after it then.
+        /// </summary>
+        public static bool SwitchSetsGamepad(bool toScarlett, bool toMaker, bool givesButtons) => toScarlett || (toMaker && !givesButtons);
+
+        /// <summary>
+        /// Why an Ally's controls that are stuck as a mouse (<see cref="MouseMode"/>) are left so, for the log; null when
+        /// Scarlett may put them back in gamepad mode. It may in first-run setup, once the player has said who controls the
+        /// device, and later only where Scarlett writes no mapping (the X20): elsewhere the mapping sets the mode.
+        /// </summary>
+        /// <param name="setupAnswered">The Device control page of first-run setup was answered.</param>
+        /// <param name="setupMakerButtons">In first-run setup the player gave the buttons to Armoury Crate.</param>
+        /// <param name="writesMapping">Scarlett writes this Ally's button mapping.</param>
+        /// <param name="appHasMapping">Another app has the controller's mapping.</param>
+        public static string? MouseModeLeftAlone(bool setupDone, bool setupAnswered, bool setupMakerButtons, bool writesMapping,
+            bool appHasMapping, bool safeStart, bool switching, bool inFront) =>
+            safeStart ? "a safe start"
+            : !inFront ? "Scarlett isn't in front"
+            : switching ? "a switch of control is under way"
+            : appHasMapping || (!setupDone && setupMakerButtons) ? "another app has the buttons"
+            : !setupDone ? (setupAnswered ? null : "setup hasn't been told who controls the device yet")
+            : writesMapping ? "Scarlett's button mapping sets the mode here"
+            : null;
+
+        /// <summary>
         /// The steps a switch of the device to <paramref name="target"/> (null = Scarlett) goes through, in order. It
         /// mirrors what the handoff does: the maker's software and G-Helper are switched off whenever they are on this PC
         /// and aren't the target, because either could have been started since. <paramref name="allyControls"/>: the

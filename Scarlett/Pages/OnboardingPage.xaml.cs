@@ -149,6 +149,7 @@ namespace Scarlett.Pages
 
         public void Hide()
         {
+            PowerService.SetupAnswer = default;
             _requestedDeviceControl = null;
             EndXboxSignIn();
             _input?.Stop();
@@ -162,6 +163,7 @@ namespace Scarlett.Pages
 
         private void Render()
         {
+            PowerService.SetupAnswer = (_shown.Contains(Step.DeviceControl), _makerButtons && _shown.Contains(Step.Buttons));
             _actions.Clear();
             _cycles.Clear();
             _layoutChoices.Clear();
