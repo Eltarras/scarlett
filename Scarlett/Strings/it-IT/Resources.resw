@@ -12825,10 +12825,6 @@ Menu · M    View · V</value>
     <value>Chiedi ogni volta</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>{0} potrebbe chiedere quale versione di {1} giocare. Scarlett non può leggerlo da qui: mostralo per rispondere.</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>Backup dei salvataggi</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -13245,5 +13241,21 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>L'ibernazione non è riuscita</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>{0} ha una licenza da accettare</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>Steam ha una domanda sui salvataggi cloud di {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>Steam ha una domanda</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>Il gioco si avvia quando rispondi in Steam. Mostra Steam per leggere e rispondere.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
 </root>

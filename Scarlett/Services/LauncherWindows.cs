@@ -47,18 +47,45 @@ namespace Scarlett.Services
         /// <param name="up">How long the window has been up.</param>
         /// <param name="sinceTheLaunch">It opened during this launch.</param>
         /// <param name="clientWasRunning">The client was there before the launch: one that starts opens windows of its own.</param>
-        /// <param name="expected">The client is known to ask something for this game, so its progress window may be the one that asks.</param>
         public static bool Is(string title, string owner, int width, int height, int screenWidth, int screenHeight, TimeSpan up,
-            bool sinceTheLaunch, bool clientWasRunning, bool expected)
+            bool sinceTheLaunch, bool clientWasRunning)
         {
             if (!sinceTheLaunch || up <= LauncherWindows.Settled) return false;
             if (width >= screenWidth * WidestPart || height >= screenHeight * TallestPart) return false;
             title = title.Trim();
             // No title: a menu or a tooltip. The client's own name: its main window, or its updater.
             if (title.Length == 0 || title.Equals(owner, StringComparison.OrdinalIgnoreCase)) return false;
-            // "Launching...": Steam's progress window, open at every start.
-            return expected || (clientWasRunning && !title.EndsWith("...", StringComparison.Ordinal) && !title.EndsWith('…'));
+            return clientWasRunning && !IsProgress(title);
         }
+
+        /// <summary>"Launching...": Steam's progress window, open at every start.</summary>
+        internal static bool IsProgress(string title) => title.EndsWith("...", StringComparison.Ordinal) || title.EndsWith('…');
+    }
+
+    /// <summary>One of Steam's windows while Steam waits for the player.</summary>
+    /// <param name="SinceTheLaunch">It opened during this launch.</param>
+    internal readonly record struct SteamWindow(IntPtr Hwnd, string Title, int Width, int Height, DateTime Seen, bool SinceTheLaunch, bool Minimized);
+
+    /// <summary>
+    /// The window a question of Steam's is in, once Steam's log says there is one (<see cref="Library.SteamLaunchLog"/>): one of
+    /// its own (which version; a license while Steam's main window is closed), or else inside Steam's main window.
+    /// </summary>
+    internal static class SteamQuestionWindow
+    {
+        /// <summary>Steam's store pages, which come up when it starts, are as tall as the screen.</summary>
+        private const double TallestPart = 0.97;
+
+        public static IntPtr? Of(IReadOnlyList<SteamWindow> windows, int screenHeight)
+        {
+            var titled = windows.Where(w => w.Title.Trim().Length > 0 && !LauncherQuestion.IsProgress(w.Title.Trim())).ToList();
+            var own = titled.Where(w => w.SinceTheLaunch && !w.Minimized && !IsMain(w) && w.Height < screenHeight * TallestPart)
+                .OrderByDescending(w => w.Seen).ToList();
+            if (own.Count > 0) return own[0].Hwnd;
+            var others = titled.OrderByDescending(IsMain).ThenBy(w => w.Minimized).ThenByDescending(w => (long)w.Width * w.Height).ToList();
+            return others.Count > 0 ? others[0].Hwnd : null;
+        }
+
+        private static bool IsMain(SteamWindow window) => window.Title.Trim().Equals("Steam", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>What is in front while a game starts, as far as <see cref="LauncherSwitch"/> needs to know.</summary>

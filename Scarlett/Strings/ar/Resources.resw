@@ -12751,10 +12751,6 @@ X / Y · X / Y
     <value>السؤال في كل مرة</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>قد يسأل {0} عن إصدار {1} الذي تريد لعبه. لا يستطيع Scarlett قراءته من هنا: أظهره للإجابة.</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>النسخ الاحتياطية للحفظ</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -13171,5 +13167,21 @@ X / Y · X / Y
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>لم ينجح الإسبات</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>لدى {0} اتفاقية ترخيص يجب قبولها</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>لدى Steam سؤال حول الحفظ السحابي للعبة {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>لدى Steam سؤال</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>ستبدأ اللعبة بعد أن تجيب في Steam. أظهر Steam لقراءة السؤال والإجابة عنه.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
 </root>

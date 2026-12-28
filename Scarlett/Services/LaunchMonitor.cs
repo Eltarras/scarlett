@@ -33,6 +33,9 @@ namespace Scarlett.Services
     public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons, bool Alert = false, string? Hint = null,
         string? Heading = null, bool FolderLauncher = false)
     {
+        /// <summary>What Steam asks in it, by Steam's own word (<see cref="LaunchMonitor.SteamAsks"/>).</summary>
+        internal SteamQuestion Asks { get; init; }
+
         public bool Native => Buttons.Count > 0;
     }
 
@@ -218,8 +221,16 @@ namespace Scarlett.Services
 
         public TimeSpan Elapsed => DateTime.UtcNow - _started;
 
-        /// <summary>The game comes in more than one version and its store client asks which (<see cref="SteamVersionQuestion.SteamAsks"/>).</summary>
-        internal bool AsksForVersion { get; init; }
+        /// <summary>Steam's log from before the launch on, for a game Steam starts.</summary>
+        internal SteamLaunchLog? SteamLog { get; init; }
+
+        /// <summary>Steam's log from here on, for a game started through Steam (taken before the start). Null for any other game.</summary>
+        internal static SteamLaunchLog? SteamLogNow(Game game) =>
+            game.Source == GameSource.Steam && GameSources.SteamPath() is { } steam
+                ? new SteamLaunchLog(game.SourceId, LogTail.FromEnd(Path.Combine(steam, "logs", "console_log.txt")).ReadNew) : null;
+
+        /// <summary>What Steam asked the player at the last look, by its log.</summary>
+        internal SteamQuestion SteamAsks { get; private set; }
 
         /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
         internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
@@ -273,6 +284,8 @@ namespace Scarlett.Services
                              .Select(p => p.Launcher!).Distinct().ToList();
             StartedLaunchers = _folderLauncherName is string own ? running.Append(own).ToList() : running;
 
+            SteamAsks = SteamLog?.Look(DateTime.UtcNow) ?? SteamQuestion.None;
+            if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
             if (gameWindow != IntPtr.Zero)
             {
@@ -734,6 +747,7 @@ namespace Scarlett.Services
             LaunchPrompt? offer = null;    // can be shown (Y), but is just progress or the launcher's normal UI
             // The launchers' own windows, and how each would be offered (LauncherWindows.ToOffer picks one).
             var launcherWindows = new List<(LauncherWindow Window, LaunchPrompt Prompt)>();
+            var steamWindows = new List<SteamWindow>();
             var adoptionCandidates = new List<(IntPtr Hwnd, uint Pid)>();
             _progressDialog = null;
             _xboxScreen = false;
@@ -777,6 +791,9 @@ namespace Scarlett.Services
                     // below, so it is noted here and the loading screen brings it back — waiting for a hand-over to
                     // a window nobody can see would never end.
                     if (fromGame) _minimizedGameWindow = hwnd;
+                    // Steam's main window can hold its question minimized too.
+                    if (SteamAsks != SteamQuestion.None && launcherName == "Steam" && !IsHidden(hwnd))
+                        steamWindows.Add(new SteamWindow(hwnd, WindowText(hwnd), 0, 0, default, SinceTheLaunch: false, Minimized: true));
                     return true;
                 }
                 bool fromFolderLauncher = !fromGame && !fromLauncher && _folderLaunchers.Contains(pid);
@@ -873,10 +890,12 @@ namespace Scarlett.Services
                     // A question the store client opened for this launch: said clearly, and at once.
                     if (prompt == null && !fromFolderLauncher && gamePids.Count == 0
                         && LauncherQuestion.Is(WindowText(hwnd), launcherName!, w, h, screenW, screenH, now - _seenWindows[hwnd],
-                            WindowsBefore?.Contains(hwnd) == false, _baseline.Contains(pid), AsksForVersion))
+                            WindowsBefore?.Contains(hwnd) == false, _baseline.Contains(pid)))
                         prompt = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd),
-                            AsksForVersion ? L10n.Format("0MayBeAskingWhichVersionOf1", launcherName!, _game.Name) : L10n.Get("ItMayBeAnErrorSignInOrAQuestion"),
+                            L10n.Get("ItMayBeAnErrorSignInOrAQuestion"),
                             new List<PromptButton>(), Alert: true, Heading: L10n.Format("0OpenedAWindow", launcherName!));
+                    if (SteamAsks != SteamQuestion.None && launcherName == "Steam")
+                        steamWindows.Add(new SteamWindow(hwnd, WindowText(hwnd), w, h, _seenWindows[hwnd], WindowsBefore?.Contains(hwnd) == false, Minimized: false));
                     launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15)),
                         new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher)));
                 }
@@ -897,6 +916,17 @@ namespace Scarlett.Services
             }
             if (offer == null && LauncherWindows.ToOffer(launcherWindows.Select(w => w.Window).ToList(), now) is IntPtr offered)
                 offer = launcherWindows.First(w => w.Window.Hwnd == offered).Prompt;
+            // Steam says it waits for the player: whatever else is open, the question is what holds the game up. A Windows
+            // dialog is answered first, as it can be from the loading screen.
+            if (SteamAsks != SteamQuestion.None && prompt is not { Native: true } && SteamQuestionWindow.Of(steamWindows, screenH) is IntPtr asking)
+                prompt = new LaunchPrompt(asking, "Steam", WindowText(asking), L10n.Get("SteamWaitsForYourAnswer"), new List<PromptButton>(), Alert: true,
+                    Heading: SteamAsks switch
+                    {
+                        SteamQuestion.License => L10n.Format("0HasALicenseToAccept", _game.Name),
+                        SteamQuestion.Version => L10n.Get("WhichVersionDoYouWantToPlay"),
+                        SteamQuestion.CloudSaves => L10n.Format("SteamAsksAboutTheCloudSavesOf0", _game.Name),
+                        _ => L10n.Get("SteamHasAQuestion"),
+                    }) { Asks = SteamAsks };
             ShownLaunchers = launcherWindows.Select(w => w.Prompt).ToList();
             prompt ??= offer;
             OtherWindows = others;

@@ -9,7 +9,7 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// Steam's own cache of the apps it knows (appcache\appinfo.vdf, binary): it says which are games and which are software,
+    /// Steam's own cache of the apps it knows (in appcache, binary: one file, or 256 since December 2026): it says which are games and which are software,
     /// and their names in other languages. Read wrongly, the Library loses games or fills with tools.
     /// </summary>
     public sealed class SteamAppInfoTests : IDisposable
@@ -21,20 +21,22 @@ namespace Scarlett.Tests
         public SteamAppInfoTests() => Directory.CreateDirectory(Path.Combine(_steam, "appcache"));
         public void Dispose() => Directory.Delete(_steam, recursive: true);
 
-        private const uint V27 = 0x07564427, V28 = 0x07564428, V29 = 0x07564429;
+        private const uint V27 = 0x07564427, V28 = 0x07564428, V29 = 0x07564429, Split = 0x0756442A;
 
-        /// <summary>A file as Steam writes it, by the format's version: 29 keeps the key names in a table at the end.</summary>
+        /// <summary>A file as Steam writes it, by the format's version: 29 keeps the key names in a table at the end, 2A before the apps.</summary>
         private sealed class CacheFile(uint version)
         {
             private readonly MemoryStream _apps = new();
             private readonly List<string> _keys = new();
+            private readonly List<(int Id, int At, int Size)> _index = new();
+            private bool ByTable => version is V29 or Split;
 
             private static void Text(BinaryWriter w, string text) { w.Write(Encoding.UTF8.GetBytes(text)); w.Write((byte)0); }
 
             private void Entry(BinaryWriter w, byte type, string key)
             {
                 w.Write(type);
-                if (version != V29) { Text(w, key); return; }
+                if (!ByTable) { Text(w, key); return; }
                 if (!_keys.Contains(key)) _keys.Add(key);
                 w.Write(_keys.IndexOf(key));
             }
@@ -44,7 +46,7 @@ namespace Scarlett.Tests
             {
                 using var body = new MemoryStream();
                 using var w = new BinaryWriter(body);
-                w.Write(new byte[version == V27 ? 40 : 60]); // state, times, token, hashes
+                w.Write(new byte[version == Split ? 20 : version == V27 ? 40 : 60]); // state, times, token, hashes (2A: a hash)
                 Entry(w, 0, "appinfo");
                 Entry(w, 2, "appid"); w.Write(id);
                 Entry(w, 0, "common");
@@ -73,14 +75,46 @@ namespace Scarlett.Tests
                 }
                 w.Write(new byte[] { 8, 8 }); // the ends of appinfo and the whole
                 w.Flush();
-                _apps.Write(BitConverter.GetBytes(id));
-                _apps.Write(BitConverter.GetBytes((int)body.Length));
+                _index.Add((id, (int)_apps.Length, (int)body.Length));
+                if (version != Split)
+                {
+                    _apps.Write(BitConverter.GetBytes(id));
+                    _apps.Write(BitConverter.GetBytes((int)body.Length));
+                }
                 _apps.Write(body.ToArray());
                 return this;
             }
 
-            public byte[] Bytes()
+            /// <summary>One of the many files the list is split into: number <paramref name="number"/> of <paramref name="of"/>.</summary>
+            private byte[] SplitBytes(int number, int of)
             {
+                using var names = new MemoryStream();
+                using var n = new BinaryWriter(names);
+                foreach (var key in _keys) Text(n, key);
+                n.Flush();
+                using var index = new MemoryStream();
+                using var x = new BinaryWriter(index);
+                foreach (var (id, at, size) in _index)
+                {
+                    int extra = id % 2 == 0 ? 0x40 : 0x44; // both are seen, in one file
+                    foreach (int value in new[] { id, at, size, extra }) x.Write(value);
+                    x.Write(new byte[extra]);
+                }
+                x.Flush();
+                using var file = new MemoryStream();
+                using var w = new BinaryWriter(file);
+                w.Write(version);
+                foreach (int value in new[] { 1, number, of, _index.Count, (int)index.Length, _keys.Count, (int)names.Length, (int)_apps.Length, 0, 0 }) w.Write(value);
+                w.Write(index.ToArray());
+                w.Write(names.ToArray());
+                w.Write(_apps.ToArray());
+                w.Flush();
+                return file.ToArray();
+            }
+
+            public byte[] Bytes(int number = 0, int of = 1)
+            {
+                if (version == Split) return SplitBytes(number, of);
                 using var file = new MemoryStream();
                 using var w = new BinaryWriter(file);
                 w.Write(version);
@@ -108,6 +142,7 @@ namespace Scarlett.Tests
         [InlineData(V27)]
         [InlineData(V28)]
         [InlineData(V29)]
+        [InlineData(Split)]
         public void EveryAppsNameTypeAndTranslationIsRead(uint version)
         {
             var apps = Read(new CacheFile(version)
@@ -129,6 +164,7 @@ namespace Scarlett.Tests
         [InlineData(V27)]
         [InlineData(V28)]
         [InlineData(V29)]
+        [InlineData(Split)]
         public void TheVersionsOfAGameAreReadByTheirPlace(uint version)
         {
             var apps = Read(new CacheFile(version)
@@ -158,7 +194,7 @@ namespace Scarlett.Tests
         public void AFileOfAFormatNotKnownYetOrNoFileGivesNothing()
         {
             Assert.Empty(SteamAppInfo.Read(_steam, null));
-            Assert.Empty(Read(new CacheFile(0x07564430).App(70, "Half-Life", "game").Bytes()));
+            Assert.Empty(Read(new CacheFile(0x0756442B).App(70, "Half-Life", "game").Bytes()));
         }
 
         // ── All: what the file said before is kept while Steam writes it ──
@@ -234,6 +270,77 @@ namespace Scarlett.Tests
             using (new FileStream(Info, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 Assert.Equal("Lossless Scaling", SteamAppInfo.All(_steam)["993090"].Name);
             Assert.Equal("Lossless Scaling 3", SteamAppInfo.All(_steam)["993090"].Name);
+        }
+
+        // ── The list in many files ──
+
+        private string PartFile(int number) => Path.Combine(_steam, "appcache", "appinfo", $"appinfo_{number:x2}.vdf");
+
+        /// <summary>Writes one of <paramref name="of"/> files, cut short by <paramref name="cut"/> bytes, a minute after the last.</summary>
+        private void WritePart(int number, int of, int cut, params (int Id, string Name)[] apps)
+        {
+            var file = new CacheFile(Split);
+            foreach (var (id, name) in apps) file.App(id, name, "Game");
+            Directory.CreateDirectory(Path.GetDirectoryName(PartFile(number))!);
+            File.WriteAllBytes(PartFile(number), file.Bytes(number, of)[..^cut]);
+            File.SetLastWriteTimeUtc(PartFile(number), _written = _written.AddMinutes(1));
+        }
+
+        private string[] Names() => SteamAppInfo.All(_steam).Values.Select(a => a.Name).Order(StringComparer.Ordinal).ToArray();
+
+        [Fact]
+        public void TheListIsPutTogetherFromAllItsFiles()
+        {
+            WritePart(0x00, 3, 0, (70, "Half-Life"), (1030301, "Silksong"));
+            WritePart(0x01, 3, 0); // no app falls into this one
+            WritePart(0x02, 3, 0, (440, "Team Fortress 2"));
+            Assert.Equal(new[] { "Half-Life", "Silksong", "Team Fortress 2" }, Names());
+            Assert.Equal("Silksong", Assert.Single(SteamAppInfo.Read(_steam, new[] { "1030301" })).Value.Name);
+            Assert.Equal(_written, SteamAppInfo.Written(_steam));
+        }
+
+        [Fact]
+        public void AFileWrittenAgainChangesOnlyItsApps()
+        {
+            WritePart(0, 2, 0, (70, "Half-Life"), (80, "Gone soon"));
+            WritePart(1, 2, 0, (440, "Team Fortress 2"));
+            Assert.Equal(3, Names().Length);
+            WritePart(0, 2, 0, (70, "Half-Life: Anniversary"));
+            Assert.Equal(new[] { "Half-Life: Anniversary", "Team Fortress 2" }, Names());
+        }
+
+        [Fact]
+        public void AFileCutShortOrMissingKeepsWhatWasSaidBefore()
+        {
+            WritePart(0, 2, 0, (70, "Half-Life"));
+            WritePart(1, 2, 0, (440, "Team Fortress 2"));
+            Assert.Equal(2, Names().Length);
+
+            WritePart(1, 2, 30, (10, "Counter-Strike"), (440, "Team Fortress 2")); // half written
+            Assert.Equal(new[] { "Counter-Strike", "Half-Life", "Team Fortress 2" }, Names());
+            WritePart(0, 2, 0, (70, "Half-Life 1")); // the other one changes meanwhile
+            Assert.Equal(new[] { "Counter-Strike", "Half-Life 1", "Team Fortress 2" }, Names());
+
+            File.Delete(PartFile(1));
+            Assert.Contains("Team Fortress 2", Names());
+            WritePart(1, 2, 0, (10, "Counter-Strike"));
+            Assert.Equal(new[] { "Counter-Strike", "Half-Life 1" }, Names());
+        }
+
+        [Fact]
+        public void AnUpdateOfSteamThatSplitsTheListIsFollowed()
+        {
+            Write(0, (70, "Half-Life", "Game"), (440, "Team Fortress 2", "Game"));
+            Assert.Equal(2, Names().Length);
+            WritePart(0, 2, 0, (70, "Half-Life 1")); // the second file isn't there yet
+            Assert.Equal(new[] { "Half-Life 1", "Team Fortress 2" }, Names());
+            WritePart(1, 2, 0, (440, "Team Fortress"));
+            File.Delete(Info);
+            Assert.Equal(new[] { "Half-Life 1", "Team Fortress" }, Names());
+
+            // An older client again, which writes the one file and leaves the folder.
+            Write(0, (70, "Half-Life", "Game"));
+            Assert.Equal(new[] { "Half-Life" }, Names());
         }
     }
 }
