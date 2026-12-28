@@ -107,8 +107,9 @@ namespace Scarlett.Services
         /// A game with anti-cheat, or one whose files can't be looked at, is among the games running, or an anti-cheat or a
         /// protected game Scarlett doesn't have in the library is among the programs.
         /// </summary>
-        internal static bool AntiCheatNear(IEnumerable<AntiCheatFacts> games, IReadOnlyCollection<string> programs) =>
-            games.Any(game => AntiCheatCheck.Decide(game with { Processes = programs }).Refuse)
+        /// <param name="vac">Steam lists one of the games running with Valve's anti-cheat, which leaves nothing in its folder.</param>
+        internal static bool AntiCheatNear(IEnumerable<AntiCheatFacts> games, IReadOnlyCollection<string> programs, bool vac = false) =>
+            vac || games.Any(game => AntiCheatCheck.Decide(game with { Processes = programs }).Refuse)
             || programs.Any(program => AntiCheatCheck.MatchProcess(program, riotGame: false) != null
                 || AntiCheatCheck.ListEntry(GameSource.Manual, "", program + ".exe") != null);
     }

@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Library;
+using Scarlett.Services.MouseControls;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -134,12 +135,13 @@ namespace Scarlett.Services
                         string? folder = GameIdentity.Folder(game);
                         return new AntiCheatFacts { Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
                     }).ToArray();
+                    bool vac = games.Any(HasVac);
                     facts = facts with
                     {
                         AntiCheat = TrackpadStartGate.AntiCheatNear(running,
-                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)),
+                            LaunchMonitor.RunningProcesses().Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase), vac),
                     };
-                    if (TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
+                    if (!vac && TrackpadStartGate.Places(facts with { AntiCheatSuspended = true }))
                     {
                         suspended = () => OnlySuspended(running);
                         facts = facts with { AntiCheatSuspended = suspended() };
@@ -149,6 +151,10 @@ namespace Scarlett.Services
                 dispatcher.TryEnqueue(() => { if (ask == Volatile.Read(ref _ask)) Apply(facts, ticket, suspended); });
             });
         }
+
+        /// <summary>Steam lists the game with Valve's anti-cheat (kept in memory; read from Steam's file the first time). Any thread.</summary>
+        private static bool HasVac(Models.Game game) =>
+            GameControlsService.SteamApp(game) is { } app && GameDisplayName.Apps()?.TryGetValue(app, out var record) == true && record.Controls.Vac;
 
         /// <summary>What the window in front is. A lookup and a few questions to Windows, as desktop controls ask them on every change.</summary>
         private static TrackpadFront Front(IntPtr window)
