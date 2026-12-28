@@ -77,6 +77,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
   trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
   whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **ROG Ally: the controller's settings no longer go missing after a cold start.** With Armoury Crate and G-Helper not
+  running, the original ROG Ally's controller didn't answer Scarlett after a full shutdown. The trigger, stick and
+  vibration settings were missing, and Scarlett couldn't set the buttons or the stick lights either. Scarlett now sends
+  the controller ASUS's greeting first, and again if it stops answering. An earlier version of this was tried on a ROG
+  Ally Z1 Extreme; sleep and the other Allys weren't. Contributed by [jagogardiner](https://github.com/jagogardiner).
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
