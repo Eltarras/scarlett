@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>When Quicker trackpad may put the pointer in its place itself, next to a suspended game with anti-cheat, and how far (TrackpadPlaceRules).</summary>
+    /// <summary>When Enhanced trackpad may put the pointer in its place itself, next to a suspended game with anti-cheat, and how far (TrackpadPlaceRules).</summary>
     public sealed class TrackpadPlaceRulesTests
     {
         // ── Right before the pointer is moved ──

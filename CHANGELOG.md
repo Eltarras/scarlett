@@ -74,6 +74,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+- **Experimental: Enhanced trackpad on the Legion Go 2.** It takes the place of Quicker trackpad and is off until you turn
+  it on, also if you had Quicker trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
+  Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
+  missing. It now also works in Windows itself and in other programs, such as Start, Windows Settings, the Microsoft Store
+  and the Xbox app, not only on Scarlett's own screens and with desktop controls. It works right after a tap, while you drag
+  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. It stays off in games,
+  except those with mouse controls, and over programs that run as administrator, and nothing is sent while a game with
+  anti-cheat is open. On the Experimental channel only. Not tried on a handheld yet.
 
 ## 0.2.9.1 (2026-12-26)
 

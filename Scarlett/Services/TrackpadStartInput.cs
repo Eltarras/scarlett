@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Quicker trackpad's ears and hand: reads the trackpad's own reports and Windows' pointer movement (raw input), asks
+    /// Enhanced trackpad's ears and hand: reads the trackpad's own reports and Windows' pointer movement (raw input), asks
     /// <see cref="TrackpadStartRules"/> what Windows is leaving out, and sends that as mouse movement. Reading takes nothing
     /// away from Windows. A thread and a window of its own, so both arrive in one queue in the order they happened, and a
     /// busy UI doesn't hold the pointer up. While it is off (<see cref="Set"/>) nothing is registered and the thread sleeps.
@@ -35,13 +35,17 @@ namespace Scarlett.Services
         /// <summary>One of Scarlett's windows is in front: set by whoever switches this on.</summary>
         internal static volatile bool ScarlettInFront;
 
+        /// <summary>The pointer is hidden and parked over Scarlett: what the finger did is then only passed on (<see cref="MouseHeard"/>). Any thread.</summary>
+        internal static Func<bool>? PointerHidden;
+        /// <summary>A finger landed while movement is sent. On this thread.</summary>
+        internal static Action? Landed;
+
         /// <summary>What placing the pointer goes by; without it nothing is placed. Any thread.</summary>
         /// <param name="Ticket"><see cref="Ticket"/> from before it was looked at whether the games are suspended.</param>
         /// <param name="StillSuspended">Look again whether every game with anti-cheat is suspended. Takes a while; not on this thread.</param>
         /// <param name="IsScreen">A window is one of Scarlett's own screens.</param>
-        /// <param name="PointerHidden">The pointer is hidden and parked: what the finger did is only passed on (<see cref="MouseHeard"/>).</param>
         /// <param name="Lost">A look no longer found them suspended: nothing is placed any more.</param>
-        internal sealed record PlaceLeave(int Ticket, Func<bool> StillSuspended, Func<IntPtr, bool> IsScreen, Func<bool> PointerHidden, Action Lost);
+        internal sealed record PlaceLeave(int Ticket, Func<bool> StillSuspended, Func<IntPtr, bool> IsScreen, Action Lost);
 
         private enum Way { Off, Send, Place }
 
@@ -49,7 +53,7 @@ namespace Scarlett.Services
         private static readonly object Gate = new();
         private static Thread? _thread;
         private static IntPtr _window;
-        private static volatile bool _count, _quit;
+        private static volatile bool _count, _quit, _inGame;
         private static volatile Way _wanted;
 
         // Held while the pointer is placed, so that once LettingGo has returned, no more of it comes.
@@ -73,12 +77,15 @@ namespace Scarlett.Services
         private static int _errors, _touches, _filled, _refused;
         private static bool _touching, _sentThisTouch;
         private static long _settingsAt = long.MinValue;
-        private static bool _padOn;
+        private static bool _padOn, _settingsInGame;
+        private static bool _placing; // for this touch, instead of sending: at speeds where what is sent doesn't go as far as Windows' own
 
         /// <summary>Start or stop sending what Windows leaves out, and counting for palm rejection. Any thread; doing it again changes nothing.</summary>
         /// <param name="place">Instead of sending, put the pointer in its new place over Scarlett's own screens. Never with <paramref name="send"/>.</param>
-        internal static void Set(bool send, bool count = false, PlaceLeave? place = null)
+        /// <param name="inGame">A game is in front: only movement that is sent means anything to it, not where the pointer is.</param>
+        internal static void Set(bool send, bool count = false, PlaceLeave? place = null, bool inGame = false)
         {
+            _inGame = inGame;
             var way = send ? Way.Send : place != null ? Way.Place : Way.Off;
             lock (PlaceGate)
             {
@@ -302,11 +309,9 @@ namespace Scarlett.Services
                 _touches++;
                 _sentThisTouch = false;
                 ReadSettings();
-                if (_way == Way.Place)
-                {
-                    Curve.Land(now);
-                    if (_padOn) LookAgain(now);
-                }
+                if (_way == Way.Send) Landed?.Invoke();
+                if (_way == Way.Place || _placing) Curve.Land(now);
+                if (_way == Way.Place && _padOn) LookAgain(now);
             }
             _touching = down;
             if (!_padOn || !Active) return;
@@ -320,8 +325,14 @@ namespace Scarlett.Services
                 Place();
                 return;
             }
-            if (x == 0 && y == 0) return;
-            if (!GameSession.MoveMouse(x, y, Mark)) { _refused++; return; }
+            if (_placing && (down || was))
+            {
+                var (right, below) = Curve.Pixels(x, y, now);
+                if (x == 0 && y == 0) return;
+                if (!PlaceBy(right, below, x, y)) { _refused++; return; }
+            }
+            else if (x == 0 && y == 0) return;
+            else if (!GameSession.MoveMouse(x, y, Mark)) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
         }
@@ -387,12 +398,24 @@ namespace Scarlett.Services
                 if (!TrackpadPlaceRules.May(new TrackpadPlaceFacts(Leave: true, ago, screen, over))) return;
                 // Hidden in its corner it is brought back by PointerHider, moved on by these steps. Placing makes no movement
                 // to be heard, so it is told either way: a press in the middle of a stroke leaves the pointer alone.
-                placed = leave.PointerHidden() || to == (from.X, from.Y) || SetCursorPos(to.X, to.Y);
+                placed = PointerHidden?.Invoke() == true || to == (from.X, from.Y) || SetCursorPos(to.X, to.Y);
                 if (placed && steps != (0, 0)) MouseHeard?.Invoke(steps.X, steps.Y, false);
             }
             if (!placed) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
+        }
+
+        /// <summary>
+        /// Put the pointer further on, wherever it is: no anti-cheat is near. Windows keeps it on the screens. Scarlett is told
+        /// of the steps, as there is no movement to be heard.
+        /// </summary>
+        private static bool PlaceBy(int right, int below, int stepsX, int stepsY)
+        {
+            bool parked = ScarlettInFront && PointerHidden?.Invoke() == true;
+            if (!parked && (right != 0 || below != 0) && !(GetCursorPos(out var from) && SetCursorPos(from.X + right, from.Y + below))) return false;
+            if (ScarlettInFront) MouseHeard?.Invoke(stepsX, stepsY, false);
+            return true;
         }
 
         /// <summary>What is at a point of the screen is this window, or belongs to it (a menu it opened).</summary>
@@ -409,8 +432,8 @@ namespace Scarlett.Services
         private static void ReadSettings()
         {
             long now = Environment.TickCount64;
-            if (_settingsAt != long.MinValue && now - _settingsAt < SettingsMs) return;
-            _settingsAt = now;
+            if (_settingsAt != long.MinValue && now - _settingsAt < SettingsMs && _settingsInGame == _inGame) return;
+            (_settingsAt, _settingsInGame) = (now, _inGame);
             const uint GetTouchpad = 0xAE, GetMouseSpeed = 0x70, GetMouse = 0x03;
             var pad = new int[11];
             pad[0] = 1; // TOUCHPAD_PARAMETERS_V1
@@ -420,11 +443,13 @@ namespace Scarlett.Services
             var mouse = new int[3];
             var speed = new int[1];
             if (!SystemParametersInfo(GetMouse, 0, mouse, 0) || !SystemParametersInfo(GetMouseSpeed, 0, speed, 0)) _padOn = false;
-            // At a speed that wasn't measured the pointer would jump at the start of a stroke: nothing is sent then.
-            if (_padOn && TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0) is { } factor)
+            // Where what is sent wouldn't go as far as Windows' own movement, the pointer would jump at the start of a stroke.
+            // It is placed then: that has a curve of its own, which needs only the touchpad's speed. Nothing to be done in a game.
+            double? factor = TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0);
+            _placing = _way == Way.Send && factor == null;
+            if (_padOn && pad[6] is >= 1 and <= 20 && !(_placing && _settingsInGame))
             {
-                // Placed, the pointer has a curve of its own, which knows the touchpad's speed. It is used at the same speeds.
-                Rules.Speed = _way == Way.Place ? 1 : factor;
+                Rules.Speed = _way == Way.Place || _placing ? 1 : factor!.Value;
                 Curve.TouchpadSpeed = pad[6];
             }
             else

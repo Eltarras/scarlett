@@ -8412,11 +8412,11 @@ X / Y · X / Y
     <value>تشغيل لوحة اللمس في وحدة التحكم أو إيقافها. إعداد واحد لكل الألعاب والتطبيقات.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>لوحة لمس أسرع (تجريبي)</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>لوحة لمس محسّنة (تجريبي)</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يرسل Scarlett الجزء الناقص، على شاشاته الخاصة ومع تحكم سطح المكتب. لا يعمل أبدًا في الألعاب الأخرى، ولا أثناء تشغيل لعبة فيها مكافحة غش.</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى. لا يعمل في الألعاب، باستثناء الألعاب التي فُعّل فيها تحكم الماوس، ولا فوق البرامج التي تعمل كمسؤول، ولا يُرسَل شيء أثناء فتح لعبة فيها مكافحة غش.</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>

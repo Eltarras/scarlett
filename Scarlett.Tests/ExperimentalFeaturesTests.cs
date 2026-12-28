@@ -33,7 +33,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.MouseControls,
                 ExperimentalFeature.SteamChat,
                 ExperimentalFeature.EpicChat,
-                ExperimentalFeature.QuickerTrackpad,
+                ExperimentalFeature.EnhancedTrackpad,
                 ExperimentalFeature.QuickLaunch,
                 ExperimentalFeature.PreloadLaunchers,
                 ExperimentalFeature.AutomaticGameUpdates,

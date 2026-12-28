@@ -31,7 +31,10 @@ namespace Scarlett.Surfaces
             touchpad.Set(!touchpad.On);
         }
 
-        /// <summary>The Adjust page's Touchpad section: On / Off, and on a Legion Go 2 Quicker trackpad and Palm rejection (Experimental channel).</summary>
+        /// <summary>
+        /// The Adjust page's Touchpad section: On / Off, and on a Legion Go 2 (Experimental channel) Enhanced trackpad, off
+        /// until the player turns it on, and Palm rejection, each a switch of its own.
+        /// </summary>
         private static IEnumerable<PadRow> TouchpadRows()
         {
             if (Touchpad is not { } touchpad) yield break;
@@ -48,10 +51,10 @@ namespace Scarlett.Surfaces
             var d = SettingsStore.Data;
             if (TrackpadStart.Offered) yield return new PadRow
             {
-                Label = L10n.Get("QuickerTrackpad"),
-                PreviewDetail = L10n.Get("QuickerTrackpadDescription"),
-                IsOn = () => d.QuickerTrackpad,
-                Adjust = _ => { d.QuickerTrackpad = !d.QuickerTrackpad; SettingsStore.Save(); },
+                Label = L10n.Get("EnhancedTrackpad"),
+                PreviewDetail = L10n.Get("EnhancedTrackpadDescription"),
+                IsOn = () => d.EnhancedTrackpad,
+                Adjust = _ => { d.EnhancedTrackpad = !d.EnhancedTrackpad; SettingsStore.Save(); },
             };
             if (TrackpadStart.PalmOffered) yield return new PadRow
             {

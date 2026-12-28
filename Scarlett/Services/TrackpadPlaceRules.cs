@@ -11,14 +11,14 @@ namespace Scarlett.Services
     internal readonly record struct SeenProgram(int Pid, string Name, int Threads = 0, int Suspended = 0);
 
     /// <summary>What <see cref="TrackpadPlaceRules.May"/> goes by, read right before the pointer is moved.</summary>
-    /// <param name="Leave">Quicker trackpad may place the pointer (TrackpadStartGate), and no suspended game was let go since.</param>
+    /// <param name="Leave">Enhanced trackpad may place the pointer (TrackpadStartGate), and no suspended game was let go since.</param>
     /// <param name="ConfirmedAgo">Milliseconds since the last look that found every game with anti-cheat suspended; null: none yet.</param>
     /// <param name="ScreenInFront">The window in front is one of Scarlett's own screens.</param>
     /// <param name="OverScreen">The pointer is over that screen, and so is the place it is to go to.</param>
     internal readonly record struct TrackpadPlaceFacts(bool Leave, double? ConfirmedAgo, bool ScreenInFront, bool OverScreen);
 
     /// <summary>
-    /// Quicker trackpad while a game with anti-cheat is suspended by Quick Resume: Scarlett then sends no mouse movement at
+    /// Enhanced trackpad while a game with anti-cheat is suspended by Quick Resume: Scarlett then sends no mouse movement at
     /// all, and puts the pointer in its new place itself, over its own screens only. No program sees an event for that. This
     /// says when it may; any doubt counts as no. No Windows calls.
     /// </summary>
