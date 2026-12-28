@@ -48,6 +48,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **ROG Allys: stick lights that match the screen** (Experimental channel). Turn on **Settings → System → Lights → Match the
+  screen in games**, and in your library's games the lights take their colours from the picture: each stick from its half,
+  or both in one colour. They follow calmly, about half a second behind, never brighter than the Brightness you chose, and
+  a limit that can't be turned off keeps them from flashing with the picture. Outside games, below 20% battery and with
+  Energy saver on, they show the lights you chose. Nothing is put into the game, and no picture is saved or sent. If the
+  controller has trouble while the lights change, the setting turns itself off and says so. Off by default. Not tried on a
+  handheld yet; the Legion Go line-up doesn't have it. Suggested by Vincent K. Badguy and King26 on Discord.
 - **Report a problem sends everything you wrote.** What you added was cut off after 200 characters. The report now carries
   up to 4,000, with names, addresses and keys taken out of all of it as before. Found through app reports that ended in the
   middle of a sentence.
@@ -112,6 +119,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
   Command Center widget and the installer stay in English. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
+- **Lossless Scaling could be switched off right after it came on.** Its shortcut switches scaling both on and off, and
+  Scarlett pressed it without looking when it had just started Lossless Scaling. With Auto Scale on in Lossless Scaling,
+  that press could stop the scaling again. Scarlett now looks first and leaves a game whose own profile has Auto Scale to
+  Lossless Scaling. If scaling goes off by itself in the first minute, as when the game changes its window or loses the
+  front, Scarlett presses again, twice at most, and not after you switch it off yourself. Not tried with the real
+  Lossless Scaling yet. Looked into after a report by Old_Bat_9125 on Reddit; whether it was the cause there isn't known.
+- **The game stays in view while Lossless Scaling starts.** Turning frame generation on or changing it restarts Lossless
+  Scaling, and its window used to open over the game for a moment. Scarlett now starts it minimized, also when it scales a
+  game as it starts, and the game keeps the front. A window that opens all the same is minimized at once. **Open Lossless
+  Scaling** still shows its window. Not tried with the real Lossless Scaling yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.

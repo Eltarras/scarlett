@@ -7455,6 +7455,38 @@ Menu · M    View · V</value>
 <data name="StickLightingEffect" xml:space="preserve">
     <value>Effetto</value>
     <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Segui lo schermo nei giochi</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>Nei giochi le luci prendono i colori dall'immagine, con circa mezzo secondo di ritardo. Altrove mostrano le luci che hai scelto, e anche con la batteria sotto il 20% o con Risparmio energia attivo. Le luci che cambiano di continuo possono dare fastidio ad alcune persone.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Si è disattivato da solo: il controller ha avuto problemi mentre le luci cambiavano. Attivalo per riprovare</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Richiede {0} su “{1}”</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Lati</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Ogni levetta può seguire la sua metà dell'immagine, oppure entrambe possono condividere un colore.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Sinistra e destra separate</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Un solo colore</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
   </data>  
 <data name="StickEffectStatic" xml:space="preserve">
     <value>Statico</value>

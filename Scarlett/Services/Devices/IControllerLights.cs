@@ -34,5 +34,7 @@ namespace Scarlett.Services.Devices
         void SendLitStates(StickLighting? lighting, string why) { }
         /// <summary>The controller has that setting (Settings offers Lights while asleep).</summary>
         bool HasLitStates => false;
+        /// <summary>The same lights for Match the screen in games, or null where they can't change that often.</summary>
+        IScreenLights? ForScreen => null;
     }
 }
