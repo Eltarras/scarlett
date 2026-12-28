@@ -1,4 +1,5 @@
 using Microsoft.UI.Dispatching;
+using Scarlett.Models;
 using Scarlett.Services.FrameLimiter;
 using Scarlett.Services.Library;
 using Scarlett.Services.MouseControls;
@@ -59,6 +60,7 @@ namespace Scarlett.Services
             QuickResume.Changed += Later;
             OverlayService.DisplayChanged += Display;
             SleepCoordinator.ActiveChanged += Sleeping;
+            GameControlsService.Checked += CheckedGame;
             Refresh();
         }
 
@@ -72,13 +74,16 @@ namespace Scarlett.Services
             QuickResume.Changed -= Later;
             OverlayService.DisplayChanged -= Display;
             SleepCoordinator.ActiveChanged -= Sleeping;
+            GameControlsService.Checked -= CheckedGame;
             Interlocked.Increment(ref _ask);
             TrackpadStartInput.Stop();
+            BackgroundGamepad.SetGlideWatch(false);
             var (speed, acceleration) = WindowsTouchpad.Close();
             RowsBack(TrackpadWants.Nothing, speed, acceleration);
         }
 
         private static void Later() => _dispatcher?.TryEnqueue(Refresh);
+        private static void CheckedGame(string key) { if (GameTrackpads.Of(key).Enhanced) Later(); }
 
         private static void Display(bool on) { if (!on) TrackpadStartInput.EndGlide(GlideEnd.Sleep); }
         private static void Sleeping() { if (SleepCoordinator.Active) TrackpadStartInput.EndGlide(GlideEnd.Sleep); }
@@ -134,7 +139,11 @@ namespace Scarlett.Services
         internal static void Refresh() => Refresh(waits: false);
 
         /// <summary>A game started: nothing is sent until it is known whether it has anti-cheat, over Scarlett neither.</summary>
-        internal static void GameStarted() => Refresh(waits: false, started: true);
+        internal static void GameStarted()
+        {
+            AntiCheatCheck.Forget();
+            Refresh(waits: false, started: true);
+        }
 
         /// <param name="waits">Movement already waits for the answer (<see cref="Landed"/>), so it needn't be stopped first.</param>
         private static void Refresh(bool waits, bool started = false)
@@ -153,9 +162,16 @@ namespace Scarlett.Services
             var facts = new TrackpadStartFacts(SettingsStore.Data.EnhancedTrackpad, ExperimentalFeatures.Channel, Device,
                 SettingsStore.Data.EnhancedTrackpad ? Front(front) : ScarlettScreens.IsScreen(front) ? TrackpadFront.Scarlett : TrackpadFront.Unknown,
                 DesktopControlsService.Active, own ? false : null, null);
-            var inFront = facts.Front == TrackpadFront.Game ? DesktopControlsService.LibraryGame((int)pid) : null;
+            // The process inside a Store game's frame, as Front goes by.
+            int gamePid = facts.Front == TrackpadFront.Game ? DesktopControlsService.WindowProcessId(front) : 0;
+            var inFront = gamePid != 0 ? DesktopControlsService.LibraryGame(gamePid) : null;
+            // As for Mouse controls, looked at afresh as it runs; until that is known (GameControlsService.Checked) it isn't on.
+            facts = facts with
+            {
+                ChosenInGame = inFront != null && GameTrackpads.Of(inFront.Key).Enhanced
+                    && GameControlsService.KnownRunning(inFront, gamePid)?.Allowed == MouseControlsAllowed.Yes,
+            };
             _game = inFront?.Key;
-            facts = facts with { ChosenInGame = GameTrackpads.Of(inFront?.Key).Enhanced };
             if (!TrackpadStartGate.Here(facts) && !TrackpadStartGate.Here(Counting(facts)))
             {
                 Apply(facts);
@@ -177,7 +193,8 @@ namespace Scarlett.Services
                     var running = games.Select(game =>
                     {
                         string? folder = GameIdentity.Folder(game);
-                        return new AntiCheatFacts { Source = BattleNetClient.SourceOf(game), SourceId = game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
+                        string? app = GameControlsService.SteamApp(game); // also of a game added by hand that Steam starts
+                        return new AntiCheatFacts { Source = app != null ? GameSource.Steam : BattleNetClient.SourceOf(game), SourceId = app ?? game.SourceId, Folder = folder, Files = AntiCheatCheck.ScanFolder(folder) };
                     }).ToArray();
                     bool vac = games.Any(HasVac);
                     facts = facts with
@@ -263,7 +280,9 @@ namespace Scarlett.Services
             _on = why == null || place != null;
             // Lent before the listener registers, and back once it has let go (MouseLeft).
             if (_on) Lend(true);
-            TrackpadStartInput.Trackball = facts.Front == TrackpadFront.Game ? GameTrackball(_game) : TrackpadGlideRules.LengthOf(SettingsStore.Data.TrackpadTrackball);
+            var length = facts.Front == TrackpadFront.Game ? GameTrackball(_game) : TrackpadGlideRules.LengthOf(SettingsStore.Data.TrackpadTrackball);
+            TrackpadStartInput.Trackball = length;
+            BackgroundGamepad.SetGlideWatch(why == null && length != TrackpadGlideLength.Off);
             TrackpadStartInput.Set(send: why == null, count: TrackpadStartGate.On(Counting(facts)), place, inGame: facts.Front == TrackpadFront.Game);
             string state = why == null ? "on" : place != null ? "on over Scarlett only, without sending anything (a game with anti-cheat is suspended)" : $"off ({why})";
             // Known only a moment later: not worth a line.

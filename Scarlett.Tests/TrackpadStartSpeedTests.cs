@@ -64,6 +64,13 @@ namespace Scarlett.Tests
             for (int mouse = 2; mouse <= 20; mouse++) Assert.True(TrackpadStartSpeed.MouseShare(mouse) > TrackpadStartSpeed.MouseShare(mouse - 1));
         }
 
+        [Theory]
+        [InlineData(2, 10, true)]
+        [InlineData(20, 10, true)]
+        [InlineData(10, 10, false)]
+        public void AGameThatTakesTheStepsGetsThemAsTheyAre(int touchpad, int mouse, bool enhanced) =>
+            Assert.Equal(1, TrackpadStartSpeed.Factor(touchpad, mouse, enhanced, steps: true));
+
         [Fact]
         public void TheFactorChangesHowFarTheSameFingerGoes()
         {

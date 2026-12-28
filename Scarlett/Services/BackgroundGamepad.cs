@@ -41,6 +41,8 @@ namespace Scarlett.Services
         private static volatile bool _mappingInput;
         // Sleep when idle: whether the controller is in use while another window is in front (UserActivity).
         private static volatile bool _idleInput;
+        // Trackball mode: the right stick stops a glide (TrackpadStart), also in a game nothing else is read in.
+        private static volatile bool _glideInput;
         // Scarlett's own screens, in front: read next to Windows.Gaming.Input, to notice (and get past) the times it
         // lists the controller and reads nothing from it (ControllerInput).
         private static volatile bool _frontInput;
@@ -144,6 +146,14 @@ namespace Scarlett.Services
             UpdateActive();
         }
 
+        /// <summary>Trackball mode reads the right stick while a flick may glide in what is in front.</summary>
+        internal static void SetGlideWatch(bool active)
+        {
+            if (_glideInput == active) return;
+            _glideInput = active;
+            UpdateActive();
+        }
+
         /// <summary>
         /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
         /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
@@ -160,7 +170,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _frontInput || _probeInput || _xboxInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _frontInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -248,7 +258,7 @@ namespace Scarlett.Services
                     if (device.Pressed(reports[i].ToArray(), XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
             }
             // The latest report is the last one in the batch.
-            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _frontInput;
+            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _glideInput || _frontInput;
             var reading = device.Reports.Read(reports.Latest, full);
             if (_xboxInput && device.HasXboxButton)
             {

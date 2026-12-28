@@ -278,19 +278,10 @@ namespace Scarlett.Services
 
         private static bool Parked() => ScarlettInFront && PointerHidden?.Invoke() == true;
 
-        /// <summary>The program in front shows a pointer. One Windows leaves out only because a touch screen was used counts as shown.</summary>
-        private static bool PointerDrawn()
-        {
-            var info = new CURSORINFO { cbSize = (uint)Marshal.SizeOf<CURSORINFO>() };
-            return !GetCursorInfo(ref info) || info.flags != 0;
-        }
-
         [StructLayout(LayoutKind.Sequential)] private struct MONITORINFO { public uint cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
-        [StructLayout(LayoutKind.Sequential)] private struct CURSORINFO { public uint cbSize, flags; public IntPtr hCursor; public POINT ptScreenPos; }
 
         [DllImport("user32.dll")] private static extern bool PeekMessage(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
         [DllImport("user32.dll")] private static extern uint MsgWaitForMultipleObjectsEx(uint count, ref IntPtr handles, uint milliseconds, uint wakeMask, uint flags);
-        [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CURSORINFO info);
         [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
         [DllImport("kernel32.dll")] private static extern IntPtr CreateWaitableTimerExW(IntPtr attributes, string? name, uint flags, uint access);
         [DllImport("kernel32.dll")] private static extern bool SetWaitableTimer(IntPtr timer, ref long dueTime, int period, IntPtr completion, IntPtr argument, bool resume);

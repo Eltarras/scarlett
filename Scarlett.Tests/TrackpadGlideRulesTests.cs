@@ -465,6 +465,7 @@ namespace Scarlett.Tests
             Assert.Equal(((120, 90), false), TrackpadGlideRules.Target((100, 100), (20, -10), 0, 0, 1920, 1200));
             Assert.Equal(((1919, 90), true), TrackpadGlideRules.Target((1910, 100), (20, -10), 0, 0, 1920, 1200));
             Assert.Equal(((-1920, 100), true), TrackpadGlideRules.Target((-1900, 100), (-40, 0), -1920, 0, 0, 1080));
+            Assert.Equal(((1925, 100), true), TrackpadGlideRules.Target((1925, 100), (20, 0), 0, 0, 1920, 1200)); // on the next screen already
         }
 
         [Theory]

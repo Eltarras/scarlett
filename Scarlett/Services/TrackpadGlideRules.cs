@@ -209,9 +209,13 @@ namespace Scarlett.Services
             _ => true,
         };
 
-        /// <summary>Where the pointer goes, kept on the screen the glide began on, and whether that held it back.</summary>
+        /// <summary>
+        /// Where the pointer goes, kept on the screen the glide began on, and whether that held it back. One that the finger's
+        /// last movement took to the next screen stays there.
+        /// </summary>
         internal static ((int X, int Y) To, bool Edge) Target((int X, int Y) from, (int X, int Y) by, int left, int top, int right, int bottom)
         {
+            if (from.X < left || from.X >= right || from.Y < top || from.Y >= bottom) return (from, true);
             var to = TrackpadPlaceRules.Target(from, by, left, top, right, bottom);
             return (to, to != (from.X + by.X, from.Y + by.Y));
         }
