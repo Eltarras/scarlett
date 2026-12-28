@@ -34,6 +34,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Report a problem sends everything you wrote.** What you added was cut off after 200 characters. The report now carries
+  up to 4,000, with names, addresses and keys taken out of all of it as before. Found through app reports that ended in the
+  middle of a sentence.
 - **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
@@ -74,14 +77,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+- **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
+  Command Center widget and the installer stay in English. Contributed by
+  [atrishchenkov](https://github.com/atrishchenkov).
 - **Experimental: Enhanced trackpad on the Legion Go 2.** It takes the place of Quicker trackpad and is off until you turn
   it on, also if you had Quicker trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
   Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
   missing. It now also works in Windows itself and in other programs, such as Start, Windows Settings, the Microsoft Store
   and the Xbox app, not only on Scarlett's own screens and with desktop controls. It works right after a tap, while you drag
-  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. It stays off in games,
-  except those with mouse controls, and over programs that run as administrator, and nothing is sent while a game with
-  anti-cheat is open. On the Experimental channel only. Not tried on a handheld yet.
+  with a button held, with Windows' "Enhance pointer precision" off, and at more pointer speeds. In games it works where
+  you use mouse controls, or where you turn it on: the game's **Options → Controls → Enhanced trackpad**, off at first. It
+  stays off over programs that run as administrator, and nothing is sent while a game with anti-cheat is open. On the
+  Experimental channel only. Not tried on a handheld yet.
 
 ## 0.2.9.1 (2026-12-26)
 
