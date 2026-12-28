@@ -346,11 +346,12 @@ namespace Scarlett.Services
             if (_front == null)
             {
                 _front = _ui.CreateTimer();
-                _front.Interval = TimeSpan.FromMilliseconds(PresetScreenRules.SettleMs);
                 _front.IsRepeating = false;
                 _front.Tick += (_, _) => { if (_wanted != null && CoveredNow() != _covered) Update(); };
             }
-            if (!_front.IsRunning) _front.Start();
+            if (_front.IsRunning) return;
+            _front.Interval = TimeSpan.FromMilliseconds(_covered ? PresetScreenRules.SettleToGameMs : PresetScreenRules.SettleMs);
+            _front.Start();
         }
 
         /// <summary>Whether Home covers the running game now (PresetScreenRules.Covered). UI thread.</summary>
@@ -358,10 +359,10 @@ namespace Scarlett.Services
         {
             // Scarlett's window is being minimised and restored for its frame pace: who is in front says nothing then.
             if (_menuOverGame == null || _gameStarting == null || ForegroundMonitor.Holding) return _covered;
-            var window = LaunchMonitor.Foreground;
+            var window = GameSession.PlayerForeground; // the game under Quick access while that is open
             var front = window == IntPtr.Zero ? HomeFront.None
                 : window == App.MainHwnd ? HomeFront.Scarlett
-                : PowerService.IsGameInFront(GameSession.ForegroundProcessId) ? HomeFront.Game : HomeFront.Other;
+                : PowerService.IsGameInFront(window) ? HomeFront.Game : HomeFront.Other;
             return PresetScreenRules.Covered(_covered, front, _menuOverGame(), _gameStarting(),
                 builtIn: !DeviceProfile.IsLivingRoom && BuiltInDisplay.Contains(App.MainHwnd));
         }
@@ -505,8 +506,17 @@ namespace Scarlett.Services
         {
             int? normal;
             lock (StateGate) normal = SettingsStore.Data.GamePresetNormal?.RefreshRate;
-            if (PresetScreenRules.RateToWrite(job.Values?.RefreshRate, normal, CommandCenterBridge.SavedDisplayMode().Hz, job.Covered) is not int hz) return false;
-            if (CommandCenterBridge.SetDisplayMode(0, 0, hz) is { } error)
+            // The mode goes to the main display: not to a TV or monitor that took over since this was asked for.
+            if (!BuiltInDisplay.Contains(App.MainHwnd)) return false;
+            var saved = CommandCenterBridge.SavedDisplayMode();
+            if (PresetScreenRules.RateToWrite(job.Values?.RefreshRate, normal, saved.Hz, job.Covered) is not int hz) return false;
+            if (!PresetScreenRules.MayWriteRate((saved.W, saved.H), CommandCenterBridge.CurrentDisplaySize(), job.Covered))
+            {
+                DebugLogger.Log($"[GamePreset] {job.Name} is in front again with a resolution of its own: the refresh rate is left to it");
+                return false;
+            }
+            // With the resolution Windows keeps, so a game's own full-screen one is never saved as the desktop's.
+            if (CommandCenterBridge.SetDisplayMode(saved.W, saved.H, hz) is { } error)
             {
                 DebugLogger.Log($"[GamePreset] refresh rate not changed: {error}");
                 return false;

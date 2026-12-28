@@ -19,6 +19,11 @@ namespace Scarlett.Services
         /// Short: the two good returns above were written within about a second of the game leaving the front.
         /// </summary>
         internal const int SettleMs = 150;
+        /// <summary>
+        /// The same for the game coming back in front. Longer: on the way Home, Game Bar can hand the focus to the game for
+        /// a moment before Scarlett takes it back (HomeHoldRules.RetakeEveryMs).
+        /// </summary>
+        internal const int SettleToGameMs = 400;
 
         /// <summary>
         /// Whether Scarlett's Home covers the running game. Only two things decide it: Scarlett's main window in front
@@ -28,10 +33,12 @@ namespace Scarlett.Services
         /// <param name="menuOverGame">The in-game menu is open over the game: in Scarlett's own window too, it shows the game behind it.</param>
         /// <param name="gameStarting">A game is on its way to the screen: its rate is set ahead of it, as before.</param>
         /// <param name="builtIn">Scarlett is on the device's own screen. A TV or monitor can go black for seconds at a
-        /// change of mode, so there the game's rate stays until its preset ends, as before.</param>
+        /// change of mode, so there who is in front changes nothing: a game started there keeps its preset's rate until the
+        /// preset ends, as before, and docking on Home doesn't put the game's rate on the TV.</param>
         internal static bool Covered(bool was, HomeFront front, bool menuOverGame, bool gameStarting, bool builtIn)
         {
-            if (gameStarting || !builtIn) return false;
+            if (gameStarting) return false;
+            if (!builtIn) return was;
             return front switch
             {
                 HomeFront.Game => false,
@@ -60,6 +67,14 @@ namespace Scarlett.Services
             int? rate = covered ? normal : preset ?? normal;
             return rate is > 0 && live is > 0 && rate != live ? rate : null;
         }
+
+        /// <summary>
+        /// Whether a refresh-rate-only change may be written. The game back in front with a resolution of its own on the
+        /// screen (exclusive full screen: <paramref name="current"/> isn't the <paramref name="saved"/> one Windows keeps)
+        /// owns the mode, so it is left alone. For Home the saved resolution is the right one either way.
+        /// </summary>
+        internal static bool MayWriteRate((int W, int H) saved, (int W, int H) current, bool covered) =>
+            covered || current == saved || current.W <= 0;
 
         /// <summary>
         /// A switch as PresetWriteQueue tells it from another: the same preset with Home over the game and without is two

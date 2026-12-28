@@ -1913,8 +1913,12 @@ namespace Scarlett.Services.Power
         /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>
         internal static bool IsRunningGameProcess(int pid) => Running.ContainsKey(pid);
 
-        /// <summary>The same for the program in front, also one started by a game added by hand (_frontChild). UI thread.</summary>
-        internal static bool IsGameInFront(int pid) => Running.ContainsKey(pid) || _frontChild?.Pid == pid;
+        /// <summary>
+        /// The same for the window in front: also a program started by a game added by hand (_frontChild), and a Store game,
+        /// whose frame belongs to Windows. UI thread.
+        /// </summary>
+        internal static bool IsGameInFront(IntPtr window) =>
+            DesktopControlsService.WindowProcessId(window) is var pid && pid != 0 && (Running.ContainsKey(pid) || _frontChild?.Pid == pid);
 
         private static void RemoveRunning(int pid)
         {

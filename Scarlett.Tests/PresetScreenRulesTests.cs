@@ -1,5 +1,6 @@
 using Scarlett.Models;
 using Scarlett.Services;
+using System;
 using System.Collections.Generic;
 using Xunit;
 using R = Scarlett.Services.PresetScreenRules;
@@ -25,13 +26,14 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(HomeFront.None)]          // the foreground is changing hands
-        [InlineData(HomeFront.ScarlettOther)] // Quick access or the sidebar, over the game or over Home
-        [InlineData(HomeFront.GameBar)]
-        [InlineData(HomeFront.Passing)]       // the touch keyboard, Start
-        [InlineData(HomeFront.Other)]         // Task View, another program
-        public void AnythingElseInFrontLeavesTheRateAlone(HomeFront front)
+        [InlineData(nameof(HomeFront.None))]          // the foreground is changing hands
+        [InlineData(nameof(HomeFront.ScarlettOther))] // Quick access or the sidebar, over the game or over Home
+        [InlineData(nameof(HomeFront.GameBar))]
+        [InlineData(nameof(HomeFront.Passing))]       // the touch keyboard, Start
+        [InlineData(nameof(HomeFront.Other))]         // Task View, another program
+        public void AnythingElseInFrontLeavesTheRateAlone(string inFront) // by name: the enum is internal
         {
+            var front = Enum.Parse<HomeFront>(inFront);
             Assert.False(Covered(false, front));
             Assert.True(Covered(true, front));
         }
@@ -50,11 +52,20 @@ namespace Scarlett.Tests
             Assert.False(Covered(true, HomeFront.Scarlett, starting: true));
 
         [Fact]
-        public void OnATvOrMonitorTheGamesRateStays()
+        public void OnATvOrMonitorWhoIsInFrontChangesNothing()
         {
-            Assert.False(Covered(false, HomeFront.Scarlett, builtIn: false));
-            Assert.False(Covered(true, HomeFront.Other, builtIn: false)); // docked meanwhile
+            Assert.False(Covered(false, HomeFront.Scarlett, builtIn: false)); // the game's rate stays
+            Assert.True(Covered(true, HomeFront.Scarlett, builtIn: false));   // docked on Home: the game's isn't put on the TV
+            Assert.True(Covered(true, HomeFront.Game, builtIn: false));
         }
+
+        [Theory]
+        [InlineData(1920, 1200, false, true)]
+        [InlineData(1280, 720, false, false)] // the game set its own resolution as it came back: its mode is left alone
+        [InlineData(1280, 720, true, true)]   // Home gets the resolution Windows keeps
+        [InlineData(0, 0, false, true)]       // not known
+        public void AGamesOwnFullScreenResolutionIsLeftAlone(int w, int h, bool covered, bool write) =>
+            Assert.Equal(write, R.MayWriteRate((1920, 1200), (w, h), covered));
 
         [Fact]
         public void OnlyTheRefreshRateIsTheNormalOneBehindHome()
