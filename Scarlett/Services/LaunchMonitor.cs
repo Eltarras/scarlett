@@ -735,7 +735,7 @@ namespace Scarlett.Services
             _progressDialog = null;
             _xboxScreen = false;
             _xboxApp = IntPtr.Zero;
-            bool watchXboxApp = _game.Source == GameSource.Xbox && !_game.IsApp;
+            bool watchXboxApp = _game.Source == GameSource.Xbox && Library.TitleKinds.IsGameAtHeart(_game);
             _minimizedGameWindow = IntPtr.Zero;
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();

@@ -444,7 +444,7 @@ namespace Scarlett.Pages
             Lifetime.On(() => Services.Updates.GameUpdates.Changed += OnGameUpdatesChanged,
                 () => Services.Updates.GameUpdates.Changed -= OnGameUpdatesChanged, "GameUpdates.Changed");
             Action<string> epicHasIt = appName => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("Epic0IsReady",
-                LibraryService.Games.FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
+                LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
             Lifetime.On(() => EpicHandovers.TakenOver += epicHasIt, () => EpicHandovers.TakenOver -= epicHasIt, "EpicHandovers.TakenOver");
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
@@ -795,6 +795,7 @@ namespace Scarlett.Pages
             }
             NoteStartInFront();
             if (foreground) _discordQuestion.OfferSoon();
+            if (foreground) ReadSteamListSoon(LibraryRefresh.AfterFrontMs); // ShellPage.SteamList.cs
         }
 
         private void RefreshPresentation()

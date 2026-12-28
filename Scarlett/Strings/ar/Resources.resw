@@ -5116,6 +5116,38 @@ X / Y · X / Y
     <value>عادت {0} إلى مكتبتك</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>نقل إلى التطبيقات</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>لما ليس لعبة. لا تظهر التطبيقات في الرئيسية، وليس لها وقت لعب ولا إعداد مسبق للعبة ولا استئناف سريع.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>نقل إلى الألعاب</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>يضعه في الرئيسية ومع ألعابك، مع وقت اللعب وإعداد مسبق للعبة والاستئناف السريع.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>أنت من نقله إلى هنا. هذا يعيده إلى مكانه السابق.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>تم نقل {0}. ستجده في المكتبة ← التطبيقات.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} الآن مع ألعابك</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} معلّقة. استأنفها أو أغلقها أولاً، ثم انقلها.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>لم يتغير الاسم</value>
     <comment>ShellPage.Panels.cs</comment>

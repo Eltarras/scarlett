@@ -85,6 +85,7 @@
     <Compile Include="../Scarlett/Controls/ShelfWindow.cs" Link="Controls/ShelfWindow.cs" />
     <Compile Include="../Scarlett/Controls/ArtDecode.cs" Link="Controls/ArtDecode.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
+    <Compile Include="../Scarlett/Services/Library/TitleKinds.cs" Link="Library/TitleKinds.cs" />
     <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
     <Compile Include="../Scarlett/Services/LauncherWindows.cs" Link="Services/LauncherWindows.cs" />
@@ -197,6 +198,7 @@
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyControllerReturnRules.cs" Link="Devices/Ally/AllyControllerReturnRules.cs" />
     <!-- Controller mapping and input: the bytes for the Ally's chip, the maps' edits, pads told apart, raw reports read. -->
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyReadiness.cs" Link="Devices/Ally/AllyReadiness.cs" />
     <Compile Include="../Scarlett/Services/ButtonMaps.cs" Link="Services/ButtonMaps.cs" />
     <Compile Include="../Scarlett/Services/PadButtonNumbers.cs" Link="Services/PadButtonNumbers.cs" />
     <Compile Include="../Scarlett/Services/RawReportsStandIn.cs" Link="Services/RawReportsStandIn.cs" />
