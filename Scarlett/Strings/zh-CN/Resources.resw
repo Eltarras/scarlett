@@ -8494,6 +8494,21 @@ X / Y · X / Y
     <value>Scarlett 无法检查此游戏是否带有反作弊，因此保持关闭。</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>触控板速度</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>手指移动时指针移动的距离。关闭 Scarlett 后，会恢复您在 Windows 中的速度。</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>指针加速</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>开启：手指越快，指针移动得越远。关闭：无论快慢，距离都相同。关闭时，在 Scarlett 运行期间，已连接鼠标的“提高指针精确度”也会关闭。此时您选择的触控板速度也会作用于鼠标。</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Scarlett 防误触（实验性）</value>
   </data>

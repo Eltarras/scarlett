@@ -186,6 +186,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   you use mouse controls, or where you turn it on: the game's **Options → Controls → Enhanced trackpad**, off at first. It
   stays off over programs that run as administrator, and nothing is sent while a game with anti-cheat is open. On the
   Experimental channel only. Not tried on a handheld yet.
+- **Experimental: trackpad speed and pointer acceleration on the Legion Go 2.** Two rows under Enhanced trackpad while it is
+  on. **Trackpad speed** goes from 1 to 10, or stays as you have it in Windows. **Pointer acceleration** off moves the
+  pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected
+  mouse. Both change Windows' own settings while Scarlett runs, and yours come back when you turn them off, when Scarlett
+  closes, and if it crashes. They need Windows 11 24H2 or newer. Not tried on a handheld yet.
 - **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
   Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
   them were plain coloured tiles before.

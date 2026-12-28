@@ -50,6 +50,8 @@ namespace Scarlett.Services
             TrackpadStartInput.MouseLeft = () => dispatcher.TryEnqueue(() => { if (!_on) Lend(false); });
             TrackpadStartInput.PointerHidden = () => PointerHider.Parked;
             TrackpadStartInput.Landed = Landed;
+            WindowsTouchpad.Changed = TrackpadStartInput.ReadAgain;
+            WindowsTouchpad.PlayersAgain = (asked, speed, acceleration) => dispatcher.TryEnqueue(() => { if (_dispatcher != null) RowsBack(asked, speed, acceleration); });
             ForegroundMonitor.Changed += Refresh;
             SettingsStore.Changed += Later;
             QuickResume.Changed += Later;
@@ -68,7 +70,8 @@ namespace Scarlett.Services
             GameControlsService.Checked -= CheckedGame;
             Interlocked.Increment(ref _ask);
             TrackpadStartInput.Stop();
-            WindowsPalmRejection.Close();
+            var (speed, acceleration) = WindowsTouchpad.Close();
+            RowsBack(TrackpadWants.Nothing, speed, acceleration);
         }
 
         private static void Later() => _dispatcher?.TryEnqueue(Refresh);
@@ -93,7 +96,29 @@ namespace Scarlett.Services
             bool off = WindowsPalmRules.OffNow(SettingsStore.Data.TrackpadPalmRejection, PalmOffered, DesktopControlsService.Active);
             if (_dispatcher == null || _windowsPalm == off) return;
             _windowsPalm = off;
-            WindowsPalmRejection.Set(off, Windows.Storage.ApplicationData.Current.LocalFolder.Path);
+            WindowsTouchpad.SetPalm(off, Windows.Storage.ApplicationData.Current.LocalFolder.Path);
+        }
+
+        /// <summary>Trackpad speed and Pointer acceleration, while Enhanced trackpad is on: in Windows' own settings, everywhere.</summary>
+        private static void Pointer()
+        {
+            if (_dispatcher == null) return;
+            var data = SettingsStore.Data;
+            WindowsTouchpad.Want(data.EnhancedTrackpad && Offered
+                ? new TrackpadWants(WindowsTouchpadRules.Speed(data.TrackpadSpeed), data.TrackpadAcceleration) : TrackpadWants.Nothing,
+                Windows.Storage.ApplicationData.Current.LocalFolder.Path);
+        }
+
+        /// <summary>The player changed it in Windows meanwhile: "As in Windows" or On again, unless the row was moved since.</summary>
+        private static void RowsBack(TrackpadWants asked, bool speed, bool acceleration)
+        {
+            var data = SettingsStore.Data;
+            speed &= data.TrackpadSpeed != null && (asked.Speed == null || asked.Speed == data.TrackpadSpeed);
+            acceleration &= !data.TrackpadAcceleration;
+            if (!speed && !acceleration) return;
+            if (speed) data.TrackpadSpeed = null;
+            if (acceleration) data.TrackpadAcceleration = true;
+            SettingsStore.Save();
         }
 
         /// <summary>Look again at whether movement may be sent: also after desktop controls went on or off.</summary>
@@ -110,6 +135,7 @@ namespace Scarlett.Services
         private static void Refresh(bool waits, bool started = false)
         {
             Palm();
+            Pointer();
             // While Scarlett's window is put away for a moment, who is in front says nothing; the news comes afterwards.
             if (_dispatcher is not { } dispatcher || ForegroundMonitor.Holding) return;
             int ask = Interlocked.Increment(ref _ask);
@@ -118,6 +144,7 @@ namespace Scarlett.Services
             if (front != IntPtr.Zero) GetWindowThreadProcessId(front, out pid);
             bool own = pid == (uint)Environment.ProcessId;
             TrackpadStartInput.ScarlettInFront = own;
+            if (own) WindowsTouchpad.Look();
             var facts = new TrackpadStartFacts(SettingsStore.Data.EnhancedTrackpad, ExperimentalFeatures.Channel, Device,
                 SettingsStore.Data.EnhancedTrackpad ? Front(front) : ScarlettScreens.IsScreen(front) ? TrackpadFront.Scarlett : TrackpadFront.Unknown,
                 DesktopControlsService.Active, own ? false : null, null);

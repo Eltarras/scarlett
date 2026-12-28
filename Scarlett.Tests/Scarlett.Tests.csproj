@@ -311,6 +311,8 @@
     <Compile Include="../Scarlett/Services/PalmRules.cs" Link="Services/PalmRules.cs" />
     <Compile Include="../Scarlett/Services/PalmLog.cs" Link="Services/PalmLog.cs" />
     <Compile Include="../Scarlett/Services/WindowsPalmRules.cs" Link="Services/WindowsPalmRules.cs" />
+    <!-- Trackpad speed and Pointer acceleration, in Windows' own settings -->
+    <Compile Include="../Scarlett/Services/WindowsTouchpadRules.cs" Link="Services/WindowsTouchpadRules.cs" />
     <Compile Include="../Scarlett/Services/LosslessScalingRules.cs" Link="Services/LosslessScalingRules.cs" />
     <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />

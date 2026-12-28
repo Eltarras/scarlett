@@ -8626,6 +8626,21 @@ Menu · M    View · V</value>
     <value>Scarlett non può verificare se questo gioco ha un anti-cheat, quindi resta disattivato.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Velocità del touchpad</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Quanto si sposta il puntatore quando muovi il dito. La tua velocità di Windows torna alla chiusura di Scarlett.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Accelerazione del puntatore</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>On: più veloce è il dito, più lontano va il puntatore. Off: la stessa distanza a qualsiasi velocità. Off disattiva anche Aumenta precisione puntatore per un mouse collegato mentre Scarlett è in esecuzione. In tal caso la velocità del touchpad che scegli vale anche per il mouse.</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rifiuto del palmo di Scarlett (sperimentale)</value>
   </data>

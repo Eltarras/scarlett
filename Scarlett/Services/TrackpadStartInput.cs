@@ -82,6 +82,7 @@ namespace Scarlett.Services
         private static bool _touching, _sentThisTouch;
         private static long _settingsAt = long.MinValue;
         private static bool _padOn, _settingsInGame, _settingsView;
+        private static volatile bool _readAgain;
         private static bool _placing; // for this touch, instead of sending: at speeds where what is sent doesn't go as far as Windows' own
 
         /// <summary>Start or stop sending what Windows leaves out, and counting for palm rejection. Any thread; doing it again changes nothing.</summary>
@@ -478,12 +479,16 @@ namespace Scarlett.Services
         private static bool ButtonDown() => Down(0x01) || Down(0x02) || Down(0x04); // left, right, middle
         private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 
+        /// <summary>Scarlett changed Windows' settings (WindowsTouchpad): the next touch reads them again. Any thread.</summary>
+        internal static void ReadAgain() => _readAgain = true;
+
         /// <summary>The touchpad is on in Windows, and how fast the pointer goes with it and with a mouse.</summary>
         private static void ReadSettings()
         {
             long now = Environment.TickCount64;
             bool view = _inGame && !PointerDrawn();
-            if (_settingsAt != long.MinValue && now - _settingsAt < SettingsMs && _settingsInGame == _inGame && _settingsView == view) return;
+            if (!_readAgain && _settingsAt != long.MinValue && now - _settingsAt < SettingsMs && _settingsInGame == _inGame && _settingsView == view) return;
+            _readAgain = false; // before reading: a change from here on asks again
             (_settingsAt, _settingsInGame, _settingsView) = (now, _inGame, view);
             const uint GetTouchpad = 0xAE, GetMouseSpeed = 0x70, GetMouse = 0x03;
             var pad = new int[11];
@@ -496,12 +501,15 @@ namespace Scarlett.Services
             if (!SystemParametersInfo(GetMouse, 0, mouse, 0) || !SystemParametersInfo(GetMouseSpeed, 0, speed, 0)) _padOn = false;
             // Where what is sent wouldn't go as far as Windows' own movement, the pointer would jump at the start of a stroke.
             // It is placed then: that has a curve of its own, which needs only the touchpad's speed. Nothing to be done in a game.
-            double? factor = TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0, steps: view);
+            // Without acceleration Windows' own movement is as plain as what is sent, so that fits as it is.
+            bool plain = TrackpadStartSpeed.Plain((pad[4] & TrackpadStartSpeed.FollowsPrecision) != 0, mouse[2] != 0);
+            double? factor = TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0, plain, steps: view);
             _placing = _way == Way.Send && factor == null;
             if (_padOn && pad[6] is >= 1 and <= 20 && !(_placing && _settingsInGame))
             {
                 Rules.Speed = _way == Way.Place || _placing ? 1 : factor!.Value;
                 Curve.TouchpadSpeed = pad[6];
+                Curve.Plain = plain ? TrackpadStartSpeed.MouseShare(speed[0]) : null;
             }
             else
             {

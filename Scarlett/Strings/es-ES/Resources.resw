@@ -2759,6 +2759,21 @@
     <value>Scarlett no puede comprobar si este juego tiene antitrampas, así que esto sigue desactivado.</value>
     <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
   </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Velocidad del panel táctil</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Cuánto avanza el puntero al mover el dedo. Tu velocidad de Windows vuelve al cerrar Scarlett.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Aceleración del puntero</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>Activado: cuanto más rápido va el dedo, más lejos llega el puntero. Desactivado: la misma distancia a cualquier velocidad. Al desactivarlo, también se desactiva Mejorar precisión del puntero para un ratón conectado mientras Scarlett está en ejecución. La velocidad del panel táctil que elijas se aplica entonces también al ratón.</value>
+  </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Rechazo de la palma de Scarlett (experimental)</value>
   </data>
