@@ -2111,7 +2111,7 @@
   <data name="AchievementPopupStyleDetail" xml:space="preserve"><value>Cómo se ve el aviso.</value></data>
   <data name="AchievementPopupPositionDetail" xml:space="preserve"><value>Dónde aparece sobre el juego.</value></data>
   <data name="AchievementPopupsOffNote" xml:space="preserve"><value>Los avisos están desactivados. Tus desbloqueos siguen apareciendo en Biblioteca → Logros.</value></data>
-  <data name="AchievementSampleName" xml:space="preserve"><value>Fuera de la ruta</value></data>
+  <data name="AchievementSampleName" xml:space="preserve"><value>Una luz en la niebla</value></data>
   <data name="AchievementPopupsLater" xml:space="preserve"><value>Izquierda / Derecha  Cambiar   ·   Puedes cambiarlo más tarde en {0}.</value></data>
   <data name="DiscordDontAskAgain" xml:space="preserve"><value>No volver a preguntar</value></data>
   <data name="DesktopControls" xml:space="preserve"><value>Controles de escritorio</value></data>

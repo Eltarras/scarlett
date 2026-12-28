@@ -17,7 +17,7 @@ namespace Scarlett.Services
     /// <summary>
     /// How the tabs of Quick access and the full menu are ordered from the player's arrangement (Settings → In game →
     /// Arrange tabs): one order everywhere the tabs show. A tab is known by its key: a built-in one by its entry ID
-    /// (GameMenuEntries.Tabs: "game", "achievements" and the others), a plugin's by its own ("pluginid/tabid").
+    /// (GameMenuEntries.Tabs: "game", "performance" and the others), a plugin's by its own ("pluginid/tabid").
     /// Game and System can't be hidden, and at least <see cref="MinShown"/> tabs stay shown. A key stays in the saved
     /// order while its plugin is turned off or removed, so the tab comes back in its place. No XAML: linked into the tests.
     /// </summary>
