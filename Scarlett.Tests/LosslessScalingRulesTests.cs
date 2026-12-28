@@ -899,5 +899,36 @@ namespace Scarlett.Tests
             Assert.Empty(again);
             Assert.False(scaling);
         }
+
+        // ── The game stays in view while Lossless Scaling starts ────────
+
+        [Fact]
+        public void OnlyAWindowOverTheGameIsMinimized()
+        {
+            Assert.True(LosslessScalingRules.InTheWay(visible: true, minimized: false, topmost: false));
+            Assert.False(LosslessScalingRules.InTheWay(visible: true, minimized: false, topmost: true)); // the scaled output
+            Assert.False(LosslessScalingRules.InTheWay(visible: true, minimized: true, topmost: false));
+            Assert.False(LosslessScalingRules.InTheWay(visible: false, minimized: false, topmost: false));
+        }
+
+        [Fact]
+        public void KnowsLosslessScalingIsUpWithoutItsWindowInView()
+        {
+            var main = new ScreenBox(100, 100, 1150, 650);
+            Assert.True(LosslessScalingRules.IsUp(visible: true, hasTitle: true, main, toTray: false)); // minimized counts as visible
+            Assert.False(LosslessScalingRules.IsUp(visible: false, hasTitle: true, main, toTray: false)); // made, but not shown yet
+            Assert.True(LosslessScalingRules.IsUp(visible: false, hasTitle: true, main, toTray: true));
+            Assert.False(LosslessScalingRules.IsUp(visible: false, hasTitle: false, main, toTray: true));
+            Assert.False(LosslessScalingRules.IsUp(visible: false, hasTitle: true, new ScreenBox(0, 0, 0, 0), toTray: true)); // a helper window
+        }
+
+        [Fact]
+        public void ReadsMinimizeToTray()
+        {
+            Assert.False(LosslessScalingRules.MinimizesToTray(RealText));
+            Assert.True(LosslessScalingRules.MinimizesToTray(RealText.Replace("<MinimizeToTray>false<", "<MinimizeToTray>true<")));
+            Assert.False(LosslessScalingRules.MinimizesToTray(null));
+            Assert.False(LosslessScalingRules.MinimizesToTray("<Settings>"));
+        }
     }
 }
