@@ -278,8 +278,12 @@ namespace Scarlett.Services
                 if (wParam.ToInt64() == 2 /* GIDC_REMOVAL */) Left[lParam] = Environment.TickCount64;
                 else Left.Remove(lParam);
                 RefreshPresence(); // a pad arrived or left: the screens' button faces follow
-                if (wParam == (IntPtr)1 /* GIDC_ARRIVAL, by Windows' headers */ && PadArrivals.Current.Arrived(DeviceName(lParam), Environment.TickCount64) is { } arrived)
+                if (wParam == (IntPtr)1 /* GIDC_ARRIVAL, by Windows' headers */ && DeviceName(lParam) is var path
+                    && PadArrivals.Current.Arrived(path, Environment.TickCount64) is { } arrived)
+                {
                     DebugLogger.Log($"[Pad] {arrived}");
+                    ScreenLights.ScreenLightsService.PadArrived(path);
+                }
             }
             if (msg == 0x00FF /* WM_INPUT */)
             {

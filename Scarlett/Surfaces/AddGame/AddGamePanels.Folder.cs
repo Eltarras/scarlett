@@ -61,7 +61,7 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 var programs = ManualLibrary.Entries.Where(e => e.LaunchKind == LaunchKind.Exe).Select(e => e.LaunchTarget).ToList();
-                var installDirs = LibraryService.Games.Where(g => g.Source != GameSource.Manual && !string.IsNullOrEmpty(g.InstallDir))
+                var installDirs = LibraryService.Games.Concat(LibraryService.Apps).Where(g => g.Source != GameSource.Manual && !string.IsNullOrEmpty(g.InstallDir))
                     .Select(g => g.InstallDir!).ToList();
                 var addable = games.Where(g => !GameFolderScan.InLibrary(g, programs, installDirs)).ToList();
                 var rows = new List<PadRow>();

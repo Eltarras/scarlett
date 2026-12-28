@@ -74,7 +74,7 @@ namespace Scarlett.Surfaces
             bool applying = false;
             void EditSearch()
             {
-                if (!applying) OpenArtworkSearch(currentSearch ?? g.MatchName, query => _ = SearchAsync(query));
+                if (!applying) OpenArtworkSearch(currentSearch ?? g.LookupName, query => _ = SearchAsync(query));
             }
             searchButton.Click += (_, _) => EditSearch();
             ownButton.Click += (_, _) => ChooseOwn();

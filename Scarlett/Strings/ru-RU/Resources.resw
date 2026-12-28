@@ -5218,6 +5218,38 @@ Menu · M    View · V</value>
     <value>{0} снова в вашей библиотеке</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>Переместить в «Приложения»</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>Если это не игра. Приложений нет на «Главной», и у них нет времени в игре, профиля игры и быстрого возобновления.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>Переместить в «Игры»</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>Появится на «Главной» и среди игр: с временем в игре, профилем игры и быстрым возобновлением.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>Вы переместили это сюда. Так оно вернётся на прежнее место.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>Перемещено: {0}. Найдите в разделе «Библиотека → Приложения».</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} теперь среди ваших игр</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>Игра {0} приостановлена. Сначала возобновите или закройте её, потом перемещайте.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>Имя не изменено</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -6397,6 +6429,38 @@ Menu · M    View · V</value>
   <data name="StickLightingEffect" xml:space="preserve">
     <value>Эффект</value>
     <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Цвета с экрана в играх</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>В играх подсветка берёт цвета из изображения, отставая примерно на полсекунды. В остальное время, а также при заряде батареи ниже 20% и при включённой экономии энергии она такая, как вы выбрали. Постоянно меняющийся свет может кому-то мешать.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Отключилось само: пока подсветка менялась, у геймпада возникли неполадки. Включите, чтобы попробовать снова</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Нужно, чтобы для «{0}» было выбрано «{1}»</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Стороны</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Каждый стик может следовать за своей половиной изображения, или оба могут светиться одним цветом.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Левый и правый отдельно</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Один цвет</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
   </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>Постоянный</value>
@@ -10498,6 +10562,30 @@ Menu · M    View · V</value>
     <value>Скачивает последнюю проверенную версию установщика и переустанавливает Scarlett. Перед заменой файлов установщик спросит разрешение.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Удалить виджет Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Сделайте это перед удалением Scarlett, иначе Windows оставит виджет.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>Удалить виджет Scarlett из Game Bar? Он вернётся при следующем обновлении или после «Восстановить Scarlett».</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Удаление виджета…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>Виджет Game Bar удалён</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>Не удалось удалить виджет. Удалите Scarlett Command Center в параметрах Windows → Приложения → Установленные приложения.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="Microphone" xml:space="preserve">
     <value>Микрофон</value>
     <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: the default recording device, On or Muted; A mutes it or turns it back on</comment>
@@ -12414,6 +12502,10 @@ Menu · M    View · V</value>
     <value>Игры из GOG, Ubisoft, EA и Battle.net, а также игры Epic, установленные через собственный лаунчер Epic, обновляются этими лаунчерами и здесь не отображаются.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher тоже обновляет свои игры сам.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Сначала закройте или приостановите игру, затем проверьте обновления.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -13191,6 +13283,9 @@ Menu · M    View · V</value>
   <data name="EpicInstallThere0" xml:space="preserve">
     <value>{0} запускается через лаунчер Rockstar, который принимает только игры, установленные через Epic Games Launcher. Установите игру там. После установки она появится в библиотеке Scarlett, и её можно будет запустить кнопкой «Играть».</value>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic устанавливает эту игру</value>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Установить через Epic Games Launcher</value>
   </data>
@@ -13217,5 +13312,29 @@ Menu · M    View · V</value>
   </data>
   <data name="EpicUninstallThere0" xml:space="preserve">
     <value>Подтвердите удаление игры {0} в Epic Games Launcher.</value>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>Гибернация</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>Отключает питание примерно через минуту, чтобы батарея не разряжалась. Запуск займёт чуть больше времени.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>Отключает питание, чтобы батарея не разряжалась. Запуск займёт чуть больше времени.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>Перевести устройство в гибернацию?</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>В прошлый раз устройству не удалось выйти из гибернации. Если это повторится, открытые игры закроются без сохранения.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>Гибернация не удалась</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
   </data>
 </root>

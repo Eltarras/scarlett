@@ -444,7 +444,7 @@ namespace Scarlett.Pages
             Lifetime.On(() => Services.Updates.GameUpdates.Changed += OnGameUpdatesChanged,
                 () => Services.Updates.GameUpdates.Changed -= OnGameUpdatesChanged, "GameUpdates.Changed");
             Action<string> epicHasIt = appName => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("Epic0IsReady",
-                LibraryService.Games.FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
+                LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
             Lifetime.On(() => EpicHandovers.TakenOver += epicHasIt, () => EpicHandovers.TakenOver -= epicHasIt, "EpicHandovers.TakenOver");
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
@@ -788,8 +788,14 @@ namespace Scarlett.Pages
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
+            if (_gamePageBehind && LauncherIsActive)
+            {
+                _gamePageBehind = false;
+                _gamePage.Refresh();
+            }
             NoteStartInFront();
             if (foreground) _discordQuestion.OfferSoon();
+            if (foreground) ReadSteamListSoon(LibraryRefresh.AfterFrontMs); // ShellPage.SteamList.cs
         }
 
         private void RefreshPresentation()
@@ -1307,8 +1313,12 @@ namespace Scarlett.Pages
             _homeSurface.Build();
             _librarySurface.Build();
             UpdateFooter();
+            _gamePageBehind = !LauncherIsActive;
             if (LauncherIsActive) _gamePage.Refresh();
         }
+
+        /// <summary>The library changed while something else was in front (a store's launcher installing the game, say): the game's page follows when Scarlett is back.</summary>
+        private bool _gamePageBehind;
 
         /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)

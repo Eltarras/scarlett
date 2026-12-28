@@ -69,6 +69,11 @@ namespace Scarlett.Models
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
+        /// The device couldn't come back from its last hibernate: the Hibernate tile asks before it does it again, until one
+        /// has worked.
+        /// </summary>
+        public bool HibernateAskFirst { get; set; }
+        /// <summary>
         /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
@@ -180,6 +185,12 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool StickLightsAwakeOnly { get; set; }
         /// <summary>
+        /// Match the screen in games switched itself off, because the controller had trouble while the lights changed
+        /// (ScreenLights.LightsGuard). Settings says so until the player switches it on again.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool StickLightsScreenTrouble { get; set; }
+        /// <summary>
         /// On an Ally whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them, an id from
         /// StickLightingLamps (ModeController, ModeWindows). Null: the default, on the controller.
         /// </summary>
@@ -283,6 +294,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameBehindScarlett { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
+        /// <summary>Titles you moved between Games and Apps (by game key): true, to Apps. Replaced, never changed in place (TitleKinds).</summary>
+        public Dictionary<string, bool> TitlesMoved { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
