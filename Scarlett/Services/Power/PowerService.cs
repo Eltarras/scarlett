@@ -134,7 +134,7 @@ namespace Scarlett.Services.Power
         /// Armoury Crate has the buttons, because the player chose that and it is in control: Scarlett writes nothing to
         /// the controller chip (<see cref="ControlSoftware.MakerHasButtons"/>). Read on any thread.
         /// </summary>
-        internal static bool MakerHasButtons => GameControllerMapping.HardwareRemappingAvailable && (_handingButtons
+        internal static bool MakerHasButtons => GameControllerMapping.BackButtonsMappable && (_handingButtons
             || ControlSoftware.MakerHasButtons(SettingsStore.Data.ArmouryCrateHasButtons, ScarlettControl, _seenStatus));
 
         /// <summary>Another app has the controller's button mapping: a third-party one in control, or Armoury Crate by choice.</summary>
@@ -144,8 +144,8 @@ namespace Scarlett.Services.Power
         internal static (string? App, bool CanChoose) ButtonsOwner =>
             ControlSoftware.ButtonsOwner(ControlStatus, SettingsStore.Data.ArmouryCrateHasButtons);
 
-        /// <summary>There is a choice to show: an Ally whose chip Scarlett writes, with Armoury Crate on it.</summary>
-        internal static bool ButtonsOwnerShown => GameControllerMapping.HardwareRemappingAvailable
+        /// <summary>There is a choice to show: an Ally whose chip Scarlett writes (an X20 while M1 and M2 are Scarlett's), with Armoury Crate on it.</summary>
+        internal static bool ButtonsOwnerShown => GameControllerMapping.BackButtonsMappable
             && ControlApps.Current.Any(app => app.Maker && (app.Installed || app.Running));
 
         /// <summary>
@@ -540,7 +540,7 @@ namespace Scarlett.Services.Power
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
             steps.Reach(ControlSwitchStep.Approve);
-            bool givesButtons = makerOn && SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+            bool givesButtons = makerOn && SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.BackButtonsMappable;
             bool wasInFront = _launcherInFront;
             void OnStep(string marker)
             {
@@ -614,7 +614,7 @@ namespace Scarlett.Services.Power
         {
             if (_gameDispatcher is not { } ui) return;
             string mode = controls switch { true => "written", false => "not written", _ => "left alone" };
-            Action? again = makerOn && GameControllerMapping.HardwareRemappingAvailable
+            Action? again = makerOn && GameControllerMapping.BackButtonsMappable
                 ? () => { if (!MakerHasButtons && !ThirdPartyHasButtons) _ = ResetAllyControlsAsync($"{OemSoftware} has started"); } : null;
             ui.TryEnqueue(() => AfterSwitch.Watch(ui, what, wasInFront, mode, again));
         }
@@ -649,7 +649,7 @@ namespace Scarlett.Services.Power
         /// stay the way it left them (in mouse mode when no game was in front, perhaps with its own button mapping). Make
         /// them a gamepad again and write Scarlett's mapping, where it writes one. Logs one line, saying
         /// <paramref name="why"/>. Whether the controller took the mode, or null when it was left alone: in first-run setup,
-        /// and where Scarlett writes no mapping (the X20), since a mode change may cost the player theirs. There
+        /// and on the X20, where Scarlett writes M1 and M2 at most, since a mode change may cost the player their mapping. There
         /// <see cref="MouseMode"/> sets it when the controls are stuck. <paramref name="lights"/>: an app that sets the
         /// lights too was there, so they are written again even so.
         /// </summary>
@@ -663,8 +663,10 @@ namespace Scarlett.Services.Power
             }
             if (!GameControllerMapping.HardwareRemappingAvailable)
             {
-                DebugLogger.Log($"[Power] {why}: Scarlett writes no button mapping here, so the controls are left as they are unless they are stuck as a mouse");
+                bool backs = GameControllerMapping.X20BackButtonsOn;
+                DebugLogger.Log($"[Power] {why}: Scarlett writes {(backs ? "only M1 and M2" : "no button mapping")} here, so the controls are left as they are unless they are stuck as a mouse");
                 if (lights) _gameDispatcher?.TryEnqueue(GameControllerMapping.Rewrite);
+                else if (backs) _gameDispatcher?.TryEnqueue(GameControllerMapping.RewriteX20BackButtons);
                 return null;
             }
             bool ok = false;
@@ -782,7 +784,7 @@ namespace Scarlett.Services.Power
             try
             {
                 if (ScarlettControl) return false;
-                bool givesButtons = SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+                bool givesButtons = SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.BackButtonsMappable;
                 bool wasInFront = _launcherInFront;
                 void OnStep(string marker)
                 {

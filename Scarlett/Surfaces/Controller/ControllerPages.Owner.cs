@@ -53,7 +53,7 @@ namespace Scarlett.Surfaces
                 new()
                 {
                     Label = "Scarlett",
-                    Detail = L10n.Get("ScarlettControlsButtonsDescription"),
+                    Detail = L10n.Get(ControllerMap.ChipRemapping ? "ScarlettControlsButtonsDescription" : "ScarlettControlsButtonsX20Description"),
                     Value = () => PowerService.ButtonsOwner.App == null ? "✓" : "",
                     Blocked = HeldByOther,
                     Preview = preview,
@@ -62,7 +62,7 @@ namespace Scarlett.Surfaces
                 new()
                 {
                     Label = "Armoury Crate",
-                    Detail = L10n.Get("ArmouryCrateControlsButtonsDescription"),
+                    Detail = L10n.Get(ControllerMap.ChipRemapping ? "ArmouryCrateControlsButtonsDescription" : "ArmouryCrateControlsButtonsX20Description"),
                     Value = () => ControllerMap.LeftToMaker ? "✓" : "",
                     // Switched off although it is the one in control (a switch that didn't finish, or Handheld Companion
                     // was closed): it has performance control by name, so the usual reason would send people in circles.

@@ -13,6 +13,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
+  buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
+  and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's
+  or M2's own page. What you set for M1 and M2 in Armoury Crate stops working while it is on, and so may its shortcuts with M1
+  or M2 held; Armoury Crate's own settings aren't changed. Scarlett writes no other button, and Secondary function isn't
+  available for M1 and M2 on the X20. If the controller isn't found or refuses, Settings says so. **Nobody has tried this on
+  an X20 yet**, so please tell us how it goes. Reported by Monster on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
@@ -36,8 +43,8 @@ tell us on Discord how it goes.
   to the normal rate while you are on Home and sets the game's again when you return to it. A Legion Go 2's screen
   often stayed at the game's rate after that, also when the game was suspended or closed. Scarlett now notices and frees it
   by switching to another resolution and straight back, so the picture may flicker once, a few seconds after you leave
-  the game. That switch freed a Legion Go 2's screen every time we tried it by hand; Scarlett doing it by itself isn't
-  tried yet.
+  the game, and can sit a little too high for a second or two. Tried on a Legion Go 2 with Forza Horizon 6 at 30 and
+  60 Hz: the screen came free every time.
 - **Experimental: Enhanced trackpad on the Legion Go 2.** Windows leaves out the start of every stroke on the trackpad, so a
   short flick can do nothing. Scarlett now adds what is missing everywhere: on its own screens, on the desktop, in other
   programs and in games. It takes the place of Quicker trackpad and is off until you turn it on, also if you had Quicker
