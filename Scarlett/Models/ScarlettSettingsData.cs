@@ -153,6 +153,12 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool ArmouryCrateHasButtons { get; set; }
+        /// <summary>ROG Xbox Ally X20: M1 and M2 are set in Scarlett (Devices.AllyRemapping; Experimental channel). Off until the player turns it on.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20BackButtons { get; set; }
+        /// <summary>The X20's controller has Scarlett's M1 and M2, also over a restart: they are to be given back once the option is off.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20BackButtonsWritten { get; set; }
         /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StickLighting? StickLighting { get; set; }

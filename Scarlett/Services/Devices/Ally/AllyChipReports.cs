@@ -19,6 +19,8 @@ namespace Scarlett.Services.Devices
         private const byte CmdSetMapping = 0x02, CmdControllerDisabled = 0x0B, CmdSetTriggerRange = 0x05;
         private const byte CmdSetMode = 0x01, ModeGamepad = 0x01;
         private const byte TypeNone = 0, TypePad = 1, TypeKeyboard = 2;
+        /// <summary>The back buttons' pair: M2 (left), then M1 (right).</summary>
+        internal const byte BackPair = 0x08;
 
         /// <summary>Pairs as the chip groups them: (pair index, first button, second button). Left back = M2 (first).</summary>
         private static readonly (byte Pair, GamepadInputId First, GamepadInputId Second)[] Pairs =
@@ -29,7 +31,7 @@ namespace Scarlett.Services.Devices
             (0x04, GamepadInputId.LB, GamepadInputId.RB),
             (0x05, GamepadInputId.A, GamepadInputId.B),
             (0x06, GamepadInputId.X, GamepadInputId.Y),
-            (0x08, GamepadInputId.BackLeft, GamepadInputId.BackRight),
+            (BackPair, GamepadInputId.BackLeft, GamepadInputId.BackRight),
         };
 
         /// <summary>Controller outputs the chip can produce.</summary>
@@ -70,6 +72,13 @@ namespace Scarlett.Services.Devices
                 wanted.Add(new(pair, new AllyChipWrites.PairMapping(a.Type, a.Code, b.Type, b.Code)));
             }
             return wanted;
+        }
+
+        /// <summary>The back buttons' pair alone, for an Ally where Scarlett writes no other (<see cref="X20BackButtonWriter"/>).</summary>
+        internal static AllyChipWrites.PairMapping BackButtons((GamepadInputId Pad, int Key) left, (GamepadInputId Pad, int Key) right)
+        {
+            var (a, b) = (Encode(left), Encode(right));
+            return new(a.Type, a.Code, b.Type, b.Code);
         }
 
         /// <summary>The triggers' pair with each trigger as itself: LT and RT, their whole travel.</summary>

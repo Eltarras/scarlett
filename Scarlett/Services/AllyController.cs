@@ -186,7 +186,8 @@ namespace Scarlett.Services
         /// Takes a few milliseconds. Returns false if the controller wasn't found or refused part of it.
         /// </summary>
         /// <param name="tries">How often a controller that isn't there or not ready is asked, a third of a second apart.</param>
-        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1)
+        /// <param name="backButtonsOnly">An X20: only M1 and M2 were ever Scarlett's, so only they are given back.</param>
+        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1, bool backButtonsOnly = false)
         {
             lock (_lock)
             {
@@ -203,6 +204,7 @@ namespace Scarlett.Services
                 _leftToMaker = true;
                 // Switched back in this very moment: the setter may have run before the line above, which must not undo it.
                 if (!wanted()) { _leftToMaker = false; return true; }
+                if (backButtonsOnly) return X20Backs.GiveBack(tries, () => _leftToMaker);
                 _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = false;
                 var h = OpenConfig();
                 bool ready = h != null && Ready(h);
@@ -631,7 +633,12 @@ namespace Scarlett.Services
             return null;
         }
 
-        private static IEnumerable<string> DevicePaths()
+        /// <summary>The controller's collections. 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.</summary>
+        private static IEnumerable<string> DevicePaths() => HidPaths().Where(path =>
+            path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Every HID collection Windows has.</summary>
+        private static IEnumerable<string> HidPaths()
         {
             HidD_GetHidGuid(out var guid);
             var set = SetupDiGetClassDevs(ref guid, null, IntPtr.Zero, 0x12);
@@ -652,9 +659,7 @@ namespace Scarlett.Services
                             path = Marshal.PtrToStringUni(buf + 4);
                     }
                     finally { Marshal.FreeHGlobal(buf); }
-                    // 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.
-                    if (path != null && (path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)
-                                         || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase))) yield return path;
+                    if (path != null) yield return path;
                 }
             }
             finally { SetupDiDestroyDeviceInfoList(set); }
