@@ -17,6 +17,19 @@ namespace Scarlett.Services
         /// <param name="Min">The lowest refresh rate VRR covers (Hz); 0 when the screen doesn't say.</param>
         public sealed record Sync(bool Supported, bool On, int Min = 0, int Max = 0);
 
+        /// <summary>VRR is among the refresh rates: the Experimental channel.</summary>
+        internal static bool FreeSyncOffered => ExperimentalFeatures.IsOn(ExperimentalFeature.VariableRefreshRate);
+
+        /// <summary>
+        /// FreeSync as it is, for putting it back: also on the Stable channel, where <see cref="Read"/> has none to offer,
+        /// while a preset's change is still to be put back.
+        /// </summary>
+        internal static Sync FreeSyncToPutBack()
+        {
+            if (FreeSyncOffered) return Read().FreeSync;
+            lock (Gate) return FreeSync(null);
+        }
+
         // Said in the log once and again when it differs: it is read every few seconds.
         private static string? _freeSyncLogged;
 
@@ -53,12 +66,15 @@ namespace Scarlett.Services
         /// </summary>
         private static Sync FreeSync(bool? on)
         {
-            if (DeviceProfile.IsLivingRoom || !ExperimentalFeatures.IsOn(ExperimentalFeature.VariableRefreshRate) || !Init()) return NoSync;
+            bool offered = FreeSyncOffered;
+            var kept = SettingsStore.Data.FreeSyncBefore;
+            if (DeviceProfile.IsLivingRoom || (!offered && kept.Count == 0) || !Init()) return NoSync;
             IntPtr services = IntPtr.Zero, list = IntPtr.Zero, sync = IntPtr.Zero;
             var displays = new List<IntPtr>();
             try
             {
                 if (MainScreen.Read() is not { } main) return Unavailable("not exactly one main screen");
+                if (!VrrRules.MayAsk(offered, kept.TryGetValue(main.Id, out bool before) ? before : null, on)) return NoSync;
                 if (!Ok(((delegate* unmanaged<IntPtr, IntPtr*, int>)Vtbl(_system)[3])(_system, &services)) || services == IntPtr.Zero) return Unavailable("no display services");
                 if (!Ok(((delegate* unmanaged<IntPtr, IntPtr*, int>)Vtbl(services)[4])(services, &list)) || list == IntPtr.Zero) return Unavailable("no list of screens");
 
