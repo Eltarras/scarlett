@@ -24,8 +24,11 @@ tell us on Discord how it goes.
   your language and the offer of Mouse controls. Both the old and the new form are read now.
 - **Home runs at its normal refresh rate while a game waits behind it.** With a game preset that sets a lower refresh rate,
   such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
-  to the normal rate while you are on Home and sets the game's again when you return to it. Not tried on a
-  handheld yet.
+  to the normal rate while you are on Home and sets the game's again when you return to it. A Legion Go 2's screen
+  often stayed at the game's rate after that, also when the game was suspended or closed. Scarlett now notices and frees it
+  by switching to another resolution and straight back, so the picture may flicker once, a few seconds after you leave
+  the game. That switch freed a Legion Go 2's screen every time we tried it by hand; Scarlett doing it by itself isn't
+  tried yet.
 - **Experimental: Enhanced trackpad on the Legion Go 2.** Windows leaves out the start of every stroke on the trackpad, so a
   short flick can do nothing. Scarlett now adds what is missing everywhere: on its own screens, on the desktop, in other
   programs and in games. It takes the place of Quicker trackpad and is off until you turn it on, also if you had Quicker
@@ -66,8 +69,8 @@ tell us on Discord how it goes.
   game's frames at its highest refresh rate, and the frame rate limit has more steps, up to 141 on a 144 Hz screen. The Game
   Bar widget has VRR too. Nothing changes until you choose. A fixed rate turns VRR off, also if you had it on in AMD's own
   software before. What a game preset changed is put back when the game ends or Scarlett closes. If the graphics driver
-  refuses, Scarlett tells you. Experimental channel only. Not tried on a handheld or in a game yet. In a dark scene some
-  screens can flicker with VRR; choose a fixed rate then.
+  refuses, Scarlett tells you. Experimental channel only. Turning it on and off worked in a test on a Legion Go 2; it hasn't
+  been tried in a game yet. In a dark scene some screens can flicker with VRR; choose a fixed rate then.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick

@@ -400,7 +400,11 @@ namespace Scarlett
                     CheckFullScreenSoon("Scarlett came to the front", FrontCheckDelay);
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check on coming to the front failed: {ex.Message}"); }
-            if (inFront) ResetFramePaceSoon();
+            if (inFront)
+            {
+                ResetFramePaceSoon();
+                ScreenRateCheck.InFront();
+            }
         }
 
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
