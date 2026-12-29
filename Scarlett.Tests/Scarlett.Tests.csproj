@@ -177,6 +177,7 @@
     <Compile Include="../Scarlett/Models/GyroSettings.cs" Link="Models/GyroSettings.cs" />
     <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
     <Compile Include="../Scarlett/Services/Power/AsusVideoMemory.cs" Link="Power/AsusVideoMemory.cs" />
+    <Compile Include="../Scarlett/Services/Power/AcpiFailures.cs" Link="Power/AcpiFailures.cs" />
     <Compile Include="../Scarlett/Services/Power/AsusAcpi.cs" Link="Power/AsusAcpi.cs" />
     <Compile Include="../Scarlett/Services/VideoMemoryRules.cs" Link="Services/VideoMemoryRules.cs" />
     <Compile Include="../Scarlett/Services/ControllerFeel.cs" Link="Services/ControllerFeel.cs" />

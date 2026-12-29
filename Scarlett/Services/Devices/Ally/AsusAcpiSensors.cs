@@ -11,10 +11,10 @@ namespace Scarlett.Services.Devices
     {
         internal static readonly AsusAcpiSensors Instance = new();
 
-        public int? CpuTemperature => Sensor(0x00120094);
-        public int? GpuTemperature => Sensor(0x00120097);
+        public int? CpuTemperature => Sensor(AsusAcpi.CpuTemperature);
+        public int? GpuTemperature => Sensor(AsusAcpi.GpuTemperature);
         /// <summary>The firmware gives hundreds of revolutions per minute.</summary>
-        public int? FanRpm => Sensor(0x00110013) is int f ? f * 100 : null;
+        public int? FanRpm => Sensor(AsusAcpi.FanSpeed) is int f ? f * 100 : null;
 
         // The firmware marks a reading it has with bit 16; the value is in the low 16 bits, and 0 means none.
         private static int? Sensor(uint dev) =>

@@ -19,6 +19,11 @@ namespace Scarlett.Services.Power
         public const uint FastBoostLimit = 0x001200C1; // fPPT
         public const uint PerformanceMode = 0x00120075;
 
+        // Sensors (Devices.AsusAcpiSensors), read only.
+        public const uint CpuTemperature = 0x00120094;
+        public const uint GpuTemperature = 0x00120097;
+        public const uint FanSpeed = 0x00110013;
+
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr sa, uint creation, uint flags, IntPtr template);
 
@@ -32,6 +37,7 @@ namespace Scarlett.Services.Power
         private static IntPtr _handle = IntPtr.Zero;
         private static long _retryAt;
         private static int _openError;
+        private static readonly AcpiFailures Failures = new();
 
         public static bool Available => Open() != IntPtr.Zero && IsPresent(SustainedLimit);
 
@@ -75,7 +81,9 @@ namespace Scarlett.Services.Power
             {
                 if (!DeviceIoControl(h, ControlCode, buf, (uint)buf.Length, output, (uint)output.Length, out _, IntPtr.Zero))
                 {
-                    DebugLogger.Log($"[ACPI] ioctl failed: {Marshal.GetLastWin32Error()}");
+                    int error = Marshal.GetLastWin32Error();
+                    // Every call's arguments begin with the setting it is about.
+                    if (Failures.Line(write: method == DEVS, BitConverter.ToUInt32(args, 0), error) is { } line) DebugLogger.Log(line);
                     return null;
                 }
             }

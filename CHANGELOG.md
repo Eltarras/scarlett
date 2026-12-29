@@ -30,6 +30,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **A sensor the device doesn't have no longer fills the log.** On ASUS devices, a temperature or fan speed that can't be
+  read added the same line every second, without saying which one, and pushed everything else out of the recent log. It is
+  now logged once, with its name. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
