@@ -12,7 +12,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   does **Remove this spot** in the game's **Buttons**, and right after either **View** takes it back. Or choose it in the
   menu, then press the button once in the game with the pointer on the spot. From then on the button clicks there and the
   pointer goes back to where it was. The spot goes by the game's window, so it stays right at another resolution, and the
-  button does nothing while the game isn't in front. Tried on an ASUS Ally handheld in a visual novel.
+  button does nothing while the game isn't in front. Tried on a ROG Ally X in a visual novel.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's
