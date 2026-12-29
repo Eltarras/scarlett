@@ -3,6 +3,7 @@ using Scarlett.Services.Devices;
 using Scarlett.Services.Drivers;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
+using Scarlett.Services.WindowsUpdates;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -77,6 +78,8 @@ namespace Scarlett.Tests
                 Offer(DriverSource.WindowsUpdate, null) with { Package = Offer(DriverSource.WindowsUpdate, null).Package with { UpdateId = Run.ToString() } }, null) }, Run, null)!);
             yield return new("DriverScripts.cs", "a driver put back", DriverPutBack);
             yield return new("DriverScripts.Repair.cs", "a graphics driver repaired", DriverRepair(@"C:\Drivers\a.exe", new string('A', 64), @"C:\Drivers\hold.txt"));
+
+            yield return new("WindowsUpdateScripts.cs", "two Windows updates", WindowsUpdateScripts.Install(new[] { Run.ToString(), Guid.Empty.ToString() }, Run, @"C:\Drivers\hold.txt")!);
 
             const string assets = @"C:\Program Files\WindowsApps\Scarlett_1.0.0.0_x64__abc\Assets\VirtualDisplay";
             string body = PanelOffSetupScript.SetupBody(assets, User, 1920, 1080)!;

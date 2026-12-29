@@ -5,6 +5,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: Windows updates in Scarlett, beside Drivers.** **Settings → Updates and about → Windows updates** lists what
+  Windows Update offers this PC, on handhelds and desktops alike. Install one update or all of them with one administrator
+  prompt, while you go on using Scarlett. Optional and preview updates stand apart, are never part of **Install all** and are
+  never announced. New versions of Windows, and anything that asks you to accept terms, open in Windows Settings. Nothing
+  installs during a game, on battery, under 30% or on a metered connection, and games suspended in Quick Resume can stay
+  suspended. Scarlett doesn't change any of Windows' settings.
+- **Experimental: Scarlett asks before a restart that finishes Windows' updates, and never restarts by itself.** When one is
+  needed, also for updates Windows installed on its own, Home asks **Later**, **Update and restart** or **Update and shut
+  down**, at most once a day and only with no game running. The question names the suspended games that will close. Scarlett
+  closes them only after you say yes, and asks again if one doesn't close. Until the restart, **Restart** and **Shut down** in
+  the menu have a dot, and **Shut down** lets you choose with or without the updates. Turning off **Update messages** also turns
+  off this question and the messages. **Only the screens have been tried so far, with made-up updates.** A real update, its
+  progress and the restart haven't been tried on any device yet, so please tell us how it goes.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

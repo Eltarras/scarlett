@@ -310,6 +310,8 @@ namespace Scarlett.Services
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
         internal static bool HasSuspendedGames => Snapshot().Any(GameAlive);
         internal static int SuspendedCount => Snapshot().Count(GameAlive);
+        /// <summary>The suspended games that are still there: what a restart ends.</summary>
+        internal static IReadOnlyList<SuspendedGame> AliveGames() => Snapshot().Where(GameAlive).ToList();
 
         public static bool IsSuspended(string key)
         {
@@ -695,7 +697,7 @@ namespace Scarlett.Services
         /// when it didn't end in time (still saving, or asking "Are you sure?"): it is then frozen again and goes back to
         /// Quick Resume, so it never keeps running unseen behind the next game.
         /// </summary>
-        private static async Task<bool> CloseSuspendedAsync(SuspendedGame entry)
+        internal static async Task<bool> CloseSuspendedAsync(SuspendedGame entry)
         {
             if (!Remove(entry)) return true;
             var sw = Stopwatch.StartNew();

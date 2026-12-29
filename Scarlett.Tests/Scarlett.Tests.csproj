@@ -49,6 +49,7 @@
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />
+    <Compile Include="../Scarlett/Models/WindowsUpdateRecord.cs" Link="Models/WindowsUpdateRecord.cs" />
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Models/SampleGames.cs" Link="Models/SampleGames.cs" />
     <Compile Include="../Scarlett/Services/QuickResumeSwitch.cs" Link="Services/QuickResumeSwitch.cs" />
@@ -102,6 +103,8 @@
     <Compile Include="../Scarlett/Services/Drivers/DriverChecks.cs" Link="Services/Drivers/DriverChecks.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverMatching.cs" Link="Services/Drivers/DriverMatching.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverScripts.cs" Link="Services/Drivers/DriverScripts.cs" />
+    <Compile Include="../Scarlett/Services/WindowsUpdates/WindowsUpdateRules.cs" Link="Services/WindowsUpdates/WindowsUpdateRules.cs" />
+    <Compile Include="../Scarlett/Services/WindowsUpdates/WindowsUpdateScripts.cs" Link="Services/WindowsUpdates/WindowsUpdateScripts.cs" />
     <Compile Include="../Scarlett/Services/LegionHandheld.cs" Link="Services/LegionHandheld.cs" />
     <Compile Include="../Scarlett/Services/ExperimentalFeatures.cs" Link="Services/ExperimentalFeatures.cs" />
     <Compile Include="../Scarlett/Services/Streaming/Core/*.cs" LinkBase="Streaming" />

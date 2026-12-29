@@ -203,6 +203,7 @@ namespace Scarlett.Pages
         private async Task UpdateChannelChangedAsync()
         {
             await UpdateCheck.ChannelChangedAsync();
+            _ = AnnounceWindowsUpdatesAsync();
             UpdateUpdateDot();
             ActiveSettings?.Refresh();
         }
@@ -227,6 +228,11 @@ namespace Scarlett.Pages
         void ISettingsHost.CheckForUpdate()
         {
             if (!ThemePreview.Holds(PreviewGate.Install)) CheckForUpdate();
+        }
+
+        void ISettingsHost.AskToFinishWindowsUpdates()
+        {
+            if (!ThemePreview.Holds(PreviewGate.Power)) AskToFinishWindowsUpdates();
         }
 
         void ISettingsHost.RepairScarlett()

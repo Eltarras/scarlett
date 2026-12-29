@@ -377,6 +377,7 @@ namespace Scarlett.Pages
             Action graphicsInstalling = () => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Get("DriverGraphicsInstalling")));
             Services.Drivers.DriverUpdates.GraphicsInstalling += graphicsInstalling;
             Lifetime.Defer(() => Services.Drivers.DriverUpdates.GraphicsInstalling -= graphicsInstalling, "the graphics driver notice");
+            FollowWindowsUpdates();
             // A graphics change the driver turned down is tried again once AMD Software runs (AmdGraphics, AmdSoftware).
             Action<string> amdStarting = name => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("AmdSoftwareStarting0", name)));
             Action<string, string?> amdRetried = (name, error) => DispatcherQueue.TryEnqueue(() =>
@@ -574,7 +575,7 @@ namespace Scarlett.Pages
         /// <summary>The dot on Settings while a new version or a newer driver is out (unless update messages are off).</summary>
         private void UpdateUpdateDot() =>
             UpdateDot.Visibility = SettingsStore.Data.UpdateNotify
-                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0 || Surfaces.Themes.CatalogueAnnouncer.UpdatesWaiting > 0) ? Visibility.Visible : Visibility.Collapsed;
+                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0 || Surfaces.Themes.CatalogueAnnouncer.UpdatesWaiting > 0 || WindowsUpdatesWaiting) ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>
         /// Checks for a new version (GitHub is asked at most every 6 hours). Automatic updates install it when it's a
@@ -582,7 +583,7 @@ namespace Scarlett.Pages
         /// </summary>
         private async Task AnnounceUpdateAsync()
         {
-            _ = AnnounceDriversAsync();
+            _ = AnnounceDriversAndWindowsAsync();
             _ = Services.Updates.GameUpdates.TickAsync();
             _ = Surfaces.Themes.CatalogueAnnouncer.AnnounceAsync(ShowToast, UpdateUpdateDot);
             var state = await UpdateCheck.CheckAsync();
@@ -691,6 +692,8 @@ namespace Scarlett.Pages
         private void AskRestartForDrivers()
         {
             string question = L10n.Get("RestartToFinishDriver");
+            // Windows' own question about the same restart doesn't follow on Home.
+            if (Services.WindowsUpdates.WindowsUpdateService.Supported) Services.WindowsUpdates.WindowsRestart.Asked();
             var p = new PadPanel(PanelSide.Full, L10n.Get("Drivers"), question, 360, settingsRows: true);
             p.List.SetRows(new[]
             {
@@ -703,7 +706,7 @@ namespace Scarlett.Pages
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !Services.Drivers.DriverUpdates.Installing
+            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !Services.Drivers.DriverUpdates.Installing && !Services.WindowsUpdates.WindowsUpdateService.Installing
             // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
             && !Surfaces.Themes.ThemeChange.TrialOn;
 
