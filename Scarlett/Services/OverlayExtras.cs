@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,9 +14,9 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// What the overlay shows beside the shared metrics (CommandCenterBridge.Metrics): the power limit and its way of
-    /// control, Game preset, the frame rate limit, the fan mode, frozen games, the CPU's clock speed and video memory in
-    /// use. Only for the items chosen, and only through what the owners already expose: nothing here sets anything, and
-    /// Dynamic's and Battery life's state comes from <see cref="DynamicPowerControl.State"/>.
+    /// control, Game preset, the frame rate limit, the fan mode, frozen games, the CPU's clock speed, video memory in
+    /// use and the time of day. Only for the items chosen, and only through what the owners already expose: nothing here
+    /// sets anything, and Dynamic's and Battery life's state comes from <see cref="DynamicPowerControl.State"/>.
     ///
     /// What the settings say (Game presets, the fan mode, the way of control, Quick Resume's list) is read on the UI
     /// thread, which is the one that writes those collections, at most once a second while the overlay is up
@@ -36,7 +37,8 @@ namespace Scarlett.Services
             string? FanMode,
             int Frozen,
             double? CpuGhz,
-            double? VramGb, double? VramTotalGb);
+            double? VramGb, double? VramTotalGb,
+            OverlayTime.Reading? Time);
 
         /// <summary>
         /// The power limit while Scarlett controls it: the way's id (PowerWays), Dynamic's target (fps), Battery life's
@@ -54,6 +56,10 @@ namespace Scarlett.Services
         private static double _countersAt = double.NegativeInfinity;
         private static string _countersFor = "";
         private static (double? Ghz, double? Vram) _counters;
+        private static readonly OverlayTime Time = new(WindowsTime.Now, WindowsTime.Format);
+
+        /// <summary>Windows says one of its settings has changed. Overlay thread.</summary>
+        public static void WindowsSettingsChanged() => Time.SettingsChanged();
 
         /// <summary>The extras for the chosen items. Overlay thread: reads only what is already at hand, and asks for the rest.</summary>
         public static Snapshot Read(IReadOnlyCollection<string> chosen, bool full)
@@ -79,7 +85,8 @@ namespace Scarlett.Services
             var st = _settings is { } got && got.For == forKey ? got : null;
             var next = new Snapshot(
                 st?.Power, st?.FrameLimit, st?.NotLimiting ?? false, st?.Preset, st?.FanMode, st?.Frozen ?? 0,
-                _counters.Ghz, _counters.Vram, Has("vram") ? Counters.VramTotalGb() : null);
+                _counters.Ghz, _counters.Vram, Has("vram") ? Counters.VramTotalGb() : null,
+                Has(OverlayTime.ItemId) ? Time.Read() : null);
             // The same record while nothing changed (the overlay compares them whole).
             return _last = next == _last ? _last! : next;
         }
@@ -176,6 +183,36 @@ namespace Scarlett.Services
             string? presetFan = preset && SettingsStore.Data.GamePresets.TryGetValue(game!.Key, out var p) ? p.Values.FanMode : null;
             string label = L10n.Get(thermal.KeyFor(OverlayItemRules.FanModeInForce(preset, presetFan, SettingsStore.Data.FanMode)));
             return label.Length > 0 ? label : null;
+        }
+
+        // ── The time of day ─────────────────────────────────────────────
+
+        /// <summary>
+        /// Asked of Windows itself: .NET keeps the time zone and the time format from Scarlett's start, and Windows' own
+        /// calls follow a change of either.
+        /// </summary>
+        private static class WindowsTime
+        {
+            public static (int Hour, int Minute) Now()
+            {
+                GetLocalTime(out var t);
+                return (t.Hour, t.Minute);
+            }
+
+            /// <summary>The short time as in Windows' taskbar, with what the player changed in it.</summary>
+            public static OverlayTime.Format Format() =>
+                new(Locale(0x79 /*LOCALE_SSHORTTIME*/), Locale(0x28 /*LOCALE_S1159*/), Locale(0x29 /*LOCALE_S2359*/));
+
+            private static string Locale(uint what)
+            {
+                var text = new char[85];
+                int length = GetLocaleInfoEx(null /*LOCALE_NAME_USER_DEFAULT*/, what, text, text.Length); // with the closing zero
+                return length > 1 ? new string(text, 0, length - 1) : "";
+            }
+
+            [StructLayout(LayoutKind.Sequential)] private struct SYSTEMTIME { public ushort Year, Month, DayOfWeek, Day, Hour, Minute, Second, Milliseconds; }
+            [DllImport("kernel32.dll")] private static extern void GetLocalTime(out SYSTEMTIME time);
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetLocaleInfoEx(string? locale, uint what, [Out] char[] text, int length);
         }
 
         // ── Counters ────────────────────────────────────────────────────

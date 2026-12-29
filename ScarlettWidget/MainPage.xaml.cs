@@ -1707,6 +1707,7 @@ namespace ScarlettWidget
                 ("fps", "FPS"), ("framelimit", "Frame limit"), ("preset", "Game preset"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"),
                 ("clock", "Clock speed"), ("power", "Power limit"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"),
                 ("vram", "Video memory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "Frozen games"),
+                ("time", "Time"),
             };
         private string _overlayEdit; // which style's items the overlay sheet edits
 
@@ -2353,6 +2354,7 @@ namespace ScarlettWidget
             ["RAM"] = "RAM",
             ["Battery"] = "Batería",
             ["Fan"] = "Ventilador",
+            ["Time"] = "Hora",
             ["Scarlett controls performance."] = "Scarlett controla el rendimiento.",
             ["{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it."] = "{0} tiene el control, así que aquí no se pueden cambiar los modos ni los preajustes de juego. Scarlett puede tomar de ahí el control de los modos de energía y los preajustes.",
             ["Performance overlay"] = "Superpos. rendimiento",

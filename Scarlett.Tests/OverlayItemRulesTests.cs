@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
 using Xunit;
@@ -7,9 +9,44 @@ namespace Scarlett.Tests;
 
 public class OverlayItemRulesTests
 {
-    // The catalogue's order, as OverlayService.Catalog has it.
-    private static readonly string[] Order =
-        { "fps", "frametime", "framelimit", "preset", "cpu", "gpu", "temp", "clock", "power", "apu", "draw", "ram", "vram", "bat", "fan", "frozen" };
+    private static readonly string[] Order = OverlayItemRules.Catalog.Select(item => item.Id).ToArray();
+
+    [Fact]
+    public void The_items_are_shown_in_this_order() =>
+        Assert.Equal(new[] { "fps", "frametime", "framelimit", "preset", "cpu", "gpu", "temp", "clock", "power", "apu", "draw", "ram", "vram", "bat", "fan", "frozen", "time" }, Order);
+
+    [Fact]
+    public void A_new_player_sees_neither_the_time_nor_the_graph_in_any_style()
+    {
+        var shown = OverlayItemRules.AtFirst(new ScarlettSettingsData().OverlayItems);
+        Assert.Equal(new[] { "fps" }, shown["minimal"]);
+        Assert.Equal(new[] { "fps", "cpu", "gpu", "temp", "apu", "draw", "ram", "bat" }, shown["row"]);
+        Assert.Equal(shown["row"], shown["compact"]);
+        Assert.Equal(new[] { "fps", "framelimit", "preset", "cpu", "gpu", "temp", "clock", "power", "apu", "draw", "ram", "vram", "bat", "fan", "frozen" }, shown["full"]);
+    }
+
+    [Fact]
+    public void Row_and_compact_start_with_lists_of_their_own()
+    {
+        var older = new List<string> { "fps", "bat" };
+        var shown = OverlayItemRules.AtFirst(older);
+        shown["row"].Add("time");
+        Assert.Equal(new[] { "fps", "bat" }, shown["compact"]);
+        Assert.Equal(new[] { "fps", "bat" }, older);
+    }
+
+    [Fact]
+    public void An_update_does_not_turn_the_time_on_in_a_saved_full_list()
+    {
+        // From before the newer items, and one that already has them all.
+        Assert.DoesNotContain("time", OverlayItemRules.WithAdded(new[] { "fps", "cpu" }, OverlayItemRules.AddedToFull, Order));
+        var all = new[] { "fps", "framelimit", "preset", "cpu", "gpu", "temp", "clock", "power", "apu", "draw", "ram", "vram", "bat", "fan", "frozen" };
+        Assert.Equal(all, OverlayItemRules.WithAdded(all, OverlayItemRules.AddedToFull, Order));
+    }
+
+    [Fact]
+    public void The_time_turned_on_stays_when_other_items_are_added() =>
+        Assert.Equal("time", OverlayItemRules.WithAdded(new[] { "fps", "time" }, OverlayItemRules.AddedToFull, Order).Last());
 
     [Fact]
     public void New_items_go_into_a_saved_full_list_in_catalogue_order()
