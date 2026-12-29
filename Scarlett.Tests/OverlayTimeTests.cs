@@ -42,8 +42,9 @@ public class OverlayTimeTests
     [Fact]
     public void There_is_room_for_every_time_of_the_day()
     {
-        Assert.Equal(new[] { "00:00 AM", "0:00 AM", "00:00 PM", "0:00 PM" }, OverlayTime.Shapes(Us));
-        Assert.Equal(new[] { "00:00" }, OverlayTime.Shapes(German));
+        // One and two digits for the hour, both words, and every digit: they aren't equally wide.
+        foreach (string text in new[] { "00:00 AM", "0:00 AM", "00:00 PM", "4:44 PM", "44:44 PM", "99:99 AM" }) Assert.Contains(text, OverlayTime.RoomFor(Us));
+        Assert.Equal(new[] { "00:00", "11:11", "22:22", "33:33", "44:44", "55:55", "66:66", "77:77", "88:88", "99:99" }, OverlayTime.RoomFor(German));
     }
 
     [Fact]
@@ -60,6 +61,7 @@ public class OverlayTimeTests
         at = (10, 0);
         Assert.Equal("10:00 AM", time.Read().Text);
         Assert.NotEqual(first, time.Read()); // the overlay repaints on a reading that differs
+        Assert.Same(first.Room, time.Read().Room); // and measures the room it leaves only for another format
     }
 
     [Fact]
@@ -81,6 +83,6 @@ public class OverlayTimeTests
         format = German;
         time.SettingsChanged();
         Assert.Equal("14:30", time.Read().Text);
-        Assert.Equal(new[] { "00:00" }, time.Read().Room);
+        Assert.DoesNotContain(time.Read().Room, text => text.Contains("PM"));
     }
 }

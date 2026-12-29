@@ -21,11 +21,12 @@ namespace Scarlett.Services
         /// <summary>Windows' short time ("h:mm tt", "HH:mm") and its words for before and after noon.</summary>
         internal sealed record Format(string Pattern, string Am, string Pm);
 
-        /// <summary>The time, and the texts to leave room for so that the overlay is as wide at any time of day (<see cref="Shapes"/>).</summary>
+        /// <summary>The time, and the texts to leave room for so that the overlay is as wide at any time of day (<see cref="RoomFor"/>).</summary>
         internal sealed record Reading(string Text, IReadOnlyList<string> Room);
 
         private (int Hour, int Minute)? _at;
         private Reading? _last;
+        private (Format For, IReadOnlyList<string> Texts)? _room;
 
         /// <summary>The time now: the same object until the minute or Windows' settings change.</summary>
         public Reading Read()
@@ -34,7 +35,9 @@ namespace Scarlett.Services
             if (_last != null && at == _at) return _last;
             var how = format();
             _at = at;
-            return _last = new Reading(Text(at.Hour, at.Minute, how), Shapes(how));
+            // The same list while the format stays, so its width is measured once.
+            if (_room is not { } room || room.For != how) _room = room = (how, RoomFor(how));
+            return _last = new Reading(Text(at.Hour, at.Minute, how), room.Texts);
         }
 
         /// <summary>Windows says a setting has changed, which may be the time format: read it again on the next tick.</summary>
@@ -58,11 +61,15 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The forms a time takes through the day, with every digit a 0 (they are equally wide): "0:00 AM", "00:00 AM" and
-        /// the same with PM, or just "00:00". The widest is the room to leave.
+        /// The forms a time takes through the day ("0:00 AM", "00:00 AM" and the same with PM, or just "00:00"), each filled
+        /// with every digit in turn: in the overlay's font a 4 is the widest and a 1 much narrower. The widest of them is the
+        /// room to leave.
         /// </summary>
-        internal static IReadOnlyList<string> Shapes(Format format) =>
-            Enumerable.Range(0, 24).Select(hour => new string(Text(hour, 0, format).Select(c => char.IsAsciiDigit(c) ? '0' : c).ToArray()))
-                .Distinct().ToList();
+        internal static IReadOnlyList<string> RoomFor(Format format)
+        {
+            string With(string time, char digit) => new(time.Select(c => char.IsAsciiDigit(c) ? digit : c).ToArray());
+            var forms = Enumerable.Range(0, 24).Select(hour => With(Text(hour, 0, format), '0')).Distinct().ToList();
+            return "0123456789".SelectMany(digit => forms.Select(form => With(form, digit))).ToList();
+        }
     }
 }

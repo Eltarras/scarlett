@@ -549,6 +549,9 @@ namespace Scarlett.Services
             return list;
         }
 
+        // The room the time takes, measured once for a time format and a font size. The overlay's thread only.
+        private static (IReadOnlyList<string>? Texts, float Size, float Width) _timeRoom;
+
         private static Bitmap Render(ScarlettSettingsData d, JsonObject m, OverlayExtras.Snapshot extra)
         {
             float scale = GetDpiForSystem() / 96f * (d.OverlaySize == "S" ? 0.85f : d.OverlaySize == "L" ? 1.25f : 1f);
@@ -561,8 +564,14 @@ namespace Scarlett.Services
             SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
             // The room a value takes: its own width, and for the time the widest of the day, so the overlay doesn't change
             // its width when 9:59 becomes 10:00.
-            float Room(string v) => extra.Time is { } t && t.Text == v
-                ? t.Room.Append(v).Max(s => Measure(s, value).Width) : Measure(v, value).Width;
+            float Room(string v)
+            {
+                float own = Measure(v, value).Width;
+                if (extra.Time is not { } t || t.Text != v) return own;
+                if (_timeRoom.Texts != t.Room || _timeRoom.Size != value.Size)
+                    _timeRoom = (t.Room, value.Size, t.Room.Max(s => Measure(s, value).Width));
+                return Math.Max(own, _timeRoom.Width);
+            }
 
             float pad = 8 * scale, gap = 14 * scale, row = 18 * scale;
             var chosen = ItemsFor(d.OverlayStyle);
