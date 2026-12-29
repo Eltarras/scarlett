@@ -668,7 +668,9 @@ namespace Scarlett.Controls
                 FitText? detail = null;
                 if (showDetail)
                 {
-                    detail = new FitText { Overflow = FixedRowHeights ? TextOverflow.Scroll : TextOverflow.Wrap, Opacity = 0.65 };
+                    // A row that can't be focused never shows its description whole that way (a reason it can't be used): it
+                    // rests on as many lines as it needs, within reason.
+                    detail = new FitText { Overflow = FixedRowHeights ? TextOverflow.Scroll : TextOverflow.Wrap, Opacity = 0.65, RestingLines = r.Enabled || FixedRowHeights ? 1 : 3 };
                     detail.Block.Text = r.Detail!;
                     detail.Block.FontSize = TypeRamp.Label;
                     SetRow(detail, 1);

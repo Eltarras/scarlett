@@ -319,8 +319,11 @@ namespace Scarlett.Services
                     if (PowerService.Supported && _lastError == null) Keep(PresetPart.CpuBoost, c);
                     break;
                 case "stopBoosting": // the power limits without their boost; not CPU boost ("boost")
-                    if (PowerService.Supported) _lastError = PowerService.SetStopBoosting((bool?)c["on"] ?? false);
-                    if (PowerService.Supported && _lastError == null) Keep(PresetPart.StopBoosting, c);
+                    if (!PowerService.Supported) break;
+                    // "scope": "default" (Settings, the menu over Home) is the normal setting; a preset with its own keeps it.
+                    if ((string?)c["scope"] == "default") { _lastError = GamePresets.SetNormalStopBoosting((bool?)c["on"] ?? false); break; }
+                    _lastError = PowerService.SetStopBoosting((bool?)c["on"] ?? false);
+                    if (_lastError == null) Keep(PresetPart.StopBoosting, c);
                     break;
                 // Windows' own settings, whoever controls performance; for the power source in use unless "src" names one.
                 case "winMode" or "epp" when !WindowsPower.Offered: // sent by a widget that hasn't seen the channel change yet
@@ -895,6 +898,9 @@ namespace Scarlett.Services
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["stopBoosting"] = PowerService.Supported && PowerService.CanBoost ? SettingsStore.Data.StopBoosting : null,
+                            // The normal one, for the menu over Home (a preset in force may have its own), and why it can't be used, in words.
+                            ["stopBoostingNormal"] = PowerService.Supported && PowerService.CanBoost ? GamePresets.NormalStopBoosting : null,
+                            ["stopBoostingWhy"] = PowerService.StopBoostingBlocked(),
                             // Windows' power mode and its EPP (none without integrated graphics), for the power source in use.
                             // None of it on Stable, where it isn't read either.
                             ["winMode"] = WindowsPower.Offered ? WindowsPower.Mode(PowerService.Source) : null,

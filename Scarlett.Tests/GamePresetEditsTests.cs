@@ -17,7 +17,13 @@ namespace Scarlett.Tests
             CpuBoost = true, FanMode = "auto", StopBoosting = false,
         };
 
-        private static GamePreset Start() => GamePresetRules.StartFrom(Normal(), 15, 25, 60, "dynamic", null, 45, 0);
+        /// <summary>A preset with its own value on every row: a new one, with Stop boosting chosen too (it starts out following Settings).</summary>
+        private static GamePreset Start()
+        {
+            var preset = GamePresetRules.StartFrom(Normal(), 15, 25, 60, "dynamic", null, 45, 0);
+            preset.Values.StopBoosting = false;
+            return preset;
+        }
 
         private static readonly List<(int W, int H, int Hz)> Modes = new()
         {

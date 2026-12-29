@@ -220,6 +220,9 @@ namespace Scarlett.Services.Power
         /// <summary>Through a helper that can; not only once Lenovo's table was read, which takes a moment after a start.</summary>
         public bool CanBoost => LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperAtLeast(LegionHelperProtocol.LimitsVersion);
 
+        /// <summary>Not where Scarlett calls the firmware itself: nothing would take a boost off should Scarlett end.</summary>
+        public bool MayBoost => !_preview && LegionLink.Kind is not (LegionLinkKind.Direct or LegionLinkKind.Preview);
+
         public bool InUnmeasuredMode => _last is { } last && !LegionBoost.TableStandsOn(last.Source) && OwnModeFor(last) != null;
 
         /// <summary>
