@@ -27,8 +27,8 @@ tell us on Discord how it goes.
   to the normal rate while you are on Home and sets the game's again when you return to it. A Legion Go 2's screen
   often stayed at the game's rate after that, also when the game was suspended or closed. Scarlett now notices and frees it
   by switching to another resolution and straight back, so the picture may flicker once, a few seconds after you leave
-  the game. That switch freed a Legion Go 2's screen every time we tried it by hand; Scarlett doing it by itself isn't
-  tried yet.
+  the game, and can sit a little too high for a second or two. Tried on a Legion Go 2 with Forza Horizon 6 at 30 and
+  60 Hz: the screen came free every time.
 - **Experimental: Enhanced trackpad on the Legion Go 2.** Windows leaves out the start of every stroke on the trackpad, so a
   short flick can do nothing. Scarlett now adds what is missing everywhere: on its own screens, on the desktop, in other
   programs and in games. It takes the place of Quicker trackpad and is off until you turn it on, also if you had Quicker
