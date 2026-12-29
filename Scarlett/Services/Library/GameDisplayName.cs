@@ -1,12 +1,11 @@
 using Scarlett.Models;
 using System;
 using System.Collections.Generic;
-using System.IO;
 
 namespace Scarlett.Services.Library
 {
     /// <summary>
-    /// The name to show for a game. Steam keeps a name per language in <c>appinfo.vdf</c>, so a Steam game can read exactly
+    /// The name to show for a game. Steam keeps a name per language in its app list, so a Steam game can read exactly
     /// like it does in the Steam client; every other store writes one name into its files and has no second language to
     /// offer, so those keep the store's own spelling.
     /// </summary>
@@ -36,8 +35,8 @@ namespace Scarlett.Services.Library
         /// </remarks>
         public static string StoreCode() => Code() ?? "english";
 
-        // What the names were last worked out from: the language, where Steam is and when its appinfo.vdf was written.
-        // Looking costs a registry read and two file checks, and the Library asks for its games on every press, so the
+        // What the names were last worked out from: the language, where Steam is and when its app list was written.
+        // Looking costs a registry read and a look into a folder, and the Library asks for its games on every press, so the
         // look is made at most once every few seconds (and again at once by Recheck, when the library is scanned).
         private const long RecheckMs = 5000;
         private static readonly object Gate = new();
@@ -77,7 +76,7 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Changes when the names to show may have changed: another language, Steam installed or moved, or Steam's
-        /// appinfo.vdf written again. Looked at no more than every few seconds; the library's lists are kept until it changes.
+        /// app list written again. Looked at no more than every few seconds; the library's lists are kept until it changes.
         /// </summary>
         public static long Version()
         {
@@ -105,11 +104,7 @@ namespace Scarlett.Services.Library
             try
             {
                 steam = GameSources.SteamPath();
-                if (steam != null)
-                {
-                    var file = Path.Combine(steam, "appcache", "appinfo.vdf");
-                    if (File.Exists(file)) written = File.GetLastWriteTimeUtc(file);
-                }
+                if (steam != null) written = SteamAppInfo.Written(steam);
             }
             catch (Exception ex) { DebugLogger.Log($"[Library] Steam names unavailable: {ex.Message}"); }
             if (code == _lookedCode && steam == _steam && written == _written) return;

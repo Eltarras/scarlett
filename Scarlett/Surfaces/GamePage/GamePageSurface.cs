@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
         public required Grid GamePageOverlay, GpArtHost;
         public required Image GpArt, GpLogo;
         public required Border GpBack;
-        public required TextBlock GpBackText, GpTitle, GpStatus;
+        public required TextBlock GpBackText, GpTitle, GpStatus, GpInstallNote;
         public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
@@ -137,7 +137,7 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpUpdate, UpdateShownGame));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
-                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf);
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout, UpdateOf, EpicHandovers.EpicInstalls);
             Viewer = new MediaViewerSurface(host, _model, ui);
             BuildPerformanceStrip(layout);
             PrepareTimes(layout);
@@ -176,6 +176,7 @@ namespace Scarlett.Surfaces
         private StackPanel GpTitleBlock => _ui.GpTitleBlock;
         private TextBlock GpTitle => _ui.GpTitle;
         private TextBlock GpStatus => _ui.GpStatus;
+        private TextBlock GpInstallNote => _ui.GpInstallNote;
         private StackPanel GpChips => _ui.GpChips;
         private StackPanel GpActions => _ui.GpActions;
         private Border GpPrimary => _ui.GpPrimary;
@@ -633,8 +634,8 @@ namespace Scarlett.Surfaces
             // The Performance strip shows the power below, so the chip is only for a layout without it.
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
-                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
-                        : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
+                        ? L10n.Get("PerformanceSection") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
+                        : L10n.Get("PerformanceSection") + " · " + PowerService.OemSoftware,
                     Palette.Callout));
             var times = GameTimesService.ForPage(_model.Product, _model.Entry);
             if (!_placesTimes && TimesChip(times) is string timesChip) chips.Add((timesChip, Palette.Callout));
@@ -662,7 +663,7 @@ namespace Scarlett.Surfaces
                         L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
-                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.Owned => L10n.Get(_model.MainButton == GamePageButton.OpenEpic ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
                         ? L10n.Format("LowestPrice0On1", lo.PriceText, StoreName(lo.Source)) + (lo.RegularText != null && lo.RegularText != lo.PriceText ? L10n.Format("Was0", lo.RegularText) : "")
@@ -697,8 +698,14 @@ namespace Scarlett.Surfaces
                 GamePageButton.GetForFree => L10n.Get("GetForFree"),
                 GamePageButton.Buy => L10n.Get("Buy") + (c?.Offer?.PriceText is string price ? " · " + price : ""),
                 GamePageButton.Stream => StreamLabel(),
+                GamePageButton.OpenEpic => L10n.Get("OpenEpicLauncher"),
                 _ => L10n.Get("NotAvailable"),
             };
+
+            // Read before RefreshPerformance below, which fits the page to its height with this line in it.
+            bool license = c is { Source: GameSource.Steam, State: CopyState.Owned, Item.Id: { Length: > 0 } appId } && HasSteamLicense(appId);
+            if (license) GpInstallNote.Text = L10n.Get("SteamMayAskForALicense");
+            GpInstallNote.Visibility = license ? Visibility.Visible : Visibility.Collapsed;
 
             GpUpdate.Visibility = _model.State.Update ? Visibility.Visible : Visibility.Collapsed;
             if (_model.State.Update && c?.Game is Game updatable && GameUpdates.For(updatable) is { } offered) GpUpdateText.Text = UpdateText.Button(updatable, offered);
@@ -757,6 +764,31 @@ namespace Scarlett.Surfaces
             Lap("page:refresh:focus", t);
         }
 
+        /// <summary>The Steam game last looked up for a license, and whether it has one.</summary>
+        private (string AppId, bool Has)? _license;
+
+        /// <summary>Steam's list names a license for the game. Read on the pool the first time: false until then, and the page is drawn again if there is one.</summary>
+        private bool HasSteamLicense(string appId)
+        {
+            if (_license is { } known && known.AppId == appId) return known.Has;
+            _license = (appId, false);
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    if (GameSources.SteamPath() is not { } steam || SteamAppInfo.All(steam).GetValueOrDefault(appId) is not { HasLicense: true }) return;
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (_license?.AppId != appId) return;
+                        _license = (appId, true);
+                        Refresh();
+                    });
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Steam] whether {appId} has a license can't be read: {ex.Message}"); }
+            });
+            return false;
+        }
+
         private void ApplyPrimaryFace() =>
             ButtonGlyph.DrawHost(GpPrimaryGlyph, "A", GpPrimaryGlyphText, 16, dark: CurrentCopy?.State == CopyState.Installed);
 
@@ -811,6 +843,7 @@ namespace Scarlett.Surfaces
             GameSource.Gog => Palette.Store.Gog,
             GameSource.Ea => Palette.Store.Ea,
             GameSource.BattleNet => Palette.Store.BattleNet,
+            GameSource.RecompLauncher => Palette.Store.RecompLauncher,
             GameSource.Ubisoft => Palette.Store.Ubisoft,
             _ => Palette.TextTertiary,
         };
@@ -1025,7 +1058,7 @@ namespace Scarlett.Surfaces
             if (StandsStill(j)) DownloadManager.Continue(j);
             else if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
-            else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+            else _host.ShowToast(j.CantPauseText);
             Refresh();
         }
 
@@ -1048,7 +1081,7 @@ namespace Scarlett.Surfaces
                 Detail = c.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
-                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.Owned => L10n.Get(c.Item is { } own && EpicHandovers.EpicInstalls(own) ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
                     _ => c == cheapest ? L10n.Get("LowestPrice") : null,
                 },

@@ -243,6 +243,9 @@ namespace Scarlett.Pages
         /// <summary>The loading screen can be seen: no launcher's window is shown in its place.</summary>
         internal bool LoadingScreenShown => _launch.LoadingScreenShown;
 
+        /// <summary>Steam asks the player something in this window, which is shown in the loading screen's place.</summary>
+        internal bool SteamAsksIn(IntPtr window) => _launch.SteamAsksIn(window);
+
         /// <summary>A game is on its way: Play was pressed, or its loading screen is up.</summary>
         internal bool LaunchUnderWay => GameStarting || _launch.Launching || _launch.LoadingOverGame;
 

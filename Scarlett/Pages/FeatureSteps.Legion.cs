@@ -91,7 +91,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Where Performance control and Power levels are in Settings, for the hints.</summary>
-        private static string PerformanceSettingsPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Performance"));
+        private static string PerformanceSettingsPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("PerformanceSection"));
 
         // ── Scarlett control ────────────────────────────────────────────
 

@@ -33,7 +33,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.MouseControls,
                 ExperimentalFeature.SteamChat,
                 ExperimentalFeature.EpicChat,
-                ExperimentalFeature.QuickerTrackpad,
+                ExperimentalFeature.EnhancedTrackpad,
                 ExperimentalFeature.QuickLaunch,
                 ExperimentalFeature.PreloadLaunchers,
                 ExperimentalFeature.AutomaticGameUpdates,
@@ -47,6 +47,12 @@ namespace Scarlett.Tests
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.LauncherGames, // after 0.2.9.1
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
+                ExperimentalFeature.XboxStoreTool, // after 0.2.9.1
+                ExperimentalFeature.StickLightsMatchScreen, // after 0.2.9.1
+                ExperimentalFeature.HibernateTile, // after 0.2.9.1
+                ExperimentalFeature.GyroSource, // after 0.2.9.1
+                ExperimentalFeature.QuickerGyro,
+                ExperimentalFeature.VariableRefreshRate, // after 0.2.9.1
             }, ExperimentalFeatures.All);
         }
 

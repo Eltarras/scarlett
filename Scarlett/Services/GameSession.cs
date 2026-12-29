@@ -213,7 +213,7 @@ namespace Scarlett.Services
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred
         /// times a second while aiming, so it allocates nothing: the one INPUT is passed by reference (it is blittable,
         /// so it is pinned in place, not copied) and its size is worked out once. <paramref name="mark"/> goes with the
-        /// movement as its extra information, for a listener that has to know it again (Quicker trackpad).
+        /// movement as its extra information, for a listener that has to know it again (Enhanced trackpad).
         /// </summary>
         internal static bool MoveMouse(int dx, int dy, uint mark = 0)
         {
@@ -252,9 +252,14 @@ namespace Scarlett.Services
             return ok;
         }
 
+        private static long _pressSentAt;
+        /// <summary>When <see cref="SetMouseButton"/> last pressed (Stopwatch ticks), to tell it from a tap on the trackpad (PalmWatch). Any thread.</summary>
+        internal static long PressSentAt => System.Threading.Volatile.Read(ref _pressSentAt);
+
         /// <summary>A mouse button the desktop controls press: 0 left, 1 right, 2 middle.</summary>
         internal static bool SetMouseButton(int button, bool down)
         {
+            if (down) System.Threading.Volatile.Write(ref _pressSentAt, Stopwatch.GetTimestamp()); // before it can be heard
             uint flags = button switch
             {
                 0 => down ? 0x0002u : 0x0004u, // LEFTDOWN / LEFTUP

@@ -597,6 +597,7 @@ namespace Scarlett.Services
             _instance?.RefreshContext();
             GyroAimService.MenuContextChanged();
             DesktopControlsService.MenuContextChanged();
+            ScreenLights.ScreenLightsService.MenuContextChanged();
         }
 
         private void Reload()
@@ -822,6 +823,14 @@ namespace Scarlett.Services
         private void PollMappings()
         {
             if (_pid != ContextPid) { RefreshContext(); return; }
+            // Steam asks the player something in front: none of the keys below are typed there, a secondary function's neither.
+            // One of them (Enter) could answer it, and a license is only ever accepted by pointing at it and pressing.
+            if (DesktopControlsService.SteamAsksIn(GameSession.ActualForegroundWindow))
+            {
+                if (HardwareRemappingAvailable) UpdateSilence(false);
+                Release();
+                return;
+            }
 
             _backsDown.Clear();
             if (_sentinels.Count > 0 || _chords.Count > 0)

@@ -278,6 +278,13 @@ namespace Scarlett.Services
                 case "display":
                     // Living-room PCs change the game's display only through the in-game menu, which reverts unconfirmed modes.
                     if (DeviceProfile.IsLivingRoom) { _lastError = "Change the display from Scarlett's in-game menu"; break; }
+                    // A refresh rate alone, where the screen has VRR: "vrr" says when it is that, and a fixed rate turns it off.
+                    if ((int?)c["hz"] is int rate and > 0 && ((int?)c["w"] ?? 0) == 0 && AmdGraphics.Read().FreeSync.Supported)
+                    {
+                        (var outcome, _lastError) = ScreenRates.Choose(new ScreenRate(rate, (bool?)c["vrr"] == true), forGame: (string?)c["scope"] != "default");
+                        if (outcome is not (VrrOutcome.NotOn or VrrOutcome.RateRefused)) Keep(PresetPart.RefreshRate, c);
+                        break;
+                    }
                     _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
                     if (_lastError == null)
                         Keep(((int?)c["w"] > 0 && (int?)c["h"] > 0 ? PresetPart.Resolution : PresetPart.None) | ((int?)c["hz"] > 0 ? PresetPart.RefreshRate : PresetPart.None), c);
@@ -638,6 +645,7 @@ namespace Scarlett.Services
                 case "keyboard": OnScreenKeyboard.Toggle(); break;
                 case "desktop": DesktopControlsService.Toggle(); break;
                 case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
+                case "hibernate": if (!Sleep.SleepCoordinator.RequestHibernate()) Sleep.SleepCoordinator.HibernateWithoutFlow(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
                 // Scarlett's quick menu over what is in front: MainWindow decides where it goes, on the UI thread.
                 case "quickmenu": QuickMenuRequested?.Invoke(); break;
@@ -713,6 +721,9 @@ namespace Scarlett.Services
         /// <summary>The size and rate of the display Scarlett is on, for a stream to be sent at; zeros when they can't be read.</summary>
         internal static (int Width, int Height, int Hz) CurrentDisplayMode() => Display.Current();
 
+        /// <summary>The main display's resolution now, a game's own full-screen one included (zeros when it can't be read): one display call.</summary>
+        internal static (int W, int H) CurrentDisplaySize() => Display.CurrentSize();
+
         /// <summary>
         /// Every mode the display a game preset's mode is written to lists (SetDisplayMode's: the built-in screen, on a
         /// living-room PC the display Scarlett is on), at least 800 wide: width, height, refresh rate. Empty when it can't
@@ -726,6 +737,18 @@ namespace Scarlett.Services
         /// Returns an error, or null.
         /// </summary>
         internal static string? SetDisplayMode(int w, int h, int hz) => Display.Set(w, h, hz);
+
+        /// <summary>
+        /// Switch the main display to another resolution at the same refresh rate and straight back, for a screen that
+        /// doesn't run at the rate that is set (ScreenRateCheck). Nothing is saved: Windows keeps its own mode throughout.
+        /// Blocks for about half a second: call it off the UI thread. What was done, and whether it was.
+        /// </summary>
+        /// <param name="hz">The rate the screen was found not to run at: with another one set by now, nothing is done.</param>
+        /// <param name="still">Asked last, right before the switch: whether it may still be made.</param>
+        internal static (bool Done, string Said) RenewDisplayMode(int hz, Func<bool> still) => Display.Renew(hz, still);
+
+        /// <summary>Scarlett is closing: no such switch starts any more, and one being made is waited for, so none is left halfway.</summary>
+        internal static void EndRenewals() => Display.EndRenewals();
 
         /// <summary>
         /// The same state the widget sees (metrics, power, display, system, overlay). With <paramref name="microphone"/>
@@ -863,6 +886,12 @@ namespace Scarlett.Services
                             ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = livingRoom ? null : _brightness, ["locked"] = displayLocked,
                             ["modes"] = new JsonArray(modes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                             ["rates"] = new JsonArray(rates.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                            // VRR is the refresh rate chosen; null where the screen has none that Scarlett can set.
+                            ["vrr"] = !livingRoom && AmdGraphics.Shown().FreeSync is { Supported: true } sync
+                                ? VrrRules.Live(true, sync.On, hz, rates.Count > 0 ? rates[0] : 0) == Vrr.On : null,
+                            // With VRR chosen: the highest frame rate limit and Dynamic target that make sense.
+                            ["vrrTop"] = !livingRoom && AmdGraphics.Shown().FreeSync is { Supported: true, On: true } on && rates.Count > 0 && hz >= rates[0]
+                                ? VrrRules.Ceiling(hz, on.Max) : null,
                         },
                         ["sys"] = new JsonObject
                         {
@@ -1126,6 +1155,12 @@ namespace Scarlett.Services
                 return EnumDisplaySettings(DeviceName(IntPtr.Zero), -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
             }
 
+            public static (int W, int H) CurrentSize()
+            {
+                var dm = NewMode();
+                return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) ? (dm.dmPelsWidth, dm.dmPelsHeight) : (0, 0);
+            }
+
             /// <summary>
             /// The mode Windows keeps in the registry for the main display, on a living-room PC the one Scarlett is on (the
             /// current one where that can't be read); zeros when neither can.
@@ -1145,10 +1180,51 @@ namespace Scarlett.Services
                 // A living-room PC's menu goes through Preview so an unconfirmed mode reverts; this is for a game preset's
                 // mode there, one the player confirmed on the display Scarlett is on (DeviceName: null on a handheld).
                 string? device = DeviceName(IntPtr.Zero);
-                var dm = NewMode();
-                if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
-                int result = ChangeMode(device, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
-                return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
+                lock (ModeGate) // not while Renew has another resolution on the screen
+                {
+                    var dm = NewMode();
+                    if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
+                    int result = ChangeMode(device, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
+                    return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
+                }
+            }
+
+            private static readonly object ModeGate = new();
+            private static volatile bool _noRenewals;
+
+            /// <inheritdoc cref="CommandCenterBridge.EndRenewals"/>
+            public static void EndRenewals()
+            {
+                _noRenewals = true;
+                if (System.Threading.Monitor.TryEnter(ModeGate, 2000)) System.Threading.Monitor.Exit(ModeGate);
+            }
+
+            /// <inheritdoc cref="RenewDisplayMode"/>
+            public static (bool Done, string Said) Renew(int hz, Func<bool> still)
+            {
+                if (DeviceProfile.IsLivingRoom) return (false, "not on a living-room PC");
+                lock (ModeGate)
+                {
+                    var saved = Saved();
+                    var back = NewMode();
+                    if (!EnumDisplaySettings(null, -1, ref back)) return (false, "the current mode couldn't be read");
+                    // Something else has a mode of its own on the screen (a game's full screen): not ours to touch.
+                    if ((back.dmPelsWidth, back.dmPelsHeight, back.dmDisplayFrequency) != saved) return (false, "the screen isn't in the mode Windows keeps");
+                    if (saved.Hz != hz) return (false, $"{saved.Hz} Hz is set by now");
+                    if (PresetScreenRules.StepAside(Modes(), saved) is not { } step) return (false, $"no other resolution at {saved.Hz} Hz");
+                    back.dmFields = 0x80000 | 0x100000 | 0x400000; // width, height, frequency
+                    var aside = back;
+                    (aside.dmPelsWidth, aside.dmPelsHeight) = step;
+                    if (_noRenewals || !still()) return (false, "something else came up");
+                    var took = System.Diagnostics.Stopwatch.StartNew();
+                    int result = ApplyMode(null, ref aside, 0);
+                    if (result != 0) return (false, $"{step.W}x{step.H} wasn't accepted ({result})");
+                    result = ApplyMode(null, ref back, 0);
+                    // Never left there: once more, then whatever Windows keeps.
+                    if (result != 0) { System.Threading.Thread.Sleep(200); result = ApplyMode(null, ref back, 0); }
+                    if (result != 0) result = ChangeDisplaySettingsEx(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
+                    return (true, $"{step.W}x{step.H} and back in {took.ElapsedMilliseconds} ms" + (result != 0 ? $"; going back failed ({result})" : ""));
+                }
             }
 
             public static string? Preview(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish)
@@ -1237,6 +1313,8 @@ namespace Scarlett.Services
             }
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplaySettings(string? device, int mode, ref DEVMODE dm);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int ChangeDisplaySettingsEx(string? device, ref DEVMODE dm, IntPtr hwnd, int flags, IntPtr param);
+            // No mode given: back to the one in the registry.
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int ChangeDisplaySettingsEx(string? device, IntPtr noMode, IntPtr hwnd, int flags, IntPtr param);
             [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
             [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);

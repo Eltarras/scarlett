@@ -79,6 +79,7 @@ namespace Scarlett.Services
                 Prune();
                 FrozenGameTrace.CheckAll(Snapshot());
                 LookAtMemoryWhenDue();
+                KeepClearWhenDue();
             };
             _watch.Start();
         }
@@ -281,6 +282,7 @@ namespace Scarlett.Services
                 bool changed = on == _displayOff;
                 if (changed) FrozenGameTrace.CheckAll(Snapshot(), on ? "screen on" : "screen off");
                 _displayOff = !on;
+                if (_displayOff) StopKeepingClear();
                 if (changed) LookAtMemory(on ? "screen on" : "screen off");
             });
         }
@@ -325,10 +327,10 @@ namespace Scarlett.Services
         /// </summary>
         internal static HashSet<int> HeldPids(string? exceptKey = null) => QuickResumeRules.Held(Snapshot(), exceptKey, SameProcess);
 
-        /// <summary>For each game Quick Resume holds, its processes that are still there (Quicker trackpad). Any thread.</summary>
-        internal static List<int[]> HeldByGame() =>
-            Snapshot().Select(s => s.Pids.Where((pid, i) => SameProcess(pid, s.Starts.ElementAtOrDefault(i))).ToArray())
-                .Where(pids => pids.Length > 0).ToList();
+        /// <summary>For each game Quick Resume holds, its processes that are still there (Enhanced trackpad). Any thread.</summary>
+        internal static List<(string Key, string Name, int[] Pids)> HeldByGame() =>
+            Snapshot().Select(s => (s.Key, s.Name, Pids: s.Pids.Where((pid, i) => SameProcess(pid, s.Starts.ElementAtOrDefault(i))).ToArray()))
+                .Where(held => held.Pids.Length > 0).ToList();
 
         /// <summary>
         /// Drop entries whose game is gone (Scarlett restarted after a reboot, game killed…): every process gone, or the one
@@ -474,7 +476,10 @@ namespace Scarlett.Services
                     Unfreeze(entry, inPart: true);
                     DebugLogger.Log($"[QuickResume] couldn't freeze {g.Name}'s process {(windowPid != 0 ? $"{windowPid} (it has the game's window)" : $"{string.Join(", ", missed)} (it has no window, so any could be the game itself)")}; unfroze the other {entry.Pids.Count}");
                 }
-                return (null, L10n.Get("WindowsDidnTAllowScarlettToFreeze"));
+                bool administrator = QuickResumeRules.RefusedAsAdministrator((int)windowPid, missed, pid => ProcessElevation.Of((uint)pid),
+                    ProcessElevation.Of((uint)Environment.ProcessId));
+                DebugLogger.Log($"[QuickResume] Windows didn't let Scarlett freeze {g.Name} ({string.Join(", ", missed)}); because it runs as administrator: {administrator}");
+                return (null, L10n.Get(administrator ? "TheGameRunsAsAdministrator" : "WindowsDidnTAllowScarlettToFreeze"));
             }
             if (missed.Count > 0)
                 DebugLogger.Log($"[QuickResume] {g.Name}: Windows didn't let Scarlett freeze {missed.Count} of its processes ({string.Join(", ", missed)}); they keep running");
@@ -976,6 +981,7 @@ namespace Scarlett.Services
         private static bool Unfreeze(SuspendedGame entry, bool inPart = false)
         {
             TrackpadStart.LettingGo(); // before the game runs again: it may have anti-cheat
+            StopKeepingClear(); // it needs its memory now
             return QuickResumeRules.LetGo(entry, Thaw, i => Refreeze(entry, i), inPart);
 
             QuickResumeRules.Thaw Thaw(int i)

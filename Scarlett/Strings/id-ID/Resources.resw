@@ -3762,6 +3762,30 @@
     <value>Gunakan giroskop sebagai mouse</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
   </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>Sumber Giroskop</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>Otomatis memakai tablet, dan kontroler kanan setelah Anda melepasnya.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>Otomatis</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>Kontroler kiri</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>Kontroler kanan</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>Tablet</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>Saat Stik Kanan Digerakkan</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
@@ -4454,6 +4478,38 @@
     <value>Efek</value>
     <comment>Settings → System — stick lighting effect</comment>
   </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>Ikuti Layar dalam Game</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>Dalam game, lampu mengambil warnanya dari gambar, tertinggal sekitar setengah detik. Di tempat lain lampu menampilkan pilihan Anda, begitu juga saat baterai di bawah 20% atau Penghemat energi aktif. Lampu yang terus berubah dapat mengganggu sebagian orang.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>Mati dengan sendirinya: kontroler bermasalah saat lampu berubah. Aktifkan untuk mencoba lagi</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>Memerlukan {0} pada “{1}”</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>Sisi</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>Setiap stik dapat mengikuti separuh gambarnya, atau keduanya berbagi satu warna.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>Kiri dan Kanan Terpisah</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>Satu Warna</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>Statis</value>
     <comment>Settings → System — stick lighting effect: one steady colour</comment>
@@ -5110,6 +5166,38 @@
     <value>{0} kembali ke pustaka Anda</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>Pindahkan ke Aplikasi</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>Untuk sesuatu yang bukan game. Aplikasi tidak tampil di Beranda dan tidak punya waktu bermain, preset game, atau Quick Resume.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>Pindahkan ke Game</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>Menampilkannya di Beranda dan bersama game Anda, dengan waktu bermain, preset game, dan Quick Resume.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>Anda memindahkannya ke sini. Ini mengembalikannya ke tempat semula.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>{0} dipindahkan. Temukan di “Pustaka → Aplikasi”.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} kini ada bersama game Anda</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} sedang ditangguhkan. Lanjutkan atau tutup dulu, lalu pindahkan.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>Nama tidak berubah</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -5385,6 +5473,10 @@
   <data name="WindowsDidnTAllowScarlettToFreeze" xml:space="preserve">
     <value>Windows tidak mengizinkan Scarlett membekukan game ini</value>
     <comment>QuickResume.cs</comment>
+  </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>Game ini berjalan sebagai administrator. Matikan untuk game dan launcher-nya: klik kanan file .exe, lalu Properti → Kompatibilitas → Jalankan program ini sebagai administrator.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
   </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows gagal menjalankan pemasang Scarlett.</value>
@@ -6624,11 +6716,100 @@
   <data name="TouchpadDescription" xml:space="preserve">
     <value>Nyalakan atau matikan touchpad kontroler. Satu pengaturan untuk semua game dan aplikasi.</value>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>Touchpad lebih cepat (eksperimental)</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>Touchpad lanjutan (eksperimental)</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett mengirim bagian yang hilang, di layarnya sendiri dan dengan kontrol desktop. Tidak pernah di game lain, dan tidak pernah saat game dengan anti-cheat berjalan.</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, di program lain, dan di game. Anda dapat mematikannya untuk sebuah game di Kontrol game itu. Fitur ini tetap nonaktif di game dengan anti-cheat, di mana pun selain Scarlett selama game seperti itu berjalan, dan di atas program yang berjalan sebagai administrator.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Sapuan cepat juga dihitung sejak saat pertama di game ini. Scarlett mengirim gerakan yang dilewatkan Windows, seperti mouse. Aktif sampai Anda mematikannya di sini.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett tidak dapat memeriksa anti-cheat di game ini, jadi ini tetap nonaktif.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Saat ini hanya di Scarlett, karena ada game dengan anti-cheat yang berjalan: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Saat ini hanya di Scarlett: {0} sedang berjalan, dan Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} sedang ditangguhkan. Sampai Anda menutupnya, di game lain ini hanya berfungsi jika game itu menampilkan penunjuk.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>Touchpad lanjutan berfungsi di {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} sedang ditangguhkan, jadi touchpad lanjutan hanya berfungsi di {0} selama penunjuk terlihat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0}. Anda dapat mengaktifkannya di Kontrol game itu.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: game ini memiliki anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: berjalan sebagai administrator.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: ini adalah streaming.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0} selama game dengan anti-cheat berjalan: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0} selama {1} berjalan: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Kecepatan touchpad</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Seberapa jauh penunjuk bergerak saat jari digerakkan. Kecepatan Anda di Windows kembali saat Scarlett ditutup.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Akselerasi penunjuk</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>Aktif: jari yang lebih cepat menggerakkan penunjuk lebih jauh. Nonaktif: jarak yang sama pada kecepatan apa pun. Nonaktif juga mematikan Tingkatkan presisi penunjuk untuk mouse yang terhubung selama Scarlett berjalan. Kecepatan touchpad yang Anda pilih saat itu juga berlaku untuk mouse.</value>
+  </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Setelah usapan cepat, pointer terus meluncur lalu melambat, seperti bola yang berputar. Sentuh touchpad untuk menghentikannya; ketukan singkat juga mengeklik. Untuk Scarlett dan Windows: setiap game punya pengaturannya sendiri.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Usapan cepat di touchpad terus memutar pandangan atau menggerakkan pointer sejenak. Sentuh touchpad untuk menghentikannya.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Pendek</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Sedang</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Panjang</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
@@ -7904,8 +8085,8 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
   </data>
   <data name="AchievementSampleName" xml:space="preserve">
-    <value>Keluar dari Jalur Utama</value>
-    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+    <value>Cahaya di Tengah Kabut</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Lanternmoor)</comment>
   </data>
   <data name="AchievementPopupsLater" xml:space="preserve">
     <value>Kiri / Kanan  Ubah   ·   Anda dapat mengubahnya nanti di {0}.</value>
@@ -10018,6 +10199,30 @@
     <value>Mengunduh penginstal terverifikasi terbaru dan menginstal ulang Scarlett. Penginstal akan bertanya sebelum mengganti file.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>Hapus widget Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>Lakukan ini sebelum mencopot pemasangan Scarlett. Jika tidak, Windows meninggalkan widgetnya.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>Hapus widget Scarlett dari Game Bar? Pembaruan berikutnya atau Perbaiki Scarlett akan mengembalikannya.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>Menghapus widget…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>Widget Game Bar telah dihapus</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>Widget tidak dapat dihapus. Copot pemasangan Scarlett Command Center di Pengaturan Windows → Aplikasi → Aplikasi yang diinstal.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Atur Tab</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
@@ -11866,6 +12071,10 @@
     <value>Game dari GOG, Ubisoft, EA, dan Battle.net, serta game Epic yang dipasang dengan peluncur Epic sendiri, diperbarui oleh peluncurnya dan tidak tampil di sini.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher juga memperbarui game-nya sendiri.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>Tutup atau tangguhkan game Anda dulu, lalu periksa pembaruan.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -12374,174 +12583,6 @@
     <value>Tanyakan setiap kali</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>{0} mungkin menanyakan versi {1} mana yang ingin dimainkan. Scarlett tidak dapat membacanya dari sini: tampilkan untuk menjawab.</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
-  <data name="GamingPc" xml:space="preserve">
-    <value>PC gaming</value>
-    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
-  </data>
-  <data name="PcIsOn" xml:space="preserve">
-    <value>Menyala</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
-  </data>
-  <data name="PcAsleepOrOff" xml:space="preserve">
-    <value>Tidur atau mati</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
-  </data>
-  <data name="PcNotFound" xml:space="preserve">
-    <value>Tidak ada di jaringan ini</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
-  </data>
-  <data name="PcPairAgain" xml:space="preserve">
-    <value>Perlu dipasangkan lagi</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
-  </data>
-  <data name="PairWith0Again" xml:space="preserve">
-    <value>{0} tidak mengenali perangkat ini lagi. Pasangkan lagi di Pengaturan → Pustaka → Streaming.</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0NotSetUp" xml:space="preserve">
-    <value>Streaming belum siap di {0}. Buka Scarlett Host di sana lalu siapkan streaming.</value>
-    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
-    <value>{0} tidak punya driver kontroler, jadi kontroler ini tidak berfungsi di gamenya. Menu Scarlett Host di sana menunjukkan apa yang perlu diinstal.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
-  </data>
-  <data name="DownloadingMoonlight0" xml:space="preserve">
-    <value>Mengunduh Moonlight… {0}%</value>
-    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
-  </data>
-  <data name="MoonlightNotDownloaded" xml:space="preserve">
-    <value>Moonlight, yang menampilkan gambar dari PC, tidak dapat diunduh. Periksa koneksi internet lalu coba lagi.</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
-  </data>
-  <data name="MoonlightNotGenuine" xml:space="preserve">
-    <value>File yang diunduh bukan Moonlight yang diharapkan Scarlett, jadi tidak dipakai. Coba lagi nanti.</value>
-    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
-  </data>
-  <data name="PairingMoonlightWith0" xml:space="preserve">
-    <value>Menghubungkan Moonlight ke {0}…</value>
-    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
-  </data>
-  <data name="MoonlightDidntPairWith0" xml:space="preserve">
-    <value>Moonlight tidak dapat terhubung ke Sunshine di {0}. Periksa di Scarlett Host di sana bahwa streaming sudah disiapkan, lalu coba lagi.</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
-  </data>
-  <data name="NoPictureFrom0" xml:space="preserve">
-    <value>Tidak ada gambar yang diterima dari {0}. Periksa di Scarlett Host di sana bahwa semuanya sudah siap, lalu coba lagi.</value>
-    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0DidntAnswer" xml:space="preserve">
-    <value>{0} tidak menjawab. Pastikan PC itu menyala, sudah masuk ke Windows, dan ada di jaringan ini.</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0CouldntStart1" xml:space="preserve">
-    <value>{0} tidak dapat memulai {1}. Coba lagi, atau mulai di sana.</value>
-    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
-  </data>
-  <data name="Game0IsntOn1" xml:space="preserve">
-    <value>{0} tidak terinstal lagi di {1}.</value>
-    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
-  </data>
-  <data name="OpeningStreamFrom0" xml:space="preserve">
-    <value>Membuka streaming dari {0}…</value>
-    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
-  </data>
-  <data name="PairWithAPc" xml:space="preserve">
-    <value>Pasangkan dengan PC</value>
-    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
-  </data>
-  <data name="PairWithAPcDescription" xml:space="preserve">
-    <value>Mainkan game di PC gaming Anda dari sini. PC itu memerlukan Scarlett Host, program kecil gratis.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
-  </data>
-  <data name="PairWithAPcHelp" xml:space="preserve">
-    <value>Jalankan Scarlett Host di PC dan hubungkan keduanya ke jaringan rumah yang sama. Windows di PC harus menganggap jaringan itu privat. Pilih PC, lalu ketik PIN yang ditampilkannya.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
-  </data>
-  <data name="PcRowDescription" xml:space="preserve">
-    <value>Game yang terinstal di sana punya Streaming dan Mainkan di… di halamannya. Scarlett membangunkan PC saat tidur.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
-  </data>
-  <data name="GamesInstalledThere" xml:space="preserve">
-    <value>Game yang terinstal di sana</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
-  </data>
-  <data name="ForgetThisPc" xml:space="preserve">
-    <value>Lupakan PC ini</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
-  </data>
-  <data name="ForgetThisPcDescription" xml:space="preserve">
-    <value>PC itu juga melupakan perangkat ini jika menyala. Bersama PC terakhir, Moonlight dihapus dari perangkat ini.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
-  </data>
-  <data name="Forget0Question" xml:space="preserve">
-    <value>Lupakan {0}? Untuk bermain darinya lagi, Anda harus memasangkannya kembali.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
-  </data>
-  <data name="ForgetPc" xml:space="preserve">
-    <value>Lupakan</value>
-    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
-  </data>
-  <data name="LookingForPcs" xml:space="preserve">
-    <value>Mencari PC…</value>
-    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
-  </data>
-  <data name="NoPcsFound" xml:space="preserve">
-    <value>Tidak ada PC dengan Scarlett Host</value>
-    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
-  </data>
-  <data name="Pc0IsPairingAnother" xml:space="preserve">
-    <value>{0} sedang dipasangkan dengan perangkat lain. Coba lagi setelah selesai.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0TakesNoPairing" xml:space="preserve">
-    <value>{0} tidak menerima pemasangan untuk saat ini. Tunggu sepuluh menit, atau izinkan lagi dari menu Scarlett Host di sana.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
-  </data>
-  <data name="TypeThePinOn0" xml:space="preserve">
-    <value>Ketik PIN yang ditampilkan {0}.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
-  </data>
-  <data name="DeleteDigit" xml:space="preserve">
-    <value>Hapus</value>
-    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
-  </data>
-  <data name="CheckingPin" xml:space="preserve">
-    <value>Memeriksa PIN…</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
-  </data>
-  <data name="WrongPin0TriesLeft" xml:space="preserve">
-    <value>PIN salah. Tersisa {0} kali percobaan.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
-  </data>
-  <data name="WrongPinOneTryLeft" xml:space="preserve">
-    <value>PIN salah. Tersisa satu kali percobaan.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
-  </data>
-  <data name="WrongPinOver" xml:space="preserve">
-    <value>PIN salah. Pilih PC lagi untuk mendapatkan PIN baru.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
-  </data>
-  <data name="PairingOver0" xml:space="preserve">
-    <value>PIN di {0} tidak berlaku lagi. Pilih PC lagi untuk mendapatkan PIN baru.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
-  </data>
-  <data name="NotThePc0" xml:space="preserve">
-    <value>Yang menjawab bukan PC yang menampilkan PIN, jadi tidak ada yang dipasangkan. Periksa siapa lagi di jaringan ini sebelum mencoba {0} lagi.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
-  </data>
-  <data name="PairingNotKept" xml:space="preserve">
-    <value>Windows tidak menyimpan kunci PC ini, jadi belum dipasangkan. Coba lagi.</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
-  </data>
-  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
-    <value>PC tidak punya driver kontroler: lihat Scarlett Host</value>
-    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>Cadangan data simpanan</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -12778,6 +12819,7 @@
     <value>Pilih folder yang hanya berisi data simpanan game ini.</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>Performa</value></data>
   <data name="ArtworkOwnImage" xml:space="preserve">
     <value>Gunakan gambar sendiri</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
@@ -12894,6 +12936,10 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>{0} dimulai lewat peluncur Rockstar, yang hanya menerima gim yang dipasang oleh Epic Games Launcher. Jadi, pasang di sana. Setelah selesai, gim muncul di pustakamu di sini dan bisa dimulai dengan Mainkan.</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic sedang memasang gim ini</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>Pasang di Epic Games Launcher</value>
     <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
@@ -12929,5 +12975,269 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="EpicUninstallThere0" xml:space="preserve">
     <value>Konfirmasi di Epic Games Launcher untuk menghapus {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Gunakan alat Store dari Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>Alat milik Microsoft sendiri yang memasang dan memperbarui game Xbox, bukan Scarlett yang memintanya ke Windows. Unduhan ini tidak dapat dijeda, dibatalkan di Microsoft Store, dan pembaruan tidak ditampilkan saat game dimulai.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>Alat Store dari Microsoft tidak ada di PC ini atau terlalu lama. Perbarui Microsoft Store untuk mendapatkannya.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows belum memulai unduhan. Unduhan mungkin masih akan dimulai: periksa unduhan di Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>Dijeda di Microsoft Store atau aplikasi Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>Unduhan ini tidak dapat dijeda di Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>Hibernasi</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>Mematikan daya setelah sekitar satu menit agar baterai tidak terkuras. Memulai lagi perlu waktu sedikit lebih lama.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>Mematikan daya agar baterai tidak terkuras. Memulai lagi perlu waktu sedikit lebih lama.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>Hibernasikan perangkat?</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>Terakhir kali perangkat Anda tidak dapat kembali dari hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>Hibernasi tidak berhasil</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>{0} memiliki lisensi yang perlu disetujui</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>Steam memiliki pertanyaan tentang simpanan cloud {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>Steam memiliki pertanyaan</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>Game dimulai setelah Anda menjawab di Steam. Tampilkan Steam untuk membaca dan menjawab.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>Stik kiri: penunjuk · Stik kanan: gulir · A: pilih · Y: kembali ke Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>Steam mungkin meminta Anda menyetujui lisensi saat pertama kali dimulai.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0} tidak dimulai: lisensinya tidak disetujui</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>Layar mengikuti game</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>Layar mengikuti game, {0}–{1} Hz</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>Batas frame rate tetap menghemat baterai.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>Driver grafis tidak mengaktifkan VRR. Layar tetap seperti semula.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>Layar berada di {0} Hz, tetapi driver grafis tidak menonaktifkan VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>Driver grafis tidak mengembalikan VRR seperti sebelum game.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
+  <data name="GamingPc" xml:space="preserve">
+    <value>PC gaming</value>
+    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcIsOn" xml:space="preserve">
+    <value>Menyala</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
+  </data>
+  <data name="PcAsleepOrOff" xml:space="preserve">
+    <value>Tidur atau mati</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
+  </data>
+  <data name="PcNotFound" xml:space="preserve">
+    <value>Tidak ada di jaringan ini</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
+  </data>
+  <data name="PcPairAgain" xml:space="preserve">
+    <value>Perlu dipasangkan lagi</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
+  </data>
+  <data name="PairWith0Again" xml:space="preserve">
+    <value>{0} tidak mengenali perangkat ini lagi. Pasangkan lagi di Pengaturan → Pustaka → Streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0NotSetUp" xml:space="preserve">
+    <value>Streaming belum siap di {0}. Buka Scarlett Host di sana lalu siapkan streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
+    <value>{0} tidak punya driver kontroler, jadi kontroler ini tidak berfungsi di gamenya. Menu Scarlett Host di sana menunjukkan apa yang perlu diinstal.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>Mengunduh Moonlight… {0}%</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
+  </data>
+  <data name="MoonlightNotDownloaded" xml:space="preserve">
+    <value>Moonlight, yang menampilkan gambar dari PC, tidak dapat diunduh. Periksa koneksi internet lalu coba lagi.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
+  </data>
+  <data name="MoonlightNotGenuine" xml:space="preserve">
+    <value>File yang diunduh bukan Moonlight yang diharapkan Scarlett, jadi tidak dipakai. Coba lagi nanti.</value>
+    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>Menghubungkan Moonlight ke {0}…</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>Moonlight tidak dapat terhubung ke Sunshine di {0}. Periksa di Scarlett Host di sana bahwa streaming sudah disiapkan, lalu coba lagi.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>Tidak ada gambar yang diterima dari {0}. Periksa di Scarlett Host di sana bahwa semuanya sudah siap, lalu coba lagi.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0DidntAnswer" xml:space="preserve">
+    <value>{0} tidak menjawab. Pastikan PC itu menyala, sudah masuk ke Windows, dan ada di jaringan ini.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0CouldntStart1" xml:space="preserve">
+    <value>{0} tidak dapat memulai {1}. Coba lagi, atau mulai di sana.</value>
+    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
+  </data>
+  <data name="Game0IsntOn1" xml:space="preserve">
+    <value>{0} tidak terinstal lagi di {1}.</value>
+    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
+  </data>
+  <data name="OpeningStreamFrom0" xml:space="preserve">
+    <value>Membuka streaming dari {0}…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>Pasangkan dengan PC</value>
+    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>Mainkan game di PC gaming Anda dari sini. PC itu memerlukan Scarlett Host, program kecil gratis.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="PairWithAPcHelp" xml:space="preserve">
+    <value>Jalankan Scarlett Host di PC dan hubungkan keduanya ke jaringan rumah yang sama. Windows di PC harus menganggap jaringan itu privat. Pilih PC, lalu ketik PIN yang ditampilkannya.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
+  </data>
+  <data name="PcRowDescription" xml:space="preserve">
+    <value>Game yang terinstal di sana punya Streaming dan Mainkan di… di halamannya. Scarlett membangunkan PC saat tidur.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
+  </data>
+  <data name="GamesInstalledThere" xml:space="preserve">
+    <value>Game yang terinstal di sana</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
+  </data>
+  <data name="ForgetThisPc" xml:space="preserve">
+    <value>Lupakan PC ini</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
+  </data>
+  <data name="ForgetThisPcDescription" xml:space="preserve">
+    <value>PC itu juga melupakan perangkat ini jika menyala. Bersama PC terakhir, Moonlight dihapus dari perangkat ini.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
+  </data>
+  <data name="Forget0Question" xml:space="preserve">
+    <value>Lupakan {0}? Untuk bermain darinya lagi, Anda harus memasangkannya kembali.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
+  </data>
+  <data name="ForgetPc" xml:space="preserve">
+    <value>Lupakan</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>Mencari PC…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
+  </data>
+  <data name="NoPcsFound" xml:space="preserve">
+    <value>Tidak ada PC dengan Scarlett Host</value>
+    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0IsPairingAnother" xml:space="preserve">
+    <value>{0} sedang dipasangkan dengan perangkat lain. Coba lagi setelah selesai.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0TakesNoPairing" xml:space="preserve">
+    <value>{0} tidak menerima pemasangan untuk saat ini. Tunggu sepuluh menit, atau izinkan lagi dari menu Scarlett Host di sana.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="TypeThePinOn0" xml:space="preserve">
+    <value>Ketik PIN yang ditampilkan {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
+  </data>
+  <data name="DeleteDigit" xml:space="preserve">
+    <value>Hapus</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
+  </data>
+  <data name="CheckingPin" xml:space="preserve">
+    <value>Memeriksa PIN…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
+  </data>
+  <data name="WrongPin0TriesLeft" xml:space="preserve">
+    <value>PIN salah. Tersisa {0} kali percobaan.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
+  </data>
+  <data name="WrongPinOneTryLeft" xml:space="preserve">
+    <value>PIN salah. Tersisa satu kali percobaan.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
+  </data>
+  <data name="WrongPinOver" xml:space="preserve">
+    <value>PIN salah. Pilih PC lagi untuk mendapatkan PIN baru.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
+  </data>
+  <data name="PairingOver0" xml:space="preserve">
+    <value>PIN di {0} tidak berlaku lagi. Pilih PC lagi untuk mendapatkan PIN baru.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
+  </data>
+  <data name="NotThePc0" xml:space="preserve">
+    <value>Yang menjawab bukan PC yang menampilkan PIN, jadi tidak ada yang dipasangkan. Periksa siapa lagi di jaringan ini sebelum mencoba {0} lagi.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
+  </data>
+  <data name="PairingNotKept" xml:space="preserve">
+    <value>Windows tidak menyimpan kunci PC ini, jadi belum dipasangkan. Coba lagi.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
+  </data>
+  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
+    <value>PC tidak punya driver kontroler: lihat Scarlett Host</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
 </root>

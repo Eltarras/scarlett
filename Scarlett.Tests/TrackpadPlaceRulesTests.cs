@@ -7,24 +7,48 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>When Quicker trackpad may put the pointer in its place itself, next to a suspended game with anti-cheat, and how far (TrackpadPlaceRules).</summary>
+    /// <summary>When Enhanced trackpad may put the pointer in its place itself, and how far (TrackpadPlaceRules).</summary>
     public sealed class TrackpadPlaceRulesTests
     {
         // ── Right before the pointer is moved ──
 
-        private static readonly TrackpadPlaceFacts Fine = new(Leave: true, ConfirmedAgo: 20, ScreenInFront: true, OverScreen: true);
+        private static readonly TrackpadPlaceFacts OwnScreen = new(TrackpadPlaceNear.Running, ScreenInFront: true, OverScreen: true);
+        private static readonly TrackpadPlaceFacts OverAProgram = new(TrackpadPlaceNear.Nothing, LookedAt: true);
+        private static readonly TrackpadPlaceFacts NextToASuspendedOne = OverAProgram with { Near = TrackpadPlaceNear.Suspended, ConfirmedAgo = 20 };
+
+        private static bool May(TrackpadPlaceFacts facts) => TrackpadPlaceRules.May(facts);
 
         [Fact]
-        public void MayOverScarlettsOwnScreenWithTheGameSeenSuspended() => Assert.True(TrackpadPlaceRules.May(Fine));
+        public void OverScarlettsOwnScreenWhateverRuns()
+        {
+            foreach (var near in Enum.GetValues<TrackpadPlaceNear>()) Assert.True(May(OwnScreen with { Near = near }), $"{near}");
+        }
 
         [Fact]
-        public void NotOnceASuspendedGameWasLetGo() => Assert.False(TrackpadPlaceRules.May(Fine with { Leave = false }));
+        public void PastItsEdgeOnlyWithoutAntiCheatNear()
+        {
+            Assert.True(May(OwnScreen with { Near = TrackpadPlaceNear.Nothing, OverScreen = false }));
+            Assert.False(May(OwnScreen with { Near = TrackpadPlaceNear.Suspended, OverScreen = false, ConfirmedAgo = 20 }));
+            Assert.False(May(OwnScreen with { OverScreen = false }));
+        }
 
         [Fact]
-        public void NotWithAnotherWindowInFront() => Assert.False(TrackpadPlaceRules.May(Fine with { ScreenInFront = false }));
+        public void OverAProgramOnlyWhereItWasLookedAt()
+        {
+            Assert.True(May(OverAProgram));
+            Assert.False(May(OverAProgram with { LookedAt = false }));
+            Assert.False(May(NextToASuspendedOne with { LookedAt = false }));
+        }
 
         [Fact]
-        public void NotOverAnythingElse() => Assert.False(TrackpadPlaceRules.May(Fine with { OverScreen = false }));
+        public void OverAProgramNotWhileAntiCheatRuns() => Assert.False(May(NextToASuspendedOne with { Near = TrackpadPlaceNear.Running }));
+
+        [Fact]
+        public void NeverOverASuspendedGamesOwnWindow()
+        {
+            Assert.True(May(NextToASuspendedOne));
+            Assert.False(May(NextToASuspendedOne with { OverSuspended = true }));
+        }
 
         [Theory]
         [InlineData(null, false)] // no look has answered
@@ -33,7 +57,16 @@ namespace Scarlett.Tests
         [InlineData(501.0, false)]
         [InlineData(-1.0, false)]
         public void OnlyShortlyAfterALookThatFoundItSuspended(double? ago, bool may) =>
-            Assert.Equal(may, TrackpadPlaceRules.May(Fine with { ConfirmedAgo = ago }));
+            Assert.Equal(may, May(NextToASuspendedOne with { ConfirmedAgo = ago }));
+
+        [Theory]
+        [InlineData(null, true)]
+        [InlineData(0.0, false)]
+        [InlineData(250.0, false)] // still counts once Windows moves the pointer itself
+        [InlineData(251.0, true)]
+        [InlineData(-1.0, true)]
+        public void ANewLookIsAskedForBeforeTheLastOneRunsOut(double? ago, bool needed) =>
+            Assert.Equal(needed, TrackpadPlaceRules.NeedsLook(ago));
 
         // ── Whether the game is suspended ──
 
@@ -52,10 +85,12 @@ namespace Scarlett.Tests
         private static readonly SeenProgram Helper = new(21, "helper", 4, 4);
         private static readonly int[] ForzaHeld = [20, 21];
 
-        private static AntiCheatFacts Game(FolderOutcome files) => new() { Source = GameSource.Steam, SourceId = "1086940", Folder = @"C:\Games\One", Files = new(files) };
+        private static TrackpadNearGame Game(FolderOutcome files, string name = "One", bool vac = false) =>
+            new(name, new() { Source = GameSource.Steam, SourceId = "1086940", Folder = @"C:\Games\One", Files = new(files) }, vac);
 
-        private static bool Only(AntiCheatFacts[] running, int[][] held, params SeenProgram[] programs) =>
-            TrackpadPlaceRules.OnlySuspended(running, held, programs);
+        /// <summary>The held games by their processes, with clean files: what gives them away is their program's name.</summary>
+        private static bool Only(TrackpadNearGame[] running, int[][] held, params SeenProgram[] programs) =>
+            TrackpadPlaceRules.OnlySuspended(running, Array.ConvertAll(held, pids => new TrackpadHeldGame(Game(FolderOutcome.Clean, "Held"), pids)), programs);
 
         [Fact]
         public void TheOnlyGameWithAntiCheatIsSuspended() => Assert.True(Only([], [ForzaHeld], Explorer, Forza, Helper));
@@ -108,6 +143,16 @@ namespace Scarlett.Tests
         public void WithoutAnyAntiCheatThereIsNothingToSay() =>
             Assert.False(Only([], [[21]], Explorer, Helper));
 
+        [Fact]
+        public void ASuspendedGameCountsByItsFilesAndValvesListToo()
+        {
+            foreach (var game in new[] { Game(FolderOutcome.Found), Game(FolderOutcome.Unreadable), Game(FolderOutcome.Unknown), Game(FolderOutcome.Clean, vac: true) })
+            {
+                Assert.True(TrackpadPlaceRules.OnlySuspended([], [new(game, [21])], [Explorer, Helper]));
+                Assert.False(TrackpadPlaceRules.OnlySuspended([], [new(game, [21])], [Explorer, Helper with { Suspended = 0 }]));
+            }
+        }
+
         // ── Where the pointer goes ──
 
         [Theory]
@@ -125,19 +170,21 @@ namespace Scarlett.Tests
         // ── How far ──
 
         /// <summary>A stroke to the right as the pad reports it, every 4 ms, through both rules: how far the pointer goes.</summary>
-        private static int Stroke(double mm, int ms, int touchpad = 10, double start = 1000, TrackpadPlaceCurve? curve = null)
+        /// <param name="readEvery">How far apart they are read, in ms; when each came is told too, on a clock that ticks every 16 ms.</param>
+        private static int Stroke(double mm, int ms, int touchpad = 10, double start = 1000, TrackpadPlaceCurve? curve = null, double? readEvery = null)
         {
             var rules = new TrackpadStartRules();
             curve ??= new TrackpadPlaceCurve();
             curve.TouchpadSpeed = touchpad;
             int pixels = 0, reports = ms / 4;
-            curve.Land(start);
+            double Posted(int i) => readEvery == null ? 0 : Math.Floor((start + 4 * i) / 16) * 16;
+            curve.Land(start, Posted(0));
             for (int i = 0; i <= reports + 1; i++)
             {
-                double now = start + 4 * i;
+                double now = start + (readEvery ?? 4) * i;
                 PadFinger[] fingers = i > reports ? [] : [new PadFinger(1, true, true, 2 + mm * i / reports, 14)];
                 var steps = rules.Report(fingers, now, held: false);
-                pixels += curve.Pixels(steps.X, steps.Y, now).X;
+                pixels += curve.Pixels(steps.X, steps.Y, now, Posted(i)).X;
             }
             return pixels;
         }
@@ -155,6 +202,22 @@ namespace Scarlett.Tests
         {
             Assert.InRange(Stroke(24, 72, touchpad: 5), 480 / 2 * 0.95, 480 / 2 * 1.05);
             Assert.InRange(Stroke(24, 72, touchpad: 20), 480 * 2 * 0.95, 480 * 2 * 1.05);
+        }
+
+        // Measured in a virtual machine: at 200 % Windows takes the pointer twice as many pixels.
+        [Fact]
+        public void OnAScaledScreenItGoesFurtherInProportion() =>
+            Assert.InRange(Stroke(24, 72, curve: new TrackpadPlaceCurve { Scale = 1.5 }), 480 * 1.5 * 0.95, 480 * 1.5 * 1.05);
+
+        [Fact]
+        public void WithoutAccelerationEveryStepCountsTheSame()
+        {
+            foreach (int ms in new[] { 48, 100, 240 })
+                foreach (int touchpad in new[] { 2, 20 })
+                {
+                    Assert.InRange(Stroke(24, ms, touchpad, curve: new TrackpadPlaceCurve { Plain = 1.5 }), 470, 481); // 320 steps
+                    Assert.InRange(Stroke(24, ms, touchpad, curve: new TrackpadPlaceCurve { Plain = 1.5, Scale = 2 }), 940, 961);
+                }
         }
 
         [Fact]
@@ -178,6 +241,15 @@ namespace Scarlett.Tests
             int alone = Stroke(24, 100);
             Stroke(24, 48, curve: curve);
             Assert.Equal(alone, Stroke(24, 100, start: 2000, curve: curve));
+        }
+
+        [Theory]
+        [InlineData(72)]
+        [InlineData(200)]
+        public void ReportsReadLateAllAtOnceDoNotMakeAFastFinger(int ms)
+        {
+            Assert.InRange(Stroke(24, ms, readEvery: 0.05), Stroke(24, ms) * 0.95, Stroke(24, ms) * 1.3);
+            Assert.Equal(Stroke(24, ms), Stroke(24, ms, readEvery: 4)); // read as they come, that clock changes nothing
         }
 
         [Fact]

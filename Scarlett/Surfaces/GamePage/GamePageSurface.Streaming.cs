@@ -32,8 +32,9 @@ namespace Scarlett.Surfaces
             playOn.Text = L10n.Get("PlayOn");
             _streamButton.Tapped += (_, _) => StreamQuick();
             _playOnButton.Tapped += (_, _) => OpenPlayOn();
-            GpActions.Children.Insert(GpActions.Children.IndexOf(GpStore), _streamButton);
-            GpActions.Children.Insert(GpActions.Children.IndexOf(GpStore) + 1, _playOnButton);
+            var row = ((StackPanel)GpStore.Parent).Children;
+            row.Insert(row.IndexOf(GpStore), _streamButton);
+            row.Insert(row.IndexOf(GpStore) + 1, _playOnButton);
             GamePageViewModel.AddStreamButtons(_registry, ShellContributions.GamePageActions,
                 new GamePageAction<Border>(_streamButton, StreamQuick), new GamePageAction<Border>(_playOnButton, OpenPlayOn));
             _host.Lifetime.On(() => StreamRoutes.Changed += StreamsChanged, () => StreamRoutes.Changed -= StreamsChanged, "StreamRoutes.Changed");

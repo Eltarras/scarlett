@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Scarlett.Services.Power;
 using Xunit;
 
@@ -130,6 +131,25 @@ namespace Scarlett.Tests
         [Fact]
         public void NoRangeKeepsEveryStep() =>
             Assert.Equal(new[] { 0, 30, 40, 45, 60 }, FrameRateLimits.Steps(0, 0, 0, 0));
+
+        [Fact]
+        public void With_VRR_the_limit_has_more_steps_and_ends_a_little_below_the_screens_rate()
+        {
+            Assert.Equal(new[] { 0, 30, 40, 45, 50, 60, 70, 80, 90, 100, 120, 141 }, FrameRateLimits.Steps(30, 300, 144, 0, VrrRules.Ceiling(144, 144)));
+            Assert.Equal(new[] { 0, 30, 40, 45, 50, 60, 70, 80, 90, 100, 117 }, FrameRateLimits.Steps(30, 300, 120, 0, VrrRules.Ceiling(120, 0)));
+            // A monitor whose VRR ends below its highest rate, and a limit set elsewhere.
+            Assert.Equal(new[] { 0, 30, 40, 45, 50, 60, 70, 80, 90, 97, 120 }, FrameRateLimits.Steps(30, 300, 120, 120, VrrRules.Ceiling(120, 100)));
+        }
+
+        [Fact]
+        public void With_VRR_a_limit_at_its_top_doesnt_start_Dynamic_there()
+        {
+            int top = VrrRules.Ceiling(144, 144);
+            Assert.Equal(141, DynamicTarget.Highest(0, top));
+            Assert.Equal(60, DynamicTarget.Effective(0, 0, top));
+            Assert.Equal(60, DynamicTarget.Effective(0, 141, top));
+            Assert.Equal(141, DynamicTarget.Effective(144, 0, top)); // saved while the screen had a fixed 144 Hz
+        }
 
         [Fact]
         public void NothingIsWrittenUntilALimitIsChosenInScarlett()

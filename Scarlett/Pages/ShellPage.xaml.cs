@@ -231,7 +231,7 @@ namespace Scarlett.Pages
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArtHost = GpArtHost, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
-                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary, GpUpdate = GpUpdate, GpUpdateText = GpUpdateText,
+                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpInstallNote = GpInstallNote, GpPrimary = GpPrimary, GpUpdate = GpUpdate, GpUpdateText = GpUpdateText,
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
@@ -385,6 +385,9 @@ namespace Scarlett.Pages
             AmdGraphics.AmdSoftwareStarting += amdStarting;
             AmdGraphics.Retried += amdRetried;
             AmdGraphics.Changed += amdChanged;
+            Action<string> vrrTurnedDown = text => DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+            ScreenRates.TurnedDown += vrrTurnedDown;
+            Lifetime.Defer(() => ScreenRates.TurnedDown -= vrrTurnedDown, "the VRR notices");
             Lifetime.Defer(() =>
             {
                 AmdGraphics.AmdSoftwareStarting -= amdStarting;
@@ -444,7 +447,7 @@ namespace Scarlett.Pages
             Lifetime.On(() => Services.Updates.GameUpdates.Changed += OnGameUpdatesChanged,
                 () => Services.Updates.GameUpdates.Changed -= OnGameUpdatesChanged, "GameUpdates.Changed");
             Action<string> epicHasIt = appName => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("Epic0IsReady",
-                LibraryService.Games.FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
+                LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g => g.Key == "epic:" + appName)?.Name ?? "Epic")));
             Lifetime.On(() => EpicHandovers.TakenOver += epicHasIt, () => EpicHandovers.TakenOver -= epicHasIt, "EpicHandovers.TakenOver");
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
@@ -788,14 +791,21 @@ namespace Scarlett.Pages
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
+            if (_gamePageBehind && LauncherIsActive)
+            {
+                _gamePageBehind = false;
+                _gamePage.Refresh();
+            }
             NoteStartInFront();
             if (foreground) _discordQuestion.OfferSoon();
+            if (foreground) ReadSteamListSoon(LibraryRefresh.AfterFrontMs); // ShellPage.SteamList.cs
         }
 
         private void RefreshPresentation()
         {
             RefreshPresentation(null, null);
             HomeGameHold.Look(); // a menu over the game or a launch may just have ended, with a game left behind Scarlett
+            GamePresets.FrontSoon(); // the same, for the refresh rate
             LookToRest(); // Rest while playing (ShellPage.Rest.cs)
         }
 
@@ -1307,8 +1317,12 @@ namespace Scarlett.Pages
             _homeSurface.Build();
             _librarySurface.Build();
             UpdateFooter();
+            _gamePageBehind = !LauncherIsActive;
             if (LauncherIsActive) _gamePage.Refresh();
         }
+
+        /// <summary>The library changed while something else was in front (a store's launcher installing the game, say): the game's page follows when Scarlett is back.</summary>
+        private bool _gamePageBehind;
 
         /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)

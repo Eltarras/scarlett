@@ -985,7 +985,7 @@ namespace Scarlett.Surfaces
             },
             LibraryEntry e => new CoverItem
             {
-                HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
+                HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get(e.Owned.Any(EpicHandovers.EpicInstalls) ? "DownloadBadgeInstalling" : "NotInstalled"),
                 StoreIcons = e.Sources.Where(LibraryFeed.StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
                 Artwork = e.Primary is Game game ? () => LibraryFeed.CoverArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
                     ? () => ArtworkService.StoreArtAsync(owned.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover") : null,
@@ -1304,7 +1304,7 @@ namespace Scarlett.Surfaces
                     if (_dlCol == MainColumn)
                     {
                         if (DownloadManager.ResumesAll) DownloadManager.ResumeAll();
-                        else if (!DownloadManager.PauseAll()) _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+                        else if (DownloadManager.PauseAll() is { } cantPause) _host.ShowToast(cantPause);
                     }
                     else if (DownloadManager.Jobs.Any(j => j.Active))
                         _host.Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
@@ -1315,7 +1315,7 @@ namespace Scarlett.Surfaces
                     else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
                     else if (job.State == DownloadState.Failed) DownloadManager.Retry(job);
                     else if (job.CanPause) DownloadManager.Pause(job);
-                    else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+                    else _host.ShowToast(job.CantPauseText);
                     return true;
                 case PadButton.A when job != null && _dlCol == FirstColumn: PutFirst(job); return true;
                 case PadButton.A or PadButton.X when job != null:

@@ -5116,6 +5116,38 @@ X / Y · X / Y
     <value>{0} 已回到游戏库</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>移到「应用」</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>适用于不是游戏的项目。应用不会显示在主页上，也没有游玩时长、游戏预设和快速恢复。</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>移到「游戏」</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>显示在主页上并与你的游戏放在一起，具有游玩时长、游戏预设和快速恢复。</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>是你把它移到这里的。选择此项会将它放回原处。</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>已移动 {0}。可在「游戏库 → 应用」中找到。</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} 现在和你的游戏在一起</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} 已挂起。请先恢复或关闭它，再移动。</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>名称未更改</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -5391,6 +5423,10 @@ X / Y · X / Y
   <data name="WindowsDidnTAllowScarlettToFreeze" xml:space="preserve">
     <value>Windows 不允许 Scarlett 冻结这个游戏</value>
     <comment>QuickResume.cs</comment>
+  </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>游戏正以管理员身份运行。请为游戏及其启动器关闭此选项：右键点击 .exe 文件，然后依次选择 属性 → 兼容性 → 以管理员身份运行此程序。</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
   </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows 未能启动 Scarlett 安装程序。</value>
@@ -6311,6 +6347,38 @@ X / Y · X / Y
     <value>效果</value>
     <comment>Settings → System — stick lighting effect</comment>
   </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>游戏中跟随屏幕</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>在游戏中，灯光的颜色取自画面，延迟约半秒。其他时候，以及电量低于 20% 或节能模式开启时，显示你选择的灯光。不断变化的灯光可能会让部分人感到不适。</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>已自动关闭：灯光变化时控制器出现了问题。打开即可重试</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>需要将“{0}”设为“{1}”</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>两侧</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>每个摇杆可以跟随各自一半的画面，也可以共用一种颜色。</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>左右分开</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>同一种颜色</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
+  </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>静态</value>
     <comment>Settings → System — stick lighting effect: one steady colour</comment>
@@ -6474,6 +6542,30 @@ X / Y · X / Y
   <data name="GyroAsMouse" xml:space="preserve">
     <value>陀螺仪用作鼠标</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>陀螺仪来源</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>自动模式使用平板的陀螺仪，取下右手柄后改用右手柄。</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>自动</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>左手柄</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>右手柄</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>平板</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
   </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>右摇杆移动时</value>
@@ -7226,8 +7318,8 @@ X / Y · X / Y
     <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
   </data>
   <data name="AchievementSampleName" xml:space="preserve">
-    <value>另辟蹊径</value>
-    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+    <value>雾中之光</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Lanternmoor)</comment>
   </data>
   <data name="AchievementPopupsLater" xml:space="preserve">
     <value>左 / 右  更改   ·   您可以稍后在 {0} 中更改。</value>
@@ -8412,11 +8504,100 @@ X / Y · X / Y
     <value>打开或关闭控制器的触控板。所有游戏和应用共用一个设置。</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>触控板更灵敏（实验性）</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>增强触控板（实验性）</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>快速轻扫从一开始就能移动指针。Windows 会忽略每次滑动的开头，因此短促的轻扫可能毫无反应；在 Scarlett 自己的界面上以及使用桌面控制时，Scarlett 会补上缺少的部分。绝不用于其他游戏，带反作弊的游戏运行时也绝不启用。</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>快速轻扫从一开始就能移动指针。Windows 会忽略每次滑动的开头，因此短促的轻扫可能毫无反应；在 Scarlett 自己的界面上、Windows 中、其他程序中以及游戏中，Scarlett 会补上缺少的部分。您可以在某个游戏的“操控方式”中为它关闭此功能。在带反作弊的游戏中始终关闭；此类游戏运行时，除 Scarlett 外的所有地方都会关闭；在以管理员身份运行的程序上也不生效。</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>在此游戏中，快速轻扫也从一开始就生效。Scarlett 会像鼠标一样发送 Windows 忽略的移动。默认开启，您可以在这里关闭。</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett 无法检查此游戏是否带有反作弊，因此保持关闭。</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>目前仅在 Scarlett 中生效，因为有带反作弊的游戏正在运行：{0}。</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>目前仅在 Scarlett 中生效：{0} 正在运行，而 Scarlett 无法检查它是否带有反作弊。</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} 已挂起。在您关闭它之前，此功能在其他游戏中仅在显示指针时生效。</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>增强触控板在 {0} 中生效。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} 已挂起，因此增强触控板在 {0} 中仅在显示指针时生效。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>增强触控板在 {0} 中已关闭。您可以在该游戏的“操控方式”中开启。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>增强触控板在 {0} 中保持关闭：它带有反作弊。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>增强触控板在 {0} 中保持关闭：Scarlett 无法检查它是否带有反作弊。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>增强触控板在 {0} 中保持关闭：它以管理员身份运行。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>增强触控板在 {0} 中保持关闭：这是串流。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>带反作弊的游戏运行时，增强触控板在 {0} 中关闭：{1}。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>{1} 运行时，增强触控板在 {0} 中关闭：Scarlett 无法检查前者是否带有反作弊。</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>触控板速度</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>手指移动时指针移动的距离。关闭 Scarlett 后，会恢复您在 Windows 中的速度。</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>指针加速</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>开启：手指越快，指针移动得越远。关闭：无论快慢，距离都相同。关闭时，在 Scarlett 运行期间，已连接鼠标的“提高指针精确度”也会关闭。此时您选择的触控板速度也会作用于鼠标。</value>
+  </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>轨迹球</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>快速轻扫后，指针会继续滑行并逐渐减速，就像转动的球。触摸触控板即可停止；短促轻点也会触发点击。适用于 Scarlett 和 Windows：每个游戏都有自己的设置。</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>在触控板上快速轻扫后，视角或指针会继续移动片刻。触摸触控板即可停止。</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>短</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>长</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Scarlett 防误触（实验性）</value>
@@ -10316,6 +10497,30 @@ X / Y · X / Y
     <value>下载最新的已验证安装程序并重新安装 Scarlett。安装程序会在替换文件前询问。</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>移除 Game Bar 小组件</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>请在卸载 Scarlett 之前执行此操作，否则 Windows 会留下该小组件。</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>要从 Game Bar 中移除 Scarlett 的小组件吗？下次更新或“修复 Scarlett”会将其恢复。</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>正在移除小组件…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>Game Bar 小组件已移除</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>无法移除小组件。请在 Windows 设置 → 应用 → 已安装的应用中卸载 Scarlett Command Center。</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>排列标签页</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
@@ -12164,6 +12369,10 @@ X / Y · X / Y
     <value>GOG、Ubisoft、EA 和战网的游戏，以及用 Epic 自家启动器安装的 Epic 游戏，由各自的启动器更新，不会显示在这里。</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>RecompLauncher 也会自行更新它的游戏。</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>请先关闭或挂起游戏，再检查更新。</value>
     <comment>Check now pressed while a game runs</comment>
@@ -12672,174 +12881,6 @@ X / Y · X / Y
     <value>每次询问</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>{0} 可能在询问要玩 {1} 的哪个版本。Scarlett 无法从这里读取它：显示它才能回答。</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
-  <data name="GamingPc" xml:space="preserve">
-    <value>游戏电脑</value>
-    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
-  </data>
-  <data name="PcIsOn" xml:space="preserve">
-    <value>已开机</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
-  </data>
-  <data name="PcAsleepOrOff" xml:space="preserve">
-    <value>休眠或已关机</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
-  </data>
-  <data name="PcNotFound" xml:space="preserve">
-    <value>不在此网络中</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
-  </data>
-  <data name="PcPairAgain" xml:space="preserve">
-    <value>需要重新配对</value>
-    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
-  </data>
-  <data name="PairWith0Again" xml:space="preserve">
-    <value>{0} 已不再识别此设备。请在“设置 → 游戏库 → 串流”中重新配对。</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0NotSetUp" xml:space="preserve">
-    <value>{0} 上的串流尚未就绪。请在那台电脑上打开 Scarlett Host 并设置串流。</value>
-    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
-    <value>{0} 没有手柄驱动程序，因此此手柄在其游戏中不起作用。那台电脑上的 Scarlett Host 菜单会说明需要安装什么。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
-  </data>
-  <data name="DownloadingMoonlight0" xml:space="preserve">
-    <value>正在下载 Moonlight… {0}%</value>
-    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
-  </data>
-  <data name="MoonlightNotDownloaded" xml:space="preserve">
-    <value>无法下载用于显示电脑画面的 Moonlight。请检查网络连接后重试。</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
-  </data>
-  <data name="MoonlightNotGenuine" xml:space="preserve">
-    <value>下载的文件不是 Scarlett 所需的 Moonlight，因此未使用。请稍后重试。</value>
-    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
-  </data>
-  <data name="PairingMoonlightWith0" xml:space="preserve">
-    <value>正在将 Moonlight 连接到 {0}…</value>
-    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
-  </data>
-  <data name="MoonlightDidntPairWith0" xml:space="preserve">
-    <value>Moonlight 无法连接到 {0} 上的 Sunshine。请在那台电脑的 Scarlett Host 中检查串流是否已设置，然后重试。</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
-  </data>
-  <data name="NoPictureFrom0" xml:space="preserve">
-    <value>没有收到来自 {0} 的画面。请在那台电脑的 Scarlett Host 中检查是否一切就绪，然后重试。</value>
-    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0DidntAnswer" xml:space="preserve">
-    <value>{0} 没有响应。请确认它已开机、已登录 Windows 并连接到此网络。</value>
-    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0CouldntStart1" xml:space="preserve">
-    <value>{0} 无法启动 {1}。请重试，或在那台电脑上启动。</value>
-    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
-  </data>
-  <data name="Game0IsntOn1" xml:space="preserve">
-    <value>{1} 上已不再安装 {0}。</value>
-    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
-  </data>
-  <data name="OpeningStreamFrom0" xml:space="preserve">
-    <value>正在打开来自 {0} 的串流…</value>
-    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
-  </data>
-  <data name="PairWithAPc" xml:space="preserve">
-    <value>与电脑配对</value>
-    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
-  </data>
-  <data name="PairWithAPcDescription" xml:space="preserve">
-    <value>在这里玩您游戏电脑上的游戏。该电脑需要安装 Scarlett Host，这是一个免费的小程序。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
-  </data>
-  <data name="PairWithAPcHelp" xml:space="preserve">
-    <value>在电脑上启动 Scarlett Host，并将两台设备连接到同一家庭网络。电脑上的 Windows 必须将该网络设为专用网络。选择电脑，然后输入它显示的 PIN。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
-  </data>
-  <data name="PcRowDescription" xml:space="preserve">
-    <value>其中已安装的游戏在页面上会显示“串流”和“选择游玩方式…”。电脑休眠时，Scarlett 会将其唤醒。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
-  </data>
-  <data name="GamesInstalledThere" xml:space="preserve">
-    <value>其中已安装的游戏</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
-  </data>
-  <data name="ForgetThisPc" xml:space="preserve">
-    <value>忘记此电脑</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
-  </data>
-  <data name="ForgetThisPcDescription" xml:space="preserve">
-    <value>如果电脑已开机，它也会忘记此设备。忘记最后一台电脑时，Moonlight 会从此设备中移除。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
-  </data>
-  <data name="Forget0Question" xml:space="preserve">
-    <value>忘记 {0}？要再次从它游玩，您需要重新配对。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
-  </data>
-  <data name="ForgetPc" xml:space="preserve">
-    <value>忘记</value>
-    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
-  </data>
-  <data name="LookingForPcs" xml:space="preserve">
-    <value>正在查找电脑…</value>
-    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
-  </data>
-  <data name="NoPcsFound" xml:space="preserve">
-    <value>未找到运行 Scarlett Host 的电脑</value>
-    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
-  </data>
-  <data name="Pc0IsPairingAnother" xml:space="preserve">
-    <value>{0} 正在与另一台设备配对。请在完成后重试。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
-  </data>
-  <data name="Pc0TakesNoPairing" xml:space="preserve">
-    <value>{0} 暂不接受配对。请等待十分钟，或在那台电脑的 Scarlett Host 菜单中重新允许配对。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
-  </data>
-  <data name="TypeThePinOn0" xml:space="preserve">
-    <value>输入 {0} 显示的 PIN。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
-  </data>
-  <data name="DeleteDigit" xml:space="preserve">
-    <value>删除</value>
-    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
-  </data>
-  <data name="CheckingPin" xml:space="preserve">
-    <value>正在检查 PIN…</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
-  </data>
-  <data name="WrongPin0TriesLeft" xml:space="preserve">
-    <value>PIN 不正确。还可尝试 {0} 次。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
-  </data>
-  <data name="WrongPinOneTryLeft" xml:space="preserve">
-    <value>PIN 不正确。还可尝试一次。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
-  </data>
-  <data name="WrongPinOver" xml:space="preserve">
-    <value>PIN 不正确。请重新选择电脑以获取新的 PIN。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
-  </data>
-  <data name="PairingOver0" xml:space="preserve">
-    <value>{0} 上的 PIN 已失效。请重新选择电脑以获取新的 PIN。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
-  </data>
-  <data name="NotThePc0" xml:space="preserve">
-    <value>响应的设备不是显示 PIN 的电脑，因此未进行配对。再次尝试 {0} 之前，请检查此网络上还有谁。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
-  </data>
-  <data name="PairingNotKept" xml:space="preserve">
-    <value>Windows 未保存此电脑的密钥，因此未配对。请重试。</value>
-    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
-  </data>
-  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
-    <value>电脑没有手柄驱动程序：请查看 Scarlett Host</value>
-    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>存档备份</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -13076,6 +13117,7 @@ X / Y · X / Y
     <value>请选择仅包含此游戏存档的文件夹。</value>
     <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
   </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>性能</value></data>
   <data name="ArtworkOwnImage" xml:space="preserve">
     <value>使用我自己的图片</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
@@ -13192,6 +13234,10 @@ X / Y · X / Y
     <value>{0} 通过 Rockstar 的启动器启动，而它只接受由 Epic Games 启动器安装的游戏。请在那里安装。完成后，它会出现在这里的游戏库中，按“游玩”即可启动。</value>
     <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
   </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>Epic 正在安装此游戏</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
   <data name="InstallWithEpic" xml:space="preserve">
     <value>在 Epic Games 启动器中安装</value>
     <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
@@ -13227,5 +13273,269 @@ X / Y · X / Y
   <data name="EpicUninstallThere0" xml:space="preserve">
     <value>请在 Epic Games 启动器中确认卸载 {0}。</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>使用 Microsoft 的商店工具</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>由 Microsoft 自己的工具安装和更新 Xbox 游戏，而不是由 Scarlett 向 Windows 发出请求。这些下载无法暂停，需要在 Microsoft Store 中取消，游戏启动时也不会显示更新进度。</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>这台电脑上没有 Microsoft 的商店工具，或版本过旧。请更新 Microsoft Store 以获取它。</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows 尚未开始下载。它之后仍可能开始：请在 Microsoft Store 中查看下载。</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>已在 Microsoft Store 或 Xbox 应用中暂停</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>无法在 Scarlett 中暂停这些下载</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>休眠</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>约一分钟后切断电源，避免耗电。再次启动会稍慢一些。</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>切断电源，避免耗电。再次启动会稍慢一些。</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>让设备休眠？</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>上次您的设备未能从休眠中恢复。如果再次发生，打开的游戏会在未保存的情况下关闭。</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>休眠未成功</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>{0} 有一份需要接受的许可协议</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>Steam 需要您确认 {0} 的云存档</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>Steam 有一个问题</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>您在 Steam 中回答后，游戏就会启动。请显示 Steam 以阅读并回答。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>左摇杆：指针 · 右摇杆：滚动 · A：选择 · Y：返回 Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>首次启动时，Steam 可能会要求您接受许可协议。</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0} 未启动：许可协议未被接受</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>屏幕跟随游戏帧率</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>屏幕跟随游戏帧率，{0}–{1} Hz</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>设置帧率上限仍可省电。</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>显卡驱动未能开启 VRR。屏幕保持原样。</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>屏幕已设为 {0} Hz，但显卡驱动未能关闭 VRR。</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>显卡驱动未能将 VRR 恢复到游戏前的状态。</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
+  <data name="GamingPc" xml:space="preserve">
+    <value>游戏电脑</value>
+    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcIsOn" xml:space="preserve">
+    <value>已开机</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
+  </data>
+  <data name="PcAsleepOrOff" xml:space="preserve">
+    <value>休眠或已关机</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
+  </data>
+  <data name="PcNotFound" xml:space="preserve">
+    <value>不在此网络中</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
+  </data>
+  <data name="PcPairAgain" xml:space="preserve">
+    <value>需要重新配对</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
+  </data>
+  <data name="PairWith0Again" xml:space="preserve">
+    <value>{0} 已不再识别此设备。请在“设置 → 游戏库 → 串流”中重新配对。</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0NotSetUp" xml:space="preserve">
+    <value>{0} 上的串流尚未就绪。请在那台电脑上打开 Scarlett Host 并设置串流。</value>
+    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
+    <value>{0} 没有手柄驱动程序，因此此手柄在其游戏中不起作用。那台电脑上的 Scarlett Host 菜单会说明需要安装什么。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>正在下载 Moonlight… {0}%</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
+  </data>
+  <data name="MoonlightNotDownloaded" xml:space="preserve">
+    <value>无法下载用于显示电脑画面的 Moonlight。请检查网络连接后重试。</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
+  </data>
+  <data name="MoonlightNotGenuine" xml:space="preserve">
+    <value>下载的文件不是 Scarlett 所需的 Moonlight，因此未使用。请稍后重试。</value>
+    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>正在将 Moonlight 连接到 {0}…</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>Moonlight 无法连接到 {0} 上的 Sunshine。请在那台电脑的 Scarlett Host 中检查串流是否已设置，然后重试。</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>没有收到来自 {0} 的画面。请在那台电脑的 Scarlett Host 中检查是否一切就绪，然后重试。</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0DidntAnswer" xml:space="preserve">
+    <value>{0} 没有响应。请确认它已开机、已登录 Windows 并连接到此网络。</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0CouldntStart1" xml:space="preserve">
+    <value>{0} 无法启动 {1}。请重试，或在那台电脑上启动。</value>
+    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
+  </data>
+  <data name="Game0IsntOn1" xml:space="preserve">
+    <value>{1} 上已不再安装 {0}。</value>
+    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
+  </data>
+  <data name="OpeningStreamFrom0" xml:space="preserve">
+    <value>正在打开来自 {0} 的串流…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>与电脑配对</value>
+    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>在这里玩您游戏电脑上的游戏。该电脑需要安装 Scarlett Host，这是一个免费的小程序。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="PairWithAPcHelp" xml:space="preserve">
+    <value>在电脑上启动 Scarlett Host，并将两台设备连接到同一家庭网络。电脑上的 Windows 必须将该网络设为专用网络。选择电脑，然后输入它显示的 PIN。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
+  </data>
+  <data name="PcRowDescription" xml:space="preserve">
+    <value>其中已安装的游戏在页面上会显示“串流”和“选择游玩方式…”。电脑休眠时，Scarlett 会将其唤醒。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
+  </data>
+  <data name="GamesInstalledThere" xml:space="preserve">
+    <value>其中已安装的游戏</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
+  </data>
+  <data name="ForgetThisPc" xml:space="preserve">
+    <value>忘记此电脑</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
+  </data>
+  <data name="ForgetThisPcDescription" xml:space="preserve">
+    <value>如果电脑已开机，它也会忘记此设备。忘记最后一台电脑时，Moonlight 会从此设备中移除。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
+  </data>
+  <data name="Forget0Question" xml:space="preserve">
+    <value>忘记 {0}？要再次从它游玩，您需要重新配对。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
+  </data>
+  <data name="ForgetPc" xml:space="preserve">
+    <value>忘记</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>正在查找电脑…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
+  </data>
+  <data name="NoPcsFound" xml:space="preserve">
+    <value>未找到运行 Scarlett Host 的电脑</value>
+    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0IsPairingAnother" xml:space="preserve">
+    <value>{0} 正在与另一台设备配对。请在完成后重试。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0TakesNoPairing" xml:space="preserve">
+    <value>{0} 暂不接受配对。请等待十分钟，或在那台电脑的 Scarlett Host 菜单中重新允许配对。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="TypeThePinOn0" xml:space="preserve">
+    <value>输入 {0} 显示的 PIN。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
+  </data>
+  <data name="DeleteDigit" xml:space="preserve">
+    <value>删除</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
+  </data>
+  <data name="CheckingPin" xml:space="preserve">
+    <value>正在检查 PIN…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
+  </data>
+  <data name="WrongPin0TriesLeft" xml:space="preserve">
+    <value>PIN 不正确。还可尝试 {0} 次。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
+  </data>
+  <data name="WrongPinOneTryLeft" xml:space="preserve">
+    <value>PIN 不正确。还可尝试一次。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
+  </data>
+  <data name="WrongPinOver" xml:space="preserve">
+    <value>PIN 不正确。请重新选择电脑以获取新的 PIN。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
+  </data>
+  <data name="PairingOver0" xml:space="preserve">
+    <value>{0} 上的 PIN 已失效。请重新选择电脑以获取新的 PIN。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
+  </data>
+  <data name="NotThePc0" xml:space="preserve">
+    <value>响应的设备不是显示 PIN 的电脑，因此未进行配对。再次尝试 {0} 之前，请检查此网络上还有谁。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
+  </data>
+  <data name="PairingNotKept" xml:space="preserve">
+    <value>Windows 未保存此电脑的密钥，因此未配对。请重试。</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
+  </data>
+  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
+    <value>电脑没有手柄驱动程序：请查看 Scarlett Host</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
 </root>

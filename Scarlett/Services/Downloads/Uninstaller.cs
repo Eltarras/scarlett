@@ -11,7 +11,7 @@ namespace Scarlett.Services.Downloads
     /// <summary>Uninstalls games without opening their store app. A launcher's game (<see cref="LauncherGames"/>) is the launcher's to uninstall.</summary>
     public static class Uninstaller
     {
-        public static bool CanUninstall(Game g) => !g.IsApp && g.Source is not (GameSource.Manual or GameSource.Emulated);
+        public static bool CanUninstall(Game g) => TitleKinds.IsGameAtHeart(g) && g.Source is not (GameSource.Manual or GameSource.Emulated);
 
         /// <summary>The key of the game being uninstalled, or null. No update begins meanwhile: uninstalling a Steam game closes Steam.</summary>
         internal static string? Uninstalling { get; private set; }
@@ -35,6 +35,7 @@ namespace Scarlett.Services.Downloads
             {
                 case GameSource.Ubisoft: await OpenAsync(UbisoftInstalls.UninstallLink(g.SourceId)); break;
                 case GameSource.Ea: await OpenAsync(EaInstalls.LibraryLink); break;
+                case GameSource.RecompLauncher: await OpenAsync(RecompLauncherInstalls.UninstallLink(g.SourceId)); break;
                 case GameSource.BattleNet: BattleNetClient.OpenUninstall(g); break;
                 default: throw new InvalidOperationException(L10n.Get("ThisEntryCanOnlyBeRemovedFromTheLibrary"));
             }

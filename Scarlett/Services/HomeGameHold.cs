@@ -136,9 +136,7 @@ namespace Scarlett.Services
             int held;
             lock (Lock) held = _held?.Pid ?? 0;
             if (pid == held || PowerService.IsRunningGameProcess(pid)) return HomeFront.Game;
-            var process = ProcessName(pid);
-            if (WidgetPress.IsGameBar(process)) return HomeFront.GameBar;
-            return MenuFrontRules.LookUnder(process, ClassName(window)) ? HomeFront.Passing : HomeFront.Other;
+            return HomeHoldRules.FrontOf(ProcessName(pid), ClassName(window));
         }
 
         private static string? ProcessName(int pid)
@@ -157,7 +155,7 @@ namespace Scarlett.Services
             return GetClassName(window, name, name.Capacity) > 0 ? name.ToString() : "";
         }
 
-        private static bool GameTakesScreen => Volatile.Read(ref _blocks) > 0 || _gameStarting?.Invoke() == true;
+        internal static bool GameTakesScreen => Volatile.Read(ref _blocks) > 0 || _gameStarting?.Invoke() == true;
 
         /// <summary>The game to hold now, or null: nothing runs, it was tried already, or it isn't the moment (<see cref="HomeHoldRules.MayHold"/>).</summary>
         private static Game? Candidate(HomeFront front)
@@ -305,6 +303,7 @@ namespace Scarlett.Services
                 if (Interlocked.Exchange(ref _done, 1) != 0) return;
                 Interlocked.Decrement(ref _blocks);
                 LookSoon();
+                _ui?.TryEnqueue(GamePresets.FrontSoon); // a resume that failed leaves Home over whatever still runs
             }
         }
 

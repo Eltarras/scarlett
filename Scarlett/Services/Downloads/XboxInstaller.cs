@@ -12,6 +12,8 @@ namespace Scarlett.Services.Downloads
     /// Xbox / Game Pass / Microsoft Store games, installed through Windows' own Store install API
     /// (the same service the Xbox app uses), with progress reported back to Scarlett.
     /// A bundle (e.g. "Minecraft: Java &amp; Bedrock Edition") has no package of its own: its games are installed one by one.
+    /// Where Windows doesn't let Scarlett use that API, Microsoft's own Store tool takes over (Experimental,
+    /// <see cref="XboxRoute.TakesOver"/>); what it does then can't be paused.
     /// </summary>
     /// <param name="updateFamily">Set for an update: the installed game's package family, which Windows is asked to update.</param>
     internal sealed class XboxInstaller(string? updateFamily = null) : IInstaller
@@ -22,11 +24,15 @@ namespace Scarlett.Services.Downloads
         /// <summary>Windows has said the item is paused since the last <see cref="Pause"/>.</summary>
         private bool _pauseSeen;
         private DateTime _resumedAt;
+        /// <summary>Windows has something of this download in its queue: nothing else may start it from here on.</summary>
+        private bool _begun;
+        /// <summary>The Store's tool, once it has taken over.</summary>
+        private StoreToolInstaller? _tool;
 
         /// <summary>How long after resuming Windows may still say paused: taken for a pause, that would start the next download too.</summary>
         private static readonly TimeSpan ResumeTakes = TimeSpan.FromSeconds(10);
 
-        public bool CanPause => true;
+        public bool CanPause => _tool == null;
 
         /// <summary>How long an install may wait in Windows' queue while another item there has failed.</summary>
         private static readonly TimeSpan StuckAfter = TimeSpan.FromSeconds(45);
@@ -39,19 +45,34 @@ namespace Scarlett.Services.Downloads
             job.State = DownloadState.Starting;
             job.Message = L10n.Get("ContactingTheMicrosoftStore");
             report();
-            if (updateFamily != null)
+            try
             {
-                await UpdateAsync(updateFamily, job, report, ct);
-                return;
+                if (updateFamily != null) await UpdateAsync(updateFamily, job, report, ct);
+                else await InstallPartsAsync(job, (id, label, index, count, skipIfRefused) => InstallAsync(id, label, index, count, job, report, ct, skipIfRefused));
             }
+            catch (Exception ex) when (ToolTakesOver(ex))
+            {
+                DebugLogger.Log($"[Xbox] Windows refuses Scarlett (0x{ex.HResult:X8} {ex.Message}): the Store's tool takes over {job.Item.Id}");
+                await _pause.WaitAsync(() => job.State = DownloadState.Paused, ct);
+                _tool = new StoreToolInstaller(updateFamily);
+                await _tool.RunAsync(job, report, ct);
+            }
+        }
 
+        private bool ToolTakesOver(Exception refusal) => XboxRoute.TakesOver(refusal, XboxStoreTool.Offered, XboxStoreTool.Installed, _begun);
+
+        /// <summary>Installs a product, or the games of a bundle one after the other. False: it isn't allowed, and was passed over.</summary>
+        internal delegate Task<bool> InstallPart(string id, string? label, int index, int count, bool skipIfRefused);
+
+        internal static async Task InstallPartsAsync(DownloadJob job, InstallPart install)
+        {
             List<(string Id, string Title)>? parts = null;
             try { parts = await StoreCatalog.BundleContentsAsync(job.Item.Id); }
             catch (Exception ex) { DebugLogger.Log($"[Xbox] bundle lookup for {job.Item.Id} failed: {ex.Message}"); }
 
             if (parts == null)
             {
-                await InstallAsync(job.Item.Id, null, 0, 1, job, report, ct);
+                await install(job.Item.Id, null, 0, 1, false);
                 return;
             }
 
@@ -62,7 +83,7 @@ namespace Scarlett.Services.Downloads
             for (int i = 0; i < parts.Count; i++)
             {
                 var (id, title) = parts[i];
-                if (await InstallAsync(id, $"{title} ({i + 1} of {parts.Count})", i, parts.Count, job, report, ct, skipIfRefused: true)) installed++;
+                if (await install(id, $"{title} ({i + 1} of {parts.Count})", i, parts.Count, true)) installed++;
                 else refused.Add(title);
             }
             if (installed == 0) throw new InvalidOperationException(L10n.Get("StoreWonTInstallThisBundlesGames"));
@@ -71,7 +92,7 @@ namespace Scarlett.Services.Downloads
 
         /// <summary>Installs one product. Returns false if Windows won't allow it and <paramref name="skipIfRefused"/> is set.</summary>
         private async Task<bool> InstallAsync(string productId, string? label, int index, int count, DownloadJob job, Action report,
-            CancellationToken ct, bool skipIfRefused = false)
+            CancellationToken ct, bool skipIfRefused)
         {
             var manager = new AppInstallManager();
             bool allowed;
@@ -79,6 +100,7 @@ namespace Scarlett.Services.Downloads
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Xbox] {productId} install check failed: 0x{ex.HResult:X8} {ex.Message}");
+                if (ToolTakesOver(ex)) throw; // Scarlett is refused, not the game
                 allowed = false;
             }
             if (!allowed)
@@ -92,6 +114,7 @@ namespace Scarlett.Services.Downloads
             var options = new AppInstallOptions { CompletedInstallToastNotificationMode = AppInstallationToastNotificationMode.NoToast };
             var items = await manager.StartProductInstallAsync(productId, "", "Scarlett", "", options);
             _item = items.FirstOrDefault() ?? throw new InvalidOperationException(L10n.Get("TheStoreDidnTStartTheInstall"));
+            _begun = true;
             DebugLogger.Log($"[Xbox] install started: {_item.ProductId} {_item.PackageFamilyName} ({items.Count} items)");
             // Canceled or paused while Windows was being asked.
             if (ct.IsCancellationRequested) { _item.Cancel(); ct.ThrowIfCancellationRequested(); }
@@ -112,6 +135,7 @@ namespace Scarlett.Services.Downloads
                 && i.GetCurrentStatus().InstallState is not (AppInstallState.Completed or AppInstallState.Canceled));
             if (_item != null)
             {
+                _begun = true;
                 DebugLogger.Log($"[Xbox] update of {family}: Windows has it queued ({_item.GetCurrentStatus().InstallState})");
                 if (_item.GetCurrentStatus().InstallState is AppInstallState.Error or AppInstallState.Pending or AppInstallState.Paused
                     or AppInstallState.PausedLowBattery or AppInstallState.PausedWiFiRequired or AppInstallState.PausedWiFiRecommended)
@@ -125,6 +149,7 @@ namespace Scarlett.Services.Downloads
                 _item = await manager.UpdateAppByPackageFamilyNameAsync(family);
                 DebugLogger.Log(_item == null ? $"[Xbox] update of {family}: Windows has none" : $"[Xbox] update of {family} started");
                 if (_item == null) return;
+                _begun = true;
             }
             if (ct.IsCancellationRequested) { _item.Cancel(); ct.ThrowIfCancellationRequested(); }
             if (_pause.Paused) PauseItem();
