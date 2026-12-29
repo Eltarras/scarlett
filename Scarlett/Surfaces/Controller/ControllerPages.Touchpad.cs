@@ -121,8 +121,8 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("TrackpadPalmRejection"),
                 PreviewDetail = L10n.Get("TrackpadPalmRejectionDescription"),
-                IsOn = () => d.TrackpadPalmRejection,
-                Adjust = _ => { d.TrackpadPalmRejection = !d.TrackpadPalmRejection; SettingsStore.Save(); },
+                IsOn = () => d.TrackpadPalmTrial,
+                Adjust = _ => { d.TrackpadPalmTrial = !d.TrackpadPalmTrial; SettingsStore.Save(); },
             };
         }
 

@@ -26,24 +26,23 @@ tell us on Discord how it goes.
   such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
   to the normal rate while you are on Home and sets the game's again when you return to it. Not tried on a
   handheld yet.
-- **Experimental: Enhanced trackpad on the Legion Go 2.** It takes the place of Quicker trackpad and is off until you turn
-  it on, also if you had Quicker trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
-  Windows leaves out the start of every stroke on the trackpad, so a short flick can do nothing; Scarlett adds what is
-  missing. It works on Scarlett's own screens, on the desktop and in other programs, and in every game without anti-cheat;
-  the game's **Options → Controls → Enhanced trackpad** turns it off for one. With an anti-cheat game suspended in Quick
-  Resume it keeps working on the desktop, in other programs and in games that show a pointer. While one is running it works
-  on Scarlett's own screens only. It stays off in games with anti-cheat, in games Scarlett can't check for it, in streams and
-  over programs that run as administrator. Settings and Quick access say when it is off and why. On the Experimental channel
-  only. Not tried on a handheld yet.
-- **Experimental: Trackball on the Legion Go 2.** After a quick flick on the trackpad the pointer glides on and slows down,
-  like a spinning ball: Short, Medium or Long, off at first. It is under Enhanced trackpad for Scarlett and Windows, and each
-  game has its own under **Options → Controls**, where a flick keeps turning the view for a moment. Touch the trackpad to
-  stop it; a short tap also clicks. Not tried on a handheld yet.
-- **Experimental: trackpad speed and pointer acceleration on the Legion Go 2.** Two rows under Enhanced trackpad while it is
-  on. **Trackpad speed** goes from 1 to 10, or stays as you have it in Windows. **Pointer acceleration** off moves the
-  pointer the same distance however fast your finger is; that also turns off "Enhance pointer precision" for a connected
-  mouse. Both change Windows' own settings while Scarlett runs, and yours come back when you turn them off, when Scarlett
-  closes, and if it crashes. They need Windows 11 24H2 or newer. Not tried on a handheld yet.
+- **Experimental: Enhanced trackpad on the Legion Go 2.** Windows leaves out the start of every stroke on the trackpad, so a
+  short flick can do nothing. Scarlett now adds what is missing everywhere: on its own screens, on the desktop, in other
+  programs and in games. It takes the place of Quicker trackpad and is off until you turn it on, also if you had Quicker
+  trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
+  In games it stays off where there is anti-cheat, where Scarlett can't check for it, and in streams; any other game can have
+  it turned off under **Options → Controls**. While a game with anti-cheat is running, it works on Scarlett's own screens
+  only. While one is suspended, it also works on the desktop, in programs and in games that show a pointer. It stays off over
+  programs that run as administrator. Settings and Quick access say when it is off and why.
+  With it on, there are three more choices. **Trackpad speed** goes from 1 to 10. **Pointer acceleration** off moves the
+  pointer the same distance however fast your finger is, also for a connected mouse. **Trackball**, off at first, lets the
+  pointer glide on after a flick until it slows down or you touch the trackpad; a short tap to stop it also clicks. Each game
+  has its own Trackball. Speed and acceleration change Windows' own settings while Scarlett runs, need Windows 11 24H2 or
+  newer, and go back to yours when Scarlett closes.
+  **Palm rejection by Scarlett** is now off until you turn it on, also if you had it on. It still holds nothing back: it only
+  writes to the log what each touch looked like.
+  All of this is on the Experimental channel only and tested only with a made-up trackpad in a virtual machine: not with a
+  real trackpad, in a real game or after a real sleep. If the trackpad misbehaves, turn it off in the same place.
 - **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
   turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
   before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
