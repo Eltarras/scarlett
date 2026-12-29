@@ -41,6 +41,8 @@ namespace Scarlett.Services
         private static volatile bool _mappingInput;
         // Sleep when idle: whether the controller is in use while another window is in front (UserActivity).
         private static volatile bool _idleInput;
+        // Trackball mode: the right stick stops a glide (TrackpadStart), also in a game nothing else is read in.
+        private static volatile bool _glideInput;
         // Scarlett's own screens, in front: read next to Windows.Gaming.Input, to notice (and get past) the times it
         // lists the controller and reads nothing from it (ControllerInput).
         private static volatile bool _frontInput;
@@ -49,6 +51,14 @@ namespace Scarlett.Services
         // When the right stick and A, B, X, Y were last seen in use (or being let go), Stopwatch milliseconds. Under Lock.
         private static double _stickAt = double.NegativeInfinity, _faceAt = double.NegativeInfinity;
         private static int _stickUses; // how often the right stick left its middle. Under Lock.
+
+        /// <summary>
+        /// While gyro aiming listens: a button or trigger went down or came up, on the listener's thread. Gyro aiming reads
+        /// the controller at once then, not at its next look.
+        /// </summary>
+        internal static event Action? GyroButtonsChanged;
+
+        private static uint GyroMask(PadReading r) => GyroAim.PressedMask(PadButtonNumbers.ToXInput(r.Buttons), r.LeftTrigger, r.RightTrigger);
 
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
@@ -144,6 +154,14 @@ namespace Scarlett.Services
             UpdateActive();
         }
 
+        /// <summary>Trackball mode reads the right stick while a flick may glide in what is in front.</summary>
+        internal static void SetGlideWatch(bool active)
+        {
+            if (_glideInput == active) return;
+            _glideInput = active;
+            UpdateActive();
+        }
+
         /// <summary>
         /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
         /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
@@ -160,7 +178,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _frontInput || _probeInput || _xboxInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _frontInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -248,7 +266,7 @@ namespace Scarlett.Services
                     if (device.Pressed(reports[i].ToArray(), XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
             }
             // The latest report is the last one in the batch.
-            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _frontInput;
+            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _glideInput || _frontInput;
             var reading = device.Reports.Read(reports.Latest, full);
             if (_xboxInput && device.HasXboxButton)
             {
@@ -256,12 +274,13 @@ namespace Scarlett.Services
                 if (xbox) Interlocked.Exchange(ref _xboxPressed, 1);
                 Volatile.Write(ref _xboxDown, xbox ? 1 : 0);
             }
-            bool wake;
+            bool wake, gyroButtons;
             lock (Lock)
             {
                 if (!_active) return PadUse.No;
                 bool known = Readings.Last(reports.Device, out var before);
                 wake = Readings.Store(reports.Device, reading);
+                gyroButtons = _gyroInput && GyroMask(reading) != (known ? GyroMask(before) : 0);
                 if (UsesRightStick(reading) && !(known && UsesRightStick(before))) _stickUses++;
                 // The report that lets go counts too: from there on the hand is free.
                 double now = Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
@@ -269,6 +288,7 @@ namespace Scarlett.Services
                 if (UsesFace(reading) || (known && UsesFace(before))) _faceAt = now;
             }
             if (wake && _desktopInput) Arrived.Set();
+            if (gyroButtons) GyroButtonsChanged?.Invoke();
             if (reading.InUse) UserActivity.Note();
             if (reading.InUse || Volatile.Read(ref _xboxDown) != 0) return PadUse.Yes;
             return full ? PadUse.No : PadUse.Maybe; // not every watch reads the sticks, triggers and D-pad

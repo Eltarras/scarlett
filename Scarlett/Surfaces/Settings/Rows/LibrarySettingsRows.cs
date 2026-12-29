@@ -1,6 +1,7 @@
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Services;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
@@ -70,6 +71,8 @@ namespace Scarlett.Surfaces
                 rows.Add(SourceToggle(name));
                 // GOG's own option follows its switch: its games can start through Galaxy instead (GogGalaxy).
                 if (name == "GOG") rows.Add(LaunchViaGogRow());
+                // Xbox's: who installs its games (XboxStoreTool).
+                if (name == "Xbox" && XboxStoreTool.Offered) rows.Add(XboxStoreToolRow());
                 // Steam's: the account it is signed in to, when it remembers two or more (SteamAccountSwitch).
                 if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
             }
@@ -152,6 +155,24 @@ namespace Scarlett.Surfaces
                 Note = () => GalaxyMissing() ? L10n.Get("GogGalaxyNotInstalled") : null,
                 IsOn = () => d.LaunchGogViaGalaxy,
                 Adjust = _ => { d.LaunchGogViaGalaxy = !d.LaunchGogViaGalaxy; Saved(nameof(d.LaunchGogViaGalaxy)); },
+            };
+        }
+
+        /// <summary>
+        /// Xbox's switch (an indented option of the Xbox source): Microsoft's own Store tool installs and updates its games,
+        /// and Scarlett leaves Windows' install service alone. It says what is lost with it. A download keeps the way it
+        /// began with. Experimental channel only.
+        /// </summary>
+        private PadRow XboxStoreToolRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("UseTheStoreTool"), Glyph = "\uE719", Indent = true,
+                Detail = L10n.Get("UseTheStoreToolDescription"),
+                Note = () => XboxStoreTool.Installed ? null : L10n.Get("StoreToolMissing"),
+                IsOn = () => d.XboxStoreTool,
+                Adjust = _ => { d.XboxStoreTool = !d.XboxStoreTool; Saved(nameof(d.XboxStoreTool)); },
             };
         }
 

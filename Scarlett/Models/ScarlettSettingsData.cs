@@ -368,6 +368,12 @@ namespace Scarlett.Models
         /// Galaxy installed; without it games start directly either way (GogGalaxy).
         /// </summary>
         public bool LaunchGogViaGalaxy { get; set; }
+        /// <summary>
+        /// Xbox games are installed and updated by Microsoft's Store tool, and Scarlett doesn't use Windows' install service
+        /// itself (Settings → Library, under Xbox; XboxStoreTool). Off by default. Does nothing on Stable
+        /// (ExperimentalFeature.XboxStoreTool).
+        /// </summary>
+        public bool XboxStoreTool { get; set; }
         /// <summary>Preload game launchers: start them quietly a while after Scarlett (PreloadLaunchers). Every installed one, less <see cref="PreloadLeftOut"/>.</summary>
         public bool PreloadLaunchers { get; set; }
         /// <summary>The launchers the player took out of preloading, by id ("steam", "ubisoft", "ea", "epic", "gog", "battlenet").</summary>
@@ -477,6 +483,11 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool GamePresetUnfinished { get; set; }
+        /// <summary>
+        /// FreeSync as it was on a screen before a game's preset changed it, by the screen's name, until it is put back
+        /// (Services.FreeSyncKept). A change makes a new dictionary: another thread may be saving this one.
+        /// </summary>
+        public Dictionary<string, bool> FreeSyncBefore { get; set; } = new();
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>
@@ -540,15 +551,35 @@ namespace Scarlett.Models
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
-        /// Settings → Controller → Quicker trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
-        /// Windows leaves out (TrackpadStart). On by default. Does nothing on Stable (ExperimentalFeature.QuickerTrackpad).
+        /// Settings → Controller → Enhanced trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
+        /// Windows leaves out (TrackpadStart). Off by default. It replaces QuickerTrackpad, which was on by default: a saved
+        /// "on" doesn't say the player chose it, so it isn't carried over. Does nothing on Stable
+        /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
-        public bool QuickerTrackpad { get; set; } = true;
+        public bool EnhancedTrackpad { get; set; }
         /// <summary>
-        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
-        /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).
+        /// Settings → Controller → Trackpad speed, while Enhanced trackpad is on: 1 to 10, each two of Windows' 20. Null: as
+        /// in Windows. Windows' own setting, changed only while Scarlett runs (WindowsTouchpad).
         /// </summary>
-        public bool TrackpadPalmRejection { get; set; } = true;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? TrackpadSpeed { get; set; }
+        /// <summary>Settings → Controller → Pointer acceleration, while Enhanced trackpad is on: a faster finger moves the pointer further, as in Windows. Off, WindowsTouchpad changes that.</summary>
+        public bool TrackpadAcceleration { get; set; } = true;
+        /// <summary>
+        /// Settings → Controller → Trackball: how far the pointer glides on after a flick on Scarlett's screens and in Windows,
+        /// "off", "short", "medium" or "long" (TrackpadGlideRules). Unknown = off. Only while <see cref="EnhancedTrackpad"/> is
+        /// on; each game has its own (<see cref="GameTrackpad.Trackball"/>).
+        /// </summary>
+        public string TrackpadTrackball { get; set; } = "off";
+        /// <summary>What was chosen for Enhanced trackpad per game (by Game.Key). Entries are replaced, never changed in place.</summary>
+        public Dictionary<string, GameTrackpad> GameTrackpads { get; set; } = new();
+        /// <summary>
+        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while desktop controls are on,
+        /// and Scarlett's own counting (PalmWatch), which holds nothing back. Off until the player turns it on: it was on by
+        /// itself before under another name ("TrackpadPalmRejection"), so that isn't carried over. Does nothing on Stable
+        /// (ExperimentalFeature.TrackpadPalmRejection).
+        /// </summary>
+        public bool TrackpadPalmTrial { get; set; }
         /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its

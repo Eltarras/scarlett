@@ -174,7 +174,7 @@ namespace Scarlett
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             _screenLights = new Services.ScreenLights.ScreenLightsService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
-            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown, window => ShellPageControl.SteamAsksIn(window));
             DesktopControlsService.ActionRequested += OnDesktopAction;
             TrackpadStart.Start(DispatcherQueue);
             ClipRecorder.Start();
@@ -193,6 +193,8 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            // A game preset's refresh rate: the normal one while Scarlett is over the game.
+            GamePresets.WatchCover(() => ShellPageControl.GameMenuOverGame, () => HomeGameHold.GameTakesScreen); // a launch or a resume
             // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();
@@ -222,6 +224,7 @@ namespace Scarlett
             // Before the listener: the controller's first report is what reads (and, once chosen, sends) the touchpad.
             Handheld.Current.ControllerConfig?.Touchpad?.Start();
             Handheld.Current.ControllerConfig?.GyroStick?.Start();
+            Handheld.Current.ControllerConfig?.Motion?.Start();
             // The power button light is read once the firmware can be asked, and set again only where the user switched it.
             Handheld.Current.PowerLight?.Start();
             // The back buttons the controller sends as controller buttons follow the same map context as their presses.
@@ -397,7 +400,11 @@ namespace Scarlett
                     CheckFullScreenSoon("Scarlett came to the front", FrontCheckDelay);
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check on coming to the front failed: {ex.Message}"); }
-            if (inFront) ResetFramePaceSoon();
+            if (inFront)
+            {
+                ResetFramePaceSoon();
+                ScreenRateCheck.InFront();
+            }
         }
 
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
@@ -1282,6 +1289,7 @@ namespace Scarlett
             // A back button with nothing set is pressed all the time by the hand that holds the device: not worth a line.
             if (function is not { } run) return;
             DebugLogger.Log($"[Input] {button} press{(layer ? " (layer held)" : "")} (map: {context ?? "global"}): {(run.IsKey ? "keys" : run.Action)}");
+            if (run.IsKey && KeyCouldAnswerSteam()) return;
             if (run.IsKey && DeviceButtons.HoldsKeys(button)) DeviceButtonKeys.Press(button, run, context, layer);
             else RunDeviceFunction(run);
         }
@@ -1352,7 +1360,7 @@ namespace Scarlett
         {
             if (function.IsKey)
             {
-                TapKeys(function.Key);
+                if (!KeyCouldAnswerSteam()) TapKeys(function.Key);
                 return;
             }
             switch (function.Action)
@@ -1380,6 +1388,17 @@ namespace Scarlett
                     RunHoldAction(action);
                     break;
             }
+        }
+
+        /// <summary>
+        /// Steam asks the player something in front (DesktopControlsService.SteamAsksIn): a button's key is not typed there, as
+        /// it (Enter) could answer it. A license is only ever accepted by pointing at it and pressing.
+        /// </summary>
+        private static bool KeyCouldAnswerSteam()
+        {
+            if (!DesktopControlsService.SteamAsksIn(GameSession.ActualForegroundWindow)) return false;
+            DebugLogger.Log("[Keys] a device button's key isn't typed: Steam asks something");
+            return true;
         }
 
         /// <summary>

@@ -81,6 +81,9 @@ namespace Scarlett.Services.Downloads
 
         public bool CanPause => Installer.CanPause;
 
+        /// <summary>What to say where Pause was asked of it and can't be done.</summary>
+        internal string CantPauseText => L10n.Get(Source == GameSource.Steam ? "SteamDownloadsCanTBePausedFromScarlettYet" : "TheseDownloadsCantBePaused");
+
         public bool Active => State is DownloadState.Queued or DownloadState.WaitingForGame or DownloadState.Starting
                               or DownloadState.Downloading or DownloadState.Installing or DownloadState.Paused;
 
@@ -156,7 +159,7 @@ namespace Scarlett.Services.Downloads
             {
                 GameSource.Steam => new SteamInstaller(),
                 GameSource.Epic => new EpicInstaller(),
-                _ => new XboxInstaller(),
+                _ => XboxStoreTool.Chosen ? new StoreToolInstaller() : new XboxInstaller(),
             });
         }
 
@@ -193,7 +196,7 @@ namespace Scarlett.Services.Downloads
             {
                 GameSource.Steam => new SteamUpdater(),
                 GameSource.Epic => new EpicInstaller(),
-                _ => new XboxInstaller(updateFamily: game.SourceId),
+                _ => XboxStoreTool.Chosen ? new StoreToolInstaller(updateFamily: game.SourceId) : new XboxInstaller(updateFamily: game.SourceId),
             }), game, together, automatic);
         }
 
@@ -268,12 +271,13 @@ namespace Scarlett.Services.Downloads
         /// <summary>
         /// Pause every download that can be paused, and hold the queued ones, so that pausing the current one doesn't
         /// start the next. Kept on each download rather than as sleep's hold (<see cref="HoldQueue"/>): waking lets go of
-        /// that one, and a game the player installs afterwards still starts. Steam's downloads go on: Scarlett can't pause
-        /// them. False when that left nothing to pause.
+        /// that one, and a game the player installs afterwards still starts. Steam's downloads go on, and so do those of the
+        /// Store's tool: Scarlett can't pause them. When that left nothing to pause, what to say about it.
         /// </summary>
-        public static bool PauseAll()
+        public static string? PauseAll()
         {
-            bool steamOnly = !DownloadQueue.PausesAny(_jobs.Select(j => j.Entry).ToList()) && _jobs.Any(j => j.Active && !j.CanPause);
+            string? cantPause = DownloadQueue.PausesAny(_jobs.Select(j => j.Entry).ToList()) ? null
+                : _jobs.Where(j => j.Active && !j.CanPause).OrderBy(j => j.Source == GameSource.Steam).FirstOrDefault()?.CantPauseText;
             foreach (var job in _jobs)
             {
                 job.InTurn = job.SetAside = false;
@@ -281,7 +285,7 @@ namespace Scarlett.Services.Downloads
             }
             foreach (var job in _jobs.ToList()) Pause(job);
             Raise();
-            return !steamOnly;
+            return cantPause;
         }
 
         /// <summary>Let the queue move again: the paused downloads go on and the held ones start, one at a time, in their order.</summary>

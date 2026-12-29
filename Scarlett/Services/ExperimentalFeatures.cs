@@ -57,10 +57,12 @@ namespace Scarlett.Services
         /// </summary>
         EpicChat,
         /// <summary>
-        /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
-        /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
+        /// Legion Go 2: Settings → Controller → Enhanced trackpad, the start of a stroke that Windows leaves out
+        /// (TrackpadStart), added on Scarlett's own screens, in Windows and in other programs; in games only with mouse
+        /// controls. Off, the trackpad isn't read for it and nothing is sent, whatever was chosen. With it Trackpad speed and
+        /// Pointer acceleration, which change Windows' own settings (WindowsTouchpad); off, those are given back.
         /// </summary>
-        QuickerTrackpad,
+        EnhancedTrackpad,
         /// <summary>
         /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
         /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
@@ -131,6 +133,12 @@ namespace Scarlett.Services
         /// </summary>
         EpicHandover,
         /// <summary>
+        /// Xbox games installed and updated by Microsoft's own Store tool (Downloads.XboxStoreTool): by choice under Settings →
+        /// Library → Xbox, or by itself where Windows refuses Scarlett. Off, only Scarlett's own way is there, whatever was
+        /// chosen.
+        /// </summary>
+        XboxStoreTool,
+        /// <summary>
         /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
         /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
         /// </summary>
@@ -140,6 +148,23 @@ namespace Scarlett.Services
         /// there; Settings → Sleep → Hibernate isn't part of it.
         /// </summary>
         HibernateTile,
+        /// <summary>
+        /// Gyro aiming's Gyro source: which controller moves the right stick (Legion Go 2), and as mouse the controllers or
+        /// the tablet (Legion Go and Go 2). Off, the right controller moves the stick and the mouse follows the tablet,
+        /// whatever was chosen.
+        /// </summary>
+        GyroSource,
+        /// <summary>
+        /// Gyro as mouse with less delay: sent as a reading or the hold button arrives, no smoothing in fast turns, late
+        /// readings bridged for longer (GyroOutput.Quicker). Off, it works as in 0.2.9.
+        /// </summary>
+        QuickerGyro,
+        /// <summary>
+        /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
+        /// Off, FreeSync is neither read nor written, other than to put back what a preset changed; a preset's VRR is its
+        /// highest refresh rate.
+        /// </summary>
+        VariableRefreshRate,
     }
 
     internal static partial class ExperimentalFeatures

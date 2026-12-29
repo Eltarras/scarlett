@@ -236,8 +236,14 @@ namespace Scarlett.Services.Power
             if (!ControlSoftware.ReassertsGamepad(status)) return;
             _lastGamepadReassert = DateTime.UtcNow;
             var beside = status.Conflicts.First(c => c.Resource == ControlResource.Controller).Apps.Where(name => name != "Scarlett");
-            _ = ResetAllyControlsAsync($"Scarlett is in front beside {string.Join(", ", beside)}");
+            _ = ResetAllyControlsAsync($"Scarlett is in front beside {string.Join(", ", beside)}", lights: true);
         }
+
+        /// <summary>
+        /// What first-run setup was told so far: whether who controls the device was answered, and whether Armoury Crate is
+        /// to get the buttons too (<see cref="ControlSoftware.MouseModeLeftAlone"/>). UI thread.
+        /// </summary>
+        internal static (bool Answered, bool MakerButtons) SetupAnswer { get; set; }
 
         public static string OemSoftware => ControlOwner.Name;
         /// <summary>Scarlett's power texts name Armoury Crate; they name the software that has this device instead (or <paramref name="name"/>).</summary>
@@ -340,6 +346,12 @@ namespace Scarlett.Services.Power
             _ = ControlApps.RefreshAsync();
             if (_gameDispatcher != null) return;
             _gameDispatcher = dispatcher;
+            if (AllyModel.Current != null)
+            {
+                MouseModeWatch.Start(dispatcher, () => ControlSoftware.MouseModeLeftAlone(SettingsStore.Data.OnboardingCompleted,
+                    SetupAnswer.Answered, SetupAnswer.MakerButtons, GameControllerMapping.HardwareRemappingAvailable, AppHasMapping,
+                    SafeStart.Active, switching: ControlChange.CurrentCount == 0, _launcherInFront));
+            }
             _scanTimer = dispatcher.CreateTimer();
             _scanTimer.Interval = TimeSpan.FromSeconds(15);
             _scanTimer.Tick += (_, _) =>
@@ -529,6 +541,7 @@ namespace Scarlett.Services.Power
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
             steps.Reach(ControlSwitchStep.Approve);
             bool givesButtons = makerOn && SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+            bool wasInFront = _launcherInFront;
             void OnStep(string marker)
             {
                 if (givesButtons && ControlSoftware.BeforeMakerStarts(marker)) BeginHandingButtons();
@@ -540,6 +553,7 @@ namespace Scarlett.Services.Power
             {
                 if (renews) DebugLogger.Log("[Power] the helper was not renewed (the admin prompt was declined, or the handoff failed)");
                 if (access.Length > 0) FpsService.HandoffEnded(accessRun, finished: false);
+                WatchAfterSwitch("did not switch", wasInFront, controls: null, makerOn: false);
                 return false;
             }
             if (renews)
@@ -558,11 +572,13 @@ namespace Scarlett.Services.Power
                 steps.Reach(ControlSwitchStep.GHelperOn);
                 await Task.Run(() => ControlApps.StartGHelperAsync());
             }
-            if (endsGHelper && AllyModel.Current != null)
+            bool? controls = null;
+            if (AllyModel.Current != null)
             {
-                steps.Reach(ControlSwitchStep.Controls);
+                if (endsGHelper) steps.Reach(ControlSwitchStep.Controls);
                 // Armoury Crate is running by now and sets the controls itself when it has the buttons.
-                if (!givesButtons) await ResetAllyControlsAsync("G-Helper was ended");
+                if (ControlSoftware.SwitchSetsGamepad(scarlett, makerOn, givesButtons))
+                    controls = await ResetAllyControlsAsync(endsGHelper ? "G-Helper was ended" : $"{(scarlett ? "Scarlett" : into.Name)} got the device", lights: endsGHelper);
             }
             steps.Reach(ControlSwitchStep.Finish);
             bool settles = WindowsPowerRules.Settles(hadControl: ScarlettControl, getsControl: scarlett);
@@ -585,7 +601,22 @@ namespace Scarlett.Services.Power
             Reapply();
             ControlChanged?.Invoke(scarlett);
             _gameDispatcher?.TryEnqueue(() => CheckControlStatus(switched: true));
+            WatchAfterSwitch($"switched to {(scarlett ? "Scarlett" : into.Name)}", wasInFront, controls, makerOn && !givesButtons);
             return true;
+        }
+
+        /// <summary>
+        /// The seconds after a switch (<see cref="AfterSwitch"/>). <paramref name="controls"/>: whether the gamepad mode was
+        /// written, null when it was left alone. <paramref name="makerOn"/>: the maker's software was started, and may set
+        /// the controls its own way after that.
+        /// </summary>
+        private static void WatchAfterSwitch(string what, bool wasInFront, bool? controls, bool makerOn)
+        {
+            if (_gameDispatcher is not { } ui) return;
+            string mode = controls switch { true => "written", false => "not written", _ => "left alone" };
+            Action? again = makerOn && GameControllerMapping.HardwareRemappingAvailable
+                ? () => { if (!MakerHasButtons && !ThirdPartyHasButtons) _ = ResetAllyControlsAsync($"{OemSoftware} has started"); } : null;
+            ui.TryEnqueue(() => AfterSwitch.Watch(ui, what, wasInFront, mode, again));
         }
 
         /// <summary>
@@ -614,25 +645,40 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// G-Helper was ended, or runs beside Scarlett and took the controller: an Ally's controls stay the way it left
-        /// them (in mouse mode when no game was in front, with its own button mapping). Make them a gamepad again and
-        /// write Scarlett's mapping. Logs one line, saying <paramref name="why"/>.
+        /// Another control app was switched off or on, or runs beside Scarlett and took the controller: an Ally's controls
+        /// stay the way it left them (in mouse mode when no game was in front, perhaps with its own button mapping). Make
+        /// them a gamepad again and write Scarlett's mapping, where it writes one. Logs one line, saying
+        /// <paramref name="why"/>. Whether the controller took the mode, or null when it was left alone: in first-run setup,
+        /// and where Scarlett writes no mapping (the X20), since a mode change may cost the player theirs. There
+        /// <see cref="MouseMode"/> sets it when the controls are stuck. <paramref name="lights"/>: an app that sets the
+        /// lights too was there, so they are written again even so.
         /// </summary>
-        private static async Task ResetAllyControlsAsync(string why)
+        private static async Task<bool?> ResetAllyControlsAsync(string why, bool lights = false)
         {
-            if (AllyModel.Current == null) return;
-            // Nothing is written to the controller before first-run setup is finished; finishing it sets the mode and the mapping.
-            if (!SettingsStore.Data.OnboardingCompleted) { DebugLogger.Log($"[Power] {why}: the controls are left as they are until setup is finished"); return; }
+            if (AllyModel.Current == null) return null;
+            if (!SettingsStore.Data.OnboardingCompleted)
+            {
+                DebugLogger.Log($"[Power] {why}: the controls are left as they are until setup is finished, unless they are stuck as a mouse");
+                return null;
+            }
+            if (!GameControllerMapping.HardwareRemappingAvailable)
+            {
+                DebugLogger.Log($"[Power] {why}: Scarlett writes no button mapping here, so the controls are left as they are unless they are stuck as a mouse");
+                if (lights) _gameDispatcher?.TryEnqueue(GameControllerMapping.Rewrite);
+                return null;
+            }
+            bool ok = false;
             await Task.Run(() =>
             {
                 try
                 {
-                    bool ok = AllyController.SetGamepadMode();
+                    ok = AllyController.SetGamepadMode();
                     DebugLogger.Log($"[Power] {why}: controls back to gamepad mode {(ok ? "written" : "not written, controller not found")}");
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Power] {why}: gamepad mode failed: {ex.Message}"); }
             });
             _gameDispatcher?.TryEnqueue(GameControllerMapping.Rewrite);
+            return ok;
         }
 
         /// <summary>
@@ -717,6 +763,9 @@ namespace Scarlett.Services.Power
                 Reapply();
                 ControlChanged?.Invoke(true);
                 _gameDispatcher?.TryEnqueue(() => CheckControlStatus(switched: true));
+                // Armoury Crate went off in the switch that didn't finish, with the controls however it had them.
+                bool? controls = await ResetAllyControlsAsync("Scarlett got the device");
+                WatchAfterSwitch("finished the switch to Scarlett", _launcherInFront, controls, makerOn: false);
                 return true;
             }
             finally { ControlChange.Release(); }
@@ -734,6 +783,7 @@ namespace Scarlett.Services.Power
             {
                 if (ScarlettControl) return false;
                 bool givesButtons = SettingsStore.Data.ArmouryCrateHasButtons && GameControllerMapping.HardwareRemappingAvailable;
+                bool wasInFront = _launcherInFront;
                 void OnStep(string marker)
                 {
                     if (givesButtons && ControlSoftware.BeforeMakerStarts(marker)) BeginHandingButtons();
@@ -741,7 +791,11 @@ namespace Scarlett.Services.Power
                 bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true, scarlett: false, others: MakerReturnScripts.RemoveScript, OnStep)
                     ?? ArmouryCrateServices.SetEnabledAsync(true, scarlettWidget: false, MakerReturnScripts.RemoveScript, OnStep));
                 DebugLogger.Log($"[Power] turning {OemSoftware} back on after an unfinished switch: {(ok ? "done" : "failed")}");
-                if (!ok) return false;
+                if (!ok)
+                {
+                    WatchAfterSwitch("did not switch", wasInFront, controls: null, makerOn: false);
+                    return false;
+                }
                 if (givesButtons)
                 {
                     AllyController.LeftToMaker = true;
@@ -752,6 +806,8 @@ namespace Scarlett.Services.Power
                 Reapply();
                 ControlChanged?.Invoke(false);
                 _gameDispatcher?.TryEnqueue(() => CheckControlStatus(switched: true));
+                bool? controls = givesButtons ? null : await ResetAllyControlsAsync($"{OemSoftware} was turned back on");
+                WatchAfterSwitch($"turned {OemSoftware} back on", wasInFront, controls, makerOn: !givesButtons);
                 return true;
             }
             finally
@@ -1835,6 +1891,7 @@ namespace Scarlett.Services.Power
                     {
                         _frontChild = (pid, key);
                         DebugLogger.Log($"[Power] the program in front (process {pid}) was started by a listed program of a game added by hand: it counts as that game's");
+                        GamePresets.FrontSoon();
                         Tick();
                     }
                     return;
@@ -1906,15 +1963,24 @@ namespace Scarlett.Services.Power
             if (confirmed.Length == 0 || entry.HasExited) { entry.Dispose(); return; }
             entry.Games = confirmed;
             Running[pid] = entry;
-            TrackpadStart.Refresh(); // it may have anti-cheat
+            TrackpadStart.GameStarted(); // it may have anti-cheat
         }
 
         /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>
         internal static bool IsRunningGameProcess(int pid) => Running.ContainsKey(pid);
 
+        /// <summary>
+        /// The same for the window in front: also a program started by a game added by hand (_frontChild), and a Store game,
+        /// whose frame belongs to Windows. UI thread.
+        /// </summary>
+        internal static bool IsGameInFront(IntPtr window) =>
+            DesktopControlsService.WindowProcessId(window) is var pid && pid != 0 && (Running.ContainsKey(pid) || _frontChild?.Pid == pid);
+
         private static void RemoveRunning(int pid)
         {
-            if (Running.Remove(pid, out var entry)) entry.Dispose();
+            if (!Running.Remove(pid, out var entry)) return;
+            entry.Dispose();
+            TrackpadStart.GameEnded(); // it may have had anti-cheat
         }
 
         private static void SelectRunningGame()
@@ -1925,6 +1991,7 @@ namespace Scarlett.Services.Power
                 .MaxBy(game => game.LastPlayed);
             ProfileGame = StartingGame() ?? ForegroundGame;
             if ((ForegroundGame?.Key, ProfileGame?.Key) != before) Changed?.Invoke();
+            else GamePresets.FrontSoon(); // the game's program in front may only be known now, or its launch be over
             Tick();
         }
 

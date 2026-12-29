@@ -3762,6 +3762,30 @@
     <value>Gunakan giroskop sebagai mouse</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
   </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>Sumber Giroskop</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>Otomatis memakai tablet, dan kontroler kanan setelah Anda melepasnya.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>Otomatis</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>Kontroler kiri</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>Kontroler kanan</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>Tablet</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>Saat Stik Kanan Digerakkan</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
@@ -5450,6 +5474,10 @@
     <value>Windows tidak mengizinkan Scarlett membekukan game ini</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>Game ini berjalan sebagai administrator. Matikan untuk game dan launcher-nya: klik kanan file .exe, lalu Properti → Kompatibilitas → Jalankan program ini sebagai administrator.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows gagal menjalankan pemasang Scarlett.</value>
     <comment>UpdateCheck.cs</comment>
@@ -6688,11 +6716,100 @@
   <data name="TouchpadDescription" xml:space="preserve">
     <value>Nyalakan atau matikan touchpad kontroler. Satu pengaturan untuk semua game dan aplikasi.</value>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>Touchpad lebih cepat (eksperimental)</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>Touchpad lanjutan (eksperimental)</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett mengirim bagian yang hilang, di layarnya sendiri dan dengan kontrol desktop. Tidak pernah di game lain, dan tidak pernah saat game dengan anti-cheat berjalan.</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>Sapuan cepat menggerakkan penunjuk sejak saat pertama. Windows melewatkan awal setiap sapuan, sehingga sapuan pendek bisa tidak berpengaruh; Scarlett menambahkan bagian yang hilang, di layarnya sendiri, di Windows, di program lain, dan di game. Anda dapat mematikannya untuk sebuah game di Kontrol game itu. Fitur ini tetap nonaktif di game dengan anti-cheat, di mana pun selain Scarlett selama game seperti itu berjalan, dan di atas program yang berjalan sebagai administrator.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Sapuan cepat juga dihitung sejak saat pertama di game ini. Scarlett mengirim gerakan yang dilewatkan Windows, seperti mouse. Aktif sampai Anda mematikannya di sini.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett tidak dapat memeriksa anti-cheat di game ini, jadi ini tetap nonaktif.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Saat ini hanya di Scarlett, karena ada game dengan anti-cheat yang berjalan: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Saat ini hanya di Scarlett: {0} sedang berjalan, dan Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} sedang ditangguhkan. Sampai Anda menutupnya, di game lain ini hanya berfungsi jika game itu menampilkan penunjuk.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>Touchpad lanjutan berfungsi di {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} sedang ditangguhkan, jadi touchpad lanjutan hanya berfungsi di {0} selama penunjuk terlihat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0}. Anda dapat mengaktifkannya di Kontrol game itu.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: game ini memiliki anti-cheat.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: berjalan sebagai administrator.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>Touchpad lanjutan tetap nonaktif di {0}: ini adalah streaming.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0} selama game dengan anti-cheat berjalan: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>Touchpad lanjutan nonaktif di {0} selama {1} berjalan: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Kecepatan touchpad</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Seberapa jauh penunjuk bergerak saat jari digerakkan. Kecepatan Anda di Windows kembali saat Scarlett ditutup.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Akselerasi penunjuk</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>Aktif: jari yang lebih cepat menggerakkan penunjuk lebih jauh. Nonaktif: jarak yang sama pada kecepatan apa pun. Nonaktif juga mematikan Tingkatkan presisi penunjuk untuk mouse yang terhubung selama Scarlett berjalan. Kecepatan touchpad yang Anda pilih saat itu juga berlaku untuk mouse.</value>
+  </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Trackball</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>Setelah usapan cepat, pointer terus meluncur lalu melambat, seperti bola yang berputar. Sentuh touchpad untuk menghentikannya; ketukan singkat juga mengeklik. Untuk Scarlett dan Windows: setiap game punya pengaturannya sendiri.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>Usapan cepat di touchpad terus memutar pandangan atau menggerakkan pointer sejenak. Sentuh touchpad untuk menghentikannya.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Pendek</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Sedang</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Panjang</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Penolakan telapak tangan oleh Scarlett (eksperimental)</value>
@@ -12469,10 +12586,6 @@
     <value>Tanyakan setiap kali</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>{0} mungkin menanyakan versi {1} mana yang ingin dimainkan. Scarlett tidak dapat membacanya dari sini: tampilkan untuk menjawab.</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>Cadangan data simpanan</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -12866,6 +12979,30 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Konfirmasi di Epic Games Launcher untuk menghapus {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Gunakan alat Store dari Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>Alat milik Microsoft sendiri yang memasang dan memperbarui game Xbox, bukan Scarlett yang memintanya ke Windows. Unduhan ini tidak dapat dijeda, dibatalkan di Microsoft Store, dan pembaruan tidak ditampilkan saat game dimulai.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>Alat Store dari Microsoft tidak ada di PC ini atau terlalu lama. Perbarui Microsoft Store untuk mendapatkannya.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows belum memulai unduhan. Unduhan mungkin masih akan dimulai: periksa unduhan di Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>Dijeda di Microsoft Store atau aplikasi Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>Unduhan ini tidak dapat dijeda di Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
   <data name="Hibernate" xml:space="preserve">
     <value>Hibernasi</value>
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
@@ -12889,5 +13026,57 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>Hibernasi tidak berhasil</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>{0} memiliki lisensi yang perlu disetujui</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>Steam memiliki pertanyaan tentang simpanan cloud {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>Steam memiliki pertanyaan</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>Game dimulai setelah Anda menjawab di Steam. Tampilkan Steam untuk membaca dan menjawab.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>Stik kiri: penunjuk · Stik kanan: gulir · A: pilih · Y: kembali ke Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>Steam mungkin meminta Anda menyetujui lisensi saat pertama kali dimulai.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0} tidak dimulai: lisensinya tidak disetujui</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>Layar mengikuti game</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>Layar mengikuti game, {0}–{1} Hz</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>Batas frame rate tetap menghemat baterai.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>Driver grafis tidak mengaktifkan VRR. Layar tetap seperti semula.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>Layar berada di {0} Hz, tetapi driver grafis tidak menonaktifkan VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>Driver grafis tidak mengembalikan VRR seperti sebelum game.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
   </data>
 </root>

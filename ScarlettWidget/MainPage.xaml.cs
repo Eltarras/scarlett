@@ -549,13 +549,15 @@ namespace ScarlettWidget
 
         /// <summary>
         /// The caps the tile and the sheet offer: Off, then 30, 40, 45 and 60 FPS and the refresh rate, inside the driver's
-        /// range, and the cap in force if it is another.
+        /// range, and the cap in force if it is another. With VRR more of them, up to the one Scarlett gives ("vrrTop").
         /// </summary>
         private List<int> FrameCaps(JsonObject s)
         {
             var frtc = s?.Obj("gfx")?.Obj("frtc");
             int min = frtc?.Int("min") ?? 0, max = frtc?.Int("max") ?? 0, hz = s?.Obj("disp")?.Int("hz") ?? 0;
-            var caps = new[] { 30, 40, 45, 60, hz, FrameLimit(s) }.Where(v => v > 0 && (max <= 0 || (v >= min && v <= max))).Distinct().OrderBy(v => v);
+            int top = s?.Obj("disp")?.Int("vrrTop") ?? 0;
+            var offered = top > 0 ? new[] { 30, 40, 45, 50, 60, 70, 80, 90, 100, 120 }.Where(v => v < top).Append(top) : new[] { 30, 40, 45, 60, hz };
+            var caps = offered.Append(FrameLimit(s)).Where(v => v > 0 && (max <= 0 || (v >= min && v <= max))).Distinct().OrderBy(v => v);
             return new[] { 0 }.Concat(caps).ToList();
         }
 
@@ -1368,6 +1370,9 @@ namespace ScarlettWidget
             return b;
         }
 
+        // The refresh rate button took the screen from VRR to the lowest rate.
+        private bool _vrrBefore;
+
         private void ToggleRefresh()
         {
             var d = _state?.Obj("disp");
@@ -1375,7 +1380,12 @@ namespace ScarlettWidget
             if (rates.Count < 2) return;
             int cur = d.Int("hz") ?? rates[0];
             int next = cur == rates.Max() ? rates.Min() : rates.Max();
-            Bridge.Send(Bridge.Cmd("display").With("hz", next));
+            // VRR that was on comes back with the highest rate: the lowest, a fixed one, turned it off.
+            bool? vrr = d.Bool("vrr");
+            var cmd = Bridge.Cmd("display").With("hz", next);
+            if (next == rates.Max() && vrr != null && _vrrBefore) cmd.With("vrr", true);
+            _vrrBefore = next != rates.Max() && vrr == true;
+            Bridge.Send(cmd);
         }
 
         // ── Power ───────────────────────────────────────────────────────
@@ -1664,7 +1674,7 @@ namespace ScarlettWidget
             if (!DisplayLocked(st))
             {
                 MoreSetting(list, "Resolution", s => CurrentResolution(s)?.H is int h ? h + "p" : "—", CycleResolution, "display");
-                MoreSetting(list, "Refresh rate", s => (s.Obj("disp")?.Int("hz") ?? 0) + " Hz", _ => ToggleRefresh(), "display");
+                MoreSetting(list, "Refresh rate", s => s.Obj("disp")?.Bool("vrr") == true ? "VRR" : (s.Obj("disp")?.Int("hz") ?? 0) + " Hz", _ => ToggleRefresh(), "display");
             }
             // Fan mode and CPU boost: Scarlett's only while it controls performance, each one choice for the device, not
             // per game. Only where Scarlett reports them.
@@ -2077,7 +2087,12 @@ namespace ScarlettWidget
                         CloseSheet();
                     }, wide: true)));
                     var rates = d?.Arr("rates")?.Select(x => (int)x.GetNumber()).ToList() ?? new List<int>();
-                    Group("Refresh rate", rates.Select(r => Chip(r + " Hz", r == d.Int("hz"), () => { Bridge.Send(Bridge.Cmd("display").With("hz", r)); CloseSheet(); })));
+                    // VRR first, where Scarlett says the screen has it: the highest rate, following the game.
+                    bool? vrr = d?.Bool("vrr");
+                    var choices = rates.Select(r => Chip(r + " Hz", r == d.Int("hz") && vrr != true, () => { _vrrBefore = false; Bridge.Send(Bridge.Cmd("display").With("hz", r)); CloseSheet(); }));
+                    if (vrr != null && rates.Count > 0)
+                        choices = new[] { Chip("VRR", vrr == true, () => { Bridge.Send(Bridge.Cmd("display").With("hz", rates.Max()).With("vrr", true)); CloseSheet(); }) }.Concat(choices);
+                    Group("Refresh rate", choices);
                     break;
                 }
                 case "charge":

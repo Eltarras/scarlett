@@ -12,6 +12,7 @@ namespace Scarlett.Services
         None = 0,
         /// <summary>Width and height, together.</summary>
         Resolution = 1,
+        /// <summary>The refresh rate, with VRR.</summary>
         RefreshRate = 2,
         Rsr = 4,
         RsrSharpness = 8,
@@ -110,6 +111,7 @@ namespace Scarlett.Services
             Width = preset.Width != null && preset.Height != null ? preset.Width : normal.Width,
             Height = preset.Width != null && preset.Height != null ? preset.Height : normal.Height,
             RefreshRate = preset.RefreshRate ?? normal.RefreshRate,
+            Vrr = VrrRules.Target(preset, normal),
             Rsr = preset.Rsr ?? normal.Rsr,
             RsrSharpness = preset.RsrSharpness ?? normal.RsrSharpness,
             Fsr4 = preset.Fsr4 ?? normal.Fsr4,
@@ -134,6 +136,8 @@ namespace Scarlett.Services
                 Width = resolution ? target.Width : null,
                 Height = resolution ? target.Height : null,
                 RefreshRate = Diff(target.RefreshRate, live.RefreshRate),
+                // Only FreeSync itself is written: On and Kept are both on, and differ by the rate.
+                Vrr = Diff(VrrRules.FreeSync(target.Vrr), VrrRules.FreeSync(live.Vrr)) != null ? target.Vrr : null,
                 Rsr = Diff(target.Rsr, live.Rsr),
                 RsrSharpness = (target.Rsr ?? live.Rsr) == true ? Diff(target.RsrSharpness, live.RsrSharpness) : null,
                 Fsr4 = Diff(target.Fsr4, live.Fsr4),
@@ -146,7 +150,7 @@ namespace Scarlett.Services
 
         /// <summary>Nothing to write: every value null.</summary>
         public static bool IsEmpty(PresetValues v) =>
-            v.Width == null && v.Height == null && v.RefreshRate == null && v.Rsr == null && v.RsrSharpness == null && v.Fsr4 == null
+            v.Width == null && v.Height == null && v.RefreshRate == null && v.Vrr == null && v.Rsr == null && v.RsrSharpness == null && v.Fsr4 == null
             && v.FrameGen == null && v.CpuBoost == null && v.StopBoosting == null && v.FanMode == null;
 
         /// <summary>
@@ -158,7 +162,7 @@ namespace Scarlett.Services
         {
             var next = values.Copy();
             if (parts.HasFlag(PresetPart.Resolution) && live.Width != null && live.Height != null) { next.Width = live.Width; next.Height = live.Height; }
-            if (parts.HasFlag(PresetPart.RefreshRate) && live.RefreshRate != null) next.RefreshRate = live.RefreshRate;
+            if (parts.HasFlag(PresetPart.RefreshRate) && live.RefreshRate != null) { next.RefreshRate = live.RefreshRate; next.Vrr = live.Vrr; }
             if (parts.HasFlag(PresetPart.Rsr) && live.Rsr != null) next.Rsr = live.Rsr;
             if (parts.HasFlag(PresetPart.RsrSharpness) && live.RsrSharpness != null) next.RsrSharpness = live.RsrSharpness;
             if (parts.HasFlag(PresetPart.Fsr4) && live.Fsr4 != null) next.Fsr4 = live.Fsr4;
@@ -209,6 +213,7 @@ namespace Scarlett.Services
             var parts = new List<string>();
             if (v.Width != null && v.Height != null) parts.Add($"{v.Width}×{v.Height}");
             if (v.RefreshRate != null) parts.Add($"{v.RefreshRate} Hz");
+            if (v.Vrr != null) parts.Add(v.Vrr switch { Vrr.On => "VRR", Vrr.Kept => "FreeSync on", _ => "FreeSync off" });
             if (v.Rsr != null) parts.Add("RSR " + (v.Rsr == true ? "on" : "off") + (v.RsrSharpness != null ? $" ({v.RsrSharpness})" : ""));
             else if (v.RsrSharpness != null) parts.Add($"RSR sharpness {v.RsrSharpness}");
             if (v.Fsr4 != null) parts.Add("FSR 4 " + (v.Fsr4 == true ? "on" : "off"));

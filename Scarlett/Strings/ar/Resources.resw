@@ -5424,6 +5424,10 @@ X / Y · X / Y
     <value>لم يسمح Windows لـ Scarlett بتجميد اللعبة</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>اللعبة تعمل كمسؤول. أوقف ذلك لها ولمشغّلها: انقر بزر الماوس الأيمن على ملف ‎.exe، ثم خصائص ← التوافق ← تشغيل هذا البرنامج كمسؤول.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>لم يبدأ Windows تشغيل برنامج إعداد Scarlett.</value>
     <comment>UpdateCheck.cs</comment>
@@ -6538,6 +6542,30 @@ X / Y · X / Y
   <data name="GyroAsMouse" xml:space="preserve">
     <value>استخدام الجيروسكوب كماوس</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>مصدر الجيروسكوب</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>يستخدم الوضع التلقائي الجهاز اللوحي، ثم وحدة التحكم اليمنى عند فصلها.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>تلقائي</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>وحدة التحكم اليسرى</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>وحدة التحكم اليمنى</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>الجهاز اللوحي</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
   </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>أثناء تحريك العصا اليمنى</value>
@@ -8476,11 +8504,100 @@ X / Y · X / Y
     <value>تشغيل لوحة اللمس في وحدة التحكم أو إيقافها. إعداد واحد لكل الألعاب والتطبيقات.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>لوحة لمس أسرع (تجريبي)</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>لوحة لمس محسّنة (تجريبي)</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يرسل Scarlett الجزء الناقص، على شاشاته الخاصة ومع تحكم سطح المكتب. لا يعمل أبدًا في الألعاب الأخرى، ولا أثناء تشغيل لعبة فيها مكافحة غش.</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى وفي الألعاب. يمكنك إيقافه للعبة معيّنة من صفحة «عناصر التحكم» الخاصة بها. يبقى متوقفًا في الألعاب التي فيها مكافحة غش، وفي كل مكان عدا Scarlett أثناء تشغيل إحداها، وفوق البرامج التي تعمل كمسؤول.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>تُحسب السحبات السريعة من لحظتها الأولى في هذه اللعبة أيضًا. يرسل Scarlett الحركة التي يتجاهلها Windows كما يفعل الماوس. يبقى مشغّلًا حتى توقفه هنا.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>لا يستطيع Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة، لذا يبقى هذا متوقفًا.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>يعمل الآن في Scarlett فقط، لأن لعبة فيها مكافحة غش قيد التشغيل: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>يعمل الآن في Scarlett فقط: {0} قيد التشغيل، ولا يستطيع Scarlett التحقق من وجود مكافحة غش فيها.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} معلّقة. حتى تغلقها، يعمل هذا في الألعاب الأخرى فقط حيث تُظهر مؤشرًا.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>تعمل لوحة اللمس المحسّنة في {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} معلّقة، لذا تعمل لوحة اللمس المحسّنة في {0} فقط أثناء ظهور المؤشر.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0}. يمكنك تشغيلها من صفحة «عناصر التحكم» للعبة.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: فيها مكافحة غش.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: لا يستطيع Scarlett التحقق من وجود مكافحة غش.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: يعمل كمسؤول.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: هذا بث.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0} أثناء تشغيل لعبة فيها مكافحة غش: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0} أثناء تشغيل {1}: لا يستطيع Scarlett التحقق من وجود مكافحة غش فيها.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>سرعة لوحة اللمس</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>المسافة التي يقطعها المؤشر عند تحريك إصبعك. تعود سرعتك في Windows عند إغلاق Scarlett.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>تسارع المؤشر</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett. وتنطبق سرعة لوحة اللمس التي تختارها حينها على الماوس أيضًا.</value>
+  </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>كرة التتبع</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة يواصل المؤشر الانزلاق ثم يتباطأ، مثل كرة تدور. المس لوحة اللمس لإيقافه؛ والنقرة القصيرة تنقر أيضًا. في Scarlett وWindows: لكل لعبة إعدادها الخاص.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة على لوحة اللمس يستمر دوران المشهد أو تحرك المؤشر للحظة. المس لوحة اللمس لإيقافه.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>قصير</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>متوسط</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>طويل</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
@@ -12751,10 +12868,6 @@ X / Y · X / Y
     <value>السؤال في كل مرة</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>قد يسأل {0} عن إصدار {1} الذي تريد لعبه. لا يستطيع Scarlett قراءته من هنا: أظهره للإجابة.</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>النسخ الاحتياطية للحفظ</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -13148,6 +13261,30 @@ X / Y · X / Y
     <value>أكّد في مشغّل Epic Games لإلغاء تثبيت {0}.</value>
     <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>استخدام أداة المتجر من Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>تتولى أداة Microsoft نفسها تثبيت ألعاب Xbox وتحديثها، بدلًا من أن يطلب Scarlett ذلك من Windows. لا يمكنك إيقاف هذه التنزيلات مؤقتًا، ويتم إلغاؤها من Microsoft Store، ولا تظهر التحديثات أثناء بدء اللعبة.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>أداة المتجر من Microsoft غير موجودة على هذا الكمبيوتر أو قديمة جدًا. حدّث Microsoft Store للحصول عليها.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>لم يبدأ Windows التنزيل بعد. قد يبدأ لاحقًا: تحقق من التنزيلات في Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>متوقف مؤقتًا في Microsoft Store أو تطبيق Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>لا يمكن إيقاف هذه التنزيلات مؤقتًا في Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
   <data name="Hibernate" xml:space="preserve">
     <value>إسبات</value>
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
@@ -13171,5 +13308,57 @@ X / Y · X / Y
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>لم ينجح الإسبات</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>لدى {0} اتفاقية ترخيص يجب قبولها</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>لدى Steam سؤال حول الحفظ السحابي للعبة {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>لدى Steam سؤال</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>ستبدأ اللعبة بعد أن تجيب في Steam. أظهر Steam لقراءة السؤال والإجابة عنه.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>العصا اليسرى: المؤشر · العصا اليمنى: التمرير · A: اختيار · Y: العودة إلى Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>قد يطلب منك Steam قبول اتفاقية ترخيص عند التشغيل لأول مرة.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>لم يتم تشغيل {0}: لم يتم قبول اتفاقية الترخيص</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>تتبع الشاشة سرعة اللعبة</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>تتبع الشاشة سرعة اللعبة، بين {0} و{1} هرتز</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>يبقى حد معدل الإطارات موفّرًا للبطارية.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>لم يشغّل برنامج تشغيل الرسومات تقنية VRR. تبقى الشاشة كما كانت.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>الشاشة على {0} هرتز، لكن برنامج تشغيل الرسومات لم يوقف VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>لم يُعِد برنامج تشغيل الرسومات VRR إلى ما كان عليه قبل اللعبة.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
   </data>
 </root>

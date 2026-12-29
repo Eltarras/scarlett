@@ -5,6 +5,72 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.9.2 (2026-12-29)
+
+This experimental build has new features and fixes to try before the next stable release. Only the Experimental update channel
+offers it. Most of it has been tried only on a Windows test PC, not on a real handheld, so some things can be broken. Please
+tell us on Discord how it goes.
+
+- **Steam's license and other questions no longer wait unseen behind the loading screen.** Before the first start of some
+  games, Steam shows a license you have to accept, and it draws it inside its own main window, where Scarlett didn't
+  notice it. Scarlett now sees in Steam's log that Steam is waiting, says what for (a license, which version, cloud saves
+  or something else) and shows the right window at a press. You read and accept the license in Steam yourself, and the
+  controller works there even with desktop controls off: the left stick moves the pointer, the right stick scrolls, A
+  chooses and Y goes back to Scarlett. When Steam has your answer, the loading screen comes back. If you cancel, you are
+  soon back on the game's page, which says the license wasn't accepted. Before you install such a game, its page says that
+  Steam may ask. Checked against the logs of a real license, not tried with one yet. Reported by CowpokeMorgan on Reddit.
+- **Scarlett asks for the version again with a current Steam.** In December, Steam began to keep its list of games in 256
+  small files instead of one, and Scarlett no longer found it. Besides the version question, that took away game names in
+  your language and the offer of Mouse controls. Both the old and the new form are read now.
+- **Home runs at its normal refresh rate while a game waits behind it.** With a game preset that sets a lower refresh rate,
+  such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
+  to the normal rate while you are on Home and sets the game's again when you return to it. A Legion Go 2's screen
+  often stayed at the game's rate after that, also when the game was suspended or closed. Scarlett now notices and frees it
+  by switching to another resolution and straight back, so the picture may flicker once, a few seconds after you leave
+  the game. That switch freed a Legion Go 2's screen every time we tried it by hand; Scarlett doing it by itself isn't
+  tried yet.
+- **Experimental: Enhanced trackpad on the Legion Go 2.** Windows leaves out the start of every stroke on the trackpad, so a
+  short flick can do nothing. Scarlett now adds what is missing everywhere: on its own screens, on the desktop, in other
+  programs and in games. It takes the place of Quicker trackpad and is off until you turn it on, also if you had Quicker
+  trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
+  In games it stays off where there is anti-cheat, where Scarlett can't check for it, and in streams; any other game can have
+  it turned off under **Options → Controls**. While a game with anti-cheat is running, it works on Scarlett's own screens
+  only. While one is suspended, it also works on the desktop, in programs and in games that show a pointer. It stays off over
+  programs that run as administrator. Settings and Quick access say when it is off and why.
+  With it on, there are three more choices. **Trackpad speed** goes from 1 to 10. **Pointer acceleration** off moves the
+  pointer the same distance however fast your finger is, also for a connected mouse. **Trackball**, off at first, lets the
+  pointer glide on after a flick until it slows down or you touch the trackpad; a short tap to stop it also clicks. Each game
+  has its own Trackball. Speed and acceleration change Windows' own settings while Scarlett runs, need Windows 11 24H2 or
+  newer, and go back to yours when Scarlett closes.
+  **Palm rejection by Scarlett** is now off until you turn it on, also if you had it on. It still holds nothing back: it only
+  writes to the log what each touch looked like.
+  All of this is on the Experimental channel only and tested only with a made-up trackpad in a virtual machine: not with a
+  real trackpad, in a real game or after a real sleep. If the trackpad misbehaves, turn it off in the same place.
+- **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
+  turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
+  before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
+- **Experimental: choose which controller moves the right stick on a Legion Go 2.** With **Use gyro as right stick**,
+  **Gyro source** offers the left or the right controller; the right one stays the default. On the Experimental channel
+  only. Not tried on a handheld yet.
+- **Xbox games can install through Microsoft's own Store tool** (Experimental channel). Scarlett normally asks Windows itself to
+  install Xbox and Game Pass games, through a part of Windows that Microsoft means for its own apps. If Windows ever refuses
+  that, Microsoft's Store tool now takes over, but only before a download has begun. To always use the tool, turn on
+  **Settings → Library → Use Microsoft's Store tool**, under Xbox. With it you can't pause a download, you cancel one in the
+  Microsoft Store, and updates don't show while a game starts. Tried with a free app from the Microsoft Store; not tried with a
+  Game Pass game yet. Suggested by miaz and Rael on Discord.
+- **ROG Allys: the controller should keep working in Scarlett after you choose who controls the device.** Switching between
+  Scarlett and Armoury Crate could leave the controls in Armoury Crate's mouse mode, or another window in front of Scarlett,
+  and its screens then get nothing from the controller. Scarlett now sets the controls back to a gamepad after a switch and
+  comes back to the front by itself. During first setup, and on the ROG Xbox Ally X20 at any time, it does so only when it
+  sees the sticks moving the mouse pointer, because changing the mode may reset the buttons you set in Armoury Crate. Not
+  tried on an X20 yet. Reported by Pezalski on Discord.
+- **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, as the Legion Go 2's does, **VRR** is at
+  the top of the Refresh rate list in Quick access and the in-game menu, and in game presets. The screen then follows the
+  game's frames at its highest refresh rate, and the frame rate limit has more steps, up to 141 on a 144 Hz screen. The Game
+  Bar widget has VRR too. Nothing changes until you choose. A fixed rate turns VRR off, also if you had it on in AMD's own
+  software before. What a game preset changed is put back when the game ends or Scarlett closes. If the graphics driver
+  refuses, Scarlett tells you. Experimental channel only. Turning it on and off worked in a test on a Legion Go 2; it hasn't
+  been tried in a game yet. In a dark scene some screens can flicker with VRR; choose a fixed rate then.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick
@@ -55,6 +121,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Scarlett says when a game can't be suspended because it runs as administrator,** and how to turn that off. It only said
+  that Windows didn't allow it. When Scarlett can't tell, it still says that. Reported by sgbuslover1234 on Discord.
 - **ROG Allys: stick lights that match the screen** (Experimental channel). Turn on **Settings → System → Lights → Match the
   screen in games**, and in your library's games the lights take their colours from the picture: each stick from its half,
   or both in one colour. They follow calmly, about half a second behind, never brighter than the Brightness you chose, and
@@ -74,10 +142,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
   are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
   still aren't suspended at all.
-- **Forza Horizon 6 is left out of that** (Experimental channel). In a test build that stopped it completely too, it closed
-  a few seconds after you resumed it from a longer suspend. It is now suspended as in 0.2.9.1, which costs 100 to 190 MB of
-  memory and about a quarter of a processor core while it is suspended. Whether that ends the closing isn't confirmed on a
-  handheld yet, and Forza can still close after the device has been asleep.
+- **Forza Horizon 6 is left out of that** (Experimental channel). In test builds that stopped it completely too, it closed
+  a few seconds after you resumed it, once it had been suspended for about a minute or longer. A few of its threads now run
+  on while it is suspended, as in 0.2.9.1, which takes about a fifth of a processor core. Those threads also brought 100 to
+  190 MB of memory back. Scarlett now clears that up to twice a second while the screen is on, which left about 14 MB on
+  average. On a Legion Go 2 that stayed awake, it came back after 6 and after 12 minutes at its title screen, and after
+  2 minutes in the game. Forza can still close after the device has been asleep.
+- **Xbox Ally and Ally X: Scarlett checks that the controller is back after hibernation.** After a sleep that went on to
+  hibernate, the buttons and sticks could stay dead until Windows was restarted: the controller said it was on again, but
+  Windows didn't have it. Scarlett now looks, disconnects and reconnects the controller when it is missing, and keeps
+  trying a few times. A controller that takes longer than ten seconds to answer after waking is no longer given up on
+  until Scarlett's next start, on the ROG Ally too. Not tried on a handheld yet. Contributed by
+  [EddyArellanes](https://github.com/EddyArellanes). Reported by hupo224 on Reddit, and probably by f3zz3h.
 - **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
   disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
   back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to

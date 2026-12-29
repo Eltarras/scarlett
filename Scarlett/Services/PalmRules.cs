@@ -20,6 +20,19 @@ namespace Scarlett.Services
         Tap = 16,
     }
 
+    /// <summary>What a touch did, so far as it can be heard: scrolling can't.</summary>
+    [Flags]
+    internal enum PalmDid
+    {
+        Nothing = 0,
+        /// <summary>The pointer moved for it, by Windows or by Enhanced trackpad.</summary>
+        Moved = 1,
+        /// <summary>A mouse button went down during it or right after its lift.</summary>
+        Clicked = 2,
+        /// <summary>The mouse wasn't listened to all the while (Enhanced trackpad is off): what isn't noted may still have been.</summary>
+        Unheard = 4,
+    }
+
     /// <summary>What the right hand does on the controller: now, and when it last did (ms, the reports' clock).</summary>
     /// <param name="StickUses">How often the right stick has left its middle since Scarlett started.</param>
     internal readonly record struct RightHand(bool Stick, bool Buttons, double StickAt, double ButtonsAt, int StickUses = 0)
@@ -36,10 +49,14 @@ namespace Scarlett.Services
     /// <param name="Near">What nearly held a touch that was let through: stick, buttons or edge.</param>
     /// <param name="Stick">The right stick around the touch. <paramref name="Buttons"/>: A, B, X, Y.</param>
     /// <param name="EarlyMm">How far it went within <see cref="PalmRules.FreeMs"/>: what the way out goes by.</param>
+    /// <param name="At">When it landed (ms, the reports' clock).</param>
+    /// <param name="Did">Whether it moved the pointer or clicked.</param>
     internal readonly record struct PalmTouch(double Ms, double Mm, PalmReason Held, double? FreedMs, bool Others, bool Lost, int Misplaced,
-        PalmReason Near = PalmReason.None, PalmUse Stick = default, PalmUse Buttons = default, double EarlyMm = 0)
+        PalmReason Near = PalmReason.None, PalmUse Stick = default, PalmUse Buttons = default, double EarlyMm = 0,
+        double At = 0, PalmDid Did = PalmDid.Nothing)
     {
         internal bool Ignored => Held != PalmReason.None && FreedMs == null;
+        internal bool DidSomething => (Did & (PalmDid.Moved | PalmDid.Clicked)) != 0;
     }
 
     /// <summary>A stick's or some buttons' use around a touch.</summary>
@@ -69,6 +86,13 @@ namespace Scarlett.Services
         internal const double NearEdgeMm = 4;
         /// <summary>A use of the stick or the buttons longer ago than this has nothing to do with a touch.</summary>
         internal const double LookBackMs = 1000;
+        /// <summary>
+        /// A touch is told only so long after its lift: until then a click or a last movement can still be its doing. Windows
+        /// presses for a tap within a few ms of the lift; what Enhanced trackpad held back can take longer.
+        /// </summary>
+        internal const double SettleMs = 250;
+        /// <summary>A press heard so soon after Scarlett sent one for a controller button is that one.</summary>
+        internal const double OwnPressMs = 100;
 
         private sealed class Finger
         {
@@ -81,19 +105,28 @@ namespace Scarlett.Services
             internal bool Placed, Others, Lost, Seen;
             internal int Misplaced;
             internal PalmReason Held;
+            internal PalmDid Did;
         }
 
         private readonly List<Finger> _down = new();
+        // Lifted, and what they did may still change, in the order of their lifts.
+        private readonly List<PalmTouch> _lifted = new();
 
-        /// <summary>A report: every finger on the pad now. Touches that ended with it are added to <paramref name="ended"/>.</summary>
-        internal void Report(ReadOnlySpan<PadFinger> fingers, double now, RightHand hand, List<PalmTouch> ended)
+        /// <summary>A touch has lifted and wasn't told yet.</summary>
+        internal bool Waiting => _lifted.Count > 0;
+
+        /// <summary>A report: every finger on the pad now. Touches that are over (<see cref="Settle"/>) are added to <paramref name="ended"/>.</summary>
+        /// <param name="heard">The mouse is listened to as well, so <see cref="Did"/> is told what the touches do.</param>
+        internal void Report(ReadOnlySpan<PadFinger> fingers, double now, RightHand hand, bool heard, List<PalmTouch> ended)
         {
+            Settle(now, ended);
             foreach (var finger in _down) finger.Seen = false;
             foreach (var at in fingers)
             {
                 var finger = _down.Find(f => f.Id == at.Id);
                 if (finger == null) _down.Add(finger = Land(at, now, hand));
                 finger.Seen = true;
+                if (!heard) finger.Did |= PalmDid.Unheard;
                 Move(finger, at, now, hand);
             }
             if (_down.Count > 1)
@@ -101,10 +134,52 @@ namespace Scarlett.Services
             for (int i = _down.Count - 1; i >= 0; i--)
                 if (!_down[i].Seen)
                 {
-                    ended.Add(End(_down[i], now));
+                    _lifted.Add(End(_down[i], now));
                     _down.RemoveAt(i);
                 }
         }
+
+        /// <summary>The touches whose lift is <see cref="SettleMs"/> ago go to <paramref name="ended"/>.</summary>
+        internal void Settle(double now, List<PalmTouch> ended)
+        {
+            while (_lifted.Count > 0 && now - Lift(_lifted[0]) >= SettleMs)
+            {
+                ended.Add(_lifted[0]);
+                _lifted.RemoveAt(0);
+            }
+        }
+
+        /// <summary>
+        /// The pointer moved or a button went down, and not for a mouse or a controller (<see cref="Heard"/>). It is the doing
+        /// of the fingers on the pad, or else of the last one that lifted; a press is first of all that of a tap just over,
+        /// since the next finger may be down before Windows presses.
+        /// </summary>
+        internal void Did(PalmDid did, double now)
+        {
+            int last = _lifted.Count - 1;
+            bool late = last >= 0 && now - Lift(_lifted[last]) < SettleMs;
+            if ((did & PalmDid.Clicked) != 0 && late && Short(_lifted[last].Ms, _lifted[last].Mm) && (_lifted[last].Did & PalmDid.Clicked) == 0)
+            {
+                _lifted[last] = _lifted[last] with { Did = _lifted[last].Did | PalmDid.Clicked };
+                did &= ~PalmDid.Clicked;
+            }
+            if (did == PalmDid.Nothing) return;
+            foreach (var finger in _down) finger.Did |= did;
+            if (_down.Count == 0 && late) _lifted[last] = _lifted[last] with { Did = _lifted[last].Did | did };
+        }
+
+        /// <summary>What a message from the mouse says a trackpad did. Windows' own for a trackpad comes without a device.</summary>
+        /// <param name="device">It came from a mouse. <paramref name="touchScreen"/>: from a touch screen or a pen.</param>
+        /// <param name="place">It says where the pointer is and not how far it went, as the right stick's do (desktop controls).</param>
+        /// <param name="sincePress">How long ago Scarlett pressed a mouse button for the controller (ms).</param>
+        internal static PalmDid Heard(bool device, bool touchScreen, bool place, bool moved, bool pressed, double sincePress) =>
+            device || touchScreen ? PalmDid.Nothing
+            : (moved && !place ? PalmDid.Moved : PalmDid.Nothing) | (pressed && sincePress > OwnPressMs ? PalmDid.Clicked : PalmDid.Nothing);
+
+        private static double Lift(PalmTouch touch) => touch.At + touch.Ms;
+
+        /// <summary>As short and as still as a tap.</summary>
+        private static bool Short(double ms, double mm) => ms <= TapMs && mm <= TapMm;
 
         /// <summary>Forget the touches under way (reading stops): what became of them isn't known.</summary>
         internal void Reset() => _down.Clear();
@@ -161,7 +236,7 @@ namespace Scarlett.Services
         {
             double ms = now - finger.LandedAt;
             var held = finger.Held;
-            if (held == PalmReason.None && ms <= TapMs && finger.Far <= TapMm && finger.LandedAt - finger.BusyAt <= TapBusyMs) held = PalmReason.Tap;
+            if (held == PalmReason.None && Short(ms, finger.Far) && finger.LandedAt - finger.BusyAt <= TapBusyMs) held = PalmReason.Tap;
             var near = PalmReason.None;
             if (held == PalmReason.None)
             {
@@ -170,7 +245,8 @@ namespace Scarlett.Services
                 if (finger.NearEdge) near |= PalmReason.Edge;
             }
             return new PalmTouch(ms, finger.Far, held, finger.FreedMs, finger.Others, finger.Lost && (finger.Held & PalmReason.NotMeant) == 0, finger.Misplaced,
-                near, new PalmUse(finger.StickBefore, finger.StickFrom, finger.StickFor), new PalmUse(finger.ButtonsBefore, finger.ButtonsFrom, finger.ButtonsFor), finger.Early);
+                near, new PalmUse(finger.StickBefore, finger.StickFrom, finger.StickFor), new PalmUse(finger.ButtonsBefore, finger.ButtonsFrom, finger.ButtonsFor), finger.Early,
+                finger.LandedAt, finger.Did);
         }
 
         private static bool Near(double? before, double? from) => before <= NearBeforeMs || from <= NearAfterMs;

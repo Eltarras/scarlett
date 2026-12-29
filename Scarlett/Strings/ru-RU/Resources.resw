@@ -5526,6 +5526,10 @@ Menu · M    View · V</value>
     <value>Windows не позволила Scarlett заморозить игру</value>
     <comment>QuickResume.cs</comment>
   </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>Игра запущена от имени администратора. Отключите это для игры и её лаунчера: щёлкните файл .exe правой кнопкой мыши, затем Свойства → Совместимость → Запускать эту программу от имени администратора.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
+  </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>Windows не запустила Scarlett Setup.</value>
     <comment>UpdateCheck.cs</comment>
@@ -6625,6 +6629,30 @@ Menu · M    View · V</value>
   <data name="GyroAsMouse" xml:space="preserve">
     <value>Использовать гироскоп как мышь</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>Источник гироскопа</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>Автоматически: используется планшет, а когда вы снимаете правый геймпад — этот геймпад.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>Автоматически</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>Левый геймпад</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>Правый геймпад</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>Планшет</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
   </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>При движении правого стика</value>
@@ -8570,17 +8598,117 @@ Menu · M    View · V</value>
     <value>Включает и выключает тачпад контроллера. Общая настройка для всех игр и приложений.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>Быстрый тачпад (экспериментально)</value>
-    <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, Experimental channel only</comment>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>Улучшенный тачпад (экспериментально)</value>
+    <comment>Controller settings — switch under the touchpad's own on a Legion Go 2, off until turned on, Experimental channel only</comment>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett отправляет недостающие данные на своих экранах и при включённом управлении на рабочем столе. Никогда — в других играх и при запущенной игре с античитом.</value>
-    <comment>Controller settings — what Quicker trackpad does</comment>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>Быстрые движения сразу сдвигают курсор. Windows пропускает начало каждого движения, поэтому короткий свайп может не сработать; Scarlett добавляет недостающее на своих экранах, в Windows, в других программах и в играх. Для отдельной игры это можно выключить в её управлении. Функция остаётся выключенной в играх с античитом, везде, кроме Scarlett, пока такая игра запущена, и поверх программ, запущенных от имени администратора.</value>
+    <comment>Controller settings — what Enhanced trackpad does</comment>
+  </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>Трекбол</value>
+    <comment>Controller settings and a game's Controls page: how far the pointer glides on after a flick on a Legion Go 2's trackpad (Off, Short, Medium, Long), like a trackball. Experimental channel only</comment>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>После быстрого движения курсор скользит дальше и замедляется, как вращающийся шар. Коснитесь тачпада, чтобы остановить его; короткое касание также выполнит щелчок. Для Scarlett и Windows: у каждой игры своя настройка.</value>
+    <comment>Controller settings: what Trackball does</comment>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>После быстрого движения по тачпаду обзор или курсор ещё немного продолжает двигаться. Коснитесь тачпада, чтобы остановить.</value>
+    <comment>A game's Controls page: what Trackball does in it</comment>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>Коротко</value>
+    <comment>Trackball: how far the pointer glides on</comment>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>Средне</value>
+    <comment>Trackball: how far the pointer glides on</comment>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>Долго</value>
+    <comment>Trackball: how far the pointer glides on</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>Скорость тачпада</value>
+    <comment>Controller settings — row under Enhanced trackpad while that is on: As in Windows, or 1 to 10</comment>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>Насколько далеко сдвигается курсор при движении пальца. Ваша скорость в Windows вернётся, когда Scarlett закроется.</value>
+    <comment>Controller settings — what Trackpad speed does</comment>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+    <comment>Controller settings — value of Trackpad speed: as it is set in Windows, Scarlett changes nothing. Short, it stands beside a slider</comment>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>Ускорение курсора</value>
+    <comment>Controller settings — switch under Trackpad speed, on until turned off</comment>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>Вкл.: чем быстрее палец, тем дальше уходит курсор. Выкл.: одинаковое расстояние при любой скорости. При выключении, пока Scarlett работает, для подключённой мыши также отключается повышенная точность установки указателя. Выбранная скорость тачпада тогда действует и для мыши.</value>
+    <comment>Controller settings — what Pointer acceleration does; Enhance pointer precision is the name in Windows' mouse settings</comment>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>Быстрые движения учитываются с первого мгновения и в этой игре. Scarlett отправляет движение, которое пропускает Windows, как это делала бы мышь. Включено, пока вы не выключите это здесь.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>Scarlett не может проверить эту игру на античит, поэтому функция остаётся выключенной.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>Сейчас только в Scarlett: запущена игра с античитом ({0}).</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>Сейчас только в Scarlett: запущена игра {0}, и Scarlett не может проверить её на античит.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>Игра {0} приостановлена. Пока вы её не закроете, в других играх это работает только там, где виден курсор.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>Улучшенный тачпад работает в {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>Игра {1} приостановлена, поэтому улучшенный тачпад работает в {0}, только пока виден курсор.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>Улучшенный тачпад выключен в {0}. Его можно включить в управлении игры.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: там есть античит.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: Scarlett не может проверить наличие античита.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: программа запущена от имени администратора.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>Улучшенный тачпад остаётся выключенным в {0}: это трансляция.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>Улучшенный тачпад выключен в {0}, пока запущена игра с античитом: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>Улучшенный тачпад выключен в {0}, пока запущена игра {1}: Scarlett не может проверить её на античит.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>Защита от касаний ладонью (Scarlett, экспериментально)</value>
-    <comment>Controller settings — switch under Quicker trackpad on a Legion Go 2, Experimental channel only</comment>
+    <comment>Controller settings — switch under Enhanced trackpad on a Legion Go 2, Experimental channel only</comment>
   </data>
   <data name="TrackpadPalmRejectionDescription" xml:space="preserve">
     <value>Собственная защита Windows отключается на время управления рабочим столом или мышью в игре и включается потом. Защита Scarlett пока ничего не блокирует: она лишь записывает в журнал, какие касания были бы проигнорированы и почему, но не координаты на тачпаде.</value>
@@ -12930,10 +13058,6 @@ Menu · M    View · V</value>
     <value>Спрашивать каждый раз</value>
     <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
   </data>
-  <data name="0MayBeAskingWhichVersionOf1" xml:space="preserve">
-    <value>Возможно, {0} спрашивает, какую версию {1} запустить. Scarlett не может прочитать это отсюда: покажите это окно, чтобы ответить.</value>
-    <comment>LaunchMonitor.cs — the loading screen's card. {0} = Steam, {1} = the game</comment>
-  </data>
   <data name="SaveBackups" xml:space="preserve">
     <value>Резервные копии сохранений</value>
     <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
@@ -13305,6 +13429,30 @@ Menu · M    View · V</value>
   <data name="EpicUninstallThere0" xml:space="preserve">
     <value>Подтвердите удаление игры {0} в Epic Games Launcher.</value>
   </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>Использовать инструмент Store от Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>Игры Xbox устанавливает и обновляет собственный инструмент Microsoft, а не Scarlett через Windows. Эти загрузки нельзя приостановить, отменить их можно в Microsoft Store, а обновления не показываются при запуске игры.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>Инструмента Store от Microsoft нет на этом ПК, или он слишком старый. Обновите Microsoft Store, чтобы получить его.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>Windows ещё не начала загрузку. Она ещё может начаться: проверьте загрузки в Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>Приостановлено в Microsoft Store или приложении Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>Эти загрузки нельзя приостановить в Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
   <data name="Hibernate" xml:space="preserve">
     <value>Гибернация</value>
     <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
@@ -13328,5 +13476,57 @@ Menu · M    View · V</value>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>Гибернация не удалась</value>
     <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>Для {0} нужно принять лицензионное соглашение</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>У Steam вопрос об облачных сохранениях {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>У Steam есть вопрос</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>Игра запустится, когда вы ответите в Steam. Покажите Steam, чтобы прочитать и ответить.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>Левый стик: курсор · Правый стик: прокрутка · A: выбрать · Y: назад в Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>При первом запуске Steam может попросить принять лицензионное соглашение.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>{0}: запуск отменён, лицензионное соглашение не принято</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>Экран подстраивается под игру</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>Экран подстраивается под игру, {0}–{1} Гц</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>Ограничение частоты кадров по-прежнему экономит заряд.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>Драйвер графики не включил VRR. Экран работает как раньше.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>Экран работает на {0} Гц, но драйвер графики не выключил VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>Драйвер графики не вернул VRR в состояние, которое было до игры.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
   </data>
 </root>

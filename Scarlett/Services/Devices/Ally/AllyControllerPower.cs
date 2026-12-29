@@ -19,7 +19,7 @@ namespace Scarlett.Services.Devices
         public IWindowsGamepad? WindowsGamepad { get; } = new AllyWindowsGamepad();
         /// <summary>The chip's "controller disabled" switch, which Quick Resume always fell back on here.</summary>
         public bool HasWholeSwitch => true;
-        public bool ReconnectWhole() => AllyController.Reconnect();
+        public bool ReconnectWhole() => ControlsPower.ReconnectWhole();
         /// <summary>The lights sent again once the gamepad is back, and a controller left off brought back (<see cref="AllyControllerReturn"/>).</summary>
         public void DevicesChanged() => AllyControllerReturn.Notice();
         public void Woke() => AllyControllerReturn.Woke();

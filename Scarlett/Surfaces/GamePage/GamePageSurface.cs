@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
         public required Grid GamePageOverlay, GpArtHost;
         public required Image GpArt, GpLogo;
         public required Border GpBack;
-        public required TextBlock GpBackText, GpTitle, GpStatus;
+        public required TextBlock GpBackText, GpTitle, GpStatus, GpInstallNote;
         public required StackPanel GpTitleBlock, GpChips, GpActions;
         public required Border GpPrimary, GpPrimaryGlyph;
         public required TextBlock GpPrimaryGlyphText, GpPrimaryText;
@@ -176,6 +176,7 @@ namespace Scarlett.Surfaces
         private StackPanel GpTitleBlock => _ui.GpTitleBlock;
         private TextBlock GpTitle => _ui.GpTitle;
         private TextBlock GpStatus => _ui.GpStatus;
+        private TextBlock GpInstallNote => _ui.GpInstallNote;
         private StackPanel GpChips => _ui.GpChips;
         private StackPanel GpActions => _ui.GpActions;
         private Border GpPrimary => _ui.GpPrimary;
@@ -701,6 +702,11 @@ namespace Scarlett.Surfaces
                 _ => L10n.Get("NotAvailable"),
             };
 
+            // Read before RefreshPerformance below, which fits the page to its height with this line in it.
+            bool license = c is { Source: GameSource.Steam, State: CopyState.Owned, Item.Id: { Length: > 0 } appId } && HasSteamLicense(appId);
+            if (license) GpInstallNote.Text = L10n.Get("SteamMayAskForALicense");
+            GpInstallNote.Visibility = license ? Visibility.Visible : Visibility.Collapsed;
+
             GpUpdate.Visibility = _model.State.Update ? Visibility.Visible : Visibility.Collapsed;
             if (_model.State.Update && c?.Game is Game updatable && GameUpdates.For(updatable) is { } offered) GpUpdateText.Text = UpdateText.Button(updatable, offered);
 
@@ -756,6 +762,31 @@ namespace Scarlett.Surfaces
             t = Lap("page:refresh:hints", t);
             UpdatePageFocus();
             Lap("page:refresh:focus", t);
+        }
+
+        /// <summary>The Steam game last looked up for a license, and whether it has one.</summary>
+        private (string AppId, bool Has)? _license;
+
+        /// <summary>Steam's list names a license for the game. Read on the pool the first time: false until then, and the page is drawn again if there is one.</summary>
+        private bool HasSteamLicense(string appId)
+        {
+            if (_license is { } known && known.AppId == appId) return known.Has;
+            _license = (appId, false);
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    if (GameSources.SteamPath() is not { } steam || SteamAppInfo.All(steam).GetValueOrDefault(appId) is not { HasLicense: true }) return;
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (_license?.AppId != appId) return;
+                        _license = (appId, true);
+                        Refresh();
+                    });
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Steam] whether {appId} has a license can't be read: {ex.Message}"); }
+            });
+            return false;
         }
 
         private void ApplyPrimaryFace() =>
@@ -1027,7 +1058,7 @@ namespace Scarlett.Surfaces
             if (StandsStill(j)) DownloadManager.Continue(j);
             else if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
-            else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
+            else _host.ShowToast(j.CantPauseText);
             Refresh();
         }
 

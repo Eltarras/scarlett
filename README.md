@@ -378,6 +378,8 @@ From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
 - your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
+- quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
+  (after 0.2.9; not tried on a handheld yet)
 - playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
   console yet)
 - installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
@@ -393,8 +395,12 @@ From 0.2.9, the Experimental channel adds:
 - Mouse controls per game
 - Steam messages on the Friends page
 - Epic messages on the Friends page
-- Quicker trackpad on the Legion Go 2
-- palm rejection on the Legion Go 2's trackpad, which only counts for now
+- Enhanced trackpad on the Legion Go 2, off until you turn it on (it takes the place of Quicker trackpad after 0.2.9.1;
+  not tried on a handheld yet)
+- with Enhanced trackpad on: trackpad speed, pointer acceleration, a trackball mode, and a choice per game (not tried on a
+  handheld yet)
+- palm rejection on the Legion Go 2's trackpad, which only counts for now and is off until you turn it on (it was on by
+  itself in 0.2.9 and 0.2.9.1)
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
 - games that update by themselves while you charge (off until you turn it on)

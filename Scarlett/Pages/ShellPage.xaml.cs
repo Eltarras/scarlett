@@ -231,7 +231,7 @@ namespace Scarlett.Pages
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArtHost = GpArtHost, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
-                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary, GpUpdate = GpUpdate, GpUpdateText = GpUpdateText,
+                GpTitleBlock = GpTitleBlock, GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpInstallNote = GpInstallNote, GpPrimary = GpPrimary, GpUpdate = GpUpdate, GpUpdateText = GpUpdateText,
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
@@ -385,6 +385,9 @@ namespace Scarlett.Pages
             AmdGraphics.AmdSoftwareStarting += amdStarting;
             AmdGraphics.Retried += amdRetried;
             AmdGraphics.Changed += amdChanged;
+            Action<string> vrrTurnedDown = text => DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+            ScreenRates.TurnedDown += vrrTurnedDown;
+            Lifetime.Defer(() => ScreenRates.TurnedDown -= vrrTurnedDown, "the VRR notices");
             Lifetime.Defer(() =>
             {
                 AmdGraphics.AmdSoftwareStarting -= amdStarting;
@@ -802,6 +805,7 @@ namespace Scarlett.Pages
         {
             RefreshPresentation(null, null);
             HomeGameHold.Look(); // a menu over the game or a launch may just have ended, with a game left behind Scarlett
+            GamePresets.FrontSoon(); // the same, for the refresh rate
             LookToRest(); // Rest while playing (ShellPage.Rest.cs)
         }
 
