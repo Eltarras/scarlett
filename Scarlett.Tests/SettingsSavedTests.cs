@@ -76,6 +76,7 @@ namespace Scarlett.Tests
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
+            ["X20BackButtons"] = false, ["X20BackButtonsWritten"] = false,
             ["Clock24h"] = false, ["UpdateNotify"] = true, ["AutoUpdate"] = false, ["UpdateChannel"] = null, ["AutomaticGameUpdates"] = false,
             ["Sounds"] = true, ["RecentCount"] = 10, ["LaunchBoxMetadataEnabled"] = false, ["LaunchGogViaGalaxy"] = false,
             ["SaveBackups"] = false, ["SaveBackupFolder"] = null, ["SaveBackupCopies"] = 5, ["XboxStoreTool"] = false,

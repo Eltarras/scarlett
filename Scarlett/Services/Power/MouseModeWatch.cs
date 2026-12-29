@@ -9,8 +9,8 @@ namespace Scarlett.Services.Power
 {
     /// <summary>
     /// <see cref="MouseMode"/> on an Ally: hears which device moves the pointer while Scarlett is in front
-    /// (<see cref="RawMouse"/>), and sends the gamepad mode when the controls are stuck as a mouse. That command only:
-    /// no button mapping, no lights. UI thread.
+    /// (<see cref="RawMouse"/>), and sends the gamepad mode when the controls are stuck as a mouse. That command only: no
+    /// lights, and no button mapping but an X20's M1 and M2 where the player has them set by Scarlett. UI thread.
     /// </summary>
     internal static class MouseModeWatch
     {
@@ -58,6 +58,8 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Controls] gamepad mode failed: {ex.Message}"); }
             DebugLogger.Log($"[Controls] gamepad mode {(ok ? "written" : "not written, the controller wasn't found or refused it")}");
             if (_ui is not { } ui) return;
+            // The mode change may have reset them (an X20 with M1 and M2 from Scarlett).
+            if (ok) ui.TryEnqueue(GameControllerMapping.RewriteX20BackButtons);
             _look?.Stop();
             var look = _look = ui.CreateTimer();
             look.Interval = LookAfter;

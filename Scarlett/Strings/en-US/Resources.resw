@@ -13463,4 +13463,56 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>The graphics driver didn't set VRR back to how it was before the game.</value>
     <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
   </data>
+  <data name="X20BackButtonsOption" xml:space="preserve">
+    <value>Set M1 and M2 in Scarlett (experimental)</value>
+    <comment>ControllerPages.X20.cs — ROG Xbox Ally X20 only, Experimental channel: a switch, off by default. M1 and M2 are the names printed on the back buttons</comment>
+  </data>
+  <data name="X20BackButtonsDescription" xml:space="preserve">
+    <value>Each can be a controller button, a key or a key combination, for every game or one game. Scarlett changes no other button. Not tried on an X20 yet.</value>
+    <comment>ControllerPages.X20.cs — under the switch X20BackButtonsOption</comment>
+  </data>
+  <data name="X20BackButtonsQuestion" xml:space="preserve">
+    <value>Set M1 and M2 in Scarlett?</value>
+    <comment>ControllerPages.X20.cs — the title of the page asked before the switch X20BackButtonsOption turns on</comment>
+  </data>
+  <data name="X20BackButtonsWarning" xml:space="preserve">
+    <value>What you set for them in Armoury Crate stops working, and so may its shortcuts with M1 or M2 held. Armoury Crate’s own settings aren’t changed. M1 starts as: {0}. M2 starts as: {1}. This hasn’t been tried on an X20 yet. You can turn it off here at any time.</value>
+    <comment>ControllerPages.X20.cs — under Turn on, on the page X20BackButtonsQuestion; {0} = what M1 does from then on, {1} = what M2 does (&quot;D-pad right&quot;, &quot;D-pad left&quot;, a key's name)</comment>
+  </data>
+  <data name="X20BackButtonsNotFound" xml:space="preserve">
+    <value>Scarlett didn’t find the controller, so nothing was sent to it. It looks again every two minutes. Please send us the details with Report a problem in Settings → Updates and about.</value>
+    <comment>ControllerMap.cs — ROG Xbox Ally X20: why M1 and M2 aren't set, under the switch and on their pages</comment>
+  </data>
+  <data name="X20BackButtonsNotReady" xml:space="preserve">
+    <value>The controller didn’t answer, so M1 and M2 weren’t changed. Scarlett tries again every two minutes. Please send us the details with Report a problem in Settings → Updates and about.</value>
+    <comment>ControllerMap.cs — ROG Xbox Ally X20: why M1 and M2 aren't set</comment>
+  </data>
+  <data name="X20BackButtonsRefused" xml:space="preserve">
+    <value>The controller refused the change, so M1 and M2 may not do what is set here. After three refusals Scarlett leaves it alone until you turn this off and on. Please send us the details with Report a problem in Settings → Updates and about.</value>
+    <comment>ControllerMap.cs — ROG Xbox Ally X20: why M1 and M2 aren't set. After three refusals nothing more is sent</comment>
+  </data>
+  <data name="X20BackButtonsNotGivenBack" xml:space="preserve">
+    <value>M1 and M2 may still do what was set in Scarlett. It tries to put them back, also at its next start. If that doesn’t help, restart the device.</value>
+    <comment>ControllerPages.X20.cs — under the switch after it was turned off, while the controller hasn't taken its own mapping back</comment>
+  </data>
+  <data name="X20BackButtonsNotSent" xml:space="preserve">
+    <value>Couldn’t be set</value>
+    <comment>ControllerMapEditor.cs — in place of what M1 or M2 does, on the controller picture, when an X20's controller didn't take it; short</comment>
+  </data>
+  <data name="BackButtonsAndReset" xml:space="preserve">
+    <value>Back buttons and reset</value>
+    <comment>ControllerPages.Feel.cs — the entry and page under the controller picture on a ROG Xbox Ally X20 (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryNotOnX20" xml:space="preserve">
+    <value>Not on the ROG Xbox Ally X20 yet: Scarlett would have to change its other buttons too.</value>
+    <comment>ControllerMap.cs — why Secondary function can't be chosen for M1 or M2 on a ROG Xbox Ally X20</comment>
+  </data>
+  <data name="ScarlettControlsButtonsX20Description" xml:space="preserve">
+    <value>Scarlett’s controller maps apply, with M1 and M2, also while Armoury Crate has performance control.</value>
+    <comment>ControllerPages.Owner.cs — as ScarlettControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
+  </data>
+  <data name="ArmouryCrateControlsButtonsX20Description" xml:space="preserve">
+    <value>While Armoury Crate has performance control, Scarlett leaves M1 and M2 to it. Scarlett’s controller maps, per-game maps and keys do nothing then. They are kept for when you switch back.</value>
+    <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
+  </data>
 </root>
