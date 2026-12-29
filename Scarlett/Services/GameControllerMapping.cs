@@ -10,7 +10,7 @@ using System.Threading;
 
 namespace Scarlett.Services
 {
-    internal sealed class GameControllerMapping : IDisposable
+    internal sealed partial class GameControllerMapping : IDisposable
     {
         internal static readonly (GamepadInputId Id, string Label, uint Mask)[] Buttons =
         {
@@ -25,9 +25,9 @@ namespace Scarlett.Services
         };
 
         // The chip mapping protocol (from the Linux hid-asus Ally driver, written first for the original Ally) on the
-        // Ally X and Xbox Allys' controller (0B05:1B4C) and the original ROG Ally's (0B05:1ABE). Not the X20: Scarlett
-        // doesn't open its controller (see ControllerFeel.Supports).
-        internal static bool HardwareRemappingAvailable => AllyModel.Current?.BoardPrefix is "RC71L" or "RC72L" or "RC73X" or "RC73Y";
+        // Ally X and Xbox Allys' controller (0B05:1B4C) and the original ROG Ally's (0B05:1ABE). Not the X20, whose M1 and
+        // M2 alone can be Scarlett's, by an option (GameControllerMapping.X20.cs).
+        internal static bool HardwareRemappingAvailable => Devices.AllyRemapping.WholeController(AllyModel.Current?.BoardPrefix);
 
         /// <summary>
         /// A button's name for people. The letters and letters-plus-number names (A, LB, LT) read the same everywhere;
@@ -53,7 +53,7 @@ namespace Scarlett.Services
         internal static GamepadInputId OutputOf(Game? game, GamepadInputId id, bool inherit = true)
         {
             var self = AllyController.IsBackButton(id) ? GamepadInputId.Nothing : id;
-            if (!HardwareRemappingAvailable) return self;
+            if (!Remaps(id)) return self;
             var settings = SettingsStore.Data;
             if (game != null && settings.GamePadRemaps.TryGetValue(game.Key, out var own) && own.TryGetValue(id, out var o)) return o;
             if ((game == null || inherit) && settings.DefaultPadRemap.TryGetValue(id, out var d)) return d;
@@ -185,6 +185,7 @@ namespace Scarlett.Services
         {
             var asked = System.Diagnostics.Stopwatch.StartNew();
             bool Wanted() => PowerService.MakerHasButtons && (!handover || asked.ElapsedMilliseconds < ArmouryCrateScripts.GiveBackPause - 200);
+            bool x20 = IsX20;
             var settings = SettingsStore.Data;
             var feel = !ControllerFeelAvailable ? null : new ChipFeel(
                 settings.DefaultDeadZones != null || settings.GameDeadZones.Count > 0 ? new StickDeadZones() : null,
@@ -193,7 +194,7 @@ namespace Scarlett.Services
             System.Threading.Interlocked.Increment(ref _givingBack);
             _ = System.Threading.Tasks.Task.Run(() =>
             {
-                try { AllyController.GiveBack(Wanted, feel, tries: handover ? 1 : 4); }
+                try { AllyController.GiveBack(Wanted, feel, tries: handover ? 1 : 4, backButtonsOnly: x20); }
                 catch (Exception ex) { DebugLogger.Log("[Ally] giving the buttons back failed: " + ex.Message); }
                 finally { System.Threading.Interlocked.Decrement(ref _givingBack); }
             });
@@ -280,7 +281,12 @@ namespace Scarlett.Services
             if (!force && samePlace) return;
             _chipGame = game; _chipInGame = inGame;
             _chipAt = Devices.AllyChipWrites.CountFrom(_chipAt, DateTime.UtcNow, everything: force && resend, samePlace);
-            if (HardwareRemappingAvailable && !MayWriteChip()) return;
+            if (BackButtonsMappable && !MayWriteChip()) return;
+            if (IsX20)
+            {
+                ApplyX20BackButtons(game, inGame, force && resend);
+                return;
+            }
             // Triggers: the game's own (or the default) while it's in front; the default everywhere else.
             var triggers = !TriggerRangesAvailable ? null
                 : _rawTriggers > 0 ? new TriggerRange()
@@ -351,7 +357,11 @@ namespace Scarlett.Services
             if (maker)
             {
                 if (GiveBackOwed) GiveBack();
-                else if (System.Threading.Volatile.Read(ref _givingBack) == 0) AllyController.LeftToMaker = true;
+                else if (System.Threading.Volatile.Read(ref _givingBack) == 0)
+                {
+                    AllyController.LeftToMaker = true;
+                    X20BackButtonsAreMakers();
+                }
             }
             GiveBackOwed = false;
             _chipOutputs = null;
@@ -570,6 +580,7 @@ namespace Scarlett.Services
                 data.BackButtonsSeeded = true;
                 SettingsStore.Save();
             }
+            StartX20BackButtons();
             SettingsStore.Changed += Reload;
             ForegroundMonitor.Changed += RefreshContext;
             GameControlsService.Checked += OnGameChecked;
@@ -623,7 +634,7 @@ namespace Scarlett.Services
                 EndSilence();
             }
             // The rewrite every two minutes waits while a mapped key or a paddle is held: writing the chip ends a paddle's hold.
-            if (TriggerRangesAvailable && Devices.AllyChipWrites.RewriteDue(now, _lastTick, _chipAt, () => _held.Count > 0 || BackButtons.Any(BackDown)))
+            if ((TriggerRangesAvailable || X20BackButtonsUpkeep) && Devices.AllyChipWrites.RewriteDue(now, _lastTick, _chipAt, () => _held.Count > 0 || BackButtons.Any(BackDown)))
                 RefreshContext(force: true);
             else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)
                 RefreshContext(); // the foreground game may have appeared in the library since the last lookup
@@ -661,7 +672,7 @@ namespace Scarlett.Services
             _chords.Clear();
             // With desktop controls on, the paddles are DesktopControlsService's (see SetDesktop): the default map's key
             // for them isn't typed as well.
-            bool desktop = _desktop && game == null && HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
+            bool desktop = _desktop && game == null && BackButtonsMappable && !PowerService.ThirdPartyHasButtons;
             // Armoury Crate has the buttons: none of Scarlett's maps apply, so nothing is typed for them either.
             bool maker = _makerSeen = PowerService.MakerHasButtons;
             // Outside games the chip keeps the default map's back buttons (see ApplyChip), so their stand-in keys follow it.
@@ -739,7 +750,7 @@ namespace Scarlett.Services
         private static bool UsesSentinel(Game? map, GamepadInputId id)
         {
             if (IsSecondaryPaddle(id)) return true;
-            if (!HardwareRemappingAvailable || !AllyController.IsBackButton(id) || OutputOf(map, id) != GamepadInputId.Nothing) return false;
+            if (!Remaps(id) || !AllyController.IsBackButton(id) || OutputOf(map, id) != GamepadInputId.Nothing) return false;
             int key = KeyOf(map, id);
             return key > 0 && (KeyCombo.IsCombo(key) || !AllyController.CanType(key));
         }
@@ -813,7 +824,7 @@ namespace Scarlett.Services
         /// Whether a back paddle's stand-in key (F13 / F14) is down, whatever the paddle is set to. To Windows that is a
         /// key held on a hardware keyboard: the touch keyboard closes when it is let go (see OnScreenKeyboard).
         /// </summary>
-        internal static bool StandInKeyDown => HardwareRemappingAvailable && BackButtons.Any(BackDown);
+        internal static bool StandInKeyDown => BackButtonsMappable && BackButtons.Any(BackDown);
 
         /// <summary>The key the chip types for a back button: its own key, or the stand-in for one Scarlett sends.</summary>
         private static int ChipKey(Game? map, GamepadInputId id) => UsesSentinel(map, id) ? SentinelOf(id) : KeyOf(map, id);
@@ -931,22 +942,27 @@ namespace Scarlett.Services
         /// </summary>
         private void RestoreChipForExit()
         {
+            RestoreX20BackButtonsForExit();
             if (SafeStart.Active || !HardwareRemappingAvailable || PowerService.AppHasMapping || !SettingsStore.Data.OnboardingCompleted
                 || (!_chipDesktop && !_silenceWanted && !_silenceWritten && !BackButtons.Any(b => UsesSentinel(null, b)))) return;
             var snapshot = AllyController.Remappable.Concat(BackButtons).Distinct().ToDictionary(id => id, id =>
-            {
-                if (!AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);
-                var output = OutputOf(null, id);
-                int key = KeyOf(null, id);
-                bool chipTypes = output == GamepadInputId.Nothing && key > 0 && !KeyCombo.IsCombo(key) && AllyController.CanType(key);
-                return new AllyController.Output(output, chipTypes ? key : 0);
-            });
+                AllyController.IsBackButton(id) ? WithoutScarlett(id) : new AllyController.Output(id, 0));
             try { AllyController.Apply(id => snapshot[id]); }
             catch (Exception ex) { DebugLogger.Log("[Ally] restoring the back buttons failed: " + ex.Message); }
         }
 
+        /// <summary>What a back button sends once Scarlett is gone: the Global map's, without a stand-in key nobody would listen for.</summary>
+        private static AllyController.Output WithoutScarlett(GamepadInputId id)
+        {
+            var output = OutputOf(null, id);
+            int key = KeyOf(null, id);
+            bool chipTypes = output == GamepadInputId.Nothing && key > 0 && !KeyCombo.IsCombo(key) && AllyController.CanType(key);
+            return new AllyController.Output(output, chipTypes ? key : 0);
+        }
+
         public void Dispose()
         {
+            StopX20BackButtons();
             SettingsStore.Changed -= Reload;
             ForegroundMonitor.Changed -= RefreshContext;
             GameControlsService.Checked -= OnGameChecked;

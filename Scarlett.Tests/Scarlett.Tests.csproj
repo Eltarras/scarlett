@@ -212,6 +212,8 @@
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipWrites.cs" Link="Devices/Ally/AllyChipWrites.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyTriggerHold.cs" Link="Devices/Ally/AllyTriggerHold.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyFactoryLayout.cs" Link="Devices/Ally/AllyFactoryLayout.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyRemapping.cs" Link="Devices/Ally/AllyRemapping.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/X20BackButtonWriter.cs" Link="Devices/Ally/X20BackButtonWriter.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionMotionFacts.cs" Link="Devices/Legion/LegionMotionFacts.cs" />

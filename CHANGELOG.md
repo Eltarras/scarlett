@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
+  buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
+  and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's
+  or M2's own page. What you set for M1 and M2 in Armoury Crate stops working while it is on, and so may its shortcuts with M1
+  or M2 held; Armoury Crate's own settings aren't changed. Scarlett writes no other button, and Secondary function isn't
+  available for M1 and M2 on the X20. If the controller isn't found or refuses, Settings says so. **Nobody has tried this on
+  an X20 yet**, so please tell us how it goes. Reported by Monster on Discord.
 - **The performance overlay can show the time.** Turn on **Time** under **Settings → Overlay**, for each style on its own, or
   in the Game Bar widget. It is written as in Windows' taskbar, in 12 or 24-hour format, and is off until you turn it on. Not
   tried on a handheld yet. Suggested by Vincent K. Badguy on Discord.

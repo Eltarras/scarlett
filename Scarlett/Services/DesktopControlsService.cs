@@ -566,7 +566,7 @@ namespace Scarlett.Services
             {
                 Row(GamepadInputId.A, "A"), Row(GamepadInputId.B, "B"), Row(GamepadInputId.X, "X"), Row(GamepadInputId.Y, "Y"),
             };
-            if (GameControllerMapping.HardwareRemappingAvailable && !PowerService.MakerHasButtons)
+            if (GameControllerMapping.BackButtonsMappable && !PowerService.MakerHasButtons)
             {
                 string Paddle(GamepadInputId id) => GameControllerMapping.IsSecondaryPaddle(id) ? L10n.Get("SecondaryFunction") : DesktopMapNames.Function(settings, id);
                 right.Add(new(L10n.Get("DesktopCardPaddles"), Paddle(GamepadInputId.BackLeft) + " · " + Paddle(GamepadInputId.BackRight)));
@@ -800,7 +800,7 @@ namespace Scarlett.Services
         private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, bool question, string? gameKey)
         {
             var settings = taskView ? DesktopControls.TaskViewSettings() : question ? DesktopControls.QuestionSettings(source) : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
-            bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.AppHasMapping;
+            bool paddles = GameControllerMapping.BackButtonsMappable && !PowerService.AppHasMapping;
             var s = new Snapshot
             {
                 Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, Question = question, GameKey = gameKey,

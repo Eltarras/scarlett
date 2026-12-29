@@ -165,6 +165,12 @@ namespace Scarlett.Services
         /// highest refresh rate.
         /// </summary>
         VariableRefreshRate,
+        /// <summary>
+        /// ROG Xbox Ally X20: Settings → Controller → M1 and M2 from Scarlett (Devices.AllyRemapping), off until turned on.
+        /// Off, nothing is written to its controller's mapping, other than to put M1 and M2 back once if Scarlett had them.
+        /// The other Allys' buttons are on both channels.
+        /// </summary>
+        X20BackButtons,
     }
 
     internal static partial class ExperimentalFeatures

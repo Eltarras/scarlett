@@ -74,7 +74,7 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The Allys whose chip takes these commands from Scarlett: the ones it already writes trigger ranges to (ROG Ally,
-        /// Ally X, ROG Xbox Ally, ROG Xbox Ally X). The X20 isn't one: Scarlett doesn't open its controller.
+        /// Ally X, ROG Xbox Ally, ROG Xbox Ally X). The X20 isn't one: at most its M1 and M2 are written (Devices.AllyRemapping).
         /// </summary>
         public static bool Supports(string? board) => board is "RC71L" or "RC72L" or "RC73X" or "RC73Y";
 

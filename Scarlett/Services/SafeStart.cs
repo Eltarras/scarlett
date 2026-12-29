@@ -121,7 +121,7 @@ namespace Scarlett.Services
             if (ExternalControllerSwitch.Available) held.Add("external controller switch");
             held.Add("live achievements");
             var config = Handheld.Current.ControllerConfig;
-            if (GameControllerMapping.HardwareRemappingAvailable || config?.Vibration != null) held.Add("controller chip writes");
+            if (GameControllerMapping.BackButtonsMappable || config?.Vibration != null) held.Add("controller chip writes");
             if (config?.BackButtons != null) held.Add("controller back button writes");
             if (AllyLighting.Supported || XboxButtonLight.Supported) held.Add("lighting writes");
             DebugLogger.Log($"[SafeStart] on: {_decision.Count} unclean exits in {_decision.Span.TotalMinutes:0.0} min with {Game} in front; "
