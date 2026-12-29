@@ -12,6 +12,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   or M2 held; Armoury Crate's own settings aren't changed. Scarlett writes no other button, and Secondary function isn't
   available for M1 and M2 on the X20. If the controller isn't found or refuses, Settings says so. **Nobody has tried this on
   an X20 yet**, so please tell us how it goes. Reported by Monster on Discord.
+- **The performance overlay can show the time.** Turn on **Time** under **Settings → Overlay**, for each style on its own, or
+  in the Game Bar widget. It is written as in Windows' taskbar, in 12 or 24-hour format, and is off until you turn it on. Not
+  tried on a handheld yet. Suggested by Vincent K. Badguy on Discord.
 - **Stop boosting is in the Game Bar widget too.** On most handhelds, a power limit may be exceeded for a short while, up to
   about two minutes, also when you set the watts by hand. **Stop boosting** keeps the chip at the limit, but the widget only
   had CPU boost, which is something else. It is now under **More settings** in the widget, on every device whose limits

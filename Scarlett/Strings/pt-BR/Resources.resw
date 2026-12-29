@@ -11001,6 +11001,14 @@ Menu · M    Exibir · V</value>
     <value>Quantos jogos o Quick Resume mantém congelados. Mostrado só quando há algum.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayTime" xml:space="preserve">
+    <value>Hora</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay, the time of day (OverlayClock is the CPU's clock speed)</comment>
+  </data>
+  <data name="OverlayTimeDescription" xml:space="preserve">
+    <value>A hora atual, no formato de 12 ou 24 horas como no Windows.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
   <data name="OverlayDynamicTarget" xml:space="preserve">
     <value>Meta do Dinâmico</value>
     <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>

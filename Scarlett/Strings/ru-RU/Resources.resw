@@ -11338,6 +11338,14 @@ Menu · M    View · V</value>
     <value>Сколько игр удерживает «Быстрое возобновление» в замороженном состоянии. Показывается только если они есть.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayTime" xml:space="preserve">
+    <value>Время</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay, the time of day (OverlayClock is the CPU's clock speed)</comment>
+  </data>
+  <data name="OverlayTimeDescription" xml:space="preserve">
+    <value>Текущее время в 12- или 24-часовом формате, как в Windows.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
   <data name="OverlayDynamicTarget" xml:space="preserve">
     <value>Цель «Динамического режима»</value>
     <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>

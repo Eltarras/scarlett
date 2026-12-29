@@ -11222,6 +11222,14 @@ X / Y · X / Y
     <value>عدد الألعاب التي يبقيها الاستئناف السريع مجمّدة. يظهر فقط عند وجود ألعاب مجمّدة.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayTime" xml:space="preserve">
+    <value>الوقت</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay, the time of day (OverlayClock is the CPU's clock speed)</comment>
+  </data>
+  <data name="OverlayTimeDescription" xml:space="preserve">
+    <value>الوقت الحالي من اليوم، بتنسيق 12 أو 24 ساعة كما في Windows.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
   <data name="OverlayDynamicTarget" xml:space="preserve">
     <value>هدف «ديناميكي»</value>
     <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
