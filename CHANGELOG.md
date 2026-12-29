@@ -20,6 +20,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   had CPU boost, which is something else. It is now under **More settings** in the widget, on every device whose limits
   boost. In Scarlett it stays under **Settings → Performance**. The log also says now why a limit doesn't boost. Not tried on
   a handheld yet. Reported by J 0 X on Discord.
+- **Game presets follow Settings for Stop boosting.** A new preset kept a copy of it, so turning it on in **Settings →
+  Performance** did nothing for games with a preset. Presets now use the one in Settings, also while the game runs, until you
+  change it for that game: in its preset, on Command Center or in the widget. The preset's page says which of the two it is,
+  and **Use normal** goes back to Settings. In presets you already have, an "off" follows Settings from now on and an "on"
+  stays. If you had chosen "off" for one game on purpose while it is on in Settings, please choose it once more. Not tried on
+  a handheld yet. Reported by J 0 X on Discord.
+- **Stop boosting says why it can't be used.** It was missing without a word where it doesn't apply. It is now greyed out with
+  the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
+  another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
+  tile for it there. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 

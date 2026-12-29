@@ -1284,12 +1284,24 @@ namespace Scarlett.Services.Power
         /// <summary>Power limits can boost on this device, so Stop boosting is offered. Not on one whose maker's limits aren't known. Any thread.</summary>
         internal static bool CanBoost => Backend?.CanBoost == true;
 
+        /// <summary>
+        /// Why Stop boosting can't be used now, as every place that has it says it, or null when it can. Null too without
+        /// power control, where nothing offers it.
+        /// </summary>
+        internal static string? StopBoostingBlocked()
+        {
+            if (!Supported) return null;
+            var why = StopBoostingAvailability.Why(Backend?.MayBoost == true, ScarlettControl, CanBoost, HelperNeedsRenewal);
+            return StopBoostingAvailability.ReasonKey(why) is { } key ? L10n.Format(key, OemSoftware) : null;
+        }
+
         /// <summary>The maker's own software, whoever has the device now ("Armoury Crate", "Legion Space").</summary>
         internal static string MakersSoftware => Backend?.OemSoftware ?? "Armoury Crate";
 
         /// <summary>
         /// Stop boosting on or off: saved, and the limit in force written again at once (UI thread). Whoever changes it for
-        /// the player keeps it in the game preset too (GamePresets.Keep). Returns an error, or null.
+        /// the player keeps it in the game preset too (GamePresets.Keep), or changes the normal setting
+        /// (GamePresets.SetNormalStopBoosting). Returns an error, or null.
         /// </summary>
         internal static string? SetStopBoosting(bool stop)
         {
@@ -1352,12 +1364,13 @@ namespace Scarlett.Services.Power
         /// known about boosting (this power source, or no limit): nothing is said then.
         /// </summary>
         /// <param name="level">Dynamic or Battery life chose it: never a boost.</param>
-        internal static string? BoostLine(int watts, PowerSource source, bool level = false)
+        /// <param name="stopped">Stop boosting as it counts for this limit; null: as it is in force now.</param>
+        internal static string? BoostLine(int watts, PowerSource source, bool level = false, bool? stopped = null)
         {
             if (watts <= 0 || !ScarlettControl) return null;
             if (MakersLimits(source) == null)
                 return !level && source == Source && source == _appliedSource && watts == _applied && Backend?.InUnmeasuredMode == true ? L10n.Get("LenovosOwnMode") : null;
-            var limits = LimitsFor(watts, source, stopped: level || SettingsStore.Data.StopBoosting);
+            var limits = LimitsFor(watts, source, stopped: level || (stopped ?? SettingsStore.Data.StopBoosting));
             return limits.Boosts ? L10n.Format("BoostsUpTo0", limits.Fast) : L10n.Get("NoBoost");
         }
 

@@ -597,6 +597,9 @@ namespace ScarlettWidget
         /// <summary>Whether Stop boosting is on (the power limits without the boost above them; not CPU boost), preferring a change just made here.</summary>
         private bool StopBoosting(JsonObject s) => Pending("stopBoosting") as bool? ?? s?.Obj("sys")?.Bool("stopBoosting") == true;
 
+        /// <summary>Why Stop boosting can't be used, in Scarlett's words and language; null when it can, or with a Scarlett that doesn't say.</summary>
+        private static string StopBoostingWhy(JsonObject s) => s?.Obj("sys")?.Str("stopBoostingWhy");
+
         /// <summary>Fan mode in More settings: Automatic → Silent → Balanced → Turbo, wrapping round either way.</summary>
         private void StepFanMode(int dir)
         {
@@ -1656,6 +1659,19 @@ namespace ScarlettWidget
             list.Children.Add(b);
         }
 
+        /// <summary>A setting that can't be used now: greyed out, with the reason under its name (already in the player's language).</summary>
+        private static void MoreUnavailable(StackPanel list, string label, string why)
+        {
+            var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(RowName(label));
+            text.Children.Add(new TextBlock { Text = why, FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.WrapWholeWords });
+            list.Children.Add(new Border
+            {
+                MinHeight = RowHeight, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(Shape.RadiusLarge),
+                Background = ChipBack, Opacity = 0.5, Child = text,
+            });
+        }
+
         /// <summary>An action in the More settings sheet (Keyboard, Screenshot, Task Manager): icon, name, and A to run it.</summary>
         private void MoreAction(StackPanel list, string glyph, string label, string action)
         {
@@ -1688,11 +1704,13 @@ namespace ScarlettWidget
                 MoreSetting(list, "Refresh rate", s => s.Obj("disp")?.Bool("vrr") == true ? "VRR" : (s.Obj("disp")?.Int("hz") ?? 0) + " Hz", _ => ToggleRefresh(), "display");
             }
             // Fan mode, Stop boosting and CPU boost: Scarlett's only while it controls performance. Only where Scarlett
-            // reports them (Stop boosting: where the power limits boost).
+            // reports them (Stop boosting: where the power limits boost; elsewhere greyed out, with the reason).
             var sys = st.Obj("sys");
             if (CanSetModes(st) && sys?.Str("fanMode") != null)
                 MoreSetting(list, "Fan mode", s => FanModeLabel(FanMode(s)), StepFanMode, "fan");
-            if (CanSetModes(st) && sys?.Bool("stopBoosting") != null)
+            if (StopBoostingWhy(st) is string why)
+                MoreUnavailable(list, "Stop boosting", why);
+            else if (CanSetModes(st) && sys?.Bool("stopBoosting") != null)
                 MoreSetting(list, "Stop boosting", s => StopBoosting(s) ? "On" : "Off", _ => SetStopBoosting(!StopBoosting(_state)), "stopboost");
             if (CanSetModes(st) && sys?.Bool("boost") != null)
                 MoreSetting(list, "CPU boost", s => Boost(s) ? "On" : "Off", _ => SetBoost(!Boost(_state)), "boost");

@@ -74,7 +74,10 @@ namespace Scarlett.Models
         /// <summary>AMD Fluid Motion Frames (the driver's frame generation).</summary>
         public bool? FrameGen { get; set; }
         public bool? CpuBoost { get; set; }
-        /// <summary>Stop boosting (ScarlettSettingsData.StopBoosting): the power limit without a boost above it.</summary>
+        /// <summary>
+        /// Stop boosting (ScarlettSettingsData.StopBoosting): the power limit without a boost above it. Unlike the others, a
+        /// new preset has none of its own and follows Settings until the player chooses it for the game.
+        /// </summary>
         public bool? StopBoosting { get; set; }
         /// <summary>A fan mode id of the device's (IThermalControl.Choices).</summary>
         public string? FanMode { get; set; }

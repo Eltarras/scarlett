@@ -110,11 +110,8 @@ namespace Scarlett.Surfaces
             if (frameLimit != null) rows.Add(frameLimit);
             if (PowerService.BoostWaitsForHelper) rows.Add(BoostWaitsRow());
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
-            if (PowerService.CanBoost)
-            {
-                rows.Add(StopBoostingRow());
-                rows.AddRange(BoostLimitsRow());
-            }
+            rows.Add(StopBoostingRow()); // greyed out with the reason where it can't be used
+            if (PowerService.CanBoost) rows.AddRange(BoostLimitsRow());
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
             {
@@ -515,19 +512,21 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Stop boosting: the power limits without the boost above them, for every level and for watts set by hand. Under it
-        /// what the limit in use now does. Apart from CPU boost, the row below.
+        /// what the normal limit does, or that the running game's preset has its own choice. It is the normal setting, which
+        /// presets without their own follow (GamePresets.SetNormalStopBoosting). Apart from CPU boost, the row below.
         /// </summary>
         private PadRow StopBoostingRow() => new()
         {
             Label = L10n.Get("StopBoosting"), Glyph = "\uE71A",
             Detail = L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware),
-            Blocked = NeedsPerformanceControl,
-            Note = () => PowerService.BoostLine(PowerService.DefaultWatts(PowerService.Source), PowerService.Source,
-                level: DynamicPowerControl.Way(null, PowerService.Source) != PowerWay.Manual),
-            IsOn = () => SettingsStore.Data.StopBoosting,
+            Blocked = PowerService.StopBoostingBlocked,
+            Note = () => GamePresets.OwnStopBoosting is { } game ? L10n.Format("StopBoostingPresetKeeps0", game.Name)
+                : PowerService.BoostLine(PowerService.DefaultWatts(PowerService.Source), PowerService.Source,
+                    level: DynamicPowerControl.Way(null, PowerService.Source) != PowerWay.Manual, stopped: GamePresets.NormalStopBoosting),
+            IsOn = () => GamePresets.NormalStopBoosting,
             Adjust = _ =>
             {
-                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "stopBoosting", ["on"] = !SettingsStore.Data.StopBoosting }) != null)
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "stopBoosting", ["on"] = !GamePresets.NormalStopBoosting, ["scope"] = "default" }) != null)
                     Host.ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
             },
         };

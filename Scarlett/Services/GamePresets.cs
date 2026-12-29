@@ -64,6 +64,7 @@ namespace Scarlett.Services
             _heldUi = null;
             _ui = ui;
             Migrate();
+            SortCopiedStopBoosting();
             NormalPowerChanged(); // presets whose power follows the normal settings take them as they are now
             PowerService.Changed += Soon;
             PowerService.ControlChanged += _ => Soon();
@@ -216,6 +217,37 @@ namespace Scarlett.Services
             }
             SettingsStore.Save();
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Stop boosting in the normal settings, as Settings shows it: the one kept while a preset is in force, which may have
+        /// its own, otherwise the one in force.
+        /// </summary>
+        public static bool NormalStopBoosting => KeptNormal()?.StopBoosting ?? SettingsStore.Data.StopBoosting;
+
+        /// <summary>The game whose preset is in force with a Stop boosting of its own, so that Settings doesn't change it now; else null.</summary>
+        public static Game? OwnStopBoosting =>
+            PowerService.ProfileGame is { } g && InForceNow(g) && PresetOf(g)?.Values?.StopBoosting != null ? g : null;
+
+        /// <summary>
+        /// Stop boosting changed in Settings (or from the menu over Home, or the update page): the normal setting, which every
+        /// preset without its own follows, the one in force at once. A preset in force with its own keeps it. Returns an
+        /// error, or null. UI thread.
+        /// </summary>
+        public static string? SetNormalStopBoosting(bool stop)
+        {
+            var d = SettingsStore.Data;
+            var preset = d.GamePresetApplied is string key && d.GamePresets.TryGetValue(key, out var p) && p.On ? p.Values : null;
+            var (_, inForce) = GamePresetRules.WithNormalStopBoosting(preset, new PresetValues(), stop);
+            if (PowerService.SetStopBoosting(inForce) is { } error) return error;
+            // The worker keeps the normal settings too, as a switch starts and ends.
+            lock (StateGate)
+                if (PresetSwitch.Kept(SwitchState(d)) is { } normal)
+                    d.GamePresetNormal = GamePresetRules.WithNormalStopBoosting(preset, normal, stop).Normal;
+            DebugLogger.Log($"[GamePreset] normal settings: Stop boosting {(stop ? "on" : "off")}{(inForce != stop ? $", {d.GamePresetApplied} keeps its own" : "")}");
+            SettingsStore.Save();
+            Changed?.Invoke();
+            return null;
         }
 
         // Changes of the player's that the driver takes later (AmdGraphics.Retried), by its name for them. Under StateGate.
@@ -1368,6 +1400,17 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[GamePreset] {added.Count} game profile(s) moved to Game preset");
             }
             catch (Exception ex) { DebugLogger.Log($"[GamePreset] moving game profiles failed: {ex.Message}"); }
+        }
+
+        /// <summary>Presets saved by 0.2.9 to 0.2.9.2 hold a Stop boosting nobody may have chosen (GamePresetRules.SortCopiedStopBoosting). Runs once.</summary>
+        private static void SortCopiedStopBoosting()
+        {
+            var d = SettingsStore.Data;
+            if (d.GamePresetStopBoostingSorted) return;
+            int following = GamePresetRules.SortCopiedStopBoosting(d.GamePresets.Values);
+            d.GamePresetStopBoostingSorted = true;
+            SettingsStore.Save();
+            if (following > 0) DebugLogger.Log($"[GamePreset] {following} preset(s) follow Settings for Stop boosting now");
         }
     }
 }

@@ -32,7 +32,7 @@ namespace Scarlett.Pages
                 page.Children.Add(OnboardingPage.Text(L10n.Get("UpdateBoostPluggedIn"), TypeRamp.Body, OnboardingPage.Muted));
             if (PowerService.HelperNeedsRenewal)
                 page.Children.Add(OnboardingPage.Text(L10n.Get("UpdateBoostHelper"), TypeRamp.Body, OnboardingPage.Muted));
-            bool stopped = _stopBoosting ?? SettingsStore.Data.StopBoosting;
+            bool stopped = _stopBoosting ?? GamePresets.NormalStopBoosting;
             var keep = _host.AddAction(L10n.Get("UpdateBoostKeep"), () => Answer(false), primary: !stopped);
             var stop = _host.AddAction(L10n.Get("StopBoosting"), () => Answer(true), primary: stopped);
             _host.InitialFocus = stopped ? stop : keep;
@@ -52,7 +52,7 @@ namespace Scarlett.Pages
         {
             if (_stopBoosting is not { } stop) return;
             if (_preview) { DebugLogger.Log($"{_log} dev preview: Stop boosting left as it was ({(stop ? "on" : "off")} picked)"); return; }
-            if (PowerService.SetStopBoosting(stop) is { } error) DebugLogger.Log($"{_log} Stop boosting not changed: {error}");
+            if (GamePresets.SetNormalStopBoosting(stop) is { } error) DebugLogger.Log($"{_log} Stop boosting not changed: {error}");
             else HostEvents.SettingChanged(nameof(ScarlettSettingsData.StopBoosting));
         }
     }

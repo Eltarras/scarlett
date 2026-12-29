@@ -3597,6 +3597,26 @@ X / Y · X / Y
     <value>无法更改“停止功率提升”。</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
   </data>
+  <data name="StopBoostingNotHere" xml:space="preserve">
+    <value>Scarlett 在此设备上不使用功率提升</value>
+    <comment>Why Stop boosting is greyed out: Settings → Performance, Scarlett's menu, the game preset editor, the Game Bar widget. This device's power limits never go above themselves under Scarlett. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="StopBoostingOtherApp0" xml:space="preserve">
+    <value>{0} 正在控制性能：请先在「性能控制」中选择 Scarlett</value>
+    <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="StopBoostingFollowsSettings" xml:space="preserve">
+    <value>与设置中相同</value>
+    <comment>Game preset editor, under Stop boosting: the game has no choice of its own and uses the one in Settings. Short</comment>
+  </data>
+  <data name="StopBoostingOwnChoice" xml:space="preserve">
+    <value>此游戏的单独选择。“使用常规”可重新跟随设置。</value>
+    <comment>Game preset editor, under Stop boosting: the game has its own choice. "Use normal" is the button hint at the foot of the editor (GamePresetUseNormal), which makes it follow Settings again</comment>
+  </data>
+  <data name="StopBoostingPresetKeeps0" xml:space="preserve">
+    <value>{0} 保留其游戏预设中的单独选择</value>
+    <comment>Settings → Performance, under Stop boosting while a game runs whose preset has its own choice, so a change here doesn't reach it; {0} is the game</comment>
+  </data>
   <data name="BoostLimits" xml:space="preserve">
     <value>提升限制</value>
     <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>

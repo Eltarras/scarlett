@@ -175,6 +175,15 @@ namespace Scarlett.Tests
         [InlineData("Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "rows.Add(StopBoostingRow());")]
         [InlineData("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "MenuToggleStopBoosting()")]
         [InlineData("ScarlettWidget/MainPage.xaml.cs", "MoreSetting(list, \"Stop boosting\"")]
+        // Where it can't be used it is greyed out with the reason, in the same words everywhere.
+        [InlineData("Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "Blocked = PowerService.StopBoostingBlocked,")]
+        [InlineData("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "if (PowerService.StopBoostingBlocked() is { } why)")]
+        [InlineData("Scarlett/Surfaces/GameOptions/GameOptionsPanels.Preset.cs", "case PresetRow.StopBoosting when PowerService.StopBoostingBlocked() != null:")]
+        [InlineData("ScarlettWidget/MainPage.xaml.cs", "MoreUnavailable(list, \"Stop boosting\", why)")]
+        // Settings changes the normal setting, never the running game's preset.
+        [InlineData("Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "[\"t\"] = \"stopBoosting\", [\"on\"] = !GamePresets.NormalStopBoosting, [\"scope\"] = \"default\"")]
+        // No dead tile on Command Center.
+        [InlineData("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "StopBoosting = PowerService.CanBoost,")]
         public void EveryPlaceWithCpuBoostHasStopBoostingToo(string file, string offered)
         {
             // The widget had CPU boost alone: a player looking for Stop boosting there took it for that (J 0 X on Discord).
@@ -190,9 +199,32 @@ namespace Scarlett.Tests
             string widget = File.ReadAllText(Path.Combine(root, "ScarlettWidget", "MainPage.xaml.cs"));
             Assert.Contains("[\"stopBoosting\"] = PowerService.Supported && PowerService.CanBoost", bridge);
             Assert.Contains("case \"stopBoosting\":", bridge);
-            // Shown only where Scarlett says the limits boost.
+            Assert.Contains("[\"stopBoostingWhy\"] = PowerService.StopBoostingBlocked()", bridge);
+            Assert.Contains("Str(\"stopBoostingWhy\")", widget);
+            // Usable only where Scarlett says the limits boost.
             Assert.Contains("sys?.Bool(\"stopBoosting\") != null", widget);
             Assert.Contains("Bridge.Cmd(\"stopBoosting\").With(\"on\", on)", widget);
+        }
+
+        // ── Why it can't be used ────────────────────────────────────────
+
+        [Theory]
+        // An Ally or a Legion Go under Scarlett's control.
+        [InlineData(true, true, true, false, "None", null)]
+        // A Legion Go's helper that is behind for something else still boosts.
+        [InlineData(true, true, true, true, "None", null)]
+        [InlineData(true, true, false, true, "HelperOutdated", "LegionHelperNeeded")]
+        // Armoury Crate has an Ally whose limits could boost; Legion Space a Legion Go, whose helper doesn't answer then.
+        [InlineData(true, false, true, false, "OtherAppInControl", "StopBoostingOtherApp0")]
+        [InlineData(true, false, false, false, "OtherAppInControl", "StopBoostingOtherApp0")]
+        // A ROG Xbox Ally: that is the reason whoever is in control.
+        [InlineData(false, true, false, false, "NeverBoosts", "StopBoostingNotHere")]
+        [InlineData(false, false, false, false, "NeverBoosts", "StopBoostingNotHere")]
+        public void StopBoostingSaysWhyItCantBeUsed(bool mayBoost, bool scarlettControls, bool canBoost, bool helperOutdated, string block, string? key)
+        {
+            var why = StopBoostingAvailability.Why(mayBoost, scarlettControls, canBoost, helperOutdated);
+            Assert.Equal(block, why.ToString());
+            Assert.Equal(key, StopBoostingAvailability.ReasonKey(why));
         }
 
         // ── What an Ally writes ─────────────────────────────────────────

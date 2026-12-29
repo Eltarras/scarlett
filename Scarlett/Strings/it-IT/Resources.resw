@@ -2348,6 +2348,26 @@
     <value>Impossibile modificare “Senza picchi di potenza”.</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
   </data>
+  <data name="StopBoostingNotHere" xml:space="preserve">
+    <value>Scarlett non usa picchi di potenza su questo dispositivo</value>
+    <comment>Why Stop boosting is greyed out: Settings → Performance, Scarlett's menu, the game preset editor, the Game Bar widget. This device's power limits never go above themselves under Scarlett. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="StopBoostingOtherApp0" xml:space="preserve">
+    <value>{0} ha il controllo: scegli prima Scarlett in Controllo delle prestazioni</value>
+    <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="StopBoostingFollowsSettings" xml:space="preserve">
+    <value>Come nelle Impostazioni</value>
+    <comment>Game preset editor, under Stop boosting: the game has no choice of its own and uses the one in Settings. Short</comment>
+  </data>
+  <data name="StopBoostingOwnChoice" xml:space="preserve">
+    <value>Scelta propria di questo gioco. Con “Usa normale” torna a seguire le Impostazioni.</value>
+    <comment>Game preset editor, under Stop boosting: the game has its own choice. "Use normal" is the button hint at the foot of the editor (GamePresetUseNormal), which makes it follow Settings again</comment>
+  </data>
+  <data name="StopBoostingPresetKeeps0" xml:space="preserve">
+    <value>{0} mantiene la propria scelta, quella del suo preset</value>
+    <comment>Settings → Performance, under Stop boosting while a game runs whose preset has its own choice, so a change here doesn't reach it; {0} is the game</comment>
+  </data>
   <data name="BoostLimits" xml:space="preserve">
     <value>Limiti dei picchi</value>
     <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
