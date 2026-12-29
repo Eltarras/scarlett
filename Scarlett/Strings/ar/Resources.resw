@@ -13441,4 +13441,7 @@ X / Y · X / Y
     <value>عندما يتحكم Armoury Crate في الأداء، يترك له Scarlett الزرين M1 وM2. عندها لا تعمل خرائط وحدة التحكم في Scarlett ولا خرائط كل لعبة ولا المفاتيح. وتبقى محفوظة لحين عودتك.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>مكتبة العائلة</value>
+  </data>
 </root>

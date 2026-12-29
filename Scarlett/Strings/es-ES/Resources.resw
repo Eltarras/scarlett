@@ -7414,4 +7414,7 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Mientras Armoury Crate tiene el control del rendimiento, Scarlett le deja M1 y M2. Los mapas del mando de Scarlett, los mapas por juego y las teclas no hacen nada entonces. Se conservan para cuando vuelvas a Scarlett.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Biblioteca familiar</value>
+  </data>
 </root>

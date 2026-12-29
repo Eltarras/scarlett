@@ -28,6 +28,39 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
+        /// The Steam Family in a GetFamilyGroupForUser answer: its id, or "" when the account is in none. Null when the
+        /// answer says neither, which isn't the same as being in no family.
+        /// </summary>
+        internal static string? ParseFamilyGroup(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("response", out var response)) return null;
+            if (response.TryGetProperty("is_not_member_of_any_group", out var none) && none.ValueKind == JsonValueKind.True) return "";
+            // A 64-bit number, which Steam writes as text.
+            if (!response.TryGetProperty("family_groupid", out var id)) return null;
+            var text = id.ValueKind == JsonValueKind.String ? id.GetString() : id.GetRawText();
+            return ulong.TryParse(text, out ulong group) && group != 0 ? text : null;
+        }
+
+        /// <summary>
+        /// The games in a GetSharedLibraryApps answer that the account may play, or null when it has no list. Steam gives a
+        /// reason with each one it leaves out of sharing, and a type (1 is a game).
+        /// </summary>
+        internal static List<(string AppId, string Name)>? ParseFamilyGames(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("apps", out var apps)) return null;
+            static long Number(JsonElement app, string name, long missing) =>
+                app.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long n) ? n : missing;
+            var list = new List<(string, string)>();
+            foreach (var app in apps.EnumerateArray())
+                if (Number(app, "appid", 0) is > 0 and var id && Number(app, "exclude_reason", 0) == 0 && Number(app, "app_type", 1) == 1
+                    && app.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
+                    list.Add((id.ToString(), n));
+            return list;
+        }
+
+        /// <summary>
         /// The account loginusers.vdf says Steam used last (the only one, when there is one); null when it doesn't say.
         /// False when the text has no list of accounts, as when Steam is writing the file.
         /// </summary>

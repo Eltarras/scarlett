@@ -13457,4 +13457,7 @@ X / Y · X / Y
     <value>Armoury Crate 控制性能时，Scarlett 会把 M1 和 M2 交给它。此时 Scarlett 的控制器映射、各游戏的映射和按键都不起作用。它们会保留下来，切换回来后继续使用。</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>家庭游戏库</value>
+  </data>
 </root>

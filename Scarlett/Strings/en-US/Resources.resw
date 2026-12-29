@@ -13543,4 +13543,8 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>While Armoury Crate has performance control, Scarlett leaves M1 and M2 to it. Scarlett’s controller maps, per-game maps and keys do nothing then. They are kept for when you switch back.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Family library</value>
+    <comment>A game shared through Steam Families, where others show "Owned" or "in your library".  StoreSurface.cs, GamePageSurface.cs</comment>
+  </data>
 </root>

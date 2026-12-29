@@ -204,6 +204,20 @@ namespace Scarlett.Tests
             Assert.False(LibraryCatalog.SameScan(new[] { other }, new[] { other, At(@"C:\Games") }));
         }
 
+        [Fact]
+        public void AGameIsFamilyOnlyUntilItIsOwnedOrInstalled()
+        {
+            var entry = new LibraryEntry { Key = "hades", Name = "Hades", MatchName = "Hades" };
+            Assert.False(entry.FamilyOnly);
+            entry.Owned.Add(new StoreItem { Title = "Hades", Source = GameSource.Steam, Id = "1145360", FamilyShared = true });
+            Assert.True(entry.FamilyOnly);
+            entry.Owned.Add(Owned("Hades", GameSource.Epic, "epic-1"));
+            Assert.False(entry.FamilyOnly);
+            entry.Owned.RemoveAt(1);
+            entry.Games.Add(new Game { Key = "steam:1145360", Source = GameSource.Steam, SourceId = "1145360", Name = "Hades" });
+            Assert.False(entry.FamilyOnly);
+        }
+
         private static StoreItem Owned(string title, GameSource source, string id) =>
             new() { Title = title, Source = source, Id = id };
     }
