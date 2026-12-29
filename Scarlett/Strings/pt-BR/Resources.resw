@@ -7591,6 +7591,86 @@ Menu · M    Exibir · V</value>
     <value>{0} (layout)</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseSpotLeft" xml:space="preserve">
+    <value>Clique esquerdo em um ponto</value>
+    <comment>DesktopMapNames.cs — a button clicks one saved place in the game with the left mouse button</comment>
+  </data>
+  <data name="MouseSpotRight" xml:space="preserve">
+    <value>Clique direito em um ponto</value>
+    <comment>DesktopMapNames.cs — the same with the right mouse button</comment>
+  </data>
+  <data name="MouseSpotDetail" xml:space="preserve">
+    <value>No jogo, aponte para o ponto e pressione o botão uma vez para salvá-lo. Para mudá-lo depois, segure Menu no jogo e escolha Definir ponto de clique.</value>
+    <comment>ControllerPages.Desktop.cs — how to set the spot; "the button" is the controller button being set</comment>
+  </data>
+  <data name="MouseSpotNotSet0" xml:space="preserve">
+    <value>{0} (não definido)</value>
+    <comment>DesktopMapNames.cs — {0} is "Left click on a spot"; no spot has been set yet</comment>
+  </data>
+  <data name="MouseSpotSaved0" xml:space="preserve">
+    <value>Salvo. {0} agora clica aqui</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button</comment>
+  </data>
+  <data name="MouseSpotOutside" xml:space="preserve">
+    <value>Primeiro mova o ponteiro para cima do jogo</value>
+    <comment>DesktopControlsService.cs — a message over the game: the pointer was outside its window</comment>
+  </data>
+  <data name="MouseSpotIsClick0" xml:space="preserve">
+    <value>{0} é o seu clique do mouse. Pressione outro botão</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is the controller button that is the left mouse click, which can't get a spot this way</comment>
+  </data>
+  <data name="MouseSpotSet" xml:space="preserve">
+    <value>Definir ponto de clique</value>
+    <comment>DesktopControlsService.cs — a choice on the layout card over a game: pick a place and the button that clicks it</comment>
+  </data>
+  <data name="MouseSpotPoint" xml:space="preserve">
+    <value>Aponte para o ponto e pressione o botão desejado</value>
+    <comment>DesktopControlsService.cs — a message over the game after "Set a click spot"</comment>
+  </data>
+  <data name="MouseSpotCancelled" xml:space="preserve">
+    <value>Cancelado. Nenhum ponto foi definido</value>
+    <comment>DesktopControlsService.cs — a message over the game: setting a click spot was cancelled</comment>
+  </data>
+  <data name="MouseSpotPointRemove" xml:space="preserve">
+    <value>Pressione um botão para remover o ponto dele</value>
+    <comment>DesktopControlsService.cs — a message over the game after View was pressed while setting a click spot</comment>
+  </data>
+  <data name="MouseSpotNone0" xml:space="preserve">
+    <value>{0} não tem ponto. Pressione outro botão</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button that clicks no spot, pressed to remove one</comment>
+  </data>
+  <data name="MouseSpotNoneYet" xml:space="preserve">
+    <value>Ainda não há pontos para remover. Aponte para um e pressione um botão</value>
+    <comment>DesktopControlsService.cs — a message over the game: View was pressed to remove a click spot, and the game has none</comment>
+  </data>
+  <data name="MouseSpotRemoved01" xml:space="preserve">
+    <value>Removido. {0} voltou a: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it does now, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotViewUndo" xml:space="preserve">
+    <value>Desfazer</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: takes back the click spot just set or removed. Short</comment>
+  </data>
+  <data name="MouseSpotViewRemove" xml:space="preserve">
+    <value>Remover um ponto</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: removes a click spot instead of setting one. Short</comment>
+  </data>
+  <data name="MouseSpotUndone01" xml:space="preserve">
+    <value>Desfeito. {0} voltou a: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game after View took a change back; {0} is a controller button, {1} what it does again, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotSavedWas01" xml:space="preserve">
+    <value>Salvo. {0} agora clica aqui (antes: {1})</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it did before, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotRemove" xml:space="preserve">
+    <value>Remover este ponto</value>
+    <comment>ControllerPages.Desktop.cs — under a button's click on a spot: take the spot away</comment>
+  </data>
+  <data name="MouseSpotRemoveDetail0" xml:space="preserve">
+    <value>O botão volta à função do layout: {0}</value>
+    <comment>ControllerPages.Desktop.cs — {0} is what the button does in the game's layout, such as "Space"</comment>
+  </data>
   <data name="MouseWheelUp" xml:space="preserve">
     <value>Roda para cima</value>
     <comment>DesktopMapNames.cs</comment>

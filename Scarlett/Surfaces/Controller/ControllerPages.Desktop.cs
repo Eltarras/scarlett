@@ -74,9 +74,9 @@ namespace Scarlett.Surfaces
                 panel.Back?.Invoke();
             }
 
-            PadRow Choice(string label, bool ticked, Action pick) => new()
+            PadRow Choice(string label, bool ticked, Action pick, string? detail = null) => new()
             {
-                Label = label,
+                Label = label, Detail = detail,
                 Value = () => ticked ? "✓" : "",
                 Preview = preview,
                 Invoke = pick,
@@ -104,8 +104,16 @@ namespace Scarlett.Surfaces
                 });
             rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
             foreach (var mouse in ControllerMap.DesktopMouseFunctions)
-                rows.Add(Choice(DesktopMapNames.Mouse(mouse), Is(DesktopFunctionKind.Mouse) && current.Mouse == mouse,
-                    () => Pick(DesktopMap.Mouse(mouse))));
+            {
+                bool ticked = Is(DesktopFunctionKind.Mouse) && current.Mouse == mouse;
+                // A click on a spot chosen again starts without one: the next press in the game sets it.
+                rows.Add(Choice(DesktopMapNames.Mouse(mouse), ticked,
+                    () => Pick(DesktopMap.Mouse(mouse)), ClickSpot.Is(mouse) ? L10n.Get("MouseSpotDetail") : null));
+                // Right under the ticked row, where the page opens: the button is the layout's again.
+                if (ticked && ClickSpot.Is(mouse))
+                    rows.Add(Choice(L10n.Get("MouseSpotRemove"), false, () => Pick(null),
+                        L10n.Format("MouseSpotRemoveDetail0", DesktopMapNames.Function(ControllerMap.DesktopDefault(id)))));
+            }
             rows.Add(PadRow.Section(L10n.Get("DesktopKeyboard")));
             rows.Add(new PadRow
             {

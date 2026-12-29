@@ -84,7 +84,13 @@ namespace Scarlett.Models
         public string? Mouse { get; set; }
         /// <summary>HoldShortcuts action id ("keyboard", "taskview"…), null = none.</summary>
         public string? Action { get; set; }
+        /// <summary>
+        /// Where a click on a spot goes (Services.MouseControls.ClickSpot, games' Mouse controls only): 0 to 1 across and down
+        /// the game's window. Null: not set yet.
+        /// </summary>
+        public double? SpotX { get; set; }
+        public double? SpotY { get; set; }
 
-        public DesktopFunction Copy() => new() { Key = Key, Mouse = Mouse, Action = Action };
+        public DesktopFunction Copy() => new() { Key = Key, Mouse = Mouse, Action = Action, SpotX = SpotX, SpotY = SpotY };
     }
 }
