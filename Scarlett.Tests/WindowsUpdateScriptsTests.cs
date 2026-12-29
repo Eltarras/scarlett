@@ -17,17 +17,17 @@ namespace Scarlett.Tests
         [Fact]
         public void OnlyIdsGoIntoTheScript()
         {
-            Assert.Null(WindowsUpdateScripts.Install(Array.Empty<string>(), Guid.Empty, null));
-            Assert.Null(WindowsUpdateScripts.Install(new[] { First, "'; Restart-Computer; '" }, Guid.Empty, null));
-            Assert.Null(WindowsUpdateScripts.Install(new[] { First }, Guid.Empty, @"C:\Users\o'brien\hold.txt"));
-            string script = WindowsUpdateScripts.Install(new[] { First, Second }, Guid.Empty, null)!;
+            Assert.Null(WindowsUpdateScripts.Install(Array.Empty<string>(), Guid.Empty, null, 1));
+            Assert.Null(WindowsUpdateScripts.Install(new[] { First, "'; Restart-Computer; '" }, Guid.Empty, null, 1));
+            Assert.Null(WindowsUpdateScripts.Install(new[] { First }, Guid.Empty, @"C:\Users\o'brien\hold.txt", 1));
+            string script = WindowsUpdateScripts.Install(new[] { First, Second }, Guid.Empty, null, 1)!;
             Assert.True(script.IndexOf($"RunItem 0 {{ InstallUpdate '{First}' }}", StringComparison.Ordinal) < script.IndexOf($"RunItem 1 {{ InstallUpdate '{Second}' }}", StringComparison.Ordinal));
         }
 
         [Fact]
         public void TheScriptNeverRestartsAcceptsTermsOrChangesASetting()
         {
-            string script = WindowsUpdateScripts.Install(new[] { First }, Guid.Empty, @"C:\hold.txt")!;
+            string script = WindowsUpdateScripts.Install(new[] { First }, Guid.Empty, @"C:\hold.txt", 1)!;
             Assert.DoesNotMatch(new Regex(@"shutdown|Restart-|Stop-Computer|AcceptEula|\bCommit\(|HKLM|HKCU|Set-ItemProperty|Registry|Set-Service|Stop-Service", RegexOptions.IgnoreCase), script);
             // It waits its turn with the drivers' scripts.
             Assert.Contains(DriverScripts.ScriptMutex, script);
@@ -68,6 +68,7 @@ namespace Scarlett.Tests
             function Get-CimInstance { exit 95 }
             function pnputil.exe { exit 95 }
             function Checkpoint-Computer { exit 95 }
+            function Get-Process([int]$Id) { $global:looked++; if ($Id -ne 4321) { exit 95 }; if ($global:wrong -eq 'gone' -or ($global:wrong -eq 'closed' -and $global:looked -gt 1)) { return }; 'Scarlett' }
             function Ends([int]$code) {
                 $one = [pscustomobject]@{ ResultCode = $code; HResult = -2145124318 }
                 [pscustomobject]@{ ResultCode = $code; RebootRequired = ($global:wrong -eq 'restart'); One = $one } | Add-Member ScriptMethod GetUpdateResult { $this.One } -PassThru
@@ -131,6 +132,8 @@ namespace Scarlett.Tests
                 new Case("questions", 33, ""),
                 new Case("download", 34, "download"),
                 new Case("held", 62, "download"),                           // a game started while it came down
+                new Case("gone", 62, ""),                                   // Scarlett closed: nobody would hold it back for a game
+                new Case("closed", 62, "download"),
                 new Case("before", 60, "download"),
                 new Case("install", 20, "download,install"),
                 new Case("busy", 61, "download,install"),                   // Windows refused: its own install runs
@@ -152,7 +155,7 @@ namespace Scarlett.Tests
             internal string Script()
             {
                 Directory.CreateDirectory(ProgramFiles);
-                return $"$global:wrong = '{GoesWrong}'\n" + WindowsUpdateScripts.Install(new[] { First }, ElevatedScripts.Run, Path.Combine(_root, "hold.txt"));
+                return $"$global:wrong = '{GoesWrong}'\n" + WindowsUpdateScripts.Install(new[] { First }, ElevatedScripts.Run, Path.Combine(_root, "hold.txt"), 4321);
             }
 
             internal void Check(int exit, string output)

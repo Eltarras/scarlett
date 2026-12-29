@@ -789,6 +789,8 @@ namespace Scarlett.Pages
         internal void SetLauncherForeground(bool foreground)
         {
             if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");
+            // Back from Windows Settings, where updates can have been paused or let go on.
+            if (foreground && !_launcherForeground && ActiveSettings != null) _ = Services.WindowsUpdates.WindowsUpdateService.RefreshAsync();
             // Another app took the screen from the menu over Home: it closes, so it isn't still open when Scarlett is
             // next in front, or counted as a menu while a game has the screen.
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();

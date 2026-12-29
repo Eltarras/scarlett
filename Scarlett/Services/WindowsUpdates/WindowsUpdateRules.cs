@@ -39,7 +39,12 @@ namespace Scarlett.Services.WindowsUpdates
     internal enum WindowsUpdateBlock { None, Busy, Managed, Paused, GameRunning, OnBattery, BatteryLow, Metered, Downloading }
 
     /// <summary>How an update turned out after the restart that was to finish it.</summary>
-    internal enum UpdateVerdict { Unknown, Updated, Failed }
+    internal enum UpdateVerdict
+    {
+        Unknown, Updated, Failed,
+        /// <summary>Windows still wants its restart for it: the PC was only shut down and started again.</summary>
+        Waiting,
+    }
 
     /// <summary>
     /// The rules of Settings → Updates and about → Windows updates (design agreed with the user 2026-12-29), free of Windows
@@ -182,8 +187,10 @@ namespace Scarlett.Services.WindowsUpdates
         /// the last word (2 and 3 installed, 4 and 5 failed), and no word at all means it is there.
         /// </summary>
         /// <param name="answered">The search worked; without it nothing can be told.</param>
-        internal static UpdateVerdict AfterRestart(bool answered, bool stillOffered, int? historyResult) =>
+        /// <param name="stillWaiting">Windows Update lists it as waiting for a restart (<see cref="FoundUpdate.RestartWaiting"/>).</param>
+        internal static UpdateVerdict AfterRestart(bool answered, bool stillWaiting, bool stillOffered, int? historyResult) =>
             !answered ? UpdateVerdict.Unknown
+            : stillWaiting ? UpdateVerdict.Waiting
             : stillOffered || historyResult is 4 or 5 ? UpdateVerdict.Failed
             : UpdateVerdict.Updated;
     }

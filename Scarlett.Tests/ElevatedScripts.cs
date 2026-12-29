@@ -79,7 +79,7 @@ namespace Scarlett.Tests
             yield return new("DriverScripts.cs", "a driver put back", DriverPutBack);
             yield return new("DriverScripts.Repair.cs", "a graphics driver repaired", DriverRepair(@"C:\Drivers\a.exe", new string('A', 64), @"C:\Drivers\hold.txt"));
 
-            yield return new("WindowsUpdateScripts.cs", "two Windows updates", WindowsUpdateScripts.Install(new[] { Run.ToString(), Guid.Empty.ToString() }, Run, @"C:\Drivers\hold.txt")!);
+            yield return new("WindowsUpdateScripts.cs", "two Windows updates", WindowsUpdateScripts.Install(new[] { Run.ToString(), Guid.Empty.ToString() }, Run, @"C:\Drivers\hold.txt", 4321)!);
 
             const string assets = @"C:\Program Files\WindowsApps\Scarlett_1.0.0.0_x64__abc\Assets\VirtualDisplay";
             string body = PanelOffSetupScript.SetupBody(assets, User, 1920, 1080)!;

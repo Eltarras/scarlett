@@ -155,11 +155,12 @@ namespace Scarlett.Tests
         [Fact]
         public void JudgesAnUpdateAfterTheRestart()
         {
-            Assert.Equal(UpdateVerdict.Unknown, WindowsUpdateRules.AfterRestart(answered: false, stillOffered: true, historyResult: 2));
-            Assert.Equal(UpdateVerdict.Failed, WindowsUpdateRules.AfterRestart(answered: true, stillOffered: true, historyResult: 2));
-            Assert.Equal(UpdateVerdict.Failed, WindowsUpdateRules.AfterRestart(answered: true, stillOffered: false, historyResult: 4));
-            Assert.Equal(UpdateVerdict.Updated, WindowsUpdateRules.AfterRestart(answered: true, stillOffered: false, historyResult: 2));
-            Assert.Equal(UpdateVerdict.Updated, WindowsUpdateRules.AfterRestart(answered: true, stillOffered: false, historyResult: null));
+            Assert.Equal(UpdateVerdict.Waiting, WindowsUpdateRules.AfterRestart(answered: true, stillWaiting: true, stillOffered: false, historyResult: 2));
+            Assert.Equal(UpdateVerdict.Unknown, WindowsUpdateRules.AfterRestart(answered: false, stillWaiting: false, stillOffered: true, historyResult: 2));
+            Assert.Equal(UpdateVerdict.Failed, WindowsUpdateRules.AfterRestart(answered: true, stillWaiting: false, stillOffered: true, historyResult: 2));
+            Assert.Equal(UpdateVerdict.Failed, WindowsUpdateRules.AfterRestart(answered: true, stillWaiting: false, stillOffered: false, historyResult: 4));
+            Assert.Equal(UpdateVerdict.Updated, WindowsUpdateRules.AfterRestart(answered: true, stillWaiting: false, stillOffered: false, historyResult: 2));
+            Assert.Equal(UpdateVerdict.Updated, WindowsUpdateRules.AfterRestart(answered: true, stillWaiting: false, stillOffered: false, historyResult: null));
         }
     }
 }

@@ -93,7 +93,7 @@ namespace Scarlett.Surfaces
                 Detail = WindowsUpdateService.CheckedAt is { } at ? L10n.Format("DriversLastChecked0", at.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) : null,
                 Blocked = () => WindowsUpdateService.Status == WindowsUpdateService.State.Checking ? L10n.Get("CheckingForDriverUpdates")
                     : WindowsUpdateService.Installing ? L10n.Get("WindowsUpdateBlockedBusy") : null,
-                Invoke = () => _ = WindowsUpdateService.CheckAsync(force: true),
+                Invoke = () => _ = Again(),
             });
             if (WindowsUpdateService.Managed || WindowsUpdateService.PausedUntil != null)
                 rows.Add(WindowsSettingsRow(L10n.Get(WindowsUpdateService.Managed ? "WindowsUpdatesManaged" : "WindowsUpdatesPaused"),
@@ -139,6 +139,12 @@ namespace Scarlett.Surfaces
             int same = keepFocus && page.List.Current is { } on ? rows.FindIndex(r => !r.Header && r.Label == on.Label) : -1;
             page.List.SetRows(rows, same >= 0 ? same : keepFocus ? Math.Max(0, page.List.Index) : WindowsUpdateService.RestartPending ? 1 : 0);
 
+            static async System.Threading.Tasks.Task Again()
+            {
+                await WindowsUpdateService.RefreshAsync();
+                await WindowsUpdateService.CheckAsync(force: true);
+            }
+
             void Group(string title, WindowsUpdateGroup group, Func<WindowsUpdateOffer, PadRow> row)
             {
                 var offers = WindowsUpdateService.Offers.Where(o => o.Group == group).ToList();
@@ -175,9 +181,11 @@ namespace Scarlett.Surfaces
             };
         }
 
-        private void StartWindowsInstall(IReadOnlyList<WindowsUpdateOffer> offers)
+        private async void StartWindowsInstall(IReadOnlyList<WindowsUpdateOffer> offers)
         {
             if (ThemePreview.Holds(PreviewGate.Install)) return;
+            // Updates can have been paused in Windows Settings with this page open.
+            await WindowsUpdateService.RefreshAsync();
             if (WindowsBlockText(WindowsUpdateService.Block()) is { } reason) { Host.ShowToast(reason); return; }
             // No question first: Windows' administrator prompt is the one, and the restart is asked about by itself.
             if (!WindowsUpdateService.Install(offers)) Host.ShowToast(L10n.Get("WindowsUpdateBlockedBusy"));

@@ -91,7 +91,8 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// An install ended in the background: one toast for how it went, and the restart question at once while Settings is
-        /// open. Elsewhere it comes on Home, when nothing is in its way.
+        /// open. Elsewhere it comes on Home, when nothing is in its way. Asked already today, or with update messages off, only
+        /// the toast says that a restart is due.
         /// </summary>
         private void WindowsInstallEnded(WindowsUpdateOutcome o)
         {
@@ -104,8 +105,9 @@ namespace Scarlett.Pages
             else if (ok == 1) parts.Add(L10n.Format("DriverInstalled0", o.Results.First(r => Ok(r.Result)).Title));
             else if (ok > 1) parts.Add(L10n.Format("WindowsUpdatesInstalled0", ok));
             if (o.Held > 0) parts.Add(L10n.Format("WindowsUpdatesHeld0", o.Held));
-            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing;
-            if (o.RestartNeeded && !ask) parts.Add(L10n.Get("WindowsUpdatesRestartLater"));
+            bool due = SettingsStore.Data.UpdateNotify && WindowsRestart.AskDue();
+            bool ask = o.RestartNeeded && due && ActiveSettings != null && LauncherIsActive && !PowerService.Playing;
+            if (o.RestartNeeded && !ask) parts.Add(L10n.Get(due ? "WindowsUpdatesRestartLater" : "WindowsHasUpdatesToFinish"));
             if (parts.Count > 0) ShowToast(string.Join(" ", parts), failed.Count > 0 ? NoticeKind.Error : NoticeKind.Info);
             if (ask) AskToFinishWindowsUpdates();
         }

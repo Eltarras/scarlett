@@ -38,8 +38,15 @@ namespace Scarlett.Surfaces
         {
             int open = _menuOpenId;
             var result = await WindowsRestart.FinishAsync(way, named, game?.Key, force, name => ShowToast(L10n.Format("Closing0", name), NoticeKind.Working),
-                // The menu goes first: it thaws a frozen game, which could otherwise hold Windows up as it closes apps.
-                before: () => { if (_menuOpen) HideGameMenu(); });
+                before: () =>
+                {
+                    bool same = _menuOpen && open == _menuOpenId;
+                    // Back in the game since: it isn't ended under the player.
+                    if (game != null && !same) return false;
+                    // The menu goes first: it thaws a frozen game, which could otherwise hold Windows up as it closes apps.
+                    if (_menuOpen) HideGameMenu();
+                    return true;
+                });
             bool here = _menuOpen && open == _menuOpenId;
             switch (result.Step)
             {

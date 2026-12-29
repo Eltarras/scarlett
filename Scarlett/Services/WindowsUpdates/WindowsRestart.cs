@@ -24,6 +24,8 @@ namespace Scarlett.Services.WindowsUpdates
         GameRunning, Installing, OthersSignedIn,
         /// <summary>One of these is already under way.</summary>
         Busy,
+        /// <summary>The player went back to the game meanwhile.</summary>
+        LeftAlone,
     }
 
     /// <param name="Games">The games the step is about.</param>
@@ -82,8 +84,8 @@ namespace Scarlett.Services.WindowsUpdates
         /// <param name="running">The game under the menu, which the question named too; Windows closes it as before.</param>
         /// <param name="force">End the named games without saving: the player's answer to "didn't close".</param>
         /// <param name="closing">A game is being closed (its name).</param>
-        /// <param name="before">Just before Windows is asked.</param>
-        internal static async Task<UpdateRestartResult> FinishAsync(UpdateRestartWay way, IReadOnlyCollection<string> named, string? running, bool force, Action<string> closing, Action? before = null)
+        /// <param name="before">Just before Windows is asked; false when it shouldn't be any more.</param>
+        internal static async Task<UpdateRestartResult> FinishAsync(UpdateRestartWay way, IReadOnlyCollection<string> named, string? running, bool force, Action<string> closing, Func<bool>? before = null)
         {
             if (Interlocked.Exchange(ref _going, 1) == 1) return new(UpdateRestartStep.Busy, []);
             try
@@ -93,6 +95,8 @@ namespace Scarlett.Services.WindowsUpdates
 #if DEBUG
                 if (WindowsUpdateService.Pretending) return await PretendAsync(way, named, force, closing, before);
 #endif
+                // A game let go to close is the running one for a moment, and must not be held behind Scarlett: it would never end.
+                using var goes = HomeGameHold.Block();
                 var stuck = new List<(string, string)>();
                 foreach (var game in QuickResume.AliveGames().Where(g => named.Contains(g.Key)))
                 {
@@ -104,10 +108,10 @@ namespace Scarlett.Services.WindowsUpdates
                 }
                 if (stuck.Count > 0) return new(force ? UpdateRestartStep.CouldntEnd : UpdateRestartStep.DidntClose, stuck);
                 // One that was let go to close can count as the game being played for a moment longer.
-                for (int i = 0; i < 6 && named.Count > 0 && PowerService.Playing; i++) await Task.Delay(500);
+                for (int i = 0; i < 6 && named.Count > 0 && OtherGame(running); i++) await Task.Delay(500);
                 // Closing them can have taken a while.
                 if (Stop([], running) is { } now) return now;
-                before?.Invoke();
+                if (before?.Invoke() == false) return new(UpdateRestartStep.LeftAlone, []);
                 DebugLogger.Log($"[Windows updates] the player chose {way}: finishing the updates");
                 return new(PowerActions.FinishUpdates(way == UpdateRestartWay.Restart) ? UpdateRestartStep.Going : UpdateRestartStep.OthersSignedIn, []);
             }
@@ -118,13 +122,24 @@ namespace Scarlett.Services.WindowsUpdates
         private static UpdateRestartResult? Stop(IReadOnlyCollection<string> named, string? running)
         {
             if (WindowsUpdateService.Installing || Drivers.DriverUpdates.Installing || WindowsUpdateService.ScriptRunning()) return new(UpdateRestartStep.Installing, []);
-            if (PowerService.Playing && (running == null || PowerService.ForegroundGame?.Key != running)) return new(UpdateRestartStep.GameRunning, []);
+            if (OtherGame(running)) return new(UpdateRestartStep.GameRunning, []);
             var others = Games().Where(g => !named.Contains(g.Key)).ToList();
             return others.Count > 0 ? new(UpdateRestartStep.AskAgain, others) : null;
         }
 
+        /// <summary>
+        /// A game the question didn't name runs or is starting: a second one behind the menu's, or one started while the
+        /// suspended ones closed. A game stream counts. UI thread.
+        /// </summary>
+        private static bool OtherGame(string? running)
+        {
+            bool Other(string? key) => key != null && key != running && !QuickResume.IsSuspended(key);
+            return Streaming.StreamSession.Open || Other(PowerService.ForegroundGame?.Key) || Other(PowerService.ProfileGame?.Key)
+                || PowerService.RunningGames().Any(g => Other(g.Key));
+        }
+
 #if DEBUG
-        private static async Task<UpdateRestartResult> PretendAsync(UpdateRestartWay way, IReadOnlyCollection<string> named, bool force, Action<string> closing, Action? before)
+        private static async Task<UpdateRestartResult> PretendAsync(UpdateRestartWay way, IReadOnlyCollection<string> named, bool force, Action<string> closing, Func<bool>? before)
         {
             foreach (var game in Games().Where(g => named.Contains(g.Key)))
             {
@@ -132,7 +147,7 @@ namespace Scarlett.Services.WindowsUpdates
                 await Task.Delay(1500);
             }
             if (WindowsUpdateService.PretendStuck && !force) return new(UpdateRestartStep.DidntClose, Games().Take(1).ToList());
-            before?.Invoke();
+            if (before?.Invoke() == false) return new(UpdateRestartStep.LeftAlone, []);
             PowerActions.FinishUpdates(way == UpdateRestartWay.Restart); // only says what it would do
             return new(UpdateRestartStep.Going, []);
         }

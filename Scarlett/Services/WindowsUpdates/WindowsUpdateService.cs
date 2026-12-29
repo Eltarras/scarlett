@@ -48,6 +48,8 @@ namespace Scarlett.Services.WindowsUpdates
         private static readonly List<WindowsUpdateOffer> _done = new();
         private static int _installing;
         private static bool? _windowsWantsRestart;
+        /// <summary>The updates Windows wanted its restart for at the last check, by ID.</summary>
+        private static IReadOnlySet<string> _stillWaiting = new HashSet<string>();
 
         /// <summary>Windows Update is there to ask: not on a Windows without it, nor under Wine (Scarlett on Linux).</summary>
         private static readonly Lazy<bool> Here = new(() =>
@@ -144,6 +146,7 @@ namespace Scarlett.Services.WindowsUpdates
                     ActiveHours = WindowsUpdateRules.ActiveHours(settings?.GetValue("ActiveHoursStart"), settings?.GetValue("ActiveHoursEnd"));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { DebugLogger.Log($"[Windows updates] settings: {ex.Message}"); }
+                ReadMetered();
             });
             // The restart came: the next one that waits is asked about at once.
             if (_windowsWantsRestart == false && !RestartPending && SettingsStore.Data.WindowsRestartAskedAt != null)
@@ -178,6 +181,7 @@ namespace Scarlett.Services.WindowsUpdates
                 }
                 var data = SettingsStore.Data;
                 var done = Done.Select(o => o.Id).Concat(data.WindowsUpdatesAwaitingRestart.Where(r => r.Boot == DriverUpdates.BootNow()).Select(r => r.Id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                _stillWaiting = found.Where(u => u.RestartWaiting).Select(u => u.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 Offers = WindowsUpdateRules.Offers(found, data.WindowsUpdateFailures).Where(o => !done.Contains(o.Id)).ToList();
                 data.WindowsUpdateFailures = data.WindowsUpdateFailures.Where(f => found.Any(u => u.Id.Equals(f.Key, StringComparison.OrdinalIgnoreCase))).ToDictionary(f => f.Key, f => f.Value);
                 data.WindowsUpdatesCheckedAt = DateTime.UtcNow;
@@ -240,8 +244,18 @@ namespace Scarlett.Services.WindowsUpdates
             }
         }
 
-        private static bool _metered;
+        private static volatile bool _metered;
         private static long _meteredAt = long.MinValue / 2;
+
+        /// <summary>Whether the connection is metered, off the UI thread; the rows follow when that changed.</summary>
+        private static void ReadMetered()
+        {
+            _meteredAt = Environment.TickCount64;
+            bool was = _metered;
+            try { _metered = Updates.Connection.KnownMetered(); }
+            catch (Exception ex) { DebugLogger.Log($"[Windows updates] the connection: {ex.Message}"); }
+            if (was != _metered) Progress?.Invoke();
+        }
 
         /// <summary>Why nothing can be installed now (read on the UI thread). <paramref name="ignoreBusy"/>: for the install running.</summary>
         public static WindowsUpdateBlock Block(bool ignoreBusy = false)
@@ -249,8 +263,12 @@ namespace Scarlett.Services.WindowsUpdates
 #if DEBUG
             if (Pretending) return Managed ? WindowsUpdateBlock.Managed : PausedUntil != null ? WindowsUpdateBlock.Paused : WindowsUpdateBlock.None;
 #endif
-            // Asked for by every row of the page.
-            if (Environment.TickCount64 - _meteredAt > 5000) (_metered, _meteredAt) = (Updates.Connection.KnownMetered(), Environment.TickCount64);
+            // Asked for by every row of the page, and each second of an install.
+            if (Environment.TickCount64 - _meteredAt > 5000)
+            {
+                _meteredAt = Environment.TickCount64;
+                _ = Task.Run(ReadMetered);
+            }
             return WindowsUpdateRules.Block(
                 busy: !ignoreBusy && (Installing || DriverUpdates.Installing || ScriptRunning()),
                 managed: Managed,
@@ -317,7 +335,7 @@ namespace Scarlett.Services.WindowsUpdates
             DebugLogger.Log($"[Windows updates] installing {string.Join("; ", order.Select(o => $"{o.Title} {o.Kb}"))}");
             try
             {
-                if (WindowsUpdateScripts.Install(order.Select(o => o.Id).ToList(), run, holdFile) is not { } script)
+                if (WindowsUpdateScripts.Install(order.Select(o => o.Id).ToList(), run, holdFile, Environment.ProcessId) is not { } script)
                     foreach (var o in order) results[o.Id] = WindowsUpdateResult.CouldNotStart;
                 else
                 {
@@ -443,8 +461,14 @@ namespace Scarlett.Services.WindowsUpdates
                 foreach (var r in due)
                 {
                     int? result = history.TryGetValue(r.Id, out int code) ? code : null;
-                    var verdict = WindowsUpdateRules.AfterRestart(answered, Offers.Any(o => o.Id.Equals(r.Id, StringComparison.OrdinalIgnoreCase)), result);
+                    var verdict = WindowsUpdateRules.AfterRestart(answered, _stillWaiting.Contains(r.Id), Offers.Any(o => o.Id.Equals(r.Id, StringComparison.OrdinalIgnoreCase)), result);
                     DebugLogger.Log($"[Windows updates] after the restart: {r.Title}: {verdict} (Windows' history says {result?.ToString() ?? "nothing"})");
+                    if (verdict == UpdateVerdict.Waiting)
+                    {
+                        r.Boot = boot; // it goes on waiting for a real restart
+                        left.Add(r);
+                        continue;
+                    }
                     if (verdict == UpdateVerdict.Unknown)
                     {
                         if (DateTime.UtcNow - r.At < WindowsUpdateRules.ForgetAfter) left.Add(r);

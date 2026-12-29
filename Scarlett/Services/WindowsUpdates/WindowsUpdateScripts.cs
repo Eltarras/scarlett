@@ -38,12 +38,15 @@ namespace Scarlett.Services.WindowsUpdates
     /// </summary>
     internal static class WindowsUpdateScripts
     {
-        internal static string? Install(IReadOnlyList<string> ids, Guid run, string? holdFile)
+        /// <param name="holdFile">There once the rest should wait.</param>
+        /// <param name="scarlett">Scarlett's process: without it nobody holds anything back, so the rest waits then too.</param>
+        internal static string? Install(IReadOnlyList<string> ids, Guid run, string? holdFile, int scarlett)
         {
             if (ids.Count == 0) return null;
             string? hold = holdFile == null ? "$null" : DriverScripts.Quoted(holdFile);
             if (hold == null) return null;
-            var script = new StringBuilder(DriverScripts.Folders(run)).Append(DriverScripts.RunItems(hold)).Append(Functions);
+            var script = new StringBuilder(DriverScripts.Folders(run)).Append(DriverScripts.RunItems(hold))
+                .Append(CultureInfo.InvariantCulture, $"$scarlett = {scarlett}\n").Append(Functions);
             for (int i = 0; i < ids.Count; i++)
             {
                 if (!Guid.TryParse(ids[i], out var id)) return null;
@@ -104,12 +107,18 @@ namespace Scarlett.Services.WindowsUpdates
                     Start-Sleep -Seconds 1
                 }
             }
+            # Asked to hold the rest (a game started, the charger came out), or Scarlett is gone and nobody would ask.
+            function HeldBack {
+                if ($hold -and (Test-Path -LiteralPath $hold)) { return $true }
+                return (-not (Get-Process -Id $scarlett -ErrorAction SilentlyContinue))
+            }
             # The restart that is due comes first, or Windows is busy by itself.
             function NotNow {
                 if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired) { Fail 60 'restart first' }
                 Fail 61 'Windows is busy'
             }
             function InstallUpdate([string]$id) {
+                if (HeldBack) { Fail 62 'held' }
                 $session = New-Object -ComObject Microsoft.Update.Session
                 $session.ClientApplicationID = 'Scarlett'
                 try { $found = $session.CreateUpdateSearcher().Search("(UpdateID='$id') or (UpdateID='$id' and DeploymentAction='OptionalInstallation')") } catch { Result "hresult=$(Hr $_)"; Fail 30 'search' }
@@ -137,7 +146,7 @@ namespace Scarlett.Services.WindowsUpdates
                     if ($r.ResultCode -ne 2 -and $r.ResultCode -ne 3) { Result ('hresult=0x{0:X8}' -f $r.GetUpdateResult(0).HResult); Fail 34 "download $($r.ResultCode)" }
                 }
                 # A game started while it came down: it keeps, and is installed another time.
-                if ($hold -and (Test-Path -LiteralPath $hold)) { Fail 62 'held' }
+                if (HeldBack) { Fail 62 'held' }
                 $installer = $session.CreateUpdateInstaller()
                 $installer.Updates = $updates
                 try { $installer.AllowSourcePrompts = $false; $installer.ForceQuiet = $true } catch { }
