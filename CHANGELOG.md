@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The performance overlay can show the time.** Turn on **Time** under **Settings → Overlay**, for each style on its own, or
+  in the Game Bar widget. It is written as in Windows' taskbar, in 12 or 24-hour format, and is off until you turn it on. Not
+  tried on a handheld yet. Suggested by Vincent K. Badguy on Discord.
+
 ## 0.2.9.2 (2026-12-29)
 
 This experimental build has new features and fixes to try before the next stable release. Only the Experimental update channel

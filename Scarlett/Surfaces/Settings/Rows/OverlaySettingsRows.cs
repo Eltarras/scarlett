@@ -125,6 +125,7 @@ namespace Scarlett.Surfaces
                     "power" => L10n.Get("OverlayPowerLimitDescription"),
                     "vram" => L10n.Get("OverlayVideoMemoryDescription"),
                     "frozen" => L10n.Get("OverlayFrozenGamesDescription"),
+                    OverlayTime.ItemId => L10n.Get("OverlayTimeDescription"),
                     _ => null,
                 },
                 IsOn = () => OverlayService.ItemsFor(style).Contains(item.Id),
