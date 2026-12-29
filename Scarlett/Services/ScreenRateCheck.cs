@@ -53,49 +53,68 @@ namespace Scarlett.Services
             bool Newer() => asked != Volatile.Read(ref _asked);
             await Task.Delay(First);
             if (Newer()) return;
-            if (!Off(out int set, out double real)) { Volatile.Write(ref _stuckAt, 0); return; }
+            if (Runs(out int set, out double real) == true) { Volatile.Write(ref _stuckAt, 0); return; }
+            bool said = false;
             for (int i = 0; i < SoonLooks + LaterLooks; i++)
             {
                 await Task.Delay(i < SoonLooks ? Again : Later);
                 if (Newer()) return;
-                if (!Off(out set, out real)) break;
-                if (i == 0) DebugLogger.Log($"[Display] the screen runs at {real:0} Hz although {set} Hz is set, after a game preset changed the refresh rate from {before}");
+                bool? right = Runs(out set, out real);
+                if (right == true) { Volatile.Write(ref _stuckAt, 0); Volatile.Write(ref _owedFrom, 0); return; }
+                if (right == null)
+                {
+                    // Nothing found wrong yet, and not asleep either (on a TV or monitor, say): nothing to wait for.
+                    if (!said && Sleep.SleepCoordinator.Current == Sleep.SleepFlowState.Idle) return;
+                    Volatile.Write(ref _owedFrom, before);
+                    if (!Newer()) continue;
+                    Volatile.Write(ref _owedFrom, 0);
+                    return;
+                }
+                bool first = !said;
+                said = true;
+                if (first) DebugLogger.Log($"[Display] the screen runs at {real:0} Hz although {set} Hz is set, after a game preset changed the refresh rate from {before}");
                 if (PresetScreenRules.StayedBehind(before, set, real)) Volatile.Write(ref _stuckAt, before);
                 else if (PresetScreenRules.StayedBehind(Volatile.Read(ref _stuckAt), set, real)) before = Volatile.Read(ref _stuckAt);
-                else return;
-                if (_gaveUp) return;
+                else { Volatile.Write(ref _owedFrom, 0); return; }
+                if (_gaveUp) { Volatile.Write(ref _owedFrom, 0); return; }
                 if (!await GamePresets.MayFreeScreenAsync())
                 {
-                    if (i == 0) DebugLogger.Log("[Display] the screen is freed once Scarlett is in front with nothing else going on");
+                    if (first) DebugLogger.Log("[Display] the screen is freed once Scarlett is in front with nothing else going on");
                     Volatile.Write(ref _owedFrom, before);
                     if (!Newer()) continue;
                     Volatile.Write(ref _owedFrom, 0);
                     return;
                 }
                 Volatile.Write(ref _owedFrom, 0);
-                var (done, said) = CommandCenterBridge.RenewDisplayMode(set, () => !Newer() && GameSession.IsForeground(App.MainHwnd));
+                var (done, what) = CommandCenterBridge.RenewDisplayMode(set, () => !Newer() && GameSession.IsForeground(App.MainHwnd));
                 if (!done)
                 {
-                    if (i == 0) DebugLogger.Log($"[Display] freeing the screen: not now ({said})");
+                    if (first) DebugLogger.Log($"[Display] freeing the screen: not now ({what})");
+                    Volatile.Write(ref _owedFrom, before);
+                    if (Newer()) { Volatile.Write(ref _owedFrom, 0); return; }
                     continue;
                 }
                 await Task.Delay(First);
-                if (Newer()) { DebugLogger.Log($"[Display] freeing the screen: {said}"); return; }
-                bool still = Off(out set, out real);
+                if (Newer()) { DebugLogger.Log($"[Display] freeing the screen: {what}"); return; }
+                bool still = Runs(out set, out real) == false;
                 _gaveUp = still;
                 if (!still) Volatile.Write(ref _stuckAt, 0);
-                DebugLogger.Log($"[Display] freeing the screen: {said}, {(still ? $"but it still runs at {real:0} Hz: not tried again until Scarlett restarts" : $"it runs at {real:0} Hz again")}");
+                DebugLogger.Log($"[Display] freeing the screen: {what}, {(still ? $"but it still runs at {real:0} Hz: not tried again until Scarlett restarts" : $"it runs at {real:0} Hz again")}");
                 return;
             }
-            // Right again by itself, or not freed in all that time: Scarlett coming in front still looks once more.
-            if (!Off(out _, out _)) { Volatile.Write(ref _stuckAt, 0); Volatile.Write(ref _owedFrom, 0); }
+            // Not freed in all that time: Scarlett coming in front still looks once more (_owedFrom).
         }
 
-        private static bool Off(out int set, out double real)
+        /// <summary>
+        /// Whether the device's own screen runs at the rate that is set. Null when it can't be told now: a rate that can't
+        /// be read, the desktop on another display, or the sleep flow at work (the screen off, a virtual display).
+        /// </summary>
+        private static bool? Runs(out int set, out double real)
         {
             set = CommandCenterBridge.CurrentRefreshHz();
             real = CompositorHz();
-            return PresetScreenRules.RateIsOff(set, real);
+            if (set <= 0 || real <= 0 || Sleep.SleepCoordinator.Current != Sleep.SleepFlowState.Idle || !BuiltInDisplay.Contains(App.MainHwnd)) return null;
+            return !PresetScreenRules.RateIsOff(set, real);
         }
 
         /// <summary>The refresh rate Windows' compositor runs at (DWM_TIMING_INFO.rateRefresh), 0 when it can't be told.</summary>
