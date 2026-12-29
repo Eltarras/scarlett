@@ -1473,7 +1473,9 @@ namespace Scarlett.Services.Power
                 // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
                 if (!move)
                 {
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{(limits.Boosts ? $", boosting ({limits} W)" : "")}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    string boost = PowerBoost.Said(limits, backend.InUnmeasuredMode, SettingsStore.Data.StopBoosting,
+                        chosen: dynamic || idle || _overrideWatts != null, known: MakersLimits(source) != null);
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }

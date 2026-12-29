@@ -12,6 +12,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   or M2 held; Armoury Crate's own settings aren't changed. Scarlett writes no other button, and Secondary function isn't
   available for M1 and M2 on the X20. If the controller isn't found or refuses, Settings says so. **Nobody has tried this on
   an X20 yet**, so please tell us how it goes. Reported by Monster on Discord.
+- **Stop boosting is in the Game Bar widget too.** On most handhelds, a power limit may be exceeded for a short while, up to
+  about two minutes, also when you set the watts by hand. **Stop boosting** keeps the chip at the limit, but the widget only
+  had CPU boost, which is something else. It is now under **More settings** in the widget, on every device whose limits
+  boost. In Scarlett it stays under **Settings → Performance**. The log also says now why a limit doesn't boost. Not tried on
+  a handheld yet. Reported by J 0 X on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
