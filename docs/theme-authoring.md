@@ -1134,7 +1134,7 @@ Drawn inside the game page's `gamepage.launch`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
-| `launch.stage` | the stage line | no | |
+| `launch.stage` | the stage line, and under it at times a small one about the game's Steam Cloud saves | no | |
 | `launch.progress` | the bar | no | |
 | `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all seven actions below |
 | `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |

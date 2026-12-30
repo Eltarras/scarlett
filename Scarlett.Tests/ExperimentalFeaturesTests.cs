@@ -54,6 +54,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.QuickerGyro,
                 ExperimentalFeature.VariableRefreshRate, // after 0.2.9.1
                 ExperimentalFeature.X20BackButtons, // after 0.2.9.2
+                ExperimentalFeature.CloudSaveStatus, // after 0.2.9.2
             }, ExperimentalFeatures.All);
         }
 

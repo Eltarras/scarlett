@@ -171,6 +171,11 @@ namespace Scarlett.Services
         /// The other Allys' buttons are on both channels.
         /// </summary>
         X20BackButtons,
+        /// <summary>
+        /// Steam games with Steam Cloud: the loading screen's line about the cloud saves, and the notice when their upload
+        /// failed after the game closed (Library.SteamCloudSaves). Off, Steam's cloud log isn't read.
+        /// </summary>
+        CloudSaveStatus,
     }
 
     internal static partial class ExperimentalFeatures

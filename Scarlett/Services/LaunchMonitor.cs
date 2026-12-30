@@ -234,6 +234,12 @@ namespace Scarlett.Services
         /// <summary>What Steam asked the player at the last look, by its log.</summary>
         internal SteamQuestion SteamAsks { get; private set; }
 
+        /// <summary>Steam's log of the game's cloud saves from before the launch on (<see cref="SteamCloudSaves.Starting"/>), or null.</summary>
+        internal SteamCloudLog? CloudLog { get; init; }
+
+        /// <summary>What was known about the game's cloud saves at the last look.</summary>
+        internal CloudSaves CloudSaves { get; private set; }
+
         /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
         internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
 
@@ -288,6 +294,8 @@ namespace Scarlett.Services
 
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
+            // After Steam's launch log: a line about the saves that Steam wrote before it went on is there by now.
+            if (CloudLog != null && SteamLog != null) CloudSaves = CloudLog.LookAtStart(DateTime.UtcNow, SteamLog.AskedAboutCloud, SteamLog.StartsProgram);
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
             if (gameWindow != IntPtr.Zero)
             {

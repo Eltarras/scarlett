@@ -45,6 +45,12 @@ namespace Scarlett.Services.Library
         private static readonly Regex Step = new(@"GameAction \[AppID (\d+), ActionID \d+\] : LaunchApp (?:waiting for user response to (\w+))?",
             RegexOptions.CultureInvariant);
 
+        /// <summary>The same steps with what follows them: what Steam does or waits for, or what it was answered.</summary>
+        private static readonly Regex Detail = new(@"LaunchApp (changed task to|waiting for user response to|continues with user response) ""?(\w*)""?(?: (?:with )?""([^""]*)"")?",
+            RegexOptions.CultureInvariant);
+
+        private const string CloudStep = "SynchronizingCloud";
+
         private readonly string _appId;
         private readonly Func<string> _readNew;
         private string? _waitsFor;
@@ -62,6 +68,15 @@ namespace Scarlett.Services.Library
         /// <summary>The question the start ended at, without an answer; None while it hasn't.</summary>
         public SteamQuestion GivenUpAt { get; private set; }
 
+        /// <summary>
+        /// Steam had a question about the cloud saves at this start, answered or not. The step itself is in every start of
+        /// a game with Steam Cloud and isn't one: Steam's window answers it at once when nothing is named after it.
+        /// </summary>
+        public bool AskedAboutCloud { get; private set; }
+
+        /// <summary>Steam starts the game's program: everything before that, cloud saves included, is behind it.</summary>
+        public bool StartsProgram { get; private set; }
+
         /// <summary>One look at the log: what Steam is asking the player now.</summary>
         /// <param name="progress">Steam's "Launching..." window is open.</param>
         public SteamQuestion Look(DateTime now, bool progress)
@@ -69,6 +84,7 @@ namespace Scarlett.Services.Library
             foreach (var line in _readNew().Split('\n'))
             {
                 if (Step.Match(line) is not { Success: true } step || step.Groups[1].Value != _appId) continue;
+                Note(line, now);
                 _waitsFor = step.Groups[2].Success ? step.Groups[2].Value : null;
                 _since = now;
             }
@@ -79,16 +95,36 @@ namespace Scarlett.Services.Library
             var question = _waitsFor == null ? SteamQuestion.None : Meaning(_waitsFor);
             GivenUpAt = gone >= Ended ? question : SteamQuestion.None;
             if (question == SteamQuestion.None || gone >= Over || now - _since < (question == SteamQuestion.Other ? Unknown : Known)) return SteamQuestion.None;
+            AskedAboutCloud |= question == SteamQuestion.CloudSaves;
             // Only the step's name: what follows it in Steam's log can be the game's key.
             if (_said != _waitsFor) DebugLogger.Log($"[Launch] Steam waits for the player: {_said = _waitsFor}");
             return question;
+        }
+
+        /// <summary>One line of this game's start, before the step it waits for changes with it.</summary>
+        private void Note(string line, DateTime now)
+        {
+            if (Detail.Match(line) is not { Success: true } m) return;
+            string name = m.Groups[2].Value;
+            switch (m.Groups[1].Value)
+            {
+                case "changed task to":
+                    StartsProgram |= name == "CreatingProcess";
+                    break;
+                case "waiting for user response to":
+                    AskedAboutCloud |= name == CloudStep && m.Groups[3].Length > 0;
+                    break;
+                default:
+                    AskedAboutCloud |= _waitsFor == CloudStep && (name.Length > 0 && name != CloudStep || now - _since >= Known);
+                    break;
+            }
         }
 
         private static SteamQuestion Meaning(string step) => step switch
         {
             "ShowEula" => SteamQuestion.License,
             "ShowLaunchOption" => SteamQuestion.Version,
-            "SynchronizingCloud" => SteamQuestion.CloudSaves,
+            CloudStep => SteamQuestion.CloudSaves,
             // Steam at work, however long it takes.
             "CreatingProcess" or "ProcessingShaderCache" => SteamQuestion.None,
             _ => SteamQuestion.Other,
