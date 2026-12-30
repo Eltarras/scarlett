@@ -10,11 +10,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Legion Space was in control, choosing it did nothing, and Legion L and Legion R stayed dead. Settings, first-run setup, the
   menu and the Game Bar widget now say it is off, and choosing it turns it on, with one admin prompt. If you switched it off
   on purpose, it stays off until you choose it. A Legion Go also shows the question the Allys already have when nothing
-  controls performance. Not tried on a Legion Go yet. Reported by nba_xrichyrnx on Discord.
-- **Legion Space and Armoury Crate also come back after deleting a Scarlett that got control in an older version.** That
-  worked only if 0.2.9.2 or later had taken control. The next time you approve a driver installation in Scarlett, the same
-  approval now also sets up the Windows task that turns them back on once Scarlett is deleted. The README has the repair for a
-  Legion Go that Scarlett is already gone from. Not tried on a handheld yet. Reported by nba_xrichyrnx on Discord.
+  controls performance. The README has the repair for a Legion Go that Scarlett is already gone from. Not tried on a Legion Go
+  yet. Reported by nba_xrichyrnx on Discord.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

@@ -325,8 +325,7 @@ namespace Scarlett.Services.Drivers
         private static async Task<DriverInstallBlock> RunElevatedAsync(List<DriverBatchItem> items, Guid run, string holdFile, Action<DriverOffer, DriverScriptResult, string?> ended)
         {
             var heldFor = DriverInstallBlock.None;
-            using var staged = DriverScripts.InstallBatch(items, run, holdFile) is { } script
-                ? await Task.Run(() => ElevatedScripts.Stage(Power.MakerReturn.RideAlong(script), "[Drivers] install")) : null;
+            using var staged = DriverScripts.InstallBatch(items, run, holdFile) is { } script ? ElevatedScripts.Stage(script, "[Drivers] install") : null;
             if (staged == null)
             {
                 DebugLogger.Log($"[Drivers] the install script for {items.Count} drivers can't be started (a value isn't safe, or it couldn't be written)");
@@ -565,7 +564,7 @@ namespace Scarlett.Services.Drivers
 
         private static async Task<(DriverScriptResult Result, IReadOnlyDictionary<string, string> Lines)> RunAsync(string script, Guid run, string what, Action approved, Action? eachSecond = null)
         {
-            using var staged = await Task.Run(() => ElevatedScripts.Stage(Power.MakerReturn.RideAlong(script), $"[Drivers] {what}"));
+            using var staged = ElevatedScripts.Stage(script, $"[Drivers] {what}");
             if (staged == null) return (DriverScriptResult.CouldNotStart, new Dictionary<string, string>());
             int? startError = null, exitCode = null;
             try

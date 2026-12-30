@@ -422,8 +422,8 @@ levels are 6, 15 and 20 W.
 If Scarlett controls performance, first give it back to Armoury Crate or Legion Space: **Settings → Performance →
 Performance control**. Their services are switched off while Scarlett has control. If you skip this, they are switched on
 again a few minutes after the next start or sign-in, provided control was given to a version of Scarlett newer than 0.2.9.1.
-If an older version got it, choose Scarlett there once more; installing a driver through Scarlett does it too, from the
-version after 0.2.9.2 on. While Windows' Energy saver is on, Windows holds this back until it is off again.
+If an older version got it, choose Scarlett there once more. While Windows' Energy saver is on, Windows holds this back until
+it is off again.
 
 If Scarlett is already gone, open PowerShell as administrator, run the line for your device, and restart.
 

@@ -81,13 +81,6 @@ namespace Scarlett.Services.Power
                 """;
         }
 
-        /// <summary>
-        /// <paramref name="script"/>, which has an admin prompt of its own, with the task registered first: how someone whose
-        /// device an older version took gets it without being asked anything more. <paramref name="add"/> is empty when there is
-        /// nothing to register. It runs in a scope of its own and never fails, so the script does what it does without it.
-        /// </summary>
-        internal static string RideAlong(string add, string script) => add.Length == 0 ? script : "& {\n" + add + "\n}\n" + script;
-
         /// <summary>What a handoff to another app runs: the device is no longer Scarlett's, so there is nothing to give back.</summary>
         internal static string RemoveScript => $$"""
             # Nothing of the maker's is left for Scarlett to give back: never part of the handoff's result.
