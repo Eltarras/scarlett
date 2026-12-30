@@ -195,6 +195,8 @@ namespace Scarlett.Services.Library
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
             var family = new HashSet<string>();            // shared by your Steam Family, not your own
+            var listed = new HashSet<string>();            // named by Steam's list
+            var art = new List<string>();                  // Steam keeps art for them on this PC
             bool complete = false;                         // Steam has just said everything this account owns
 
             string? user = SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId;
@@ -202,6 +204,7 @@ namespace Scarlett.Services.Library
             {
                 var list = SteamLastLibrary.Settle(CacheDir, user, await SteamCommunity.OwnedGamesAsync(user), DateTimeOffset.UtcNow);
                 foreach (var (id, name) in list.Games) owned[id] = name;
+                listed.UnionWith(list.Games.Select(g => g.AppId));
                 // Of an account that isn't the one signed in to Scarlett, Steam gives only what its profile shows.
                 complete = !list.Stale && user == SettingsStore.Data.LinkedSteamId;
                 DebugLogger.Log(!list.Stale ? $"[Steam] owned games from Steam: {list.Games.Count}"
@@ -219,10 +222,9 @@ namespace Scarlett.Services.Library
             var cache = Path.Combine(steam, "appcache", "librarycache");
             if (Directory.Exists(cache))
             {
-                var art = Directory.EnumerateDirectories(cache).Select(dir => Path.GetFileName(dir)).Where(id => id.All(char.IsDigit)).ToList();
+                art = Directory.EnumerateDirectories(cache).Select(dir => Path.GetFileName(dir)).Where(id => id.All(char.IsDigit)).ToList();
                 foreach (var id in SteamArtFolder.Yours(CacheDir, user, art, owned.Keys, complete))
                     if (owned.TryAdd(id, "")) fromCacheOnly.Add(id);
-                DebugLogger.Log($"[Steam] {fromCacheOnly.Count} of {art.Count} games with art on this PC taken as yours{(complete ? "" : " (Steam gave no full list)")}");
             }
             foreach (var game in LibraryService.Games.Where(game => game.Source == GameSource.Steam))
             {
@@ -246,6 +248,13 @@ namespace Scarlett.Services.Library
             DebugLogger.Log($"[Steam] left out {left} apps that aren't games");
             await FillSteamNamesAsync(owned);
             DebugLogger.Log($"[Steam] owned games: {owned.Count(kv => kv.Value.Length > 0)} named of {owned.Count}");
+            // Where they come from, so that a log shows why a game is listed or isn't.
+            int fromList = owned.Keys.Count(listed.Contains), fromArt = owned.Keys.Count(fromCacheOnly.Contains);
+            int fromFamily = owned.Keys.Count(family.Contains);
+            int notYours = art.Count(id => !owned.ContainsKey(id) && info.TryGetValue(id, out var app) && app.IsGame);
+            DebugLogger.Log($"[Steam] of these, {fromList} from Steam's list, {fromFamily} from the Steam Family, {fromArt} only from art on this PC, {owned.Count - fromList - fromFamily - fromArt} only installed; "
+                + $"{notYours} games with art left out as not owned{(complete ? "" : " (Steam gave no full list)")}; "
+                + $"family games are {(SettingsStore.Data.ShowSteamFamilyGames ? "shown" : "hidden")}");
 
             return owned.Where(kv => kv.Value.Length > 0)
                 .Select(kv => new StoreItem
