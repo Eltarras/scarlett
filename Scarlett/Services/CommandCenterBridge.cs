@@ -219,6 +219,10 @@ namespace Scarlett.Services
             }
             switch (type)
             {
+                // Not saved while another app has control: it would do nothing, and look as if it did.
+                case "watts" or "dynFps" or "batteryLeft" when PowerService.Supported && PowerService.LimitsNotInUse() is { } notInUse:
+                    _lastError = notInUse;
+                    break;
                 case "watts":
                 {
                     if (!PowerService.Supported) break;
@@ -253,7 +257,7 @@ namespace Scarlett.Services
                     var profile = ProfileGame(c);
                     QuickLaunch.End(QuickLaunch.ByPlayer);
                     if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
-                        _lastError = PowerService.Oem(L10n.Get(why));
+                        _lastError = why == "ArmouryCrateControlSwitchScarlettPerformance2" ? PowerService.OemInControlText(why) : PowerService.Oem(L10n.Get(why));
                     else PowerChosen(profile, src);
                     break;
                 }
@@ -868,6 +872,7 @@ namespace Scarlett.Services
                         // Game presets are put in force here (GamePresets.InForceHere): also on a PC without power control.
                         ["presets"] = GamePresets.InForceHere,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
+                        ["ownerOff"] = PowerService.NothingInControl, // ... in name only: it is switched off
                         // The other control apps that run (beside the one in control, or under Scarlett control).
                         ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
                         ["supported"] = PowerService.Supported,

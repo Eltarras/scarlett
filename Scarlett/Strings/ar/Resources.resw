@@ -36,6 +36,29 @@
     <value>تم إيقاف Armoury Crate، لكن Scarlett غير مضبوط للتحكم في الأداء. قد يحدث هذا إذا لم يكتمل التبديل. وإلى أن تختار، لن يدير أي شيء الطاقة، ولن يعمل زر مركز التحكم.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>تم إيقاف Legion Space، لذلك لا يدير أي شيء الطاقة، ولا يعمل الزران Legion L وLegion R. قد يحدث هذا إذا أُعيد تثبيت Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (متوقف)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>تم إيقاف {0}، لذلك لا يتحكم أي شيء في الأداء ولا تعمل أزراره. اختر {0} لتشغيله من جديد، أو اختر Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>تم إيقاف {0}، لذلك لا يتحكم أي شيء في الأداء. اختر {0} أو Scarlett من الإعدادات، ضمن «التحكم في الأداء».</value>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>متوقف الآن. اختياره يعيد تشغيله (طلب مسؤول واحد).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>إبقاؤه متوقفًا</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  إظهار/إخفاء الصفحة   ·   الإعدادات ← الرئيسية</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -945,7 +968,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>يتحول Scarlett إلى أوضاع Armoury Crate بدلًا من قيم الواط الخاصة به.</value>
+    <value>يحدد Armoury Crate الطاقة بأوضاعه الخاصة. تُحفظ قيم الواط التي ضبطتها في Scarlett، لكنها لا تُستخدم.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -1063,6 +1086,14 @@
   <data name="Message0UseTouchControllerYReturns" xml:space="preserve">
     <value>{0}  ·  استخدم اللمس أو وحدة التحكم  ·  Y للعودة إلى شاشة التحميل</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>تاريخ الإضافة</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>حسب تاريخ تثبيت اللعبة أو إضافتها لأول مرة، الأحدث أولاً</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
   </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>الأكثر لعبًا</value>
@@ -2832,6 +2863,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>عرض ألعاب المحاكاة على شكل خرطوشة منصتها أو علبة أقراصها. عند الإيقاف يظهر غلافها مثل أي لعبة أخرى.</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>ألعاب المحاكاة حسب النظام</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>يفتح قسم المحاكاة في المكتبة على بطاقة لكل نظام. عند الإيقاف تظهر كل ألعاب المحاكاة في قائمة واحدة.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>كل ألعاب المحاكاة</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>أنظمة أخرى</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>كل الأنظمة</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} نظام</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>البحث في ألعاب المحاكاة</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>البحث في {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>قائمة واحدة</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>حسب النظام</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>ما هذا الجهاز؟</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -3019,18 +3080,6 @@
   <data name="HidesItFromHomeAndTheLibrary" xml:space="preserve">
     <value>تخفى من الرئيسية والمكتبة، وتبقى في المكتبة ← مخفية.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
-    <value>الافتراضي على البطارية</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
-    <value>الافتراضي على الشاحن</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ModeSuffix" xml:space="preserve">
-    <value> (وضع)</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
   </data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>خارج الألعاب، وللألعاب التي ليس لها حد خاص</value>
@@ -3604,6 +3653,10 @@ X / Y · X / Y
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>يتحكم {0} في الأداء: اختر Scarlett أولًا ضمن التحكم في الأداء</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>يحدد {0} الطاقة. لا تُستخدم قيم الواط التي ضبطتها في Scarlett حتى تختار Scarlett ضمن التحكم في الأداء</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>كما في الإعدادات</value>
@@ -8376,6 +8429,14 @@ X / Y · X / Y
     <value>يبقى {0} قيد التشغيل على سطح المكتب، فلن تفقد شيئًا.</value>
     <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>يبقى Scarlett قيد التشغيل في الخلفية. لإغلاقه، افتح الوصول السريع على سطح المكتب واختر النظام ← إغلاق Scarlett.</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>تبقى ألعابك المعلّقة معلّقة حتى تفتح Scarlett مرة أخرى. وإذا أعدت تشغيل الجهاز أو أوقفته قبل ذلك، فستُغلق دون حفظ.</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
+  </data>
   <data name="CommandCenterEdit" xml:space="preserve">
     <value>تحرير</value>
     <comment>Surfaces/GameMenu — the hint beside the Menu button on Quick access's Command Center tab: Menu starts arranging its tiles</comment>
@@ -12877,10 +12938,6 @@ X / Y · X / Y
     <value>تشغيل الإصدار الذي أختاره دائمًا</value>
     <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
   </data>
-  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
-    <value>يمكنك تغييره لاحقًا من ≡ الخيارات ← الإصدار</value>
-    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
-  </data>
   <data name="SteamVersion" xml:space="preserve">
     <value>الإصدار</value>
     <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
@@ -13350,6 +13407,26 @@ X / Y · X / Y
     <value>ستبدأ اللعبة بعد أن تجيب في Steam. أظهر Steam لقراءة السؤال والإجابة عنه.</value>
     <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
+  <data name="CloudSavesChecking" xml:space="preserve">
+    <value>جارٍ التحقق من الحفظ السحابي…</value>
+    <comment>LaunchSurface.cs — small line on the loading screen, while Steam compares a game's cloud saves for longer than two seconds</comment>
+  </data>
+  <data name="CloudSavesUpToDate" xml:space="preserve">
+    <value>✓ الحفظ السحابي محدّث</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam compared the game's saves with its cloud at this start and they are the same. Keep the check mark</comment>
+  </data>
+  <data name="CloudSavesNotChecked" xml:space="preserve">
+    <value>لم يتم التحقق من الحفظ السحابي: Steam غير متصل</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam starts the game without having reached its cloud</comment>
+  </data>
+  <data name="CloudSavesNotSynced" xml:space="preserve">
+    <value>لا تتم مزامنة الحفظ السحابي لهذه اللعبة</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam doesn't sync this game's saves. It can be turned off in Steam, or Steam isn't signed in; so not "turned off"</comment>
+  </data>
+  <data name="CloudSavesOf0NotUploaded" xml:space="preserve">
+    <value>لم تصل ملفات حفظ {0} إلى السحابة بعد. افتح Steam للمحاولة مرة أخرى.</value>
+    <comment>SteamCloudSaves.cs — notice after a game closed, when Steam couldn't send its saves to its cloud. {0} = the game</comment>
+  </data>
   <data name="SteamQuestionControls" xml:space="preserve">
     <value>العصا اليسرى: المؤشر · العصا اليمنى: التمرير · A: اختيار · Y: العودة إلى Scarlett</value>
     <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
@@ -13601,5 +13678,482 @@ X / Y · X / Y
   <data name="ThePcHasNoControllerDriver" xml:space="preserve">
     <value>لا يوجد برنامج تشغيل ليد التحكم على الكمبيوتر</value>
     <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
+  </data>
+  <data name="ArtworkInUse" xml:space="preserve">
+    <value>قيد الاستخدام</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOriginal" xml:space="preserve">
+    <value>الأصلية</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game has without a choice by the player. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOwn" xml:space="preserve">
+    <value>صورتي</value>
+    <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
+  </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>مكتبة العائلة</value>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>عرض ألعاب عائلة Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>الألعاب التي يشاركها معك الآخرون في عائلة Steam تظهر ضمن «كل الألعاب» قبل تثبيتها. الألعاب المثبّتة تظهر دائمًا. يتطلّب تسجيل الدخول إلى Steam ضمن «الحسابات».</value>
+  </data>
+  <data name="WindowsUpdates" xml:space="preserve">
+    <value>تحديثات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the row and its page, beside Drivers</comment>
+  </data>
+  <data name="WindowsUpdatesDescription" xml:space="preserve">
+    <value>اطّلع على ما يقدّمه Windows Update وثبّته من هنا</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesSource" xml:space="preserve">
+    <value>من Windows Update، ويجري التحقق مرة يوميًا</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under the page's title</comment>
+  </data>
+  <data name="CheckForWindowsUpdates" xml:space="preserve">
+    <value>التحقق من تحديثات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="RestartToFinishWindowsUpdates" xml:space="preserve">
+    <value>أعد التشغيل لإنهاء التحديثات</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsHasUpdatesToFinish" xml:space="preserve">
+    <value>لدى Windows تحديثات يجب إنهاؤها.</value>
+    <comment>UpdatesSettingsRows.Windows.cs, GameMenuSurface.WindowsUpdates.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="UpdatesWaiting" xml:space="preserve">
+    <value>تحديثات بالانتظار</value>
+    <comment>GameMenuSurface.cs — value of the Restart and Shut down rows in the narrow menu</comment>
+  </data>
+  <data name="WindowsUpdatesManaged" xml:space="preserve">
+    <value>تحديثات Windows على هذا الكمبيوتر تُدار من جهة أخرى</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesManagedDetail" xml:space="preserve">
+    <value>تقرّرها مؤسسة أو سياسة على هذا الكمبيوتر، لذلك لا يثبّت Scarlett أيًّا منها.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under WindowsUpdatesManaged</comment>
+  </data>
+  <data name="WindowsUpdatesPaused" xml:space="preserve">
+    <value>التحديثات متوقفة مؤقتًا في إعدادات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesPausedUntil0" xml:space="preserve">
+    <value>حتى {0}. يمكنك استئنافها من هناك.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — {0} is a date</comment>
+  </data>
+  <data name="WindowsUpdateDone" xml:space="preserve">
+    <value>تم التثبيت. أكملته إعادة التشغيل.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="WindowsUpdateNotDone" xml:space="preserve">
+    <value>لم يتمكن Windows من إكماله وتراجع عنه.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="InstallAllWindowsDetail0" xml:space="preserve">
+    <value>{0} من التحديثات، واحدًا تلو الآخر. سيطلب Windows موافقة المسؤول مرة واحدة.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesOptional" xml:space="preserve">
+    <value>اختيارية</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="InWindowsSettings" xml:space="preserve">
+    <value>في إعدادات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="WindowsUpdateNewVersion" xml:space="preserve">
+    <value>يُثبَّت الإصدار الجديد من Windows من إعدادات Windows.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateFailedTwice" xml:space="preserve">
+    <value>فشل هنا مرتين. تجد تفاصيل السبب في إعدادات Windows.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateHasTerms" xml:space="preserve">
+    <value>يحتاج Windows إلى سؤالك عن شيء أولًا، مثل قبول الشروط. افتح إعدادات Windows لذلك.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesNote" xml:space="preserve">
+    <value>لا يعيد Scarlett التشغيل من تلقاء نفسه أبدًا. لا تظهر برامج التشغيل هنا، ويثبّت Windows تحديثات Microsoft Defender بنفسه.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines</comment>
+  </data>
+  <data name="WindowsUpdatesNoteMessages" xml:space="preserve">
+    <value>إيقاف «رسائل التحديث» يوقف أيضًا هذه الرسائل وسؤال إعادة التشغيل.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines; Update messages is the switch named UpdateMessages</comment>
+  </data>
+  <data name="MayNeedRestart" xml:space="preserve">
+    <value>قد يلزم إعادة التشغيل</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an update's line, like RestartNeeded</comment>
+  </data>
+  <data name="NotInInstallAll" xml:space="preserve">
+    <value>ليس ضمن تثبيت الكل</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an optional update's line; Install all is the row named InstallAll</comment>
+  </data>
+  <data name="WindowsUpdateInstalling0" xml:space="preserve">
+    <value>جارٍ التثبيت {0}%</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a row's value; {0} is a percentage</comment>
+  </data>
+  <data name="WindowsUpdateDeclined" xml:space="preserve">
+    <value>لم يُثبَّت شيء: رُفضت موافقة المسؤول</value>
+    <comment>UpdatesSettingsRows.Windows.cs, ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateNotOffered" xml:space="preserve">
+    <value>لم يعد Windows Update يقدّمه، أو لم يستجب. تحقق مرة أخرى.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateDownloadFailed" xml:space="preserve">
+    <value>لم يتمكن Windows من تنزيل التحديث. لم يُثبَّت شيء.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateRestartFirst" xml:space="preserve">
+    <value>يجب إعادة تشغيل Windows قبل تثبيت هذا التحديث.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateWindowsBusy" xml:space="preserve">
+    <value>يُحدِّث Windows نفسه الآن. حاول مرة أخرى لاحقًا.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedBusy" xml:space="preserve">
+    <value>جارٍ تثبيت تحديث Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs, UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="WindowsUpdateInstallFailed" xml:space="preserve">
+    <value>لم يتمكن Windows من تثبيت التحديث.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedMetered" xml:space="preserve">
+    <value>هذا الاتصال محدود الاستخدام: استخدم اتصالًا آخر للتحديثات</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsRestartPlugIn" xml:space="preserve">
+    <value>وصّل الشاحن أولًا.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartDownloads0" xml:space="preserve">
+    <value>التنزيلات التي ستتوقف: {0}.</value>
+    <comment>WindowsUpdateTexts.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsRestartByItself01" xml:space="preserve">
+    <value>قد يعيد Windows التشغيل بنفسه أيضًا خارج ساعات نشاطك ({0} – {1}).</value>
+    <comment>WindowsUpdateTexts.cs — {0} and {1} are times of day</comment>
+  </data>
+  <data name="WindowsRestartInstalling" xml:space="preserve">
+    <value>لا يزال هناك شيء قيد التثبيت. انتظر حتى ينتهي.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartOthersSignedIn" xml:space="preserve">
+    <value>هناك شخص آخر سجّل الدخول إلى هذا الكمبيوتر. أعد التشغيل من Windows.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndRestart" xml:space="preserve">
+    <value>التحديث وإعادة التشغيل</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndShutDown" xml:space="preserve">
+    <value>التحديث وإيقاف التشغيل</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="RestartAnyway" xml:space="preserve">
+    <value>إعادة التشغيل على أي حال</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="ShutDownAnyway" xml:space="preserve">
+    <value>إيقاف التشغيل على أي حال</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsUpdateAvailable0" xml:space="preserve">
+    <value>يتوفر تحديث لـ Windows: {0} · الإعدادات ← التحديثات والمعلومات ← تحديثات Windows</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAvailable0" xml:space="preserve">
+    <value>تتوفر تحديثات Windows: {0} · الإعدادات ← التحديثات والمعلومات ← تحديثات Windows</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartFailed0" xml:space="preserve">
+    <value>لم يتمكن Windows من إكمال هذا التحديث: {0}. حاول مرة أخرى من الإعدادات ← التحديثات والمعلومات ← تحديثات Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartDone0" xml:space="preserve">
+    <value>تم تحديث Windows: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAfterRestartDone0" xml:space="preserve">
+    <value>تم تحديث Windows. التحديثات المكتملة: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesPartlyInstalled01" xml:space="preserve">
+    <value>تم تثبيت {0} من أصل {1} من التحديثات. تجد سبب عدم تثبيت البقية في الإعدادات ← التحديثات والمعلومات ← تحديثات Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesInstalled0" xml:space="preserve">
+    <value>تحديثات Windows المثبّتة: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesHeld0" xml:space="preserve">
+    <value>تم تأجيل {0}: ثبّتها لاحقًا من الإعدادات ← التحديثات والمعلومات ← تحديثات Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesRestartLater" xml:space="preserve">
+    <value>تُنهيه إعادة التشغيل. سيسألك Scarlett في «الرئيسية».</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartClosesGames0" xml:space="preserve">
+    <value>الألعاب المعلّقة التي ستُغلق: {0}. سيضيع كل ما لم تحفظه فيها.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="WindowsRestartCloses0" xml:space="preserve">
+    <value>الألعاب التي ستُغلق: {0}. سيضيع كل ما لم تحفظه.</value>
+    <comment>GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names, the one being played too</comment>
+  </data>
+  <data name="FinishWindowsUpdatesQuestion" xml:space="preserve">
+    <value>هل تريد إعادة التشغيل لإنهاء التحديث؟</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartLaterDetail" xml:space="preserve">
+    <value>يسأل مجددًا غدًا على أقرب تقدير</value>
+    <comment>ShellPage.WindowsUpdates.cs — under Later</comment>
+  </data>
+  <data name="UpdateCanTakeMinutes" xml:space="preserve">
+    <value>قد يستغرق ذلك عدة دقائق.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="GameDidntClose0" xml:space="preserve">
+    <value>لم تُغلق: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="GameDidntCloseDetail0" xml:space="preserve">
+    <value>ربما ما زالت {0} تحفظ أو تسألك عن شيء. إذا تابعت فستُنهى فورًا ويضيع كل ما لم يُحفظ.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="RestartingForUpdates" xml:space="preserve">
+    <value>جارٍ إعادة التشغيل لإنهاء التحديثات…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ShuttingDownForUpdates" xml:space="preserve">
+    <value>جارٍ إيقاف التشغيل لإنهاء التحديثات…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>وحدة التحكم تضغط مفاتيحه</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>للحالات التي لا تفعل فيها وحدة التحكم شيئًا في {0}. يضغط Scarlett مفاتيحه بدلًا منها: لوحة الاتجاهات للتنقل، وA للاختيار، وB للرجوع. وفي عرض سطح المكتب الخاص به، تحرّك العصوان المؤشر وتمرّران أيضًا، وRT للنقر، وزر القائمة يفتح Big Picture. اتركه معطّلًا إذا كانت وحدة التحكم تعمل هناك أصلًا: ستُحتسب كل ضغطة مرتين.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>يطلب Windows إذنك</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>تحتاج اللعبة، أو شيء تشغّله، إلى حقوق المسؤول. أجب عن سؤال Windows باللمس أو بلوحة اللمس أو الفأرة أو لوحة المفاتيح. لا تعمل وحدة التحكم هناك عادةً.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>لم يتم تشغيل {0}: لم يحصل Windows على إذنك</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
+  <data name="0Asks" xml:space="preserve">
+    <value>يسأل {0}</value>
+    <comment>LaunchSurface.cs — small line over a question on the loading screen's card. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YourSavesOf0Differ" xml:space="preserve">
+    <value>ملفات حفظ {0} مختلفة</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourSavesDifferSteamOverwritesOne" xml:space="preserve">
+    <value>الملفات على هذا الجهاز وفي سحابة Steam غير متطابقة. يستبدل Steam ما لا تحتفظ به. أظهر Steam للمقارنة والاختيار.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamCouldntSyncYourSavesOf0" xml:space="preserve">
+    <value>تعذّر على Steam مزامنة ملفات حفظ {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotSyncedMayLoseProgress" xml:space="preserve">
+    <value>إذا لعبت على أي حال، فقد يكون آخر تقدّم لك مفقودًا وقد تخسره نهائيًا. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourLatestSaveOf0IsntInTheCloud" xml:space="preserve">
+    <value>آخر ملف حفظ من {0} ليس في السحابة بعد</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotUploadedMayDiffer" xml:space="preserve">
+    <value>لعبت على جهاز آخر ولم يصل ملف حفظه بعد. إذا لعبت على أي حال، فقد لا يتطابق الملفان لاحقًا. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourControllerLayoutsDiffer" xml:space="preserve">
+    <value>تخطيطات وحدة التحكم مختلفة</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourLayoutsDifferSteamOverwritesOne" xml:space="preserve">
+    <value>التخطيطات على هذا الجهاز وفي سحابة Steam غير متطابقة. يستبدل Steam ما لا تحتفظ به. أظهر Steam للاختيار.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YoureAlreadyPlayingOnAnotherPc" xml:space="preserve">
+    <value>أنت تلعب بالفعل على جهاز كمبيوتر آخر</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="OtherSessionEndsThere" xml:space="preserve">
+    <value>إذا تابعت هنا، فسينقطع اتصال Steam هناك. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="TheSetupOf0Failed" xml:space="preserve">
+    <value>فشل إعداد {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SetupFailedMayHaveProblems" xml:space="preserve">
+    <value>لم تُثبَّت مكونات Windows التي تحتاجها اللعبة. يمكنك تشغيلها على أي حال، لكن قد تواجه مشكلات. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamAsksAboutYourVrHeadset" xml:space="preserve">
+    <value>لدى Steam سؤال حول نظارة الواقع الافتراضي</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SteamShowsTheProductKeyOf0" xml:space="preserve">
+    <value>يعرض Steam مفتاح منتج {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ProductKeyMayBeNeeded" xml:space="preserve">
+    <value>قد تطلبه اللعبة منك لاحقًا. أظهر Steam لتدوينه والمتابعة.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SomethingStarts0WithParameters" xml:space="preserve">
+    <value>ستبدأ {0} بخيارات تشغيل إضافية</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ParametersCancelIfNotYou" xml:space="preserve">
+    <value>أظهر Steam لرؤيتها. إذا لم تطلب ذلك، فاختر الإلغاء هناك.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="0HasANoticeBeforeItStarts" xml:space="preserve">
+    <value>لدى {0} إشعار قبل أن تبدأ</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="AnswerThisInItsOwnWindow" xml:space="preserve">
+    <value>هناك ما يجب قراءته أو تحديده أو ملؤه، لذا أجب عنه في نافذته.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, for a Windows box with something to tick, to fill in or to read (a license): Scarlett doesn't answer it. The card's button is ShowIt</comment>
+  </data>
+  <data name="ThereIsAnUpdateFor0" xml:space="preserve">
+    <value>هناك تحديث للعبة {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicUpdateOrOldVersion" xml:space="preserve">
+    <value>يمكنك أيضًا لعب الإصدار الموجود لديك. قد لا يعمل اللعب عبر الإنترنت حينها.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are UpdateNow and PlayWithoutUpdate</comment>
+  </data>
+  <data name="EpicCantBeReached" xml:space="preserve">
+    <value>يتعذّر الوصول إلى Epic</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicCantBeReachedPlayOffline" xml:space="preserve">
+    <value>يمكنك اللعب دون اتصال: لن يتوفر اللعب عبر الإنترنت ولا أصدقاؤك حينها.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are PlayOffline and TryAgain</comment>
+  </data>
+  <data name="0NeedsEpicToStart" xml:space="preserve">
+    <value>لا تبدأ {0} من دونه. تحقق من الاتصال ثم حاول مرة أخرى.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is TryAgain</comment>
+  </data>
+  <data name="SignInToEpicToPlay0" xml:space="preserve">
+    <value>سجّل الدخول إلى Epic للعب {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicSignInHasEnded" xml:space="preserve">
+    <value>لم تسجّل الدخول أو انتهت الجلسة. تبدأ اللعبة بعد تسجيل الدخول.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is SignIn</comment>
+  </data>
+  <data name="PlayOffline" xml:space="preserve">
+    <value>اللعب دون اتصال</value>
+    <comment>EpicStart.cs — button on the loading screen's card, when Epic can't be reached</comment>
+  </data>
+  <data name="Show0" xml:space="preserve">
+    <value>إظهار {0}</value>
+    <comment>LaunchSurface.cs — button that brings a launcher's own window over the loading screen. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="0MayNotHaveYourAnswer" xml:space="preserve">
+    <value>ربما لم يستلم {0} إجابتك</value>
+    <comment>LaunchMonitor.cs — heading on the loading screen's card: the option the player picked was passed on, and the launcher still waits. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YouChose0AnswerIn1" xml:space="preserve">
+    <value>اخترت {0}، لكن {1} ما زال ينتظر. أجب في نافذة {1}.</value>
+    <comment>LaunchMonitor.cs — under 0MayNotHaveYourAnswer. {0} = the option's own words in the launcher, as Play anyway, {1} = the launcher, as Steam</comment>
+  </data>
+  <data name="Telling01" xml:space="preserve">
+    <value>جارٍ إبلاغ {0}: {1}…</value>
+    <comment>LaunchSurface.cs — line on the loading screen's card while the picked option is passed on. {0} = the launcher, as Steam, {1} = the option's own words, as Play anyway</comment>
+  </data>
+  <data name="CancelStart" xml:space="preserve">
+    <value>إلغاء البدء</value>
+    <comment>Home — X on the tile of a game that is starting, and on the tile itself: stop starting it</comment>
+  </data>
+  <data name="NeedsYou" xml:space="preserve">
+    <value>يحتاج إليك</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game that is starting: something waits for the player's answer</comment>
+  </data>
+  <data name="StartingFor0" xml:space="preserve">
+    <value>جارٍ البدء · {0}</value>
+    <comment>HomeFeed.cs — badge on the tile of a game that is starting. {0} = how long already, as 0:34</comment>
+  </data>
+  <data name="0NeedsYouBeforeItStarts" xml:space="preserve">
+    <value>يحتاج إليك {0} قبل البدء</value>
+    <comment>HomeFeed.cs — line under the title of a game that is starting. {0} = who asks, as Steam or Windows</comment>
+  </data>
+  <data name="0NeedsYouBefore1Starts" xml:space="preserve">
+    <value>يحتاج إليك {0} قبل بدء {1}</value>
+    <comment>LaunchSurface.Away.cs — notification while the player is elsewhere. {0} = who asks, as Steam or Windows; {1} = the game</comment>
+  </data>
+  <data name="0KeepsStartingXCancelsIt" xml:space="preserve">
+    <value>يستمر بدء {0}. يلغيه [X].</value>
+    <comment>LaunchSurface.Away.cs — notification on Home after B on the loading screen, the first three times. {0} = the game. Keep [X] as it is: it is the button</comment>
+  </data>
+  <data name="NoLauncherToShow" xml:space="preserve">
+    <value>لا توجد نافذة مشغّل لإظهارها</value>
+    <comment>LaunchSurface.Away.cs — notification: Y was pressed on the loading screen, but no launcher has a window to show</comment>
+  </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>لم تبدأ</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game whose start failed</comment>
+  </data>
+  <data name="0DidntStart" xml:space="preserve">
+    <value>لم تبدأ {0}</value>
+    <comment>LaunchSurface.Ends.cs — title of the card on the loading screen when a start failed. {0} = the game</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>تجاهل</value>
+    <comment>HomeSurface.Start.cs — X on the tile of a game whose start failed: the word about it goes</comment>
+  </data>
+  <data name="0StartedAnyway" xml:space="preserve">
+    <value>بدأت {0} على أي حال</value>
+    <comment>LaunchSurface.Ends.cs — a start the player cancelled came up all the same. {0} = the game</comment>
+  </data>
+  <data name="StartedAnywayText" xml:space="preserve">
+    <value>لقد ألغيتها، لكن بدءها كان جاريًا بالفعل.</value>
+    <comment>LaunchSurface.Ends.cs — under 0StartedAnyway, with the choices Play and Close game</comment>
+  </data>
+  <data name="UsuallyAbout0Seconds" xml:space="preserve">
+    <value>عادةً نحو {0} ث</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: after the time a start has taken so far ("0:14 · usually about 25 seconds"). {0} is a multiple of 5, 5 to 55</comment>
+  </data>
+  <data name="UsuallyAbout0" xml:space="preserve">
+    <value>عادةً نحو {0}</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: as "usually about 25 seconds", from a minute on. {0} = minutes and seconds, "1:20"</comment>
+  </data>
+  <data name="LongerThanUsual" xml:space="preserve">
+    <value>أطول من المعتاد</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: after the time a start has taken so far ("1:20 · longer than usual")</comment>
+  </data>
+  <data name="LastStarts" xml:space="preserve">
+    <value>آخر مرات البدء</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details: how long the game took to start the last times ("0:24 · 0:26 · 0:25")</comment>
+  </data>
+  <data name="0WUntilTheGameIsUp" xml:space="preserve">
+    <value>{0} واط حتى تفتح اللعبة</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details, beside Quick launch. {0} = watts</comment>
+  </data>
+  <data name="0ClosedToMakeRoom" xml:space="preserve">
+    <value>أُغلقت {0} لتوفير الذاكرة</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
 </root>

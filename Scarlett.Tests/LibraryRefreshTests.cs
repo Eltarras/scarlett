@@ -53,6 +53,8 @@ namespace Scarlett.Tests
             Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha"), Item("20", "Beta"), Item("30", "Gamma")]));
             Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha")]));
             Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha"), Item("30", "Gamma 2")]));
+            // Bought meanwhile, so no longer only the family's.
+            Assert.False(LibraryRefresh.SameGames([new StoreItem { Id = "10", Title = "Alpha", FamilyShared = true }], [Item("10", "Alpha")]));
             Assert.False(LibraryRefresh.SameGames(null, []));
         }
     }

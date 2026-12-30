@@ -132,6 +132,9 @@ namespace Scarlett.Services.Library
             && Path.GetFileName(exe).Equals(RecompLauncherInstalls.Program, StringComparison.OrdinalIgnoreCase)
                 ? (exe, RecompLauncherInstalls.DataFolder(exe, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), File.Exists)) : null;
 
+        /// <summary>RecompLauncher is on this PC.</summary>
+        internal static bool HasRecompLauncher => RecompLauncher() != null;
+
         /// <summary>
         /// The time played RecompLauncher has for each of its games, by id. Empty while its games aren't listed; null when
         /// its file can't be read just now.

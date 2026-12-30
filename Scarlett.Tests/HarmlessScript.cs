@@ -244,6 +244,13 @@ namespace Scarlett.Tests
             $statics = @('[IO.Path]::GetFileName', '[IO.Path]::GetPathRoot', '[IO.File]::ReadAllText', '[regex]::Escape', '[Math]::Max', '[Math]::Min', '[Diagnostics.Stopwatch]::StartNew', '[guid]::NewGuid', '[Runtime.InteropServices.Marshal]::GetLastWin32Error')
             # From types the script itself compiles: with a stand-in for Add-Type there is no such type to call.
             if ($stubs -contains 'Add-Type') { $statics += '[ScarlettNewDev]::UpdateDriverForPlugAndPlayDevices', '[Scarlett.Awake]::SetThreadExecutionState' }
+            # Windows Update's, whose objects are the test's own with a stand-in for New-Object, and what the script sets on them.
+            $settable = @()
+            if ($stubs -contains 'New-Object') {
+                $methods += 'CreateUpdateSearcher', 'Search', 'Add', 'CreateUpdateDownloader', 'BeginDownload', 'EndDownload', 'Download', 'CreateUpdateInstaller', 'BeginInstall', 'EndInstall', 'Install', 'GetProgress', 'GetUpdateResult', 'CleanUp'
+                $statics += '[Runtime.InteropServices.Marshal]::ThrowExceptionForHR'
+                $settable = '$session.ClientApplicationID', '$downloader.Updates', '$installer.Updates', '$installer.AllowSourcePrompts', '$installer.ForceQuiet'
+            }
             $types = @('string', 'int', 'uint32', 'ordered', 'pscustomobject', 'void', 'ref')
             $never = @('TypeDefinitionAst', 'BaseCtorInvokeMemberExpressionAst', 'UsingStatementAst', 'ConfigurationDefinitionAst', 'DynamicKeywordStatementAst', 'AttributeAst')
             # Setting one of these fails, and the script goes on with what PowerShell has in it ($home: the user's folder).
@@ -386,7 +393,7 @@ namespace Scarlett.Tests
                             if ($a.VariablePath.IsDriveQualified -and -not (IsHarmlessVariable $a)) { Refuse $a 'a variable that is a drive''s' }
                         }
                         'AssignmentStatementAst' {
-                            if (HasMember $a.Left) { Refuse $a 'a property set on an object' }
+                            if ((HasMember $a.Left) -and $settable -notcontains $a.Left.Extent.Text) { Refuse $a 'a property set on an object' }
                             CheckSet $a @(LeftNames $a.Left)
                         }
                         'ForEachStatementAst' { CheckSet $a @(Plain $a.Variable) }

@@ -247,13 +247,14 @@ namespace Scarlett.Surfaces
             // on the same point (the session's registry keeps them across a rebuild); the row follows when they change.
             HomeShelves.Register(registry);
             host.Lifetime.On(() => plugins.ShelvesChanged += Build, () => plugins.ShelvesChanged -= Build, "PluginHost.ShelvesChanged");
-            _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
+            _model = new HomeViewModel(HomeFeed.QuickResumeGames, HomeFeed.Recent, () => SettingsStore.Data.RecentCount,
                 () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary,
                 mediaPrevious: () => StepHomeMedia(-1), mediaNext: () => StepHomeMedia(1), mediaOpen: () => OpenHomeMediaAt(_homeMedia.SelectedIndex));
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
             PlayButton.Background = PrimaryBrush();
+            host.Lifetime.On(() => OngoingStart.Changed += StartChanged, () => OngoingStart.Changed -= StartChanged, "OngoingStart.Changed (Home)");
             HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             HeroTitle.OpacityTransition = new ScalarTransition { Duration = Motion.Fast };
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
@@ -479,7 +480,9 @@ namespace Scarlett.Surfaces
                 game = _model.Selected;
             }
             if (game == null) return;
-            if (HomeFeed.RunState(game) != GameRunState.Closed) hints.Add(("X", L10n.Get("CloseGame")));
+            var state = HomeFeed.RunState(game);
+            if (state == GameRunState.Starting) hints.Add(("X", CancelLabel));
+            else if (state != GameRunState.Closed) hints.Add(("X", L10n.Get("CloseGame")));
             if (CanSuspend(game)) hints.Add(("Y", L10n.Get("Suspend")));
         }
 
@@ -543,9 +546,11 @@ namespace Scarlett.Surfaces
                 // Plugins' shelves show the games they last gave; each plugin is asked for a fresh list in the background.
                 _plugins.ShowLists(Plugins.PluginListKind.Shelf);
                 Presented?.Invoke();
+                FollowStart();
             }
             else
             {
+                FollowStart();
                 StopHomeRowMotion();
                 _heroKey = null;
                 _heroRequest++;
@@ -660,6 +665,8 @@ namespace Scarlett.Surfaces
                 CloseTile(t);
             }
             _tiles.Clear();
+            _startTile = null;
+            _startBadge = _cancelBadge = null;
             EmptyText.Visibility = _model.Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             // A layout without the row: no tiles are built for it (RowHost isn't in the tree); the hero still follows.
             if (_rowAway)
@@ -681,7 +688,8 @@ namespace Scarlett.Surfaces
                     held.Cartridge = cartridge;
                     held.Ring = ring;
                     _ = LoadCartridgeAsync(game, src => drawing.Source = src);
-                    Border? badge = gi < _model.QuickResumeInRow ? RunBadge(game, _tileScale) : null;
+                    Border? badge = gi < _model.QuickResumeInRow ? RunBadge(game, _tileScale)
+                        : HomeFeed.RunState(game) == GameRunState.Starting ? _startBadge = StateBadge("\uE768", Palette.Text, StartText(), _tileScale) : null;
                     if (badge != null) { held.Badge = badge; shape.Children.Add(badge); }
                     // The ring's fade is the compositor's from here: to XAML it is simply there.
                     ring.Element.Opacity = 1;
@@ -735,6 +743,7 @@ namespace Scarlett.Surfaces
                     tile.Badge = RunBadge(game, _tileScale);
                     root.Children.Add(tile.Badge);
                 }
+                else if (HomeFeed.RunState(game) == GameRunState.Starting) AddStartBadges(tile, root);
             }
 
             var libRoot = new Grid
@@ -797,13 +806,14 @@ namespace Scarlett.Surfaces
             if (index < 0) return;
             if (mouse)
             {
+                bool cancels = OnCancel(index, at);
                 PointTile(index);
-                HomeInput(PadButton.A);
+                HomeInput(cancels ? PadButton.X : PadButton.A);
                 return;
             }
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
-            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
+            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(OnCancel(index, at) ? PadButton.X : PadButton.A);
             else
             {
                 _model.Run(HomeViewModel.Select, index);
@@ -1147,10 +1157,11 @@ namespace Scarlett.Surfaces
             var text = HomeFeed.RunState(g) switch
             {
                 GameRunState.Suspended => L10n.Get("SuspendedResumesRightWhereYouLeftOff"),
+                GameRunState.Starting when OngoingStart.Current is { } start => HomeFeed.StartLine(start),
                 GameRunState.Running => L10n.Get("RunningInTheBackground") + (_feed.PausedKey == g.Key ? L10n.Get("Paused2") : ""),
                 _ => g.LastPlayed > 0 ? L10n.Get("LastPlayed2") + Ago(g.LastPlayed) : L10n.Get("NotPlayedYet"),
             };
-            text += HeroPowerLine(g);
+            if (!OngoingStart.GoesOn(g.Key)) text += HeroPowerLine(g);
             var activity = _friends.Activity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
             _heroFriendLine = activity != null;
@@ -1436,6 +1447,7 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
+                if (tile == _startTile) PlaceCancel(i == _model.Index && rowHasCursor);
                 if (tile.Badge != null)
                     tile.Badge.MaxWidth = Math.Max(0, tile.Compact.Width - RunBadgeInset * 2 * _tileScale);
                 if (tile.Glow != null)
@@ -1814,15 +1826,20 @@ namespace Scarlett.Surfaces
         private static Border RunBadge(Game g, double tileScale)
         {
             bool running = HomeFeed.RunState(g) == GameRunState.Running;
+            return StateBadge(running ? "\uE768" : "\uE769", running ? Palette.Accent : Palette.Text, L10n.Get(running ? "Running" : "Suspended"), tileScale);
+        }
+
+        private static Border StateBadge(string glyph, Windows.UI.Color ink, string text, double tileScale)
+        {
             var icon = new FontIcon
             {
-                Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption * tileScale,
-                Foreground = running ? Green : new SolidColorBrush(Palette.Text),
+                Glyph = glyph, FontSize = TypeRamp.Caption * tileScale,
+                Foreground = ink == Palette.Accent ? Green : new SolidColorBrush(ink),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             var label = new TextBlock
             {
-                Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption * tileScale, FontWeight = TypeRamp.SemiBold,
+                Text = text, FontSize = TypeRamp.Caption * tileScale, FontWeight = TypeRamp.SemiBold,
                 Foreground = new SolidColorBrush(Palette.Text), TextTrimming = TextTrimming.CharacterEllipsis,
             };
             Grid.SetColumn(label, 1);
@@ -2384,6 +2401,7 @@ namespace Scarlett.Surfaces
         /// <summary>Close a running or suspended game right away, after a warning about unsaved progress.</summary>
         private void CloseGameWithWarning(Game g)
         {
+            if (HomeFeed.RunState(g) == GameRunState.Starting) { _host.CancelStart(); return; }
             if (HomeFeed.RunState(g) == GameRunState.Closed || ThemePreview.Holds(PreviewGate.Close)) return;
             _host.Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), async () =>
             {
@@ -2406,6 +2424,7 @@ namespace Scarlett.Surfaces
             if (HomeFeed.RunState(g) != GameRunState.Closed && ThemePreview.Holds(PreviewGate.Resume)) return;
             switch (HomeFeed.RunState(g))
             {
+                case GameRunState.Starting: _host.StartGame(g); break; // its loading screen again
                 case GameRunState.Running:
                     if (_feed.TryReturnToRunning(g)) break;
                     DebugLogger.Log($"[Home] {g.Name} has no window left: opening its page to start it");

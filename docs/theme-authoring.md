@@ -992,6 +992,9 @@ yet.
 Smart primitives: `rail`, `searchBar`, `coverGrid` (the Library's own). Feeds: `library.sections`, `library.section`,
 `library.counts`, `library.tiles` (a list of items: games, one per tile the grid shows), `library.sort`,
 `library.store`, `library.stores`. The Library has no place feed for its grid's pick, which the grid keeps itself.
+A player can have Emulated open with its systems (Settings → Library): `library.tiles` then lists those until
+`library.open` opens one, with the system's name as `title`, its number of games as `subtitle` and one drawing for
+`art.cover`, `art.wide` and `art.square`, always shown whole.
 
 | Action | Argument | Required |
 | --- | --- | --- |
@@ -1134,14 +1137,15 @@ Drawn inside the game page's `gamepage.launch`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
-| `launch.stage` | the stage line | no | |
-| `launch.progress` | the bar | no | |
-| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all seven actions below |
+| `launch.stage` | the stage line, and under it at times small ones: how long the start has taken (Experimental channel) and the game's Steam Cloud saves | no | |
+| `launch.progress` | the bar. On the Experimental channel it shows only while something says how far it is | no | |
+| `launch.prompt` | the card with a question: a launcher's prompt relayed, what Steam asks, or which version to play. Its options stand below each other and scroll when there are many | yes | all actions below |
 | `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 
 Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
 Required (each depends on the launch, not the layout): `launch.cancel`, `launch.prompt.previous`, `launch.prompt.next`,
-`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; and `launch.mouse-controls`. What its code needs: every part placed exactly
+`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; `launch.mouse-controls`, `launch.home`,
+`launch.launcher.show` and `launch.details` (Scarlett draws Details itself, at the top right). What its code needs: every part placed exactly
 once, and `"start"` naming the prompt's ID, `prompt`.
 
 ### Settings (`settings`, `layouts/settings.json`)

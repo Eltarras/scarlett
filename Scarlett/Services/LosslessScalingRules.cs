@@ -610,6 +610,18 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Whether the settings already hold what a start would make them hold: a Lossless Scaling that runs is left running
+        /// then. With Auto Scale it may be scaling the game by now, and closing it would stop that for nothing.
+        /// </summary>
+        public static bool HeldAtStart(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg) =>
+            AtStart(settingsXml, exePath, windowTitle, multiplier, lsfg) switch
+            {
+                LosslessAtStart.HasIt => true,
+                LosslessAtStart.Write => WithFrameGeneration(settingsXml, exePath, windowTitle, multiplier, lsfg) is { Problem: null, Changed: false },
+                _ => false,
+            };
+
+        /// <summary>
         /// Lossless Scaling's settings text with frame generation set for a game, in the profile it uses for the game (see
         /// <see cref="ProfileFor"/>). N×: FrameGeneration LSFG3 or LSFG4, LSFG3Mode1 FIXED, LSFG3Multiplier N and DrawFps false
         /// (Scarlett's overlay shows the frame rates instead). Off: FrameGeneration Off, the rest left as it is. Nothing

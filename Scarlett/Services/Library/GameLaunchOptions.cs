@@ -36,12 +36,12 @@ namespace Scarlett.Services.Library
             };
         }
 
-        internal static string LegendaryCommand(Game game, string options, bool skipVersionCheck = false)
+        internal static string LegendaryCommand(Game game, string options, bool skipVersionCheck = false, bool offline = false)
         {
             // AppName comes from the Epic manifest. Keep it a single argument and put game options after the separator.
             if (game.SourceId.Length == 0 || !game.SourceId.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
-            return $"launch{(skipVersionCheck ? " --skip-version-check" : "")} -- {game.SourceId} {options}";
+            return $"launch{(skipVersionCheck ? " --skip-version-check" : "")}{(offline ? " --offline" : "")} -- {game.SourceId} {options}";
         }
 
         // ACTIVATEOPTIONS: no error dialog, no splash screen, not brought to the foreground.

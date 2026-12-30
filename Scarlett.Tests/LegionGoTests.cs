@@ -154,6 +154,19 @@ namespace Scarlett.Tests
             Assert.Null(LegionButtons.Decode(LegionControllerKind.Detachable, new byte[] { 0x04, 0x3C, 0x74 }));
         }
 
+        [Fact]
+        public void ALayoutItCantReadIsLoggedOnceByItsHeader()
+        {
+            var unread = new LegionButtons.UnreadHeaders();
+            Assert.Equal("04 3C 77", unread.First(GoReport(0x80, kind: 0x77)));
+            Assert.Null(unread.First(GoReport(0x00, kind: 0x77)));
+            Assert.Null(unread.First(new byte[] { 0x04, 0x3C }));
+            // The controller reports all the time: never more than a few lines, whatever it sends.
+            int lines = 1;
+            for (int i = 0; i < 200; i++) if (unread.First(GoReport(0x00, kind: (byte)i)) != null) lines++;
+            Assert.Equal(LegionButtons.UnreadHeaders.Most, lines);
+        }
+
         [Theory]
         [InlineData(0x80, "Y1")]
         [InlineData(0x40, "Y2")]

@@ -14,5 +14,6 @@ namespace Scarlett.Models
     [JsonSerializable(typeof(Scarlett.Services.Library.AchievementLedgerData))]
     [JsonSerializable(typeof(Scarlett.Services.SaveBackups.SaveBackupState))]
     [JsonSerializable(typeof(Dictionary<string, Scarlett.Services.Library.XboxTitleLookup>))]
+    [JsonSerializable(typeof(Dictionary<string, Scarlett.Services.Library.StoreAppAnswer>))]
     internal partial class ScarlettJsonContext : JsonSerializerContext { }
 }

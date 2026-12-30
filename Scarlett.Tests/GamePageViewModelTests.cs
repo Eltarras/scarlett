@@ -195,6 +195,24 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGameTheFamilySharesIsInstalledAndCanStillBeBought()
+        {
+            var h = new Harness();
+            var shared = Item("Hades", GameSource.Steam);
+            shared.FamilyShared = true;
+            var entry = Entry("Hades", owned: new[] { shared });
+            h.Entries.Add(entry);
+            h.Model.Open(entry, Product("Hades", ForSale(GameSource.Steam, 25), ForSale(GameSource.Epic, 20)), null);
+            Assert.Equal(new[] { "Steam Owned", "Epic NotOwned", "Steam NotOwned" }, h.Copies());
+            Assert.Equal(GamePageButton.Install, h.Model.MainButton);
+
+            // With a copy of your own, only what you have is listed.
+            entry.Owned.Insert(0, Item("Hades", GameSource.Epic));
+            h.Model.Open(entry, Product("Hades", ForSale(GameSource.Steam, 25), ForSale(GameSource.Epic, 20)), null);
+            Assert.Equal(new[] { "Epic Owned", "Steam Owned" }, h.Copies());
+        }
+
+        [Fact]
         public void AStoreGameIsSoldCheapestFirst()
         {
             var h = new Harness();

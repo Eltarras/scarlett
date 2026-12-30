@@ -5,7 +5,12 @@ using System;
 namespace Scarlett.Surfaces
 {
     /// <summary>A game as Home's main button and Quick Resume see it.</summary>
-    internal enum GameRunState { Closed, Running, Suspended }
+    internal enum GameRunState
+    {
+        Closed, Running, Suspended,
+        /// <summary>Its start goes on while the player is on Home or elsewhere (<see cref="OngoingStart"/>).</summary>
+        Starting,
+    }
 
     /// <summary>
     /// What pressing A (or a tap) on a game or app does on Home and in the Library, and what the prompt calls it: Settings
@@ -34,11 +39,12 @@ namespace Scarlett.Surfaces
         {
             GameRunState.Running => "ReturnToGame",
             GameRunState.Suspended => "Resume",
+            GameRunState.Starting => "Show",
             _ => Starts(state, settings, needsUpdate) && !game.IsApp ? "Play" : "Open",
         };
 
         /// <summary>The string for the first row of ≡ Options, which starts the game or resumes a suspended one.</summary>
         public static string OptionsLabel(Game game, GameRunState state) =>
-            state == GameRunState.Suspended ? "Resume" : game.IsApp ? "Open" : "Play";
+            state == GameRunState.Suspended ? "Resume" : state == GameRunState.Starting ? "Show" : game.IsApp ? "Open" : "Play";
     }
 }
