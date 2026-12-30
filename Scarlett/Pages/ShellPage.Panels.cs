@@ -6,6 +6,7 @@ using Scarlett.Surfaces;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Pages
 {
