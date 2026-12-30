@@ -213,7 +213,7 @@ namespace Scarlett.Services.Library
         }
 
         // "Hades II" and "HADES II™" represent the same Library entry.
-        private static string TitleKey(string title) =>
+        internal static string TitleKey(string title) =>
             new string(title.ToLowerInvariant().Replace("™", "").Replace("®", "").Where(char.IsLetterOrDigit).ToArray());
     }
 }

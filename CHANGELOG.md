@@ -30,6 +30,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Installed Steam demos and playtests are in the library.** Scarlett left them out, since Steam doesn't count them as games.
+  They now start, update and uninstall like your other Steam games, and stay apart from the full game: where Steam gives both
+  the same name, Scarlett adds "Demo" or "Playtest". One without artwork of its own gets the full game's. Demos you haven't
+  installed aren't listed. Not tried on a handheld yet. Reported by Vespira on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
