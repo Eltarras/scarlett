@@ -1,6 +1,7 @@
 using Scarlett.Services.Library;
 using System;
 using System.IO;
+using System.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -65,7 +66,7 @@ namespace Scarlett.Tests
             var config = Directory.CreateDirectory(Path.Combine(_folder, "userdata", "39734273", "config")).FullName;
             File.WriteAllText(Path.Combine(config, "localconfig.vdf"),
                 "\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { \"10\" { \"Playtime\" \"5\" } } } } } }");
-            Assert.Equal(new[] { "10" }, SteamArtFolder.PlayedBy(_folder, Account));
+            Assert.Equal(new[] { "10" }, SteamArtFolder.PlayedBy(_folder, Account).Order());
             Assert.Empty(SteamArtFolder.PlayedBy(_folder, Other));
             Assert.Empty(SteamArtFolder.PlayedBy(_folder, "not a SteamID"));
         }
