@@ -36,6 +36,9 @@ namespace Scarlett.Services
         /// <summary>What Steam asks in it, by Steam's own word (<see cref="LaunchMonitor.SteamAsks"/>).</summary>
         internal SteamQuestion Asks { get; init; }
 
+        /// <summary>Windows' own administrator prompt (<see cref="AdminPrompt"/>): it is brought forward, not shown over the loading screen.</summary>
+        internal bool Permission { get; init; }
+
         public bool Native => Buttons.Count > 0;
     }
 
@@ -242,6 +245,9 @@ namespace Scarlett.Services
         /// <summary>What Steam asked the player at the last look, by its log.</summary>
         internal SteamQuestion SteamAsks { get; private set; }
 
+        /// <summary>Windows' administrator prompt during this launch, watched since before the start.</summary>
+        internal AdminPrompt? Admin { get; init; }
+
         /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
         internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
 
@@ -321,6 +327,15 @@ namespace Scarlett.Services
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
+            // Windows asks whether something may start as administrator: nothing goes on until the player has answered, so no
+            // clock runs meanwhile. A game's own launcher can ask with its window open: handing over to that would cover it.
+            Admin?.Look(_processes);
+            if (Admin is { Waiting: true })
+            {
+                _lastNewsAt = DateTime.UtcNow;
+                (_gameGoneAt, _windowSeenAt) = (null, null);
+                return new LaunchStage(L10n.Get("WindowsAsksForPermission"), 0.3, IntPtr.Zero, AdminPrompt.Card);
+            }
             if (gameWindow != IntPtr.Zero)
             {
                 // Wait a beat once the window shows so we don't reveal a half-drawn splash.
@@ -379,6 +394,12 @@ namespace Scarlett.Services
                         Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
             }
             else _gameGoneAt = null;
+
+            // The player didn't allow it. Only with nothing else going on: a launcher may go on without what it asked for, or
+            // have something to say about it itself.
+            if (Admin is { NotAllowed: true } && gamePids.Count == 0 && _folderLaunchers.Count == 0 && running.Count == 0 && !_xboxScreen
+                && !updating && _progressDialog == null && prompt is not ({ Native: true } or { Alert: true }))
+                return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null, Failure: L10n.Format("0NotStartedNoPermission", _game.Name));
 
             // The player cancelled what Steam asked (its license, say): Steam ended the start, and nothing more comes.
             if (SteamLog is { GivenUp: true } log && gamePids.Count == 0 && _folderLaunchers.Count == 0 && prompt is not { Native: true })
@@ -591,7 +612,8 @@ namespace Scarlett.Services
             }
             var launchers = new Dictionary<uint, DateTime?>();
             var parents = new Dictionary<uint, uint>();
-            foreach (var (pid, parent, name) in RunningProcesses())
+            _processes = RunningProcesses();
+            foreach (var (pid, parent, name) in _processes)
             {
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
                 parents[pid] = parent;
@@ -729,6 +751,8 @@ namespace Scarlett.Services
             return ProcessLineage.ParentOf(pid);
         }
 
+        /// <summary>Every process of the last snapshot.</summary>
+        private List<(uint Pid, uint Parent, string Name)> _processes = new();
         private readonly HashSet<uint> _loggedProcesses = new();
         private readonly HashSet<IntPtr> _xboxAppNoted = new();
         /// <summary>The title's own processes in the last snapshot: not launchers, and not helpers in its folder.</summary>
