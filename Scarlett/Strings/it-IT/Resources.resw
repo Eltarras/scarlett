@@ -13687,4 +13687,24 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Nessuna finestra del launcher da mostrare</value>
     <comment>LaunchSurface.Away.cs — notification: Y was pressed on the loading screen, but no launcher has a window to show</comment>
   </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>Non avviato</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game whose start failed</comment>
+  </data>
+  <data name="0DidntStart" xml:space="preserve">
+    <value>{0} non si è avviato</value>
+    <comment>LaunchSurface.Ends.cs — title of the card on the loading screen when a start failed. {0} = the game</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Ignora</value>
+    <comment>HomeSurface.Start.cs — X on the tile of a game whose start failed: the word about it goes</comment>
+  </data>
+  <data name="0StartedAnyway" xml:space="preserve">
+    <value>{0} si è avviato comunque</value>
+    <comment>LaunchSurface.Ends.cs — a start the player cancelled came up all the same. {0} = the game</comment>
+  </data>
+  <data name="StartedAnywayText" xml:space="preserve">
+    <value>Hai annullato, ma l'avvio era già in corso.</value>
+    <comment>LaunchSurface.Ends.cs — under 0StartedAnyway, with the choices Play and Close game</comment>
+  </data>
 </root>

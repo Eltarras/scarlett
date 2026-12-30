@@ -378,6 +378,8 @@ namespace Scarlett.Pages
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
+        void IShellHost.Offer(string title, string text, params (string Label, Action Do)[] choices) => Offer(title, text, choices);
+
         void IShellHost.ShowToast(string text, NoticeKind kind) => ShowToast(text, kind);
 
         void IShellHost.HideToast() => _notice.Hide();

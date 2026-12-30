@@ -49,6 +49,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   start, for example through a game's preset. A sign-in or another window that needs you is now offered while Epic is still
   signing in or Steam changes accounts. A game that hands over to a launcher that was already open gets two minutes instead
   of half a minute before Scarlett says it closed. Not tried on a handheld yet.
+- **A game that doesn't start says why until you have seen it.** The reason used to show for a few seconds on the game's page.
+  It now stays on the loading screen, with **Try again** on A. If you went Home meanwhile (Experimental), the game's tile says
+  "Didn't start", and A there shows the reason.
+- **A start you cancelled is still watched for up to ten minutes.** Scarlett can't take back what Steam or another launcher was
+  already asked for. If the game comes up all the same, Scarlett says so and offers **Play** and **Close game**; until now you
+  weren't told, and Scarlett didn't come back when you closed it. Pressing Play again while it is on its way no longer sends a
+  second start. Neither has been tried on a handheld yet.
 - **Experimental: leave the loading screen without stopping the game.** B on the loading screen now goes to Home, and the game
   keeps starting. Its tile there says how long already, or that it needs you; **A** brings the loading screen back and **X**
   cancels the start. Going to another program with Task View or Alt + Tab, or to another of Scarlett's screens, does the same.

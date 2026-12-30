@@ -72,11 +72,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>"Starting · 0:34", or that it needs the player: the badge on a starting game's tile.</summary>
         public static string StartBadge(OngoingStart start) =>
-            start.NeededBy != null ? L10n.Get("NeedsYou") : L10n.Format("StartingFor0", OngoingStart.Time(start.Elapsed));
+            start.Failed ? L10n.Get("DidntStart") : start.NeededBy != null ? L10n.Get("NeedsYou") : L10n.Format("StartingFor0", OngoingStart.Time(start.Elapsed));
 
         /// <summary>The line under the title of a game that is starting.</summary>
         public static string StartLine(OngoingStart start) =>
-            start.NeededBy is { } who ? L10n.Format("0NeedsYouBeforeItStarts", who)
+            start.Failed ? start.Stage
+            : start.NeededBy is { } who ? L10n.Format("0NeedsYouBeforeItStarts", who)
             : start.Stage.Length == 0 ? StartBadge(start) : StartBadge(start) + "  ·  " + start.Stage;
 
         public void ReturnToRunning(Game g)

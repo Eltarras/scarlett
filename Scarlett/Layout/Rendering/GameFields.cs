@@ -21,6 +21,7 @@ namespace Scarlett.Layout.Rendering
             {
                 GameRunState.Suspended => L10n.Get("SuspendedResumesRightWhereYouLeftOff"),
                 // Without the time: these fields are read when something changes, not every second.
+                GameRunState.Starting when OngoingStart.Current is { Failed: true } failed => failed.Stage,
                 GameRunState.Starting => OngoingStart.Current is { NeededBy: { } who } ? L10n.Format("0NeedsYouBeforeItStarts", who) : L10n.Get("Starting"),
                 GameRunState.Running => L10n.Get("RunningInTheBackground") + (pausedKey() == g.Key ? L10n.Get("Paused2") : ""),
                 _ => LastPlayed(g),
@@ -31,7 +32,7 @@ namespace Scarlett.Layout.Rendering
             {
                 GameRunState.Running => L10n.Get("Running"),
                 GameRunState.Suspended => L10n.Get("Suspended"),
-                GameRunState.Starting => L10n.Get(OngoingStart.Current?.NeededBy != null ? "NeedsYou" : "Starting"),
+                GameRunState.Starting => L10n.Get(OngoingStart.Current is { Failed: true } ? "DidntStart" : OngoingStart.Current?.NeededBy != null ? "NeedsYou" : "Starting"),
                 _ => null,
             });
 
