@@ -377,7 +377,7 @@ namespace Scarlett.Services.Streaming
                 if (answer?.Status != 204) return (false, answer?.Status);
                 await Task.Delay(TimeSpan.FromSeconds(1.5), ct); // it writes what it was given
             }
-            finally { await EndAsync(moonlight); } // its window stays however it went
+            finally { await Moonlight.EndAsync(moonlight); } // its window stays however it went
             return (await MoonlightPairedAsync(host, ct), 204);
         }
 
@@ -387,24 +387,12 @@ namespace Scarlett.Services.Streaming
             ChildProcessJob.Add(list, "Moonlight, looking");
             try
             {
-                // Asked, not waited for: one that has ended can stay behind without Windows ever saying so (seen in a VM), which took all of the time here.
+                // Asked for its exit code, not waited for: one that hangs while it exits never goes by itself (ToolProcess).
                 for (var until = DateTime.UtcNow + TimeSpan.FromSeconds(20); !list.HasExited; await Task.Delay(150, ct))
                     if (DateTime.UtcNow >= until) return false;
                 return list.ExitCode == 0;
             }
-            finally { await EndAsync(list); }
-        }
-
-        /// <summary>Ends a Moonlight started here: asked to first, so it keeps what it learned.</summary>
-        private static async Task EndAsync(Process moonlight)
-        {
-            try
-            {
-                if (!moonlight.HasExited && GameSession.RequestClose(new HashSet<int> { moonlight.Id }) > 0)
-                    for (int i = 0; i < 12 && !moonlight.HasExited; i++) await Task.Delay(250);
-                if (!moonlight.HasExited) moonlight.Kill();
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } // gone meanwhile
+            finally { await Moonlight.EndAsync(list); }
         }
 
         // ── Asking ──────────────────────────────────────────────────────
