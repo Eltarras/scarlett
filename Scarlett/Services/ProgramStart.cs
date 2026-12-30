@@ -10,9 +10,10 @@ namespace Scarlett.Services
     /// <summary>
     /// Starts a program the way Process.Start does through Windows' shell (the same flags, on a thread of its own), with
     /// the window that asks for it. A program that needs administrator rights makes Windows ask the player first, and Windows
-    /// shows that prompt at once only when the asking window is in front: without a window it leaves the prompt as a blinking
-    /// taskbar button, and Windows' full screen experience has no taskbar. Process.Start passes a window only together with
-    /// the shell's own error messages, which would come up behind the loading screen.
+    /// shows that prompt at once only when the asking window is in front. Microsoft asks for the window: without one the
+    /// prompt may stay a blinking taskbar button, which Windows' full screen experience doesn't show. (In a Windows 11 VM,
+    /// 30 December 2026, it came up in front without one too.) Process.Start passes a window only together with the shell's
+    /// own error messages, which would come up behind the loading screen.
     /// The call returns once the player has answered, so it must not run on the UI thread: the loading screen would freeze.
     /// </summary>
     internal static class ProgramStart
