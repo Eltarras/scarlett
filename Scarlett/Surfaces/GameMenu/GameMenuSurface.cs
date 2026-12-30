@@ -1483,12 +1483,13 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Desktop mode, after a question over the menu. Scarlett leaves Xbox mode (Windows may ask to confirm) and stays
         /// in the background for Quick access (DesktopMode); nothing closes a game, so over a game the menu first hands the
-        /// game the screen, still paused, and the question says the game keeps running.
+        /// game the screen, still paused, and the question says the game keeps running. It also says that Scarlett does, and
+        /// where to close it (<see cref="DesktopQuestions"/>).
         /// </summary>
         private void MenuAskDesktopMode()
         {
             bool game = !_menuHome && _menuGame != null;
-            string text = game ? L10n.Format("DesktopModeKeepsGameRunning0", _menuGame!.Name) : "";
+            string text = string.Join(" ", DesktopQuestions.Switch(game).Select(key => L10n.Format(key, _menuGame?.Name)));
             AskInMenu(L10n.Get("SwitchToDesktopMode2"), text, L10n.Get("SwitchToDesktop"), () =>
             {
                 if (_menuHome) HideGameMenu();
@@ -5200,7 +5201,9 @@ namespace Scarlett.Surfaces
                     Row(body, RowKind.Switch, L10n.Get("Mute"), st => OnOff(Bool(Obj(st, "sys"), "mute") == true), null, _ => MenuToggleMute(),
                         on: st => Bool(Obj(st, "sys"), "mute") == true);
                 });
-                if (PowerService.Supported && Services.Devices.Handheld.Current.ChargeLimit is { } charge)
+                void BatteryCard()
+                {
+                    if (!PowerService.Supported || Services.Devices.Handheld.Current.ChargeLimit is not { } charge) return;
                     AddCard(L10n.Get("Battery"), body =>
                     {
                         var limits = charge.Choices;
@@ -5209,6 +5212,10 @@ namespace Scarlett.Surfaces
                             i => MenuSetChargeLimit(limits[i]),
                             MenuChargeLimitLabel, L10n.Get(charge.DescriptionKey));
                     });
+                }
+                // On the card it comes under Power, so that Close Scarlett is in view on a handheld's screen at the largest
+                // Interface size too. Full screen the cards stand side by side, as they were.
+                if (!narrow) BatteryCard();
                 AddCard(L10n.Get("PowerCard"), body =>
                 {
                     // The quick menu hands the game its focus back first, so sleep finds it in front and freezes it as usual,
@@ -5251,6 +5258,7 @@ namespace Scarlett.Surfaces
                     }
                     Row(body, RowKind.Button, L10n.Get("TaskManager"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null, icon: "");
                 });
+                if (narrow) BatteryCard();
                 AddCard("Scarlett", body =>
                 {
                     if (_menuHome && DeviceProfile.IsLivingRoom)

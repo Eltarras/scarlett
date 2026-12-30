@@ -8368,6 +8368,14 @@ X / Y · X / Y
     <value>{0} 会继续在桌面上运行，不会丢失任何内容。</value>
     <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>Scarlett 会在后台继续运行。要关闭它，请在桌面上打开 Quick access，然后选择“系统”→“关闭 Scarlett”。</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>已挂起的游戏会保持挂起，直到你再次打开 Scarlett。如果在此之前重启或关闭设备，这些游戏会直接关闭而不保存。</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
+  </data>
   <data name="CommandCenterEdit" xml:space="preserve">
     <value>编辑</value>
     <comment>Surfaces/GameMenu — the hint beside the Menu button on Quick access's Command Center tab: Menu starts arranging its tiles</comment>
