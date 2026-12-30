@@ -5672,7 +5672,7 @@ Menu · M    View · V</value>
     <value>Raccolta → Emulati si apre con un riquadro per ogni sistema. Con l'opzione disattivata mostra tutti i giochi emulati in un unico elenco.</value>
   </data>
   <data name="AllEmulatedGames" xml:space="preserve">
-    <value>Tutti i giochi emulati</value>
+    <value>Tutti gli emulati</value>
   </data>
   <data name="OtherSystems" xml:space="preserve">
     <value>Altri sistemi</value>

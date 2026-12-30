@@ -2852,7 +2852,7 @@
     <value>Библиотека → Эмуляция открывается с плиткой для каждой системы. При выключении все эмулированные игры показаны одним списком.</value>
   </data>
   <data name="AllEmulatedGames" xml:space="preserve">
-    <value>Все эмулированные игры</value>
+    <value>Все эмулированные</value>
   </data>
   <data name="OtherSystems" xml:space="preserve">
     <value>Другие системы</value>

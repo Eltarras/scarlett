@@ -799,7 +799,7 @@
     <value>Biblioteca → Emulados se abre con una tarjeta para cada sistema. Desactivado muestra todos los juegos emulados en una sola lista.</value>
   </data>
   <data name="AllEmulatedGames" xml:space="preserve">
-    <value>Todos los juegos emulados</value>
+    <value>Todos los emulados</value>
   </data>
   <data name="OtherSystems" xml:space="preserve">
     <value>Otros sistemas</value>

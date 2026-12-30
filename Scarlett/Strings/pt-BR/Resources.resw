@@ -2839,7 +2839,7 @@
     <value>Biblioteca → Emulados abre com um bloco para cada sistema. Desativado mostra todos os jogos emulados em uma única lista.</value>
   </data>
   <data name="AllEmulatedGames" xml:space="preserve">
-    <value>Todos os jogos emulados</value>
+    <value>Todos os emulados</value>
   </data>
   <data name="OtherSystems" xml:space="preserve">
     <value>Outros sistemas</value>

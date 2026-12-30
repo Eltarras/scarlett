@@ -1028,7 +1028,7 @@ namespace Scarlett.Surfaces
                     Artwork = () => Task.FromResult<string?>(CartridgeArt.SystemPicture(system.Id)),
                 };
             var cover = Cover(section, tile);
-            return new CoverItem { Shape = CoverTileShape.Captioned, Title = cover.Title, Icon = cover.Icon, Tag = cover.Tag };
+            return new CoverItem { Shape = CoverTileShape.Captioned, Title = cover.Title, TitleLines = 2, Icon = cover.Icon, Tag = cover.Tag };
         }
 
         /// <summary>A tile of the grid: a game or app (hidden ones dimmed), a title with its stores, a game's achievements, or an extra.</summary>

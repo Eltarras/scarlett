@@ -74,7 +74,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind Title}" MaxLines="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                            <TextBlock Text="{x:Bind Title}" MaxLines="{x:Bind TitleLines}" TextTrimming="CharacterEllipsis" TextWrapping="{x:Bind TitleWrapping}"
                                        FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
                             <TextBlock Text="{x:Bind Byline}" Visibility="{x:Bind BylineVisibility}" MaxLines="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                        FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextSecondary)}"/>

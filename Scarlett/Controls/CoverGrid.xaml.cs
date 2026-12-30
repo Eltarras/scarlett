@@ -76,6 +76,9 @@ namespace Scarlett.Controls
         /// <summary>A captioned tile: the short mark at the right of its caption ("Installed"); empty for none.</summary>
         public string Mark { get; init; } = "";
         public Visibility BylineVisibility => Byline.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>A captioned tile: how many lines its name may take; two only without a <see cref="Byline"/>, whose room it takes.</summary>
+        public int TitleLines { get; init; } = 1;
+        public TextWrapping TitleWrapping => TitleLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap;
         /// <summary>A glow in its art's colour behind it. A captioned tile whose picture is only a drawing goes without.</summary>
         internal bool Glows { get; init; } = true;
         /// <summary>A captioned tile's caption, under its art.</summary>
