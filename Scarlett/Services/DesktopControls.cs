@@ -203,13 +203,15 @@ namespace Scarlett.Services
         public const string ShellHost = "shellhost.exe";
 
         /// <summary>
-        /// Controller-first programs by file name, for the same reason: the Xbox app, Playnite's full-screen mode, Kodi
-        /// and Moonlight. Steam's Big Picture is steamwebhelper.exe shown full screen (the ordinary Steam window is the
+        /// Controller-first programs by file name, for the same reason: the Xbox app, Playnite's full-screen mode, Kodi,
+        /// Moonlight and RecompLauncher (its source: both its desktop view and its Big Picture mode move with the
+        /// controller). Steam's Big Picture is steamwebhelper.exe shown full screen (the ordinary Steam window is the
         /// same program, which stays a desktop app); see <see cref="ControllerNative"/>.
         /// </summary>
         public static readonly IReadOnlySet<string> ControllerNativePrograms = new HashSet<string>(StringComparer.Ordinal)
         {
             "xboxpcapp.exe", "xboxpcappce.exe", "playnite.fullscreenapp.exe", "kodi.exe", "moonlight.exe",
+            Library.RecompLauncherInstalls.Program,
         };
 
         /// <summary>Steam's browser process, which draws Big Picture as well as the ordinary Steam window.</summary>

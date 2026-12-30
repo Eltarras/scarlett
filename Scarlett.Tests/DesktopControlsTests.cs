@@ -427,6 +427,23 @@ namespace Scarlett.Tests
             Assert.False(Decide(Edge with { ProgramPath = @"C:\Moonlight\Moonlight.exe" }).On);
         }
 
+        [Theory]
+        [InlineData(false)] // its desktop view, an ordinary window
+        [InlineData(true)]  // its Big Picture mode
+        public void RecompLauncherKeepsTheControllerUnlessTurnedOnThere(bool fullScreen)
+        {
+            var launcher = Edge with { ProgramPath = @"C:\Users\P\AppData\Local\RecompLauncher\RecompLauncher.exe", WindowClass = "Tauri Window", FullScreen = fullScreen };
+            var d = Decide(launcher);
+            Assert.False(d.On);
+            Assert.Equal("recomplauncher.exe takes the controller itself", d.Reason);
+            Assert.True(d.CanToggle);
+
+            // For a player who uses the controller as a mouse there.
+            var settings = new DesktopControlsSettings();
+            settings.OnApps.Add("recomplauncher.exe");
+            Assert.True(Decide(launcher, settings).On);
+        }
+
         private static readonly DesktopFacts Start = new()
         {
             ProcessId = 4321, ProgramPath = @"C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe",
