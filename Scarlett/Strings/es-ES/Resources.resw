@@ -2657,6 +2657,14 @@
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} sigue ejecutándose en el escritorio, así que no se pierde nada.</value>
   </data>
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>Scarlett sigue ejecutándose en segundo plano. Para cerrarlo, abre Quick access en el escritorio y elige Sistema → Cerrar Scarlett.</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>Tus juegos suspendidos siguen suspendidos hasta que vuelvas a abrir Scarlett. Si antes reinicias o apagas el dispositivo, se cierran sin guardar.</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
+  </data>
   <data name="CommandCenterEdit" xml:space="preserve">
     <value>Editar</value>
   </data>

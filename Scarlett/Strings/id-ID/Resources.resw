@@ -6641,6 +6641,14 @@
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} tetap berjalan di desktop, jadi tidak ada yang hilang.</value>
   </data>
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>Scarlett tetap berjalan di latar belakang. Untuk menutupnya, buka Quick access di desktop lalu pilih Sistem → Tutup Scarlett.</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>Game yang ditangguhkan tetap ditangguhkan sampai Scarlett dibuka lagi. Jika perangkat dimulai ulang atau dimatikan sebelum itu, game akan ditutup tanpa menyimpan.</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
+  </data>
   <data name="CommandCenterEdit" xml:space="preserve">
     <value>Edit</value>
   </data>
