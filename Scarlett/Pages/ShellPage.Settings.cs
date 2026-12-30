@@ -163,6 +163,7 @@ namespace Scarlett.Pages
                 case nameof(ScarlettSettingsData.AchievementPopups):
                 case nameof(ScarlettSettingsData.HomeQuickResume):
                 case nameof(ScarlettSettingsData.HideEmulatedCartridges):
+                case nameof(ScarlettSettingsData.EmulatedBySystem):
                     Rebuild();
                     break;
                 // Art that wasn't found without a key is looked for again.

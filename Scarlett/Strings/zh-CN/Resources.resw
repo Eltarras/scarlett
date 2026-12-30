@@ -2840,6 +2840,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>将模拟器游戏显示为其平台的卡带或光盘盒。关闭后像其他游戏一样显示封面图。</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>按系统显示模拟器游戏</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>“游戏库 → 模拟器游戏”打开时为每个系统显示一个磁贴。关闭后所有模拟器游戏显示在一个列表中。</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>所有模拟器游戏</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>其他系统</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>所有系统</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} 个系统</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>搜索模拟器游戏</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>搜索 {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>一个列表</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>按系统</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>这是哪台设备？</value>
     <comment>OnboardingPage.xaml.cs</comment>

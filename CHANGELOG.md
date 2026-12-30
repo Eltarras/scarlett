@@ -97,6 +97,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   show. This needs the Steam sign-in under **Settings → Accounts**. What Steam doesn't share stays out: free games, games
   marked private and games their publisher keeps out. Not tried with a real Steam Family yet. Requested by Lightfire32 and
   mrdmp1 on Reddit, the switch by Cryptosporidium96 on Discord.
+- **Emulated games by system.** **Library → Emulated** can open with a tile for each system instead of one long list: A opens
+  a system, B goes back, and **All emulated games** is the first tile. The systems follow the sorting you chose, and the search
+  looks through all emulated games, or through the system you are in. Games whose system Scarlett doesn't know are under
+  **Other systems**. It is off until you turn it on: X in **Library → Emulated**, under **Show**, or **Settings → Library →
+  Display**. If a game has the wrong system, **≡ Options → Platform** changes it; the game keeps its play time and its art. Not
+  tried on a handheld yet. Suggested by Migu on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

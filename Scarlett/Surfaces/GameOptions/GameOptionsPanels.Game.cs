@@ -225,6 +225,33 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
+        /// <summary>A system's name; for a game of none Scarlett knows, the words of its tile in Emulated by system.</summary>
+        private static string PlatformName(EmuPlatform platform) => platform == EmuPlatforms.Other ? L10n.Get("OtherSystems") : platform.Name;
+
+        /// <summary>The system an emulated game is for: every one Scarlett knows, by name, or none of them.</summary>
+        private void OpenPlatform(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            var now = EmuPlatforms.Get(g.Platform);
+            var platforms = EmuPlatforms.ByName();
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Platform"), g.Name, 440);
+            var rows = platforms.Select(platform => new PadRow
+            {
+                Label = PlatformName(platform),
+                Glyph = platform == now ? "\uE73E" : "",
+                Invoke = () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    LibraryService.SetEmulatedPlatform(g, platform);
+                    p.Back?.Invoke();
+                    options.List.RefreshValues();
+                },
+            }).ToList();
+            p.List.SetRows(rows, platforms.IndexOf(now));
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
         private static string BehindScarlettName(BehindScarlettChoice choice) => choice switch
         {
             BehindScarlettChoice.Freeze => L10n.Get("BehindScarlettFreeze"),

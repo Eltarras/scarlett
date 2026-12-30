@@ -76,6 +76,11 @@ namespace Scarlett.Controls
         /// <summary>A captioned tile: the short mark at the right of its caption ("Installed"); empty for none.</summary>
         public string Mark { get; init; } = "";
         public Visibility BylineVisibility => Byline.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>A captioned tile: how many lines its name may take; two only without a <see cref="Byline"/>, whose room it takes.</summary>
+        public int TitleLines { get; init; } = 1;
+        public TextWrapping TitleWrapping => TitleLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        /// <summary>A glow in its art's colour behind it. A captioned tile whose picture is only a drawing goes without.</summary>
+        internal bool Glows { get; init; } = true;
         /// <summary>A captioned tile's caption, under its art.</summary>
         public double CaptionHeight => Metrics.CoverGrid.CaptionHeight;
         /// <summary>Room at the caption's sides, as wide as a card's insets.</summary>
@@ -789,7 +794,7 @@ namespace Scarlett.Controls
         // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none. A captioned tile's
         // glow takes its art's colour and lies behind the whole card, caption included.
         private static string? GlowArt(CoverItem item) =>
-            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
+            item.Glows && item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
 
         // Games that aren't installed keep their glow at rest.
         private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;

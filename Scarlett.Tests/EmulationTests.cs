@@ -449,8 +449,11 @@ namespace Scarlett.Tests
             Assert.False(EmulationScan.Update(game, games[gow]));
 
             game.LaunchTarget = @"C:\old\pcsx2.exe";
+            // The system the player gave it (≡ Options → Platform) is theirs: a later search leaves it.
+            game.Platform = "ps3";
             Assert.True(EmulationScan.Update(game, games[gow]));
             Assert.Equal(pcsx2, game.LaunchTarget);
+            Assert.Equal("ps3", game.Platform);
         }
 
         // ── RetroBat ────────────────────────────────────────────────────

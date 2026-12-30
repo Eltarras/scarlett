@@ -169,7 +169,7 @@ namespace Scarlett.Tests
 
         private static LibraryTileProjection LibraryFields() => new(
             new GameProjection(store: g => "Steam", subtitle: g => "Played " + g.Name, lastPlayed: g => "", playTime: g => null, badge: g => null),
-            extra: tag => tag == LibraryViewModel.AddGameTag ? "Add a game" : "Recent unlocks");
+            extra: tag => tag == LibraryViewModel.AddGameTag ? "Add a game" : "Recent unlocks", count: count => count + " games");
 
         [Fact]
         public void AListOfTheLibrarysTilesValidatesResolvesAndReadsEachTile()
@@ -208,6 +208,13 @@ namespace Scarlett.Tests
             Assert.Equal(new ArtSource(ItemArt.Icon, app), fields.Art(listing.Tiles[2], "art.icon"));
             Assert.Equal(("Add a game", "", false), (fields.Text(listing.Tiles[3], "title"), fields.Text(listing.Tiles[3], "store"), fields.Flag(listing.Tiles[3], "installed")));
             Assert.Null(fields.Art(listing.Tiles[3], "art.cover"));
+            // A system of Emulated's: its name, how many games it has and its own drawing in any shape.
+            var system = new LibraryTile(new EmulatedSystem("snes", "Super Nintendo", 214));
+            Assert.Equal(("Super Nintendo", "214 games", true), (fields.Text(system, "title"), fields.Text(system, "subtitle"), fields.Flag(system, "installed")));
+            Assert.Equal(new ArtSource(ItemArt.Cover, System: "snes"), fields.Art(system, "art.cover"));
+            Assert.Equal(new ArtSource(ItemArt.Wide, System: "snes"), fields.Art(system, "art.wide"));
+            Assert.Null(fields.Art(system, "art.icon"));
+            Assert.Equal("system:snes", ItemKeys.Of(system));
             // Not a tile: nothing.
             Assert.Null(fields.Art(app, "art.cover"));
         }
