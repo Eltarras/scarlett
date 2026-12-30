@@ -84,6 +84,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   also with a search you made, and **B** goes back as before. The first picture is always the game's **original** one, so you
   can undo one kind without resetting the rest. If you choose another picture while a slow one still downloads, the last one
   you chose counts. Not tried on a handheld yet. Suggested by CowpokeMorgan on Reddit.
+- **Steam games you don't own no longer fill the Library.** Scarlett listed every game Steam keeps pictures of on the PC, and
+  Steam keeps those for your Steam Family's games and for other accounts too. With 0.2.9.2 they could all show up at once as
+  if they were yours. When you are signed in to Steam in Scarlett with the account Steam uses, **All games** now has what Steam
+  says you own, what you have played on that account and what is installed. Free games and refunded ones you never played, and
+  games only another account on the PC owns, are left out until you install them. Without the sign-in, Scarlett can't tell
+  them apart and still lists them. Not tried with a real Steam Family yet. Reported by Cryptosporidium96 on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
