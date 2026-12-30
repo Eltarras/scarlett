@@ -64,6 +64,9 @@ namespace Scarlett.Services
         internal int Lost { get; private set; }
         internal int Taken { get; private set; }
 
+        /// <summary>The last look: another window has been in front for a while, and Scarlett stays behind it for now.</summary>
+        internal bool Stays { get; private set; }
+
         /// <param name="firstSinceSignIn">Scarlett's first start since the player signed in to Windows (<see cref="SignInSession"/>).</param>
         internal StartFront(bool firstSinceSignIn) => _firstSinceSignIn = firstSinceSignIn;
 
@@ -78,6 +81,7 @@ namespace Scarlett.Services
         {
             if (hold != StartHold.Locked) _watched += at - _last < MostPerLook ? at - _last : MostPerLook;
             _last = at;
+            Stays = false;
             if (hold != StartHold.None)
             {
                 _since = null;
@@ -104,7 +108,8 @@ namespace Scarlett.Services
                 _first = _afterHold = false;
             }
             var waited = at - _since.Value;
-            if (Over || Taken >= MostTimes || waited < Settled || !Free(window, waited, input)) return false;
+            if (Over || waited < Settled) return false;
+            if (Taken >= MostTimes || !Free(window, waited, input)) { Stays = true; return false; }
             Taken++;
             _since = at; // refused, or lost again at once: the next try waits as long
             return true;

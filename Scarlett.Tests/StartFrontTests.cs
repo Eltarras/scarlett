@@ -134,6 +134,8 @@ namespace Scarlett.Tests
         {
             var start = new Start().Until(60, "ShellHost", "ShellUXFrameWindowClass");
             Assert.Equal(StartFront.MostTimes, start.Asked.Count);
+            Assert.True(new Start().Until(3, "Taskmgr").Front.Stays);
+            Assert.False(new Start().Until(1, "Taskmgr").Front.Stays); // may go by itself yet
         }
 
         [Fact]

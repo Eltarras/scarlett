@@ -46,7 +46,8 @@ namespace Scarlett.Services
                     if (!pressed && !front.Over && at < Longest)
                     {
                         var window = LaunchMonitor.Foreground;
-                        bool locked = MenuFront.Unavailable(window, out string lockedBy);
+                        string lockedBy = "";
+                        bool locked = !inFront && MenuFront.Unavailable(window, out lockedBy);
                         string? taken = locked ? lockedBy : inFront ? null : busy();
                         string described = ForegroundMonitor.Describe();
                         var (program, windowClass) = Split(described);
@@ -60,11 +61,12 @@ namespace Scarlett.Services
                             DebugLogger.Log($"[Start] {at.TotalSeconds:F1} s after Scarlett showed, {described} was in front (it had been in front {(front.FirstInFront == null ? "not once" : "before")}); taken to the front: {came}");
                         }
                         // What it stays behind, once for each: a report then shows whether that was right.
-                        string? why = inFront ? null : hold != StartHold.None ? taken : whose is StartWindow.Other or StartWindow.SignIn ? "a program that may be the player's" : null;
+                        string? why = inFront ? null : hold != StartHold.None ? taken
+                            : !front.Stays ? null : front.Taken >= StartFront.MostTimes ? "it keeps the front" : "it may be the player's";
                         if (why != null && at > StartFront.Settled && leftAlone != described + why)
                         {
                             leftAlone = described + why;
-                            DebugLogger.Log($"[Start] {at.TotalSeconds:F1} s after Scarlett showed: behind {described}, left there ({why})");
+                            DebugLogger.Log($"[Start] {at.TotalSeconds:F1} s after Scarlett showed: behind {described}, left there for now ({why})");
                         }
 
                         if (!inFront) inFrontSince = null;
