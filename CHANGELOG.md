@@ -31,10 +31,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
 - **Desktop controls stay off in RecompLauncher.** RecompLauncher works with the controller by itself, but Scarlett took it
-  for an ordinary desktop program and also used the controller as a mouse and keyboard there. This may be why the
-  controller seemed to stop working in it; we haven't been able to confirm that yet. If you do want desktop controls in
-  RecompLauncher, you can still turn them on there. Not tried with the real RecompLauncher yet. Reported by Vespira on
-  Discord.
+  for an ordinary desktop program and also used the controller as a mouse and keyboard there, so one press could do two
+  things. If you do want desktop controls in RecompLauncher, you can still turn them on there. This doesn't fix a controller
+  that RecompLauncher doesn't react to at all; we are still looking into that. Not tried with the real RecompLauncher yet.
+  Found while looking into a report by Vespira on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
