@@ -45,8 +45,8 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// The games an account has played, by its own <c>localconfig.vdf</c>. One it played but doesn't own is rare (a family
-        /// game that was removed again), and a played one missing from Steam's list may be private or no longer sold.
+        /// The games an account has played, by its own <c>localconfig.vdf</c>. One of them missing from Steam's list may be
+        /// yours all the same (nothing says that Steam lists private ones), so it stays: a family game played once does too.
         /// </summary>
         public static HashSet<string> Played(string localConfig)
         {
