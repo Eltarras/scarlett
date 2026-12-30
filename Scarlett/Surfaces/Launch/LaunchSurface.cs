@@ -306,6 +306,7 @@ namespace Scarlett.Surfaces
                     {
                         FollowPermission(admin, askedBefore);
                         if (admin.Waiting) continue;
+                        steppedAside = false; // the loading screen is back on top; a minimized game has it step aside again
                     }
 
                     if (app)
@@ -865,31 +866,36 @@ namespace Scarlett.Surfaces
             finally { _model.Tell(before); }
         }
 
-        /// <summary>The loading screen steps down first: the prompt then comes up over it, and over a launcher's own window.</summary>
+        /// <summary>The loading screen makes way first: the prompt then comes up over it.</summary>
         private void BringPromptForward(AdminPrompt admin)
         {
-            MakeWayForPrompt(true, coming: true);
+            MakeWayForPrompt(true);
             admin.BringForward();
         }
 
         /// <summary>
-        /// The loading screen is always on top, and Windows' prompt isn't: go below it while it is in front, and back on top
-        /// once it isn't.
+        /// The loading screen is always on top, and Windows' prompt isn't: while the prompt is in front, the loading page is in
+        /// Scarlett's own window, a normal one below it. (Its surface can't go behind the prompt instead: Windows doesn't let a
+        /// program place a window behind one of the system's, seen in the VM.) It goes back on top once the prompt isn't in front.
         /// </summary>
-        /// <param name="coming">The prompt isn't in front yet: it will be brought there next.</param>
-        private void MakeWayForPrompt(bool inFront, bool coming = false)
+        private void MakeWayForPrompt(bool inFront)
         {
             if (inFront == _belowPrompt) return;
             _belowPrompt = inFront;
             if (_loadingWindow == IntPtr.Zero || _surfaced != IntPtr.Zero) return; // nothing of ours is on top
-            if (_loadingSurface?.IsOnScreen == true)
+            if (inFront)
             {
-                if (inFront) _loadingSurface.StepDown(coming ? IntPtr.Zero : _loadingWindow);
-                else _loadingSurface.ReturnOnTop();
-                return;
+                RestoreLoadingPage();
+                if (!App.KeepOnTop) return;
+                App.KeepOnTop = false;
+                LaunchMonitor.SetTopmost(_loadingWindow, false);
             }
-            App.KeepOnTop = !inFront;
-            LaunchMonitor.SetTopmost(_loadingWindow, !inFront);
+            else if (_loadingPageIndex < 0)
+            {
+                var window = _loadingWindow;
+                _loadingWindow = IntPtr.Zero;
+                KeepLoadingWindowOnTop(window);
+            }
         }
 
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>

@@ -242,19 +242,6 @@ namespace Scarlett.Controls
             if (window != IntPtr.Zero) SetWindowPos(_hwnd, window, 0, 0, 0, 0, NoActivateFlag | 0x0001 | 0x0002);
         }
 
-        /// <summary>
-        /// Out of the topmost band, on top of the normal windows, or with <paramref name="over"/> right above that window of
-        /// Scarlett's: for a window of the system's, which Windows doesn't let <see cref="StepBehind"/> go behind (it leaves
-        /// this one above it). <see cref="ReturnOnTop"/> undoes it.
-        /// </summary>
-        public void StepDown(IntPtr over)
-        {
-            SetWindowPos(_hwnd, NotTopmostWindow, 0, 0, 0, 0, NoActivateFlag | 0x0001 | 0x0002);
-            if (over == IntPtr.Zero) return;
-            SetWindowPos(_hwnd, over, 0, 0, 0, 0, NoActivateFlag | 0x0001 | 0x0002);
-            SetWindowPos(over, _hwnd, 0, 0, 0, 0, NoActivateFlag | 0x0001 | 0x0002);
-        }
-
         /// <summary>Back in the topmost band, over the game (after <see cref="StepBehind"/>).</summary>
         public void ReturnOnTop() => SetWindowPos(_hwnd, TopmostWindow, 0, 0, 0, 0, NoActivateFlag | 0x0001 | 0x0002);
 
