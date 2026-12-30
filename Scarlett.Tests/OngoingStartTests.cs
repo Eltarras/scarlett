@@ -58,6 +58,33 @@ namespace Scarlett.Tests
             finally { OngoingStart.Changed -= Count; }
         }
 
+        /// <summary>
+        /// Home can be in front while a game starts. What closes Scarlett, is heavy or asks by itself waits for the start, also
+        /// without its loading screen.
+        /// </summary>
+        [Theory]
+        [InlineData("Scarlett/Pages/ShellPage.xaml.cs", "private bool GoodMomentToUpdate() =>", ";", "!LaunchUnderWay")]
+        [InlineData("Scarlett/Pages/ShellPage.xaml.cs", "private async Task AnnounceDriversAsync()", "return;", "LaunchUnderWay")]
+        [InlineData("Scarlett/Pages/ShellPage.xaml.cs", "bool ask = o.RestartNeeded", ";", "!LaunchUnderWay")]
+        [InlineData("Scarlett/Pages/ShellPage.WarmTabs.cs", "if (!_perfWarming && (", "return;", "LaunchUnderWay")]
+        [InlineData("Scarlett/Pages/ShellPage.Hibernate.cs", "if (!_shellActive ||", "return;", "LaunchUnderWay")]
+        [InlineData("Scarlett/Services/Drivers/DriverUpdates.cs", "DriverMatching.Block(", ";", "GameLaunching?.Invoke() == true")]
+        [InlineData("Scarlett/Services/Drivers/DriverUpdates.Fetch.cs", "private static bool MayFetchNow()", ";", "GameLaunching?.Invoke() == true")]
+        [InlineData("Scarlett/Surfaces/GameOptions/GameOptionsPanels.Artwork.cs", "private void OfferArtworkRefreshCore()", "return;", "_host.Launching")]
+        [InlineData("Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "if (reason == null ||", "return;", "_host.Launching")]
+        [InlineData("Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "if (!auto ||", "return;", "_host.Launching")]
+        [InlineData("Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "if (!unfinished ||", "return;", "_host.Launching")]
+        [InlineData("Scarlett/Pages/ShellPage.Surfaces.cs", "internal bool LaunchUnderWay =>", ";", "_launch.Starting")]
+        [InlineData("Scarlett/Surfaces/Launch/LaunchSurface.cs", "public bool Starting =>", ";", "Failed: false")] // a tile that says "Didn't start" holds nothing up
+        [InlineData("Scarlett/Pages/ShellPage.Surfaces.cs", "bool IShellHost.Launching =>", ";", "LaunchUnderWay")]
+        public void WhatMustNotCutAStartShortWaitsForItBehindHomeToo(string file, string from, string to, string asks)
+        {
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(ThemeSchemaTests.RepoRoot(), file));
+            int at = text.IndexOf(from, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{file}: no {from}");
+            Assert.Contains(asks, text[at..text.IndexOf(to, at, StringComparison.Ordinal)]);
+        }
+
         [Theory]
         [InlineData(-3, "0:00")]
         [InlineData(4.9, "0:04")]

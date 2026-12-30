@@ -29,7 +29,7 @@ namespace Scarlett.Pages
             {
                 if (!await Hibernation.FailedResumeToTellAsync()) return;
                 IShellHost host = this;
-                if (!_shellActive || _tour.TourActive || host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _controlSwitch.Window != null) return;
+                if (!_shellActive || _tour.TourActive || host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || LaunchUnderWay || _controlSwitch.Window != null) return;
                 string mode = Hibernation.FailedResumeTold();
                 // It came from the Hibernate tile alone: there is no setting that went off, and none to turn on again.
                 bool wasOff = mode == HibernatePlanner.Off;
