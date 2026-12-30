@@ -7,10 +7,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **It is easier to find how to close Scarlett.** Switch to desktop mode leaves Scarlett running in the background, but Quick
   access never said so, nor where to close it. The question now does: open Quick access on the desktop and choose **System →
-  Close Scarlett**. In Quick access's **System** tab, the charge limit moved below **Power**, so that Power's last rows are in
-  view on a handheld's screen. With games suspended, **Close Scarlett?** also says that they wait until you open Scarlett
-  again, and that they close without saving if you restart or shut down first. Not tried on a handheld yet. Reported by Sami
-  on Discord.
+  Close Scarlett**. In Quick access's **System** tab, the charge limit moved below **Power**, so that Close Scarlett is in view
+  without scrolling at the largest Interface size too. With games suspended, **Close Scarlett?** also says that they wait
+  until you open Scarlett again, and that they close without saving if you restart or shut down first. Not tried on a
+  handheld yet. Reported by Sami on Discord.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

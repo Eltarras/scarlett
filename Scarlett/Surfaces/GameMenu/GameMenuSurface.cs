@@ -5213,8 +5213,8 @@ namespace Scarlett.Surfaces
                             MenuChargeLimitLabel, L10n.Get(charge.DescriptionKey));
                     });
                 }
-                // On the card it comes under Power, so Power's last rows (Switch to desktop mode, Close Scarlett) are in view
-                // on a handheld's screen. Full screen the cards stand side by side, as they were.
+                // On the card it comes under Power, so that Close Scarlett is in view on a handheld's screen at the largest
+                // Interface size too. Full screen the cards stand side by side, as they were.
                 if (!narrow) BatteryCard();
                 AddCard(L10n.Get("PowerCard"), body =>
                 {
