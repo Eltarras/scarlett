@@ -117,17 +117,18 @@ namespace Scarlett.Surfaces
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
             Action played = () => System.Threading.Interlocked.Increment(ref _playVersion);
             host.Lifetime.On(() => PlayStats.Changed += played, () => PlayStats.Changed -= played, "PlayStats.Changed");
-            // The built-in lists are kept while the titles, the apps, the hidden games and time played stay the same objects
+            // The built-in lists are kept while the titles, the apps, the hidden games, the launchers and time played stay the same objects
             // and numbers (LibraryFeed and LibraryService hand out the same lists until something changes): a move along the
             // rail then sorts nothing.
             LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,
                 () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)), () => LibraryService.Hidden, PlayStats.SecondsPlayed,
-                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
+                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, LauncherGames.Tiles, System.Threading.Interlocked.Read(ref _playVersion)),
+                () => LauncherGames.Tiles);
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => Services.Updates.GameUpdates.Listed().Count, () => DownloadManager.Jobs.Count,
                 OpenTitle, OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
                 LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
-                sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); });
+                sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); }, OpenLauncher);
             var drawn = arrange(_model);
             var layout = drawn?.Plan ?? LibraryLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
@@ -386,11 +387,11 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The string for what A does on the tile the cursor is on: Play where it starts the game, Open where it opens its
-        /// page (and for an app, which opens either way), Select on a tile that adds a game and in the achievements.
+        /// page (and for an app or a launcher, which opens either way), Select on a tile that adds a game and in the achievements.
         /// </summary>
         private string PressLabel => InAchievements ? "Select" : _grid.Current?.Tag switch
         {
-            string => "Select",
+            string tag => LibraryViewModel.LauncherOf(tag) != null ? "Open" : "Select",
             LibraryEntry entry when GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) != null => "Play",
             Game game when !game.IsApp && StartsHere(game) => "Play",
             _ => "Open",
@@ -402,6 +403,19 @@ namespace Scarlett.Surfaces
             HomeFeed.ConfirmOpen(); // ended since: it counts as closed
             if (GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) is { } game) _host.StartGame(game);
             else _host.OpenEntry(entry);
+        }
+
+        /// <summary>A launcher's tile: opens the launcher. It can take a while to show, so a notice says it is on its way.</summary>
+        private async void OpenLauncher(GameSource source)
+        {
+            if (ThemePreview.Holds(PreviewGate.LeaveScarlett) || LauncherGames.Of(source) is not { } launcher) return;
+            _host.ShowToast(L10n.Format("Opening0", launcher.Name));
+            try { await LauncherGames.OpenAsync(launcher); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] {launcher.Name} didn't open: {ex}");
+                _host.ShowToast(ex is InvalidOperationException ? ex.Message : L10n.Format("CouldnTOpen0", launcher.Name), NoticeKind.Error);
+            }
         }
 
         /// <summary>An app or a hidden game: as a title.</summary>
@@ -993,6 +1007,8 @@ namespace Scarlett.Surfaces
             LibraryViewModel.RecentUnlocksTag => new CoverItem { Title = L10n.Get("RecentUnlocks"), Icon = "", Tag = tile.Tag },
             LibraryViewModel.AddAppTag => new CoverItem { Title = L10n.Get("AddAnApp"), Icon = "", Tag = tile.Tag },
             LibraryViewModel.AddEmulatedTag => new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "", Tag = tile.Tag },
+            _ when LibraryViewModel.LauncherOf(tile.Tag) is { } launcher =>
+                new CoverItem { Title = L10n.Format("MoreIn0", LauncherGames.Of(launcher)!.Name), Icon = "\uE8A7" /* OpenInNewWindow */, Tag = tile.Tag },
             _ => new CoverItem { Title = L10n.Get("AddAGame"), Icon = "", Tag = tile.Tag },
         };
 

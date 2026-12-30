@@ -13267,6 +13267,22 @@
     <value>{0} isn’t installed</value>
     <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
   </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>More in {0}</value>
+    <comment>LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Opening {0}…</value>
+    <comment>LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher</comment>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>EA, Ubisoft and Battle.net need no sign-in here</value>
+    <comment>AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers</comment>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>Games you install with them show up in the Library.</value>
+    <comment>AccountsSettingsRows.cs — under that line. "them": EA, Ubisoft and Battle.net's launchers</comment>
+  </data>
   <data name="BattleNetGameNotFrozen" xml:space="preserve">
     <value>It’s a Battle.net game: freezing it can disconnect you or look like cheating</value>
     <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>

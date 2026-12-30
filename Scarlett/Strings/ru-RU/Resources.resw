@@ -13362,6 +13362,18 @@ Menu · M    View · V</value>
   <data name="Launcher0NotInstalled" xml:space="preserve">
     <value>Приложение {0} не установлено</value>
   </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Ещё в {0}</value>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Открытие {0}…</value>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>Для EA, Ubisoft и Battle.net вход здесь не нужен</value>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>Игры, установленные через них, появляются в библиотеке.</value>
+  </data>
   <data name="BattleNetGameNotFrozen" xml:space="preserve">
     <value>Это игра Battle.net: заморозка может привести к разрыву соединения или быть расценена как читерство</value>
   </data>

@@ -34,17 +34,21 @@ namespace Scarlett.Tests
             public readonly List<string> Opened = new();
             public readonly ContributionRegistry Registry = new();
             public readonly List<LibrarySort> Picked = new();
+            /// <summary>The launchers that are installed and on (LauncherGames.Tiles).</summary>
+            public readonly List<GameSource> Launchers = new();
             public readonly LibraryViewModel Model;
 
             public Harness(LibrarySort sort = LibrarySort.Recent)
             {
                 // The built-ins as the app registers them; a collection's name is its resource key here.
                 LibraryCollections.Register(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Apps,
-                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key);
+                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key,
+                    launchers: () => Launchers);
                 Model = new LibraryViewModel(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Hidden,
                     () => Achievements, () => Updates, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
-                    isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"), sort, picked => Picked.Add(picked));
+                    isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"), sort, picked => Picked.Add(picked),
+                    launcher => Opened.Add("launcher:" + launcher));
             }
 
             /// <summary>Lays the rail out and picks an entry by its ID.</summary>
@@ -99,6 +103,8 @@ namespace Scarlett.Tests
             Assert.Equal("add:game", LibraryViewModel.AddGameTag);
             Assert.Equal("add:app", LibraryViewModel.AddAppTag);
             Assert.Equal("add:emulated", LibraryViewModel.AddEmulatedTag);
+            Assert.Equal(new[] { "launcher:ubisoft", "launcher:ea", "launcher:battlenet" },
+                new[] { GameSource.Ubisoft, GameSource.Ea, GameSource.BattleNet }.Select(LibraryViewModel.LauncherTag));
         }
 
         [Fact]
@@ -229,6 +235,82 @@ namespace Scarlett.Tests
             h.Model.Run(LibraryViewModel.FilterStore, null);
             Assert.Null(h.Model.StoreFilter);
             Assert.Equal(5, h.Tiles().Length);
+        }
+
+        /// <summary>A library with two launchers installed, and an installed Ubisoft Connect game (Echo, played last).</summary>
+        private static Harness WithLaunchers()
+        {
+            var h = Library();
+            h.Games.Add(Game("Echo", GameSource.Ubisoft, lastPlayed: 40));
+            h.Launchers.AddRange(new[] { GameSource.Ubisoft, GameSource.BattleNet });
+            return h;
+        }
+
+        [Fact]
+        public void AllGamesEndsWithTheLaunchersThatHaveMoreWhateverTheSort()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            foreach (var sort in LibraryViewModel.Sorts)
+            {
+                h.Model.Run(LibraryViewModel.SortBy, sort);
+                Assert.Equal(new[] { "launcher:ubisoft", "launcher:battlenet", "add:game" }, h.Tiles()[^3..]);
+                Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo" }, h.Tiles()[..^3].Order());
+            }
+            // They aren't games: neither the list's count nor the rail's has them.
+            Assert.Equal(5, h.Model.List().Count);
+            Assert.Equal(5, h.Model.Count(LibraryViewModel.AllGames));
+        }
+
+        [Fact]
+        public void OnlyAllGamesHasTheLaunchers()
+        {
+            var h = WithLaunchers();
+            h.Model.LayOut();
+            foreach (var id in h.Model.Sections.Where(id => id != LibraryViewModel.AllGames))
+            {
+                h.Show(id);
+                Assert.DoesNotContain(h.Tiles(), tile => tile.StartsWith("launcher:"));
+            }
+        }
+
+        [Fact]
+        public void ASearchDropsTheLaunchers()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            h.Model.Run(LibraryViewModel.Search, "ech");
+            Assert.Equal(new[] { "Echo" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.Search, "ubisoft");
+            Assert.Empty(h.Tiles());
+        }
+
+        [Fact]
+        public void TheStoreFilterKeepsOnlyThatLaunchersTile()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Ubisoft);
+            Assert.Equal(new[] { "Echo", "launcher:ubisoft" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Steam);
+            Assert.Equal(new[] { "Alpha" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Manual);
+            Assert.Equal(new[] { "Charlie", "add:game" }, h.Tiles());
+        }
+
+        [Fact]
+        public void ALaunchersTileOpensItAndKeepsItsPlace()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            foreach (var tile in h.Model.List().Tiles.Where(tile => LibraryViewModel.LauncherOf(tile.Tag) != null))
+            {
+                Assert.True(h.Model.Run(LibraryViewModel.Open, tile));
+                Assert.Equal(tile.Tag, h.Model.List().Find(LibraryViewModel.TileKey(tile.Tag))?.Tag);
+            }
+            Assert.Equal(new[] { "launcher:Ubisoft", "launcher:BattleNet" }, h.Opened);
+            Assert.False(h.Model.Run(LibraryViewModel.Open, "launcher:steam"));
+            Assert.Null(LibraryViewModel.LauncherOf(LibraryViewModel.AddGameTag));
         }
 
         [Fact]

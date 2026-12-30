@@ -41,7 +41,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
   On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app, Battle.net and
-  RecompLauncher.
+  RecompLauncher. For the first three, **All games** ends with a tile that opens the launcher, for the games you own there
+  but haven't installed.
   A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
   **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
@@ -384,6 +385,8 @@ From 0.2.9, the Experimental channel adds:
   console yet)
 - installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
   launchers yet)
+- a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after
+  0.2.9.2; not tried with the real launchers yet)
 - games installed by RecompLauncher in the library (after 0.2.9; not tried with the real launcher yet)
 - a Steam account per game
 - Discord tiles in Quick access

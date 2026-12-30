@@ -231,6 +231,7 @@ namespace Scarlett.Services.Library
                 _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
                 _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
                 _games = LauncherGames.Allowed(_games);
+                LauncherGames.FindTiles();
                 TitleKinds.Apply(_games, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
@@ -257,7 +258,7 @@ namespace Scarlett.Services.Library
             {
                 var sw = Stopwatch.StartNew();
                 var epicInstalling = EpicHandovers.Unfinished;
-                var scanned = await Task.Run(() => GameSources.ScanAll(_games));
+                var (scanned, otherTiles) = await Task.Run(() => (GameSources.ScanAll(_games), LauncherGames.FindTiles()));
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 TitleKinds.Apply(scanned, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(scanned);
@@ -265,8 +266,9 @@ namespace Scarlett.Services.Library
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
-                // Epic beginning with a game, or dropping it, changes how a game shows that isn't installed yet.
-                bool changed = !LibraryCatalog.SameScan(_games, scanned) || !epicInstalling.SetEquals(EpicHandovers.Unfinished);
+                // Epic beginning with a game, or dropping it, changes how a game shows that isn't installed yet; a launcher
+                // that came or went, whether All games has its tile.
+                bool changed = otherTiles || !LibraryCatalog.SameScan(_games, scanned) || !epicInstalling.SetEquals(EpicHandovers.Unfinished);
                 _games = scanned;
                 Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");

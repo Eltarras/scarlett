@@ -9,8 +9,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The Library rail's built-in collections (<c>library.collection</c>): Installed, All games, Emulated, Apps and Hidden,
-    /// with what each lists, how it searches, filters and sorts, the Add tile it ends with when nothing is searched, and
-    /// its tiles' shape (Apps as icons, the rest as covers). No
+    /// with what each lists, how it searches, filters and sorts, the tiles it ends with when nothing is searched (Add, and in
+    /// All games the launchers that have more), and its tiles' shape (Apps as icons, the rest as covers). No
     /// XAML: the app and the tests register them through it.
     /// </summary>
     internal static class LibraryCollections
@@ -33,9 +33,11 @@ namespace Scarlett.Surfaces
         /// the same, what a collection listed for a query and its count are kept (<see cref="LibraryListingMemo"/>). Null
         /// makes them afresh every time.
         /// </param>
+        /// <param name="launchers">The launchers All games has a tile for, which opens them (LauncherGames.Tiles); null for none. Part of the version.</param>
         public static void Register(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IEnumerable<Game>> apps, Func<IReadOnlyList<Game>> hidden,
-            Func<Game, long?> secondsPlayed, Func<string, string> text, Func<object?>? version = null)
+            Func<Game, long?> secondsPlayed, Func<string, string> text, Func<object?>? version = null,
+            Func<IReadOnlyList<GameSource>>? launchers = null)
         {
             var memo = version == null ? null : new LibraryListingMemo(version);
             Func<LibraryQuery, LibraryListing> Listed(string id, Func<LibraryQuery, LibraryListing> list)
@@ -55,6 +57,10 @@ namespace Scarlett.Surfaces
                 var shown = LibraryCatalog.FilterAndSort(
                     entries().Where(e => !e.Emulated), query.Search, allGames, query.Store, query.Sort, secondsPlayed).ToList();
                 var tiles = shown.Select(e => new LibraryTile(e)).ToList();
+                // After the games whatever the sort, in All games: what else the player has in a launcher shows only there.
+                if (allGames && query.Search.Length == 0 && launchers != null)
+                    tiles.AddRange(launchers().Where(source => query.Store == null || query.Store == source)
+                        .Select(source => new LibraryTile(LibraryViewModel.LauncherTag(source))));
                 if (query.Search.Length == 0 && query.Store is (null or GameSource.Manual)) tiles.Add(new LibraryTile(LibraryViewModel.AddGameTag));
                 return new LibraryListing(tiles, shown.Count);
             }
