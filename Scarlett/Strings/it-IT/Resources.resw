@@ -13518,4 +13518,10 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
   <data name="FamilyLibrary" xml:space="preserve">
     <value>Raccolta della famiglia</value>
   </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Mostra i giochi della famiglia di Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>I giochi che altri membri della tua famiglia di Steam condividono con te sono in Tutti i giochi prima di installarli. Quelli installati si vedono sempre. Serve l’accesso a Steam in Account.</value>
+  </data>
 </root>

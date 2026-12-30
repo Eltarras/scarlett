@@ -13162,4 +13162,10 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="FamilyLibrary" xml:space="preserve">
     <value>Pustaka keluarga</value>
   </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Tampilkan game Keluarga Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Game yang dibagikan anggota lain di Keluarga Steam Anda ada di Semua Game sebelum dipasang. Game yang sudah terpasang selalu tampil. Perlu masuk ke Steam di Akun.</value>
+  </data>
 </root>

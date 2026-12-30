@@ -5,11 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Games from your Steam Family are in the Library.** Games others in your Steam Family share with you only showed once they
-  were installed. They are now under **Library → All games** too, marked **Family library** on the game's page and in the
-  Store, and install from there like your own. You can still buy one for yourself from its page. This needs the Steam
-  sign-in under **Settings → Accounts**. What Steam doesn't share stays out: free games, games marked private and games
-  their publisher keeps out. Not tried with a real Steam Family yet. Requested by Lightfire32 and mrdmp1 on Reddit.
+- **Games from your Steam Family can be in the Library.** Turn on **Show Steam Family games** under **Settings → Library**,
+  and the games others in your Steam Family share with you are under **Library → All games** before you install them. They are
+  marked **Family library** on the game's page and in the Store, install like your own, and can still be bought. When there
+  are any, the switch is also in **Sort and filter** (X) there. It is off until you turn it on, and installed games always
+  show. This needs the Steam sign-in under **Settings → Accounts**. What Steam doesn't share stays out: free games, games
+  marked private and games their publisher keeps out. Not tried with a real Steam Family yet. Requested by Lightfire32 and
+  mrdmp1 on Reddit, the switch by Cryptosporidium96 on Discord.
+- **Steam games you don't own no longer fill the Library.** Scarlett listed every game Steam keeps pictures of on the PC, and
+  Steam keeps those for your Steam Family's games and for other accounts too. With 0.2.9.2 they could all show up at once as
+  if they were yours. When you are signed in to Steam in Scarlett, **All games** now has only what Steam says you own, and
+  what is installed. A free game you never played is left out until you play or install it. Without the sign-in, Scarlett
+  can't tell them apart and still lists them. Not tried with a real Steam Family yet. Reported by Cryptosporidium96 on Discord.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

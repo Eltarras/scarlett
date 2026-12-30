@@ -13444,4 +13444,10 @@ X / Y · X / Y
   <data name="FamilyLibrary" xml:space="preserve">
     <value>مكتبة العائلة</value>
   </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>عرض ألعاب عائلة Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>الألعاب التي يشاركها معك الآخرون في عائلة Steam تظهر ضمن «كل الألعاب» قبل تثبيتها. الألعاب المثبّتة تظهر دائمًا. يتطلّب تسجيل الدخول إلى Steam ضمن «الحسابات».</value>
+  </data>
 </root>

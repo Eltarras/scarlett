@@ -351,8 +351,8 @@ On first launch, setup walks through your device and who controls its power, col
 looks, optional pages, achievement pop-ups, Quick access or Game Bar, automatic updates, artwork, your accounts (Steam,
 Epic and Xbox) and emulated games. It only shows the pages that apply to your device. Then a short guided tour shows you
 around the launcher (hold B to skip it). Installed games appear automatically. Signing in to Steam adds the games you
-own, those your Steam Family shares with you, your friends and your activity, and signing in to Epic adds your owned
-games and friends. Xbox games use the account signed in to the Xbox app; a separate, optional Xbox sign-in in Scarlett
+own, your friends and your activity (and, if you turn it on, the games your Steam Family shares with you), and signing in
+to Epic adds your owned games and friends. Xbox games use the account signed in to the Xbox app; a separate, optional Xbox sign-in in Scarlett
 adds Xbox friends and achievements.
 
 ### Update

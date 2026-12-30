@@ -181,9 +181,11 @@ namespace Scarlett.Services.Library
         // ── Steam (owned) ───────────────────────────────────────────────
 
         /// <summary>
-        /// Every Steam game you own or your Steam Family shares with you, installed or not. The full list comes from Steam's
-        /// Web API with Scarlett's Steam sign-in; without one (at start, offline, or once it has expired) it is the last list Steam gave for the account
-        /// (<see cref="SteamLastLibrary"/>). Games Steam keeps art for on this PC and installed games are always added.
+        /// Every Steam game you own or your Steam Family shares with you (<see cref="StoreItem.FamilyShared"/>), installed or
+        /// not. The full list comes from Steam's Web API with Scarlett's Steam sign-in; without one (at start, offline, or
+        /// once it has expired) it is the last list Steam gave for the account (<see cref="SteamLastLibrary"/>). Installed
+        /// games are always added, and without a list from Steam those it keeps art for on this PC, which may be someone
+        /// else's (<see cref="SteamArtFolder"/>).
         /// Names come from that list, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
         /// </summary>
         public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-owned", force, async () =>
@@ -193,12 +195,15 @@ namespace Scarlett.Services.Library
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
             var family = new HashSet<string>();            // shared by your Steam Family, not your own
-            IReadOnlyCollection<string> gone = [];         // shared once, no longer
+            bool complete = false;                         // Steam has just said everything this account owns
 
-            if ((SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId) is string user)
+            string? user = SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId;
+            if (user != null)
             {
                 var list = SteamLastLibrary.Settle(CacheDir, user, await SteamCommunity.OwnedGamesAsync(user), DateTimeOffset.UtcNow);
                 foreach (var (id, name) in list.Games) owned[id] = name;
+                // Of an account that isn't the one signed in to Scarlett, Steam gives only what its profile shows.
+                complete = !list.Stale && user == SettingsStore.Data.LinkedSteamId;
                 DebugLogger.Log(!list.Stale ? $"[Steam] owned games from Steam: {list.Games.Count}"
                     : list.ReadAt is DateTimeOffset at ? $"[Steam] owned games: Steam gave no list; keeping the {list.Games.Count} it gave on {at:yyyy-MM-dd HH:mm} UTC"
                     : "[Steam] owned games: Steam gave no list and none was kept before");
@@ -206,7 +211,6 @@ namespace Scarlett.Services.Library
                 // Scarlett (Steam answers for that one), and not without a usable sign-in, which was just looked for above.
                 bool ask = user == SettingsStore.Data.LinkedSteamId && SteamCommunity.HasUsableToken(user);
                 var shared = SteamLastLibrary.SettleFamily(CacheDir, user, ask ? await SteamCommunity.FamilyGamesAsync(user) : null, DateTimeOffset.UtcNow);
-                gone = shared.Gone ?? [];
                 foreach (var (id, name) in shared.Games)
                     if (owned.TryAdd(id, name)) family.Add(id);
                 DebugLogger.Log($"[Steam] Steam Family: {family.Count} shared games{(shared.Stale ? " (the list kept)" : "")}");
@@ -214,11 +218,12 @@ namespace Scarlett.Services.Library
 
             var cache = Path.Combine(steam, "appcache", "librarycache");
             if (Directory.Exists(cache))
-                foreach (var dir in Directory.EnumerateDirectories(cache))
-                {
-                    var id = Path.GetFileName(dir);
-                    if (id.All(char.IsDigit) && !gone.Contains(id) && owned.TryAdd(id, "")) fromCacheOnly.Add(id);
-                }
+            {
+                var art = Directory.EnumerateDirectories(cache).Select(dir => Path.GetFileName(dir)).Where(id => id.All(char.IsDigit)).ToList();
+                foreach (var id in SteamArtFolder.Yours(CacheDir, user, art, owned.Keys, complete))
+                    if (owned.TryAdd(id, "")) fromCacheOnly.Add(id);
+                DebugLogger.Log($"[Steam] {fromCacheOnly.Count} of {art.Count} games with art on this PC taken as yours{(complete ? "" : " (Steam gave no full list)")}");
+            }
             foreach (var game in LibraryService.Games.Where(game => game.Source == GameSource.Steam))
             {
                 owned[game.SourceId] = game.Name;

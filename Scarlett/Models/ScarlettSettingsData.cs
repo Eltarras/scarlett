@@ -724,6 +724,11 @@ namespace Scarlett.Models
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
+        /// <summary>
+        /// List games someone in your Steam Family shares before they are installed (<see cref="StoreItem.FamilyShared"/>).
+        /// What it is until the player chooses is this line's.
+        /// </summary>
+        public bool ShowSteamFamilyGames { get; set; } = false;
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>
         public List<CustomEmulator>? CustomEmulators { get; set; }
         public bool MinimalHomeUi { get; set; }

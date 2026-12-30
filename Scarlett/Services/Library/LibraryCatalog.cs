@@ -121,6 +121,13 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
+        /// The stores' games without those that are only there because someone in the Steam Family shares them. An installed
+        /// one isn't touched: it is a game of this PC, not of these lists.
+        /// </summary>
+        public static Dictionary<GameSource, List<StoreItem>> WithoutFamily(IReadOnlyDictionary<GameSource, List<StoreItem>> owned) =>
+            owned.ToDictionary(store => store.Key, store => store.Value.Where(item => !item.FamilyShared).ToList());
+
+        /// <summary>
         /// A game was started: played now, in the library's own copy as well as the one it was started from. They can be two
         /// objects: every scan makes new ones, and a scan that found nothing new doesn't have the screens built again, so a
         /// page goes on holding the game from before it. Home and Recently played order by the library's copy.

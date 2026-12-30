@@ -13460,4 +13460,10 @@ X / Y · X / Y
   <data name="FamilyLibrary" xml:space="preserve">
     <value>家庭游戏库</value>
   </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>显示 Steam 家庭的游戏</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Steam 家庭中其他成员与您共享的游戏，在安装之前就会显示在“所有游戏”中。已安装的游戏始终显示。需要先在“账户”中登录 Steam。</value>
+  </data>
 </root>

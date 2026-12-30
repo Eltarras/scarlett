@@ -13612,4 +13612,10 @@ Menu · M    View · V</value>
   <data name="FamilyLibrary" xml:space="preserve">
     <value>Семейная библиотека</value>
   </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Показывать игры семьи Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Игры, которыми с вами делятся другие участники вашей семьи Steam, видны в разделе «Все игры» ещё до установки. Установленные видны всегда. Нужно войти в Steam в разделе «Учётные записи».</value>
+  </data>
 </root>

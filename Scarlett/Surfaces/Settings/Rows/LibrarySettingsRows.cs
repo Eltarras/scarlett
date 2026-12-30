@@ -75,8 +75,22 @@ namespace Scarlett.Surfaces
                 if (name == "Xbox" && XboxStoreTool.Offered) rows.Add(XboxStoreToolRow());
                 // Steam's: the account it is signed in to, when it remembers two or more (SteamAccountSwitch).
                 if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
+                if (name == "Steam") rows.Add(FamilyGamesRow(_libraryFeed, indent: true));
             }
             return [.. rows];
+        }
+
+        /// <summary>The switch for the games a Steam Family shares: an option of the Steam source here, and in the Library's Sort and filter.</summary>
+        internal static PadRow FamilyGamesRow(LibraryFeed feed, bool indent)
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("ShowSteamFamilyGames"), Glyph = "\uE716", Indent = indent,
+                Detail = L10n.Get("ShowSteamFamilyGamesDescription"),
+                IsOn = () => d.ShowSteamFamilyGames,
+                Adjust = _ => { d.ShowSteamFamilyGames = !d.ShowSteamFamilyGames; Saved(nameof(d.ShowSteamFamilyGames)); feed.FamilyGamesChanged(); },
+            };
         }
 
         /// <summary>Whether games are updated without asking (library.updates). Experimental channel only.</summary>
