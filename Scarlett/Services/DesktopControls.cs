@@ -54,6 +54,10 @@ namespace Scarlett.Services
         public string? ProgramPath { get; init; }
         /// <summary>The class name of the top-level window in front.</summary>
         public string? WindowClass { get; init; }
+        /// <summary>The title of the window in front; read only for a program whose keys Scarlett knows (<see cref="AppKeys.Programs"/>).</summary>
+        public string? WindowTitle { get; init; }
+        /// <summary>The controller may press such a program's keys (ExperimentalFeature.ControllerAsAppKeys).</summary>
+        public bool AppKeysOffered { get; init; }
         /// <summary>The window in front covers its monitor exactly and has no caption (see <see cref="DesktopControls.CoversMonitor"/>).</summary>
         public bool FullScreen { get; init; }
         /// <summary>
@@ -138,9 +142,11 @@ namespace Scarlett.Services
     /// (<see cref="DesktopControls.TaskViewSettings"/>).
     /// <see cref="Question"/>: on with a layout of its own (<see cref="DesktopControls.QuestionSettings"/>), over the window
     /// Steam asks something in.
+    /// <see cref="Keys"/>: desktop controls are off, but the controller presses the keys of the program in front
+    /// (<see cref="AppKeys"/>), in this view of it.
     /// </summary>
     internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle, string? GameKey = null,
-        bool PointerOnly = false, bool TaskView = false, bool Question = false);
+        bool PointerOnly = false, bool TaskView = false, bool Question = false, AppKeysView Keys = AppKeysView.None);
 
     /// <summary>
     /// What the desktop controls toggle acts on: an app by its name, or a library game by its key (<see cref="GameKey"/> and
@@ -259,6 +265,13 @@ namespace Scarlett.Services
 
         /// <summary>The rules, in order; the first that applies decides. The reason is for the log ("off (reason)").</summary>
         public static DesktopDecision Decide(DesktopControlsSettings settings, DesktopFacts facts)
+        {
+            var decision = DecideDesktop(settings, facts);
+            // Desktop controls on in that program (turned on there by hand) go first: never both.
+            return decision.On || decision.TaskView ? decision : decision with { Keys = AppKeys.Decide(settings, facts).View };
+        }
+
+        private static DesktopDecision DecideDesktop(DesktopControlsSettings settings, DesktopFacts facts)
         {
             string? app = DesktopMap.AppName(facts.ProgramPath);
             // Windows' own surfaces aren't apps to turn desktop controls on or off for: the toggle acts on what was in

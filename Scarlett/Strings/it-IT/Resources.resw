@@ -13810,4 +13810,12 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Arresto per completare gli aggiornamenti…</value>
     <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>Il controller preme i suoi tasti</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>Per quando il controller non fa nulla in {0}. Scarlett preme i suoi tasti al suo posto: il D-pad sposta, A sceglie e B torna indietro. Nella sua vista desktop gli stick puntano e scorrono, RT fa clic e Menu apre Big Picture. Lascialo disattivato se il controller funziona già lì: ogni pressione conterebbe due volte.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>
