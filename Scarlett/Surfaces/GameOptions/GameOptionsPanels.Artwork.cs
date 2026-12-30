@@ -88,6 +88,7 @@ namespace Scarlett.Surfaces
             string? currentSearch = null;
             SgdbGame? currentGame = null;
             int searchRequest = 0;
+            var sources = new Dictionary<string, string>(StringComparer.Ordinal); // a picture's source, also for one picked before
             var kindMarks = new List<Action>(); // each kind in the strip, drawn as the one shown or not
             void EditSearch() => OpenArtworkSearch(currentSearch ?? g.LookupName, query => _ = SearchAsync(query));
             searchButton.Click += (_, _) => EditSearch();
@@ -216,7 +217,9 @@ namespace Scarlett.Surfaces
                     {
                         if (request != searchRequest || !_host.IsPanelOpen(p)) return;
                         found |= choices.Count > 0;
+                        foreach (var choice in choices) sources[choice.Url] = choice.Label;
                         grid.AddItems(ArtTiles.More(Tiles(), choices).Select(Tile));
+                        MarkInUse(ArtworkService.PickOf(g, of));
                         if (!first) continue;
                         first = false;
                         var note = sgdb switch
@@ -259,7 +262,7 @@ namespace Scarlett.Surfaces
                 foreach (var item in grid.Items)
                 {
                     var tile = (ArtTile)item.Tag!;
-                    string source = tile.Choice?.Label ?? (tile.Pick == null ? L10n.Get("ArtworkOriginal") : OwnArt.NameOf(tile.Pick) != null ? L10n.Get("ArtworkOwn") : "");
+                    string source = tile.Pick == null ? L10n.Get("ArtworkOriginal") : OwnArt.NameOf(tile.Pick) != null ? L10n.Get("ArtworkOwn") : sources.GetValueOrDefault(tile.Pick, "");
                     item.Marked = tile.Pick == pick;
                     item.Badge = !item.Marked ? source : source.Length == 0 ? L10n.Get("ArtworkInUse") : $"{L10n.Get("ArtworkInUse")} · {source}";
                 }
@@ -273,7 +276,6 @@ namespace Scarlett.Surfaces
                     Tag = tile,
                     Title = tile.Choice == null ? g.Name : "", // a game without art of this kind shows its name instead
                     TitleWithoutArtOnly = true,
-                    Badge = tile.Choice?.Label ?? "",
                     Artwork = () => tile.Choice is { } choice ? ArtworkService.GetUrlAsync(choice.ThumbUrl, ArtCacheNames.ForUrl(choice.ThumbUrl))
                         : tile.Pick is { } pick ? ArtworkService.PickedAsync(pick) : ArtworkService.GetOriginalAsync(g, of),
                     DecodeWidth = of == ArtKind.Cover ? 300 : 600,
