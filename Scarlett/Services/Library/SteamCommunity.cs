@@ -75,31 +75,33 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// Every game the account owns (app id and name), from Steam's Web API with the token Steam's own pages use when
         /// you're signed in. Steam's games page is a React app now: it carries no list of its own, and its XML version is
-        /// gone. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
+        /// gone. "Unvetted" games, which Steam leaves out unless asked, are owned like any other: small ones whose profile
+        /// features it still limits. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
+        /// Whole: nothing is missing from the list, by Steam's own count.
         /// </summary>
-        public static async Task<List<(string AppId, string Name)>?> OwnedGamesAsync(string userId)
+        public static async Task<(List<(string AppId, string Name)>? Games, bool Whole)> OwnedGamesAsync(string userId)
         {
-            if (!HasSession) return null;
+            if (!HasSession) return (null, false);
             try
             {
                 var result = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
-                    "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=true&include_played_free_games=true"
+                    "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=true&include_played_free_games=true&skip_unvetted_apps=false"
                     + $"&steamid={userId}&access_token={Uri.EscapeDataString(token)}"));
                 if (result.Status != WebApiStatus.Ok)
                 {
                     DebugLogger.Log(result.Status == WebApiStatus.NotSignedIn
                         ? "[Steam] owned games: no Web API token from the signed-in session"
                         : $"[Steam] owned games failed: {result.Detail}");
-                    return null;
+                    return (null, false);
                 }
-                var list = ParseOwnedGames(result.Body!);
+                var list = ParseOwnedGames(result.Body!, out bool whole);
                 if (list == null) DebugLogger.Log("[Steam] owned games: the Web API returned no games");
-                return list;
+                return (list, whole);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Steam] owned games failed: {ex.GetType().Name} {ex.Message}");
-                return null;
+                return (null, false);
             }
         }
 
