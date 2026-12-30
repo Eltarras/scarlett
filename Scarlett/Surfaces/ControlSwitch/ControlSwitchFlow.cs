@@ -362,7 +362,7 @@ namespace Scarlett.Surfaces
                 || !SettingsStore.Data.OnboardingCompleted) return;
             string? reason = await Task.Run(() => PowerService.TakenBackReason());
             if (reason == null || _armouryCrateAsked || _switchingControl || !PowerService.ScarlettControl
-                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _host.Launching) return;
             _armouryCrateAsked = true;
             var status = PowerService.ControlStatus;
             // Kept apps run beside Scarlett on purpose: never named, turned off or asked about here.
@@ -592,7 +592,7 @@ namespace Scarlett.Surfaces
                 return PowerService.ControlOwner is { Id: ControlSoftware.GHelper, Running: true } && ControlApps.GHelperControllerModeAuto();
             });
             if (!auto || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _host.Launching) return;
             _armouryCrateAsked = true;
             DebugLogger.Log("[Power] G-Helper is in control with its controller mode on Auto: the controls become a mouse outside games");
 
@@ -625,7 +625,7 @@ namespace Scarlett.Surfaces
                 || !SettingsStore.Data.OnboardingCompleted) return;
             bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
             if (!unfinished || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _host.Launching) return;
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
 
