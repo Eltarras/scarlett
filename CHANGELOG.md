@@ -30,6 +30,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Original ROG Ally: the built-in controller should come back after hibernation.** The original Ally lists its gamepad in
+  Windows differently from the newer ones, so Scarlett never saw it there and couldn't tell when it was missing after
+  waking. Now it can, and it switches the controller off and on again when that happens, as it already did on the Ally X and
+  the Xbox Allys. The original Ally also seems to switch its controller on by itself when it wakes. A game that Scarlett had
+  paused for the sleep misses that, and may then ignore the controller although it works in Scarlett. Such a game now gets
+  the controller reconnected once it runs again, on every Ally. Not tried on an Ally yet. Reported by Zpgttdorothy on
+  Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

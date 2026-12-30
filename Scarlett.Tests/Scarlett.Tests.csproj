@@ -202,6 +202,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyPowerButton.cs" Link="Devices/Ally/AllyPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyControllerReturnRules.cs" Link="Devices/Ally/AllyControllerReturnRules.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyOwnGamepad.cs" Link="Devices/Ally/AllyOwnGamepad.cs" />
     <!-- Controller mapping and input: the bytes for the Ally's chip, the maps' edits, pads told apart, raw reports read. -->
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipReports.cs" Link="Devices/Ally/AllyChipReports.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyReadiness.cs" Link="Devices/Ally/AllyReadiness.cs" />

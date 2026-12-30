@@ -154,7 +154,7 @@ namespace Scarlett.Tests
 
             /// <summary>So many switch-ons the chip takes without a gamepad following.</summary>
             public int MissingAfterOn;
-            /// <summary>Not on the bus (hibernation), or one whose missing gamepad can't be judged (the original Ally).</summary>
+            /// <summary>Not on the bus (hibernation), or one whose missing gamepad can't be judged (AllyOwnGamepad).</summary>
             public bool ChipGone, Unjudged;
             public Action<Func<bool>>? OnWait;
             public bool Works => Gamepad && Chip && Mapped;
