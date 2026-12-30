@@ -70,8 +70,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   hasn't uploaded its save yet, another PC is still playing, a part of the setup failed, or a VR headset doesn't fit the game,
   the card shows Steam's own words and options. It starts on Cancel, and your answer goes to Steam once. If Steam doesn't
   take it within five seconds, the card says so and **Y** shows Steam. Licenses, keys, and which of two saves or controller
-  layouts to keep are still answered in Steam, and so is anything Scarlett can't read for certain. Nobody has seen this with a
-  real question yet. Stable leaves all of them to Steam.
+  layouts to keep are still answered in Steam, and so is anything Scarlett can't read for certain. No real
+  question has been answered through it yet: it was tried on a made-up page, and on Steam's own buttons only by reading them.
+  Stable leaves all of them to Steam.
 - **Experimental: leave the loading screen without stopping the game.** B on the loading screen now goes to Home, and the game
   keeps starting. Its tile there says how long already, or that it needs you; **A** brings the loading screen back and **X**
   cancels the start. Going to another program with Task View or Alt + Tab, or to another of Scarlett's screens, does the same.
