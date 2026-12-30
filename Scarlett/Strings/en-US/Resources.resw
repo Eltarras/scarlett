@@ -13849,4 +13849,16 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>For when the controller does nothing in {0}. Scarlett presses its keys instead: the D-pad moves, A chooses and B goes back. In its desktop view, the sticks also point and scroll, RT clicks and Menu opens Big Picture. Leave this off if the controller already works there: each press would count twice.</value>
     <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows is asking for your permission</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>The game, or something it starts, needs administrator rights. Answer Windows’ question by touch, with a trackpad or mouse, or on a keyboard. The controller usually doesn’t work there.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} wasn’t started: Windows didn’t get your permission</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

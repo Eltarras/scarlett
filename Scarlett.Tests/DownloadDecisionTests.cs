@@ -17,6 +17,15 @@ namespace Scarlett.Tests
         [InlineData(1, null, LegendaryRefusal.Other)]
         internal void WhyAGameDidntStart(int code, string? output, LegendaryRefusal? expected) =>
             Assert.Equal(expected, LegendaryLaunchCheck.Read(code, output));
+
+        [Theory]
+        [InlineData("Traceback (most recent call last):\n  File \"subprocess.py\", line 1456, in _execute_child\nOSError: [WinError 740] The requested operation requires elevation", true)]
+        [InlineData("OSError: [WinError 740] Der angeforderte Vorgang erfordert erhöhte Rechte", true)]
+        [InlineData("FileNotFoundError: [WinError 2] The system cannot find the file specified", false)]
+        [InlineData("[cli] INFO: 740 MB", false)]
+        [InlineData(null, false)]
+        public void AGameThatNeedsAdministratorRightsIsKnownByWindowsError(string? output, bool expected) =>
+            Assert.Equal(expected, LegendaryLaunchCheck.NeedsAdministrator(output));
     }
 
     public sealed class LegendaryInstallCheckTests

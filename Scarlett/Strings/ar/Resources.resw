@@ -13744,4 +13744,16 @@ X / Y · X / Y
     <value>للحالات التي لا تفعل فيها وحدة التحكم شيئًا في {0}. يضغط Scarlett مفاتيحه بدلًا منها: لوحة الاتجاهات للتنقل، وA للاختيار، وB للرجوع. وفي عرض سطح المكتب الخاص به، تحرّك العصوان المؤشر وتمرّران أيضًا، وRT للنقر، وزر القائمة يفتح Big Picture. اتركه معطّلًا إذا كانت وحدة التحكم تعمل هناك أصلًا: ستُحتسب كل ضغطة مرتين.</value>
     <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>يطلب Windows إذنك</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>تحتاج اللعبة، أو شيء تشغّله، إلى حقوق المسؤول. أجب عن سؤال Windows باللمس أو بلوحة اللمس أو الفأرة أو لوحة المفاتيح. لا تعمل وحدة التحكم هناك عادةً.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>لم يتم تشغيل {0}: لم يحصل Windows على إذنك</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

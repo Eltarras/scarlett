@@ -13760,4 +13760,16 @@ X / Y · X / Y
     <value>适用于手柄在 {0} 中没有反应的情况。Scarlett 会改为按下它的键盘按键：方向键移动，A 选择，B 返回。在它的桌面视图中，摇杆还可移动指针和滚动，RT 点击，菜单键打开 Big Picture。如果手柄在那里已经可用，请保持关闭：否则每次按键都会算两次。</value>
     <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows 正在请求你的许可</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>游戏或它启动的程序需要管理员权限。请用触摸、触控板、鼠标或键盘回答 Windows 的询问。手柄在那里通常不起作用。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} 未启动：Windows 未获得你的许可</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

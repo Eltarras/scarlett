@@ -23,6 +23,12 @@ namespace Scarlett.Services.Downloads
         /// <summary>Signed out: Legendary ends with an unhandled error rather than a line of its own.</summary>
         public const string SignedOutText = "No saved credentials";
 
+        /// <summary>
+        /// The game needs administrator rights. Legendary starts games in a way that never makes Windows ask for them: it
+        /// gets this error from Windows instead (740, in whatever language), and ends with it.
+        /// </summary>
+        public static bool NeedsAdministrator(string? output) => output?.Contains("[WinError 740]", StringComparison.Ordinal) == true;
+
         /// <summary>Null when it started the game; otherwise why it didn't.</summary>
         public static LegendaryRefusal? Read(int code, string? output)
         {
