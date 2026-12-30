@@ -240,7 +240,7 @@ namespace Scarlett.Surfaces
             var settings = SettingsStore.Data;
             if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || !_host.ShellVisible
                 || _host.ShowingTab != _homeSurface || _host.TopPanel != null || _tour.TourActive || _gamePage.IsOpen || _host.GameMenuOpen || _gamePage.Viewer.IsOpen
-                || _launch.GameStarting || !GameSession.IsForeground(App.MainHwnd))
+                || _host.Launching || !GameSession.IsForeground(App.MainHwnd))
                 return;
             var xboxGames = LibraryService.Games.Where(game => game.Source == GameSource.Xbox).ToArray();
             if (xboxGames.Length == 0) return;
