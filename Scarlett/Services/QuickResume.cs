@@ -683,11 +683,19 @@ namespace Scarlett.Services
         /// asked to quit, so they save) until the reserve is met. Waits for each to end, so the next game doesn't start
         /// while the old one is still reading its memory back and saving. Called before launching a game. UI thread.
         /// </summary>
-        public static async Task MakeRoomAsync()
+        /// <returns>The games that were closed for it.</returns>
+        public static async Task<IReadOnlyList<string>> MakeRoomAsync()
         {
+            var closed = new List<string>();
             GamesChanged(); // one is about to start
             Prune();
-            await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), CloseSuspendedAsync, DebugLogger.Log);
+            await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), async entry =>
+            {
+                bool gone = await CloseSuspendedAsync(entry);
+                if (gone) closed.Add(entry.Name);
+                return gone;
+            }, DebugLogger.Log);
+            return closed;
         }
 
         /// <summary>

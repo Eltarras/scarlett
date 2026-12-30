@@ -723,6 +723,8 @@ namespace Scarlett.Models
 
         /// <summary>How often Home has said that the game keeps starting and X cancels it: the first three times.</summary>
         public int KeepsStartingTold { get; set; }
+        /// <summary>How long a game's last starts took from Play to its window, in seconds, the newest last: up to three, by game key (LoadingTime).</summary>
+        public Dictionary<string, List<int>> LastStarts { get; set; } = new();
         /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>

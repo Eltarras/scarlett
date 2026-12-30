@@ -67,7 +67,7 @@ namespace Scarlett.Surfaces
             _placement = new LaunchPlacement(_windows, text => DebugLogger.Log($"[Launch] {_gamePage.LaunchGame?.Name}: {text}"));
             _model = new LaunchViewModel(
                 () => _asked?.Card ?? (_relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null),
-                () => LauncherShown, () => _pendingWindow != null, () => Offering, Press, () => Leaves);
+                () => LauncherShown, () => _pendingWindow != null, () => Offering, Press, () => Leaves, () => HasDetails);
             // "… is open and may need you. Press Y to show it": a click on the line shows it too.
             GpHint.Tapped += (_, e) =>
             {
@@ -187,6 +187,9 @@ namespace Scarlett.Surfaces
             _awayPrompt = null;
             _toldAbout.Clear();
             _gamePage.ShowLoadingScreen(home: Leaves, quiet: Quiet);
+            _steps = new StartSteps();
+            _detailsOpen = false;
+            ShowDetails();
             ShowTime(null);
             ShowBar(null);
             HideCard();
@@ -198,7 +201,8 @@ namespace Scarlett.Surfaces
             _model.Tell(starting);
             _gamePage.Refresh();
             // Asked on the loading screen, before anything is started or suspended.
-            if (version == null && versions.Asks && (version = await AskVersionAsync(start, versions.Choices)) == null) return;
+            bool askedVersion = version == null && versions.Asks;
+            if (askedVersion && (version = await AskVersionAsync(start, versions.Choices)) == null) return;
             _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             var hwnd = App.MainHwnd;
             _placement.Open(holdFront: !g.IsApp); // an app must be free to come to the front
@@ -209,7 +213,7 @@ namespace Scarlett.Surfaces
             LegendaryRefusal? refusal = null;
             bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
             int refusedAs = -1;     // a LegendaryRefusal once Epic's downloader said it won't start the game (from its own thread)
-            string lastStep = "";
+            string lastStep = "", cloudStep = "";
             var switched = new LauncherSwitch();
             LaunchMonitor? monitor = null;
             // This game was cancelled a moment ago and is starting all the same: that start is followed on, and no second one sent.
@@ -227,7 +231,7 @@ namespace Scarlett.Surfaces
                 PowerService.LaunchStarted(g);
                 // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
                 // while: don't start the game if the player backed out meanwhile.
-                await QuickResume.MakeRoomAsync();
+                foreach (var closed in await QuickResume.MakeRoomAsync()) NoteStep(start, L10n.Format("0ClosedToMakeRoom", closed));
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && Goes(start);
@@ -245,6 +249,7 @@ namespace Scarlett.Surfaces
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = start.Stage = _model.Stage;
+                    NoteStep(start, step);
                 }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && (_launching || start.Away));
                 _monitor = monitor ??= new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
                 // Starting can take a while in itself: a program that needs administrator rights has started only once the
@@ -295,14 +300,18 @@ namespace Scarlett.Surfaces
                     _model.Advance(stage.Text, stage.Progress);
                     GpStageText.Text = start.Stage = _model.Stage;
                     ShowBar(stage.Done);
-                    ShowTime(start);
+                    bool held = monitor.Held || askedVersion || going != null;
+                    ShowTime(start, held);
                     ShowCloudSaves(monitor.CloudSaves);
+                    if (GpCloudText.Text != cloudStep) NoteStep(start, cloudStep = GpCloudText.Text);
+                    NoteStep(start, _model.Prompt is { Native: true, Title.Length: > 0 } asks ? asks.Title : stage.Text);
                     var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
                     if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
 
                     if (stage.GameWindow != IntPtr.Zero)
                     {
                         handedOver = true;
+                        KeepStart(start, held);
                         var now = LaunchMonitor.Foreground;
                         bool front = _placement.HandOver(stage.GameWindow, monitor.IsGames(now) || monitor.LauncherWindows.Contains(now));
                         CloseLoadingScreen();
@@ -690,6 +699,8 @@ namespace Scarlett.Surfaces
         /// <summary>The loading screen goes, and a launcher's window it showed is a normal one again.</summary>
         private void CloseLoadingScreen()
         {
+            _detailsOpen = false;
+            if (_details != null) _details.Visibility = Visibility.Collapsed;
             _placement.Close();
             _keys?.Hold(Array.Empty<LoadingKey>());
             _launcherAsked = null;
@@ -815,6 +826,7 @@ namespace Scarlett.Surfaces
                 case LaunchViewModel.MouseControls: NextMouseLayout(); break;
                 case LaunchViewModel.GoHome: GoHome(); break;
                 case LaunchViewModel.ShowLauncher: ShowLauncher(); break;
+                case LaunchViewModel.Details: ToggleDetails(); break;
                 case LaunchViewModel.Cancel:
                     // Stop covering the screen and go back to the game page (the game may still start; a stream is stopped).
                     if (_streamStop is { } stream) stream.Cancel();
@@ -1099,6 +1111,8 @@ namespace Scarlett.Surfaces
             // While a question waits for its answer, nothing else goes on. Beside a window that may need the player, it may.
             ShowStage(!card.Native);
             GpPromptCard.Visibility = Visibility.Visible;
+            ShowDetails();
+            _host.RefreshPageHints();
         }
 
         private void HideCard()
@@ -1107,6 +1121,8 @@ namespace Scarlett.Surfaces
             GpPromptCard.Visibility = Visibility.Collapsed;
             ShowStage(true);
             _gamePage.MakeRoomForCard(false);
+            ShowDetails();
+            _host.RefreshPageHints();
         }
 
         private static string TickGlyph(LaunchPromptInfo card) => card.Ticked == true ? "\uE73A" : "\uE739";
