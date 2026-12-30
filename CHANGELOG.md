@@ -30,6 +30,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **After a sleep, the controller is reconnected once you have unlocked.** With Windows' lock screen on, Scarlett could
+  reconnect the controller for the resumed game while the lock screen was still in front. The game got nothing from it, and
+  Scarlett didn't try again. It now leaves the controller to the lock screen and reconnects it once, when the game is in
+  front. Games that ignore a controller that comes back still need a restart. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
