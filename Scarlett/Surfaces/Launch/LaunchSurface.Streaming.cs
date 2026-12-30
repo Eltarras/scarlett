@@ -39,6 +39,7 @@ namespace Scarlett.Surfaces
             if (cant != null) { _host.ShowToast(L10n.Get(cant), NoticeKind.Error); return; }
 
             _homeFeed.SuspendRunningOtherThan(game); // a game in the background is suspended first, as for another game
+            if (_start != null) DropStart(null); // a game the player left while it was starting ends for the stream
             var starting = _model.Note();
             _launching = true;
             _relayed = null;

@@ -224,12 +224,14 @@ Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `launch.cancel` | | Stop the launch. | Yes |
+| `launch.cancel` | | Stop the launch. On the Experimental channel B is `launch.home`, and X on the game's tile on Home stops it. | Yes |
 | `launch.prompt.previous`, `launch.prompt.next` | | Move between the options, one below the other. | Yes, with a prompt |
 | `launch.prompt.answer` | | Answer with the option picked (a tick box: tick it). | Yes, with a prompt |
 | `launch.window.show` | | Show the launcher's own window. | Yes, when offered |
 | `launch.window.back` | | Back to the loading screen from that window. | Yes, while it shows |
 | `launch.mouse-controls` | | Take the offer of Mouse controls on the hint line, then go through their layouts and off. | |
+| `launch.home` | | Leave the loading screen for Home; the game keeps starting. On B instead of `launch.cancel` (Experimental channel). | |
+| `launch.launcher.show` | | Show the launcher, also when it doesn't need the player. On Y while nothing is offered (Experimental channel). | |
 
 ## Settings (`settings`)
 

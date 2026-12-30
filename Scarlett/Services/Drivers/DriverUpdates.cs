@@ -156,7 +156,7 @@ namespace Scarlett.Services.Drivers
             _pretend != null ? DriverInstallBlock.None :
 #endif
             DriverMatching.Block(
-            gameRunning: PowerService.Playing,
+            gameRunning: PowerService.Playing || Downloads.SteamInstaller.GameLaunching?.Invoke() == true,
             gameFrozen: QuickResume.HasSuspendedGames,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             batteryPercent: BatteryPercent(),

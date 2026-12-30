@@ -277,7 +277,7 @@ namespace Scarlett.Surfaces
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
             bool downloading = CurrentJob != null && !_host.Launching;
-            if (_host.Launching) hints.Add(("B", L10n.Get("Cancel")));
+            if (_host.Launching) _host.AddLoadingHints(hints);
             else if (downloading) { hints.Add(("A", GpDlPauseText.Text)); hints.Add(("X", L10n.Get("Cancel"))); hints.Add(("B", L10n.Get("Back"))); }
             else if (_model.Zone == GamePageZone.Performance && _model.PerformanceTile is string tile)
             {
@@ -804,7 +804,7 @@ namespace Scarlett.Surfaces
         private string? _hintPartsInk;
 
         /// <summary>The page's own hint bar, rebuilt as the hints change; their glyphs follow the pad's faces by themselves.</summary>
-        private void RebuildHints()
+        internal void RebuildHints()
         {
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
@@ -1120,8 +1120,10 @@ namespace Scarlett.Surfaces
         // ── Loading screen ──────────────────────────────────────────────
 
         /// <summary>Play: the page's own parts step aside for the loading screen, which <see cref="LaunchSurface"/> fills in.</summary>
-        public void ShowLoadingScreen()
+        /// <param name="home">B goes Home from it, wherever the page was opened from.</param>
+        public void ShowLoadingScreen(bool home = false)
         {
+            if (home) GpBackText.Text = L10n.Get("Home");
             GpActions.Visibility = Visibility.Collapsed;
             GpDownload.Visibility = Visibility.Collapsed;
             ShowDetails(false);
@@ -1138,6 +1140,7 @@ namespace Scarlett.Surfaces
         public void ShowPageAgain()
         {
             GpLaunch.Visibility = Visibility.Collapsed;
+            GpBackText.Text = _host.BackLabel;
             MakeRoomForCard(false);
             ShowDetails(true);
             Refresh();

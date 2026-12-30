@@ -246,8 +246,8 @@ namespace Scarlett.Pages
         /// <summary>Steam asks the player something in this window, which is shown in the loading screen's place.</summary>
         internal bool SteamAsksIn(IntPtr window) => _launch.SteamAsksIn(window);
 
-        /// <summary>A game is on its way: Play was pressed, or its loading screen is up.</summary>
-        internal bool LaunchUnderWay => GameStarting || _launch.Launching || _launch.LoadingOverGame;
+        /// <summary>A game is on its way: Play was pressed, or its loading screen is up, or the player went Home meanwhile and it keeps starting.</summary>
+        internal bool LaunchUnderWay => GameStarting || _launch.Starting || _launch.Launching || _launch.LoadingOverGame;
 
         /// <summary>The loading screen's own window goes for good (Scarlett is closing).</summary>
         internal void CloseLoadingSurface() => _launch.CloseLoadingSurface();
@@ -412,7 +412,7 @@ namespace Scarlett.Pages
 
         void IShellHost.PageClosed(bool back) => FinishCatalogGame(back);
 
-        bool IShellHost.Launching => _launch.Launching;
+        bool IShellHost.Launching => LaunchUnderWay;
 
         void IShellHost.Launch() => _launch.Launch();
 
@@ -425,6 +425,18 @@ namespace Scarlett.Pages
         }
 
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
+
+        void IShellHost.AddLoadingHints(List<(string Glyph, string Label)> hints) => _launch.AddHints(hints);
+
+        void IShellHost.RefreshPageHints() => _gamePage.RebuildHints();
+
+        void IShellHost.ShowOnHome(Game game)
+        {
+            GoTo(ShellTabs.Home);
+            _homeSurface.FocusGame(game);
+        }
+
+        void IShellHost.CancelStart() => _launch.CancelStart();
 
         void IShellHost.KeepQuickMenuOnTop() => _gameMenu.KeepQuickOnTop();
 

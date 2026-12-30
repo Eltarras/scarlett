@@ -413,6 +413,8 @@ namespace Scarlett.Surfaces
         private void OpenTitle(LibraryEntry entry)
         {
             HomeFeed.ConfirmOpen(); // ended since: it counts as closed
+            // One that is starting: its loading screen again.
+            if (entry.Games.FirstOrDefault(copy => HomeFeed.RunState(copy) == GameRunState.Starting) is { } starting) { _host.StartGame(starting); return; }
             if (GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) is { } game) _host.StartGame(game);
             else _host.OpenEntry(entry);
         }
@@ -421,7 +423,7 @@ namespace Scarlett.Surfaces
         private void OpenGame(Game game)
         {
             HomeFeed.ConfirmOpen();
-            if (StartsHere(game)) _host.StartGame(game);
+            if (HomeFeed.RunState(game) == GameRunState.Starting || StartsHere(game)) _host.StartGame(game);
             else _host.OpenGame(game);
         }
 
