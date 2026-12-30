@@ -499,8 +499,11 @@
                     <StackPanel Spacing="10">
                         <TextBlock x:Name="GpPromptOwner" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}"/>
                         <TextBlock x:Name="GpPromptTitle" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}" TextWrapping="WrapWholeWords"/>
-                        <TextBlock x:Name="GpPromptText" FontSize="{x:Bind t:TypeRamp.BodyLarge}" TextWrapping="WrapWholeWords" MaxLines="8" TextTrimming="CharacterEllipsis"/>
-                        <StackPanel x:Name="GpPromptButtons" Orientation="Horizontal" Spacing="10" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="GpPromptText" FontSize="{x:Bind t:TypeRamp.BodyLarge}" TextWrapping="WrapWholeWords" MaxLines="6" TextTrimming="CharacterEllipsis"/>
+                        <!-- Below each other; more than fit scroll with the cursor. The room around them is for its ring. -->
+                        <ScrollViewer x:Name="GpPromptScroll" Margin="-4,2,-4,-4" MaxHeight="268" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                            <StackPanel x:Name="GpPromptButtons" Spacing="8" Margin="4"/>
+                        </ScrollViewer>
                     </StackPanel>
                 </Border>
                 <TextBlock x:Name="GpHint" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>

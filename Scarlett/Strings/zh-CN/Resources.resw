@@ -12896,10 +12896,6 @@ X / Y · X / Y
     <value>始终启动我选择的版本</value>
     <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
   </data>
-  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
-    <value>之后可在 ≡ 选项 → 版本 中更改</value>
-    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
-  </data>
   <data name="SteamVersion" xml:space="preserve">
     <value>版本</value>
     <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
@@ -13488,5 +13484,121 @@ X / Y · X / Y
   <data name="0NotStartedNoPermission" xml:space="preserve">
     <value>{0} 未启动：Windows 未获得你的许可</value>
     <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
+  <data name="0Asks" xml:space="preserve">
+    <value>{0} 询问</value>
+    <comment>LaunchSurface.cs — small line over a question on the loading screen's card. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YourSavesOf0Differ" xml:space="preserve">
+    <value>您的 {0} 存档不一致</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourSavesDifferSteamOverwritesOne" xml:space="preserve">
+    <value>此设备上和 Steam 云中的存档不同。Steam 会覆盖您不保留的那一份。请显示 Steam 进行比较并选择。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamCouldntSyncYourSavesOf0" xml:space="preserve">
+    <value>Steam 无法同步您的 {0} 存档</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotSyncedMayLoseProgress" xml:space="preserve">
+    <value>如果仍然开始游戏，最新进度可能缺失，并可能永久丢失。请显示 Steam 来决定。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourLatestSaveOf0IsntInTheCloud" xml:space="preserve">
+    <value>您最新的 {0} 存档尚未上传到云端</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotUploadedMayDiffer" xml:space="preserve">
+    <value>您在另一台设备上玩过，但它的存档还没有上传。如果仍然开始游戏，两份存档之后可能不一致。请显示 Steam 来决定。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourControllerLayoutsDiffer" xml:space="preserve">
+    <value>您的控制器布局不一致</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourLayoutsDifferSteamOverwritesOne" xml:space="preserve">
+    <value>此设备上和 Steam 云中的布局不同。Steam 会覆盖您不保留的那一份。请显示 Steam 进行选择。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YoureAlreadyPlayingOnAnotherPc" xml:space="preserve">
+    <value>您已在另一台电脑上游戏</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="OtherSessionEndsThere" xml:space="preserve">
+    <value>如果在此处继续，另一台电脑上的 Steam 将断开连接。请显示 Steam 来决定。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="TheSetupOf0Failed" xml:space="preserve">
+    <value>{0} 的安装设置失败</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SetupFailedMayHaveProblems" xml:space="preserve">
+    <value>游戏所需的 Windows 组件未能安装。您仍可启动游戏，但可能会出现问题。请显示 Steam 来决定。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamAsksAboutYourVrHeadset" xml:space="preserve">
+    <value>Steam 需要确认您的 VR 头戴设备</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SteamShowsTheProductKeyOf0" xml:space="preserve">
+    <value>Steam 显示了 {0} 的产品密钥</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ProductKeyMayBeNeeded" xml:space="preserve">
+    <value>游戏稍后可能会要求输入。请显示 Steam，记下密钥后继续。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SomethingStarts0WithParameters" xml:space="preserve">
+    <value>{0} 将使用额外的启动选项启动</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ParametersCancelIfNotYou" xml:space="preserve">
+    <value>请显示 Steam 查看这些选项。如果不是您本人的操作，请在那里选择“取消”。</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="0HasANoticeBeforeItStarts" xml:space="preserve">
+    <value>{0} 启动前有一条通知</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="AnswerThisInItsOwnWindow" xml:space="preserve">
+    <value>其中有需要阅读、勾选或填写的内容，请在它自己的窗口中回答。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, for a Windows box with something to tick, to fill in or to read (a license): Scarlett doesn't answer it. The card's button is ShowIt</comment>
+  </data>
+  <data name="ThereIsAnUpdateFor0" xml:space="preserve">
+    <value>{0} 有可用更新</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicUpdateOrOldVersion" xml:space="preserve">
+    <value>您也可以玩现有版本，但在线游戏可能无法使用。</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are UpdateNow and PlayWithoutUpdate</comment>
+  </data>
+  <data name="EpicCantBeReached" xml:space="preserve">
+    <value>无法连接 Epic</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicCantBeReachedPlayOffline" xml:space="preserve">
+    <value>您可以离线游戏，但在线游戏和好友功能将不可用。</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are PlayOffline and TryAgain</comment>
+  </data>
+  <data name="0NeedsEpicToStart" xml:space="preserve">
+    <value>没有连接，{0} 无法启动。请检查网络连接，然后重试。</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is TryAgain</comment>
+  </data>
+  <data name="SignInToEpicToPlay0" xml:space="preserve">
+    <value>登录 Epic 以玩 {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicSignInHasEnded" xml:space="preserve">
+    <value>您尚未登录，或登录已失效。登录后游戏就会启动。</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is SignIn</comment>
+  </data>
+  <data name="PlayOffline" xml:space="preserve">
+    <value>离线游戏</value>
+    <comment>EpicStart.cs — button on the loading screen's card, when Epic can't be reached</comment>
+  </data>
+  <data name="Show0" xml:space="preserve">
+    <value>显示 {0}</value>
+    <comment>LaunchSurface.cs — button that brings a launcher's own window over the loading screen. {0} = the launcher, as Steam</comment>
   </data>
 </root>

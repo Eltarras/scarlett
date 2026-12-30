@@ -6,11 +6,21 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// What a launcher put up while its game starts, as the loading screen relays it: a Windows dialog (<see cref="Native"/>,
-    /// answered from the loading screen with its own <see cref="Buttons"/>), or a launcher's own window that may need the
-    /// player and can be shown above the loading screen.
+    /// What a launcher put up while its game starts, as the loading screen relays it: a question answered on the loading
+    /// screen with its own <see cref="Buttons"/> (<see cref="Native"/>: a Windows dialog, or one Scarlett asks before the
+    /// start, as which version), or a launcher's own window that may need the player and can be shown above the loading screen.
     /// </summary>
-    internal sealed record LaunchPromptInfo(bool Native, string Owner, string Title, string Text, IReadOnlyList<string> Buttons);
+    internal sealed record LaunchPromptInfo(bool Native, string Owner, string Title, string Text, IReadOnlyList<string> Buttons)
+    {
+        /// <summary>The button the cursor starts on: the one that loses nothing. -1: none, as each of them would lose something.</summary>
+        public int Start { get; init; }
+
+        /// <summary>The last button is a tick box of the question ("Always start the one I pick"): it is switched, and answers nothing.</summary>
+        public bool? Ticked { get; init; }
+
+        /// <summary>This button is the tick box.</summary>
+        public bool IsTick(int button) => Ticked != null && button == Buttons.Count - 1;
+    }
 
     /// <summary>
     /// The loading screen's model: the stage the launch is at and how far along it is (never going back), the prompt it
@@ -77,7 +87,7 @@ namespace Scarlett.Surfaces
                 PromptIndex++;
                 return _press(NextButton);
             });
-            Act(Answer, _ => Prompt is { Native: true } && _press(Answer));
+            Act(Answer, _ => Prompt is { Native: true } && PromptIndex >= 0 && _press(Answer));
             Act(ShowWindow, _ => (Prompt is { Native: false } || _windowOffered()) && _press(ShowWindow));
             Act(BackToLoading, _ => _windowShown() && _press(BackToLoading));
             Act(MouseControls, _ => _mouseControlsOffered() && _press(MouseControls));
@@ -92,11 +102,11 @@ namespace Scarlett.Surfaces
 
         public LaunchPromptInfo? Prompt => _prompt();
 
-        /// <summary>The prompt's button picked (A answers with it).</summary>
+        /// <summary>The prompt's button picked (A answers with it), -1 while none is.</summary>
         public int PromptIndex { get; private set; }
 
         /// <summary>What has the cursor, by logical ID: the prompt's button picked.</summary>
-        public string? FocusId => Prompt != null ? "launch.prompt:" + PromptIndex : null;
+        public string? FocusId => Prompt != null && PromptIndex >= 0 ? "launch.prompt:" + PromptIndex : null;
 
         /// <summary>A launch starts: its first stage, the bar a little way along.</summary>
         public void Start(string stage)
@@ -116,11 +126,19 @@ namespace Scarlett.Surfaces
             Tell(before);
         }
 
-        /// <summary>Another prompt is relayed: its first button is picked.</summary>
+        /// <summary>Another prompt is relayed: the button it starts on is picked (<see cref="LaunchPromptInfo.Start"/>).</summary>
         public void NewPrompt()
         {
             var before = Note();
-            PromptIndex = 0;
+            PromptIndex = Prompt?.Start ?? 0;
+            Tell(before);
+        }
+
+        /// <summary>One of the prompt's buttons was tapped: it is the one picked.</summary>
+        public void Pick(int button)
+        {
+            var before = Note();
+            if (Prompt is { } prompt && button >= 0 && button < Math.Max(1, prompt.Buttons.Count)) PromptIndex = button;
             Tell(before);
         }
 
@@ -135,10 +153,11 @@ namespace Scarlett.Surfaces
             var prompt = Prompt;
             return button switch
             {
-                PadButton.Left when prompt != null && PromptIndex > 0 => PreviousButton,
-                PadButton.Right when prompt != null && PromptIndex < prompt.Buttons.Count - 1 => NextButton,
+                // The buttons are below each other. A theme may have them side by side, as they were before: both ways move.
+                PadButton.Up or PadButton.Left when prompt != null && PromptIndex > 0 => PreviousButton,
+                PadButton.Down or PadButton.Right when prompt != null && PromptIndex < prompt.Buttons.Count - 1 => NextButton,
                 PadButton.A when prompt is { Native: false } => ShowWindow,
-                PadButton.A when prompt != null => Answer,
+                PadButton.A when prompt != null && PromptIndex >= 0 => Answer,
                 PadButton.Y when shown => BackToLoading,
                 PadButton.Y when _windowOffered() => ShowWindow,
                 PadButton.X when _mouseControlsOffered() => MouseControls,
@@ -202,6 +221,6 @@ namespace Scarlett.Surfaces
 
         private static bool SamePrompt(LaunchPromptInfo? a, LaunchPromptInfo? b) =>
             a == null || b == null ? a == b
-                : a.Native == b.Native && a.Owner == b.Owner && a.Title == b.Title && a.Text == b.Text && a.Buttons.SequenceEqual(b.Buttons);
+                : a.Native == b.Native && a.Owner == b.Owner && a.Title == b.Title && a.Text == b.Text && a.Ticked == b.Ticked && a.Buttons.SequenceEqual(b.Buttons);
     }
 }

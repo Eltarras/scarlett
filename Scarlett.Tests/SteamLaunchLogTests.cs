@@ -1,8 +1,12 @@
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
+using System.Xml.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -43,6 +47,64 @@ namespace Scarlett.Tests
             Assert.Equal(SteamQuestion.None, Look(91, Goes(step)));
             Assert.Equal(SteamQuestion.None, Look(120));
         }
+
+        private static string WaitsNamed(string step, string kind) => Line($"waiting for user response to {step} \"{kind}\"");
+
+        // The steps and kinds are the names in Steam's interface code (client of December 2026).
+        [Theory]
+        [InlineData("SynchronizingCloud", "cloudconflict", nameof(SteamQuestion.SavesDiffer))]
+        [InlineData("SynchronizingCloud", "syncfailed", nameof(SteamQuestion.SavesNotSynced))]
+        [InlineData("SynchronizingCloud", "pendingcloudsessions", nameof(SteamQuestion.SavesNotUploaded))]
+        [InlineData("SynchronizingControllerConfig", "cloudconflict", nameof(SteamQuestion.LayoutsDiffer))]
+        [InlineData("KickingOtherSession", "Lowfathom", nameof(SteamQuestion.OtherSession))]
+        [InlineData("RunningInstallScript", "", nameof(SteamQuestion.SetupFailed))]
+        [InlineData("ShowVROculusOnly", "1", nameof(SteamQuestion.VrHeadset))]
+        [InlineData("ShowCDKey", "", nameof(SteamQuestion.ProductKey))]
+        [InlineData("ShowGameArgs", "-windowed", nameof(SteamQuestion.Parameters))]
+        public void AQuestionSteamNamesIsKnownExactlyAndSoon(string step, string kind, string question)
+        {
+            _log.ClientSince = Start.AddSeconds(-5); // also just after Steam has started
+            Look(0, WaitsNamed(step, kind));
+            Assert.Equal(SteamQuestion.None, Look(1.5));
+            Assert.Equal(question, Look(2.5).ToString());
+            Assert.Equal(SteamQuestion.None, Look(3, Goes(step)));
+        }
+
+        [Theory]
+        [InlineData("ShowInterstitials", nameof(SteamQuestion.Notice))]
+        [InlineData("SynchronizingCloud", nameof(SteamQuestion.CloudSaves))]
+        [InlineData("ShowSomethingNew", nameof(SteamQuestion.Other))]
+        public void AStepSteamAnswersItselfIsNoQuestionWhileItsWindowIsStillComing(string step, string question)
+        {
+            // Others' logs: up to 58 seconds until Steam's own window, just started, went on by itself.
+            _log.ClientSince = Start.AddSeconds(-10);
+            Look(0, Waits(step));
+            Assert.Equal(SteamQuestion.None, Look(58));
+            Assert.Equal(question, Look(76).ToString());
+            Look(77, Goes(step));
+            // A client that has been there for a while answers at once: five seconds are enough to tell.
+            _log.ClientSince = Start.AddMinutes(-10);
+            Look(100, Waits(step));
+            Assert.Equal(SteamQuestion.None, Look(104));
+            Assert.Equal(question, Look(106).ToString());
+        }
+
+        [Fact]
+        public void EveryQuestionHasItsOwnTexts()
+        {
+            var english = XDocument.Load(StringResource("en-US")).Root!.Elements("data").ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
+            var titles = new HashSet<string>();
+            foreach (var question in Enum.GetValues<SteamQuestion>().Where(q => q != SteamQuestion.None))
+            {
+                var (title, text) = SteamQuestionText.Of(question);
+                Assert.True(titles.Add(title), $"{question} is called the same as another question");
+                Assert.True(english.ContainsKey(title) && english.ContainsKey(text), $"{question}: {title}, {text}");
+                Assert.DoesNotContain("{1}", english[title] + english[text]);
+            }
+        }
+
+        private static string StringResource(string language, [CallerFilePath] string here = "") =>
+            Path.Combine(Path.GetDirectoryName(here)!, "..", "Scarlett", "Strings", language, "Resources.resw");
 
         [Fact]
         public void AnOrdinaryStartAsksNothing()

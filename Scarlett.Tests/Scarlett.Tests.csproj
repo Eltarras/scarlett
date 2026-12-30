@@ -91,6 +91,9 @@
     <Compile Include="../Scarlett/Services/LauncherWindows.cs" Link="Services/LauncherWindows.cs" />
     <Compile Include="../Scarlett/Services/LaunchClock.cs" Link="Services/LaunchClock.cs" />
     <Compile Include="../Scarlett/Services/LaunchPlace.cs" Link="Services/LaunchPlace.cs" />
+    <Compile Include="../Scarlett/Services/DialogReader.cs" Link="Services/DialogReader.cs" />
+    <Compile Include="../Scarlett/Services/Downloads/EpicStart.cs" Link="Downloads/EpicStart.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamQuestionText.cs" Link="Library/SteamQuestionText.cs" />
     <Compile Include="../Scarlett/Services/LaunchPlacement.cs" Link="Services/LaunchPlacement.cs" />
     <Compile Include="../Scarlett/Services/LaunchTiming.cs" Link="Services/LaunchTiming.cs" />
     <Compile Include="../Scarlett/Services/AdminPromptWatch.cs" Link="Services/AdminPromptWatch.cs" />

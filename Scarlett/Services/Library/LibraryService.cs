@@ -343,6 +343,7 @@ namespace Scarlett.Services.Library
             if (viaLegendary)
             {
                 bool asItIs = Updates.GameUpdates.TakePlayAnyway(game); // without looking for a newer version
+                bool offline = Downloads.EpicOffline.Take(game); // without signing in
 #if DEBUG
                 if (Updates.GameUpdates.Pretending && !asItIs)
                 {
@@ -353,7 +354,7 @@ namespace Scarlett.Services.Library
                 // Legendary handles Epic's online sign-in for the game without opening the Epic launcher.
                 if (options != null)
                 {
-                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options, asItIs));
+                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options, asItIs, offline));
                     if (Downloads.LegendaryLaunchCheck.Read(result.Code, result.Output) is { } reason)
                     {
                         DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
@@ -374,7 +375,7 @@ namespace Scarlett.Services.Library
                     Notify();
                     return null;
                 }
-                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}{(asItIs ? " --skip-version-check" : "")}").ContinueWith(t =>
+                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}{(asItIs ? " --skip-version-check" : "")}{(offline ? " --offline" : "")}").ContinueWith(t =>
                 {
                     var reason = t.IsCompletedSuccessfully
                         ? Downloads.LegendaryLaunchCheck.Read(t.Result.Code, t.Result.Output) : Downloads.LegendaryRefusal.Other;

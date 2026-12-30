@@ -49,6 +49,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   start, for example through a game's preset. A sign-in or another window that needs you is now offered while Epic is still
   signing in or Steam changes accounts. A game that hands over to a launcher that was already open gets two minutes instead
   of half a minute before Scarlett says it closed. Not tried on a handheld yet.
+- **Questions before a game starts look the same everywhere, and say more.** The loading screen now has one card for all of
+  them, with the options below each other: up and down choose, A answers. Steam's questions are named for what they are, for
+  example that your saves on this device and in the cloud differ, that another PC is still playing, or that a part of the
+  setup failed, with a line on what is at stake. You still answer them in Steam: Y shows it. Which version of a Steam game to
+  play is asked on the same card, before anything starts.
+- **An Epic game that doesn't start asks what to do.** If there is an update, you can install it or play the version you have.
+  Without a connection, you can play offline where Epic allows that for the game, or try again. If your sign-in has ended, the
+  card leads to it, and the game starts afterwards.
+- **Windows boxes with more than buttons are answered in their own window.** The loading screen used to repeat only the
+  buttons of a box, so a tick box or a license above them stayed out of sight. It now says that there is something to read,
+  tick or fill in, and Y shows the box. Newer Windows boxes, which had no text on the card, now show it. None of this has been
+  tried on a handheld yet.
 - **Windows' administrator prompt comes up when a game needs it.** Some games, or launchers they go through, need administrator
   rights, and Windows asks you first. It only shows that question at once for the program in front; for one in the background
   it leaves a blinking button in the taskbar, and the full screen experience has no taskbar. You only saw the loading screen,

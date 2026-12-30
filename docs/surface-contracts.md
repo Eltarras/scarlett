@@ -216,8 +216,8 @@ Feeds:
 | --- | --- |
 | `launch.stage` | The stage the launch is at. |
 | `launch.progress` | How far along it is (never going back). |
-| `launch.prompt` | A launcher's prompt relayed on the loading screen, or none. |
-| `launch.prompt.button` | The prompt's button picked. |
+| `launch.prompt` | A question on the loading screen's card, or none: a launcher's or Windows box relayed, what Steam asks, or Scarlett's own (which version, an Epic game's update). |
+| `launch.prompt.button` | The option picked, or none (-1) while every option would lose something and nothing was picked yet. |
 | `launch.window` | Whether a launcher's window is `offered` or `shown`, or neither. |
 
 Actions:
@@ -225,8 +225,8 @@ Actions:
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
 | `launch.cancel` | | Stop the launch. | Yes |
-| `launch.prompt.previous`, `launch.prompt.next` | | Move between the prompt's buttons. | Yes, with a prompt |
-| `launch.prompt.answer` | | Press the prompt's button picked. | Yes, with a prompt |
+| `launch.prompt.previous`, `launch.prompt.next` | | Move between the options, one below the other. | Yes, with a prompt |
+| `launch.prompt.answer` | | Answer with the option picked (a tick box: tick it). | Yes, with a prompt |
 | `launch.window.show` | | Show the launcher's own window. | Yes, when offered |
 | `launch.window.back` | | Back to the loading screen from that window. | Yes, while it shows |
 | `launch.mouse-controls` | | Take the offer of Mouse controls on the hint line, then go through their layouts and off. | |

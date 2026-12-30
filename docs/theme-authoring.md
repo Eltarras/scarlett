@@ -1136,7 +1136,7 @@ Drawn inside the game page's `gamepage.launch`.
 | --- | --- | --- | --- |
 | `launch.stage` | the stage line, and under it at times a small one about the game's Steam Cloud saves | no | |
 | `launch.progress` | the bar | no | |
-| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all seven actions below |
+| `launch.prompt` | the card with a question: a launcher's prompt relayed, what Steam asks, or which version to play. Its options stand below each other and scroll when there are many | yes | all seven actions below |
 | `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 
 Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
