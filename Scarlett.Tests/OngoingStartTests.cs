@@ -78,6 +78,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AfterATapOnTheLoadingScreenItsKeysStillWork()
+        {
+            IntPtr main = new(1), surface = new(2), other = new(3);
+            Assert.True(LoadingKeyRules.Arrive(main, surface, scarlettInFront: true));
+            Assert.True(LoadingKeyRules.Arrive(other, surface, scarlettInFront: true)); // Quick access over it
+            Assert.True(LoadingKeyRules.Arrive(main, IntPtr.Zero, scarlettInFront: true));
+            Assert.False(LoadingKeyRules.Arrive(surface, surface, scarlettInFront: true));
+            Assert.False(LoadingKeyRules.Arrive(other, surface, scarlettInFront: false));
+        }
+
+        [Fact]
         public void EnterAndTheArrowsAreTakenOnlyForACardWithOptions()
         {
             PadButton[] Buttons(bool options) => LoadingKeyRules.For(LaunchPlace.Shown, scarlettInFront: false, options).Select(k => k.Button).ToArray();
