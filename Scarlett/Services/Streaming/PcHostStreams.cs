@@ -333,6 +333,7 @@ namespace Scarlett.Services.Streaming
             }
             _seen[host.Id] = new Seen(state, info, DateTime.UtcNow);
             if (state == HostState.NotPaired) throw new StreamRefusedException(L10n.Format("PairWith0Again", host.Name));
+            if (HostRelease.IsTooOld(info?.Version)) throw new StreamRefusedException(L10n.Format("UpdateScarlettHostOn0", host.Name));
             return info ?? throw new StreamRefusedException(L10n.Format("Pc0DidntAnswer", host.Name));
         }
 

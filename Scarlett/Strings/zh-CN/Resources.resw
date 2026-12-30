@@ -13618,4 +13618,80 @@ X / Y · X / Y
     <value>电脑没有手柄驱动程序：请查看 Scarlett Host</value>
     <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
+  <data name="SetUpThisPcForStreaming" xml:space="preserve">
+    <value>将此电脑设置为可串流</value>
+    <comment>StreamingSettingsRows.Host.cs — Settings → Library → Streaming on a PC: the row, and its page's title</comment>
+  </data>
+  <data name="SetUpThisPcForStreamingDescription" xml:space="preserve">
+    <value>在掌机上玩这台电脑的游戏。需要 Scarlett Host，这是一个免费的小程序。</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="AboutScarlettHost" xml:space="preserve">
+    <value>Scarlett Host 让您配对的掌机通过家庭网络玩这台电脑上的游戏。它是 Scarlett 开发者提供的独立程序。Scarlett 会下载它，确认文件完全正确并带有 Scarlett 的签名，然后打开它。您在它自己的窗口中完成设置，届时 Windows 会请求您的批准。</value>
+    <comment>StreamingSettingsRows.Host.cs — beside the download: what it is, and what happens. It opens without a warning from Windows, so this says so plainly</comment>
+  </data>
+  <data name="DownloadAndOpen" xml:space="preserve">
+    <value>下载并打开</value>
+    <comment>StreamingSettingsRows.Host.cs — the action: Scarlett Host is downloaded, checked and opened</comment>
+  </data>
+  <data name="OpenScarlettHost" xml:space="preserve">
+    <value>打开 Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when it is on this PC; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="ScarlettHostIsRunning" xml:space="preserve">
+    <value>Scarlett Host 正在运行</value>
+    <comment>StreamingSettingsRows.Host.cs — the row while it runs</comment>
+  </data>
+  <data name="UpdateScarlettHost" xml:space="preserve">
+    <value>更新 Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when this PC has an older one</comment>
+  </data>
+  <data name="UpdateScarlettHostFrom0To1" xml:space="preserve">
+    <value>从版本 {0} 更新到 {1}。您的掌机保持配对。</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; {0} and {1} are version numbers</comment>
+  </data>
+  <data name="UpdateScarlettHostOn0" xml:space="preserve">
+    <value>请在 {0} 上更新 Scarlett Host</value>
+    <comment>StreamingSettingsRows.Pcs.cs, PcHostStreams.cs — a paired PC's Scarlett Host is too old; {0} is the PC's name</comment>
+  </data>
+  <data name="Version0Size1Mb" xml:space="preserve">
+    <value>{0} · {1} MB</value>
+    <comment>StreamingSettingsRows.Host.cs — the download's version number and size, in megabytes</comment>
+  </data>
+  <data name="GetScarlettHostForYourPc" xml:space="preserve">
+    <value>为您的电脑获取 Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — Pair with a PC: the row with the web page to open on the PC</comment>
+  </data>
+  <data name="GetScarlettHostForYourPcDescription" xml:space="preserve">
+    <value>在电脑上打开此地址，或用手机扫描二维码。</value>
+    <comment>StreamingSettingsRows.Host.cs — beside that row, above the code</comment>
+  </data>
+  <data name="HostDownloadStopped" xml:space="preserve">
+    <value>下载未完成。请检查网络连接后重试。</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: no connection, or it was lost</comment>
+  </data>
+  <data name="HostDownloadNoSpace" xml:space="preserve">
+    <value>Windows 所在的驱动器可用空间不足。</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: the drive with Windows on it is full</comment>
+  </data>
+  <data name="HostDownloadWrongFile" xml:space="preserve">
+    <value>下载的文件不正确，已删除且未打开。</value>
+    <comment>StreamingSettingsRows.Host.cs — what came isn't the file Scarlett knows</comment>
+  </data>
+  <data name="HostDownloadNotSigned" xml:space="preserve">
+    <value>该文件没有 Scarlett 的签名，已删除且未打开。</value>
+    <comment>StreamingSettingsRows.Host.cs — the file came without Scarlett's signature</comment>
+  </data>
+  <data name="HostDownloadNotSaved" xml:space="preserve">
+    <value>Windows 无法保存 Scarlett Host。请重试。</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to write the file</comment>
+  </data>
+  <data name="HostDidntOpen" xml:space="preserve">
+    <value>Windows 未能打开 Scarlett Host。请重试。</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to start it</comment>
+  </data>
+  <data name="HostFileChanged" xml:space="preserve">
+    <value>此电脑上的 Scarlett Host 不是 Scarlett 认可的文件，因此未打开。请重新下载。</value>
+    <comment>StreamingSettingsRows.Host.cs — the program on this PC isn't the file Scarlett downloaded any more</comment>
+  </data>
 </root>

@@ -31,11 +31,20 @@ namespace Scarlett.Surfaces
                 var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
                 Action found = () => ui.TryEnqueue(Settings.Refresh); // the consoles or the PCs were read: their rows say so
                 Host.Lifetime.On(() => StreamRoutes.Changed += found, () => StreamRoutes.Changed -= found, "StreamRoutes.Changed");
+                var known = HostOnThisPc.State;
+                Action host = () => ui.TryEnqueue(() =>
+                {
+                    if (known == HostOnThisPc.State || Settings.Active?.ActivePage != null) { Settings.Refresh(); return; }
+                    known = HostOnThisPc.State;
+                    Settings.Rebuild(); // the row is another one
+                });
+                Host.Lifetime.On(() => HostOnThisPc.Changed += host, () => HostOnThisPc.Changed -= host, "HostOnThisPc.Changed");
             }
             StreamRoutes.RefreshSoon();
             return
             [
                 PadRow.Section(L10n.Get("Streaming")),
+                .. HostRows(),
                 new PadRow
                 {
                     Label = L10n.Get("XboxCloudGaming"), Glyph = "\uE753", Detail = L10n.Get("XboxCloudGamingDescription"),

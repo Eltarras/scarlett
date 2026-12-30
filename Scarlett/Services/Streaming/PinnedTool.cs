@@ -48,7 +48,7 @@ namespace Scarlett.Services.Streaming
                 Directory.CreateDirectory(Path.GetDirectoryName(Folder)!);
                 // One handle from the download to the unpacking, which nobody else may open: what was checked is what is unpacked.
                 await using var zip = new FileStream(Kept.Download, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1 << 16, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
-                await DownloadAsync(url, zip, say, ct);
+                await ReleaseDownload.FetchAsync(Http, url, zip, MostBytes, say, ct);
                 zip.Position = 0;
                 string hash = Convert.ToHexString(await SHA256.HashDataAsync(zip, ct));
                 if (!hash.Equals(sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException($"{folder}: the download's hash is {hash}");
@@ -57,31 +57,6 @@ namespace Scarlett.Services.Streaming
                 DebugLogger.Log($"[Stream] {folder} {version} installed");
             }
             finally { _one.Release(); }
-        }
-
-        private static async Task DownloadAsync(string url, Stream to, Action<int>? say, CancellationToken ct)
-        {
-            using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
-            long? total = response.Content.Headers.ContentLength;
-            await using var from = await response.Content.ReadAsStreamAsync(ct);
-            var buffer = new byte[1 << 16];
-            long read = 0;
-            int said = -1;
-            while (true)
-            {
-                // A connection that stopped is given up, whatever is left of it.
-                using var stalled = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                stalled.CancelAfter(TimeSpan.FromSeconds(30));
-                int got;
-                try { got = await from.ReadAsync(buffer, stalled.Token); }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new IOException("the download stopped"); }
-                if (got == 0) return;
-                read += got;
-                if (read > MostBytes) throw new InvalidDataException("the download is too large");
-                await to.WriteAsync(buffer.AsMemory(0, got), ct);
-                if (total is > 0 and var all && (int)(read * 100 / all) is var percent && percent != said) say?.Invoke(said = Math.Min(percent, 100));
-            }
         }
 
         /// <summary>Takes it away again, with everything it kept.</summary>
