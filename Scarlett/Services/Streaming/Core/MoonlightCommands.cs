@@ -21,10 +21,11 @@ namespace Scarlett.Services.Streaming
         /// <summary>
         /// Whether to try pairing again after the PC's answer. In one of 18 tries Moonlight 6.2.0 calls the right PIN incorrect,
         /// which the PC answers with 409: it takes the key made of the PIN and its own random salt for a text, which ends at the
-        /// first zero byte (nvpairingmanager.cpp). The next try has another salt. After 204 the PC did its part, and Moonlight
-        /// didn't get to keep it. Any other answer stays the same however often it is asked.
+        /// first zero byte (nvpairingmanager.cpp). The next try has another salt, so five in a row go wrong about once in two million
+        /// times. After 204 the PC did its part, and Moonlight didn't get to keep it. Any other answer stays the same however
+        /// often it is asked.
         /// </summary>
-        public static bool PairAgain(int? status, int tries) => tries < 3 && status is 204 or 409;
+        public static bool PairAgain(int? status, int tries) => status switch { 409 => tries < 5, 204 => tries < 3, _ => false };
 
         /// <summary>
         /// Streams the PC's Desktop, where the game was started: at this screen's own size and rate, in a window without a
