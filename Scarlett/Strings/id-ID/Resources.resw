@@ -13159,4 +13159,16 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Saat Armoury Crate memegang kendali performa, Scarlett menyerahkan M1 dan M2 kepadanya. Peta kontroler Scarlett, peta per game, dan tombol keyboard tidak berfungsi saat itu. Semuanya tetap tersimpan untuk saat Anda beralih kembali.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows meminta izinmu</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>Game ini, atau sesuatu yang dijalankannya, memerlukan hak administrator. Jawab pertanyaan Windows dengan sentuhan, trackpad atau mouse, atau keyboard. Controller biasanya tidak berfungsi di sana.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} tidak dijalankan: Windows tidak mendapat izinmu</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

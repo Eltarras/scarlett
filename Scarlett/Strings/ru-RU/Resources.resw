@@ -13609,4 +13609,16 @@ Menu · M    View · V</value>
     <value>Пока Armoury Crate управляет производительностью, M1 и M2 остаются за Armoury Crate. Раскладки Scarlett, раскладки для отдельных игр и назначенные клавиши не действуют. Они сохраняются на случай, если вы вернётесь.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows запрашивает ваше разрешение</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>Игре или программе, которую она запускает, нужны права администратора. Ответьте на вопрос Windows касанием, с помощью трекпада или мыши либо на клавиатуре. Контроллер там обычно не работает.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0}: запуск отменён, Windows не получила вашего разрешения</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

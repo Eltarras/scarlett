@@ -13457,4 +13457,16 @@ X / Y · X / Y
     <value>Armoury Crate 控制性能时，Scarlett 会把 M1 和 M2 交给它。此时 Scarlett 的控制器映射、各游戏的映射和按键都不起作用。它们会保留下来，切换回来后继续使用。</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows 正在请求你的许可</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>游戏或它启动的程序需要管理员权限。请用触摸、触控板、鼠标或键盘回答 Windows 的询问。手柄在那里通常不起作用。</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} 未启动：Windows 未获得你的许可</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

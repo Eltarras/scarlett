@@ -351,6 +351,14 @@ namespace Scarlett.Services.Library
                     if (Downloads.LegendaryLaunchCheck.Read(result.Code, result.Output) is { } reason)
                     {
                         DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
+                        // Epic's launcher has Windows ask for permission, which Legendary can't. Its link takes no options.
+                        if (Downloads.LegendaryLaunchCheck.NeedsAdministrator(result.Output) && game.LaunchKind == LaunchKind.Uri)
+                        {
+                            DebugLogger.Log($"[Library] {game.Key} needs administrator rights: starting it through Epic's launcher, without its launch options");
+                            await Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                            Notify();
+                            return null;
+                        }
                         // Only the reasons that have nothing to do with the options have a message of their own.
                         if (reason == Downloads.LegendaryRefusal.Other || game.LaunchKind == LaunchKind.Uri)
                             throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
@@ -379,7 +387,7 @@ namespace Scarlett.Services.Library
             {
                 case LaunchKind.Uri when options != null && GameLaunchOptions.SteamAppId(game) is uint appId:
                     string steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamLaunchOptionsUnavailable"));
-                    Process.Start(GameLaunchOptions.Steam(Downloads.SteamInstaller.SteamExe(steam), appId, options))?.Dispose();
+                    await ProgramStart.RunAsync(GameLaunchOptions.Steam(Downloads.SteamInstaller.SteamExe(steam), appId, options), App.MainHwnd);
                     break;
                 case LaunchKind.Uri when version != null && GameLaunchOptions.SteamAppId(game) is uint versionOf:
                     string link = SteamVersions.Link(versionOf, version);
@@ -412,8 +420,7 @@ namespace Scarlett.Services.Library
                             DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy"
                                 + (options is { Length: > 0 } saved ? $" (not passing on its saved options: {saved})" : "")
                                 + $": {game.LaunchTarget}");
-                            Process.Start(new ProcessStartInfo(galaxy, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir))
-                                { UseShellExecute = true })?.Dispose();
+                            await ProgramStart.RunAsync(new ProcessStartInfo(galaxy, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir)), App.MainHwnd);
                             break;
                         }
                         DebugLogger.Log(galaxy == null
@@ -422,11 +429,7 @@ namespace Scarlett.Services.Library
                             ? $"[Library] launch {game.Key}: not installed through GOG Galaxy or GOG's installer; starting directly"
                             : $"[Library] launch {game.Key}: GOG Galaxy can't pass on this game's launch arguments; starting directly");
                     }
-                    using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))
-                    {
-                        try { started = process?.Id; }
-                        catch (InvalidOperationException) { } // already gone
-                    }
+                    started = await ProgramStart.RunAsync(GameLaunchOptions.Executable(game, options), App.MainHwnd);
                     break;
             }
             Notify();

@@ -103,6 +103,8 @@ namespace Scarlett.Surfaces
         private SteamQuestion _surfacedAsks;
         private bool _surfacedTakesPad;
         private DateTime? _answeredAt;
+        /// <summary>Windows' administrator prompt during this launch.</summary>
+        private AdminPrompt? _admin;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
         private IntPtr _loadingWindow;
         private GameSurfaceWindow? _loadingSurface;
@@ -231,18 +233,35 @@ namespace Scarlett.Surfaces
                 var windowsBefore = LaunchMonitor.WindowsNow();
                 var steamLog = LaunchMonitor.SteamLogNow(g);
                 if (versions.SteamAsks) DebugLogger.Log($"[Launch] {g.Name}: more than one version, and Scarlett can't tell them apart; Steam asks");
-                int? started = await LibraryService.LaunchAsync(g, step =>
+                var admin = _admin = new AdminPrompt();
+                var start = LibraryService.LaunchAsync(g, step =>
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = _model.Stage;
                 }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && _launching);
-                monitor = new LaunchMonitor(g, started, launchedAt) { SteamLog = steamLog, WindowsBefore = windowsBefore };
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
-                while (Still() && monitor.Elapsed < limit)
+                // A program that needs administrator rights has started only once the player has answered Windows.
+                while (await Task.WhenAny(start, Task.Delay(350)) != start)
+                {
+                    if (!Still()) continue;
+                    bool asked = admin.Waiting;
+                    await Task.Run(() => admin.Look());
+                    if (!Still() || (!asked && !admin.Waiting)) continue;
+                    if (admin.Waiting)
+                    {
+                        _model.Advance(L10n.Get("WindowsAsksForPermission"), _model.Progress);
+                        GpStageText.Text = _model.Stage;
+                    }
+                    FollowPermission(admin, asked);
+                }
+                int? started = await start;
+                monitor = new LaunchMonitor(g, started, launchedAt) { SteamLog = steamLog, WindowsBefore = windowsBefore, Admin = admin };
+                while (Still() && monitor.Elapsed - admin.Waited < limit)
                 {
                     await Task.Delay(350);
+                    bool askedBefore = admin.Waiting;
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
                     // Its preset and power limit come on now, not at PowerService's next scan.
@@ -277,6 +296,13 @@ namespace Scarlett.Surfaces
                         ReturnHomeWhenClosed(monitor, g, launchId);
                         await Task.Delay(300);
                         break;
+                    }
+
+                    // Windows' prompt has the screen until it is answered: nothing is raised above it or pushed behind.
+                    if (askedBefore || admin.Waiting)
+                    {
+                        FollowPermission(admin, askedBefore);
+                        if (admin.Waiting) continue;
                     }
 
                     if (app)
@@ -386,6 +412,11 @@ namespace Scarlett.Surfaces
                         }
                     }
                 }
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == ProgramStart.Cancelled)
+            {
+                DebugLogger.Log($"[Launch] {g.Key}: Windows wasn't given permission to start it");
+                failure = L10n.Format("0NotStartedNoPermission", g.Name);
             }
             catch (SteamSignInNeededException ex)
             {
@@ -804,10 +835,40 @@ namespace Scarlett.Surfaces
             RefreshOffer();
         }
 
+        /// <summary>
+        /// While Windows asks for administrator permission: the loading screen says so, and the prompt is brought forward if
+        /// Windows left it in the background. Once it is gone the loading screen carries on.
+        /// </summary>
+        /// <param name="asked">Windows asked at the last look already.</param>
+        private void FollowPermission(AdminPrompt admin, bool asked)
+        {
+            var before = _model.Note();
+            try
+            {
+                if (admin.Waiting)
+                {
+                    if (!asked) LaunchMonitor.LockForeground(false); // the prompt must be free to come to the front
+                    HandlePrompt(AdminPrompt.Card);
+                    RefreshOffer();
+                    admin.BringForwardIfParked();
+                    return;
+                }
+                HandlePrompt(null);
+                // Xbox mode hides what isn't in front, the loading screen too while the prompt had the screen.
+                if (_surfaced == IntPtr.Zero && LaunchMonitor.IsCloaked(App.MainHwnd)) ReturnToLoadingSurface(restoreFocus: true);
+            }
+            finally { _model.Tell(before); }
+        }
+
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
         /// <param name="picked">The launcher's window the player went to themselves, shown in place of the one offered.</param>
         private void ShowPendingWindow(LaunchPrompt? picked = null)
         {
+            if (picked == null && _pendingWindow is { Permission: true })
+            {
+                _admin?.BringForward();
+                return;
+            }
             if ((picked ?? _pendingWindow) is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
             _surfaced = w.Hwnd;
             _surfacedAt = DateTime.UtcNow;

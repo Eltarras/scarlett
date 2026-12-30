@@ -13543,4 +13543,16 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>While Armoury Crate has performance control, Scarlett leaves M1 and M2 to it. Scarlett’s controller maps, per-game maps and keys do nothing then. They are kept for when you switch back.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows is asking for your permission</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>The game, or something it starts, needs administrator rights. Answer Windows’ question by touch, with a trackpad or mouse, or on a keyboard. The controller usually doesn’t work there.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} wasn’t started: Windows didn’t get your permission</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>
