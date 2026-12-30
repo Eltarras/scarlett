@@ -13523,4 +13523,16 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Mentre Armoury Crate ha il controllo delle prestazioni, Scarlett gli lascia M1 e M2. Le mappe del controller di Scarlett, le mappe per gioco e i tasti della tastiera allora non fanno nulla. Restano salvati per quando torni a Scarlett.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="ArtworkInUse" xml:space="preserve">
+    <value>In uso</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOriginal" xml:space="preserve">
+    <value>Originale</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game has without a choice by the player. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOwn" xml:space="preserve">
+    <value>La mia immagine</value>
+    <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
+  </data>
 </root>
