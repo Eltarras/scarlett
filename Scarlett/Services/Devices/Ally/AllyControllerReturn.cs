@@ -23,6 +23,7 @@ namespace Scarlett.Services.Devices
         public static void Woke()
         {
             lock (Gate) State.Woke();
+            AllyController.Woke();
             LookIn(AllyControllerReturnRules.Settle);
         }
 
