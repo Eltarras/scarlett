@@ -66,7 +66,7 @@ namespace Scarlett.Surfaces
             _windows = new LaunchWindows(host, ui.Root, ui.GamePageOverlay);
             _placement = new LaunchPlacement(_windows, text => DebugLogger.Log($"[Launch] {_gamePage.LaunchGame?.Name}: {text}"));
             _model = new LaunchViewModel(
-                () => _asked?.Card ?? (_relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null),
+                () => _asked?.Card ?? (_relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) { Start = p.Start, OnItsWay = p.OnItsWay } : null),
                 () => LauncherShown, () => _pendingWindow != null, () => Offering, Press, () => Leaves, () => HasDetails);
             // "… is open and may need you. Press Y to show it": a click on the line shows it too.
             GpHint.Tapped += (_, e) =>
@@ -251,7 +251,8 @@ namespace Scarlett.Surfaces
                     GpStageText.Text = start.Stage = _model.Stage;
                     NoteStep(start, step);
                 }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && (_launching || start.Away));
-                _monitor = monitor ??= new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
+                _monitor = monitor ??= new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true,
+                    SteamAnswers = steamLog != null && ExperimentalFeatures.IsOn(ExperimentalFeature.LoadingScreenAnswers) ? new SteamWindowAnswer(g.Name) : null };
                 // Starting can take a while in itself: a program that needs administrator rights has started only once the
                 // player has answered Windows, Steam may have to change its account first, and Legendary may have to sign in.
                 // What needs the player meanwhile is shown as later on; whether the start goes well isn't judged yet.
@@ -427,6 +428,13 @@ namespace Scarlett.Surfaces
         /// <summary>One look at what the launchers show: a question or a window that needs the player, and where the screen belongs then.</summary>
         private void FollowLaunchers(Game g, LaunchMonitor monitor, LaunchPrompt? prompt, LauncherSwitch switched)
         {
+            if (monitor.CancelledInSteam)
+            {
+                DebugLogger.Log($"[Launch] {g.Name}: cancelled in Steam's question");
+                if (_start is { Away: true }) CancelStart();
+                else _model.Run(LaunchViewModel.Cancel);
+                return;
+            }
             var ahead = LaunchMonitor.Foreground;
             bool leaves = Leaves;
             LaunchFront FrontNow(LaunchPrompt? launcher) => LaunchMonitor.FrontFor(ahead, launcher != null,
@@ -946,7 +954,7 @@ namespace Scarlett.Surfaces
             _surfacedAsks = _pendingWindow is { } asking && LaunchMonitor.SameProcess(asking.Hwnd, w.Hwnd) ? asking.Asks : w.Asks;
             _surfacedTakesPad = SteamQuestionWindow.IsBigPicture(w.Title);
             _answeredAt = null;
-            if (_relayed is { Native: false }) { _relayed = null; HideCard(); }
+            if (_relayed is { Native: false } or { Answer: not null }) { _relayed = null; HideCard(); }
             _placement.Show(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
@@ -989,11 +997,11 @@ namespace Scarlett.Surfaces
             {
                 // Nothing is drawn: the game's tile says so, and one notice. The question is on the screen once it shows again.
                 _awayPrompt = p;
-                bool needs = p is { Native: true } or { Alert: true } or { FolderLauncher: true } or { Permission: true };
+                bool needs = p is { OnItsWay: not null } ? false : p is { Native: true } or { Alert: true } or { FolderLauncher: true } or { Permission: true };
                 TellNeeds(away, needs ? p!.Owner : null, $"{p?.Hwnd}{p?.Heading}{p?.Title}");
                 return;
             }
-            if (p == null || p.Native) _pendingWindow = null;
+            if (p == null || p is { Native: true, Answer: null }) _pendingWindow = null;
             if (p == null)
             {
                 if (_relayed != null) { _relayed = null; HideCard(); }
@@ -1001,6 +1009,14 @@ namespace Scarlett.Surfaces
                 return;
             }
 
+            if (p.Answer != null)
+            {
+                // Steam's question with its options: Y shows it in Steam all the same, and the card isn't drawn behind that.
+                _pendingWindow = p;
+                NoteAskedInShown(p);
+                if (!LauncherShown && (_relayed?.Answer == null || _relayed.Hwnd != p.Hwnd || _relayed.OnItsWay != p.OnItsWay || _relayed.Title != p.Title || _relayed.Text != p.Text)) ShowRelayedPrompt(p);
+                return;
+            }
             if (p.Native)
             {
                 if (_relayed?.Hwnd != p.Hwnd || _relayed.Buttons.Count != p.Buttons.Count) ShowRelayedPrompt(p);
@@ -1010,12 +1026,7 @@ namespace Scarlett.Surfaces
             // A launcher's own window has been up a while: it may want input (sign-in, update), or it may
             // just be its normal UI. Never cover the loading screen with it; offer it instead.
             _pendingWindow = p;
-            // Steam asks in the window the player opened before it did.
-            if (p.Hwnd == _placement.Launcher && p.Asks != SteamQuestion.None && _surfacedAsks == SteamQuestion.None)
-            {
-                _surfacedAsks = p.Asks;
-                DesktopControlsService.LoadingScreenChanged();
-            }
+            NoteAskedInShown(p);
             if (p.Alert)
             {
                 // Probably an error or a question (from the game itself, or Xbox): say so on the loading screen.
@@ -1030,18 +1041,28 @@ namespace Scarlett.Surfaces
             }
         }
 
+        /// <summary>Steam asks in the window the player opened before it did.</summary>
+        private void NoteAskedInShown(LaunchPrompt p)
+        {
+            if (p.Hwnd != _placement.Launcher || p.Asks == SteamQuestion.None || _surfacedAsks != SteamQuestion.None) return;
+            _surfacedAsks = p.Asks;
+            DesktopControlsService.LoadingScreenChanged();
+        }
+
         private void ShowRelayedPrompt(LaunchPrompt p)
         {
             _relayed = p;
             string title = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
                 : p.Heading ?? L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
-            string owner = L10n.Format(p.Native ? "0RelayedByScarlett" : p.Asks != SteamQuestion.None ? "0Asks" : "0NeedsYou", p.Owner);
+            string owner = L10n.Format(p.Asks != SteamQuestion.None ? "0Asks" : p.Native ? "0RelayedByScarlett" : "0NeedsYou", p.Owner);
             // What can't be read here is said to be so, with the way to the window.
             string text = p.Native || p.Text.Length > 0 ? p.Text : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
-            DrawCard(new LaunchPromptInfo(p.Native, owner, title, text, p.Native ? p.Buttons.Select(b => b.Label).ToList() : new[] { p.Asks != SteamQuestion.None ? L10n.Format("Show0", p.Owner) : L10n.Get("ShowIt") }),
+            DrawCard(new LaunchPromptInfo(p.Native, owner, title, text, p.Native ? p.Buttons.Select(b => b.Label).ToList() : new[] { p.Asks != SteamQuestion.None ? L10n.Format("Show0", p.Owner) : L10n.Get("ShowIt") }) { Start = p.Start, OnItsWay = p.OnItsWay },
                 () => { if (p.Native) AnswerPrompt(p.Buttons[_model.PromptIndex]); else ShowPendingWindow(); });
+            if (p.OnItsWay != null) return;
             UiSound.Play(ElementSoundKind.Show);
-            DebugLogger.Log(p.Native
+            if (p.Answer != null) DebugLogger.Log($"[Launch] Steam's question is on the card: {p.Asks}");
+            else DebugLogger.Log(p.Native
                 ? $"[Launch] relaying dialog from {p.Owner}: \"{p.Title}\" ({p.Buttons.Count} buttons)"
                 : $"[Launch] {p.Owner} window may need the player: \"{p.Title}\"");
         }
@@ -1091,10 +1112,12 @@ namespace Scarlett.Surfaces
                     BorderThickness = Shape.FocusRingThickness, BorderBrush = NoRing,
                     Child = line,
                 };
+                if (card.OnItsWay is { } picked && picked != i) b.Opacity = 0.4;
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, card.Buttons[i]);
                 b.Tapped += (_, e) =>
                 {
                     e.Handled = true;
+                    if (card.OnItsWay != null) return;
                     var before = _model.Note();
                     _model.Pick(index);
                     UpdatePromptFocus();
@@ -1104,6 +1127,9 @@ namespace Scarlett.Surfaces
                 _promptButtons.Add(b);
                 GpPromptButtons.Children.Add(b);
             }
+            if (card.OnItsWay is { } sent)
+                GpPromptButtons.Children.Add(new TextBlock { Text = L10n.Format("Telling01", _relayed?.Owner ?? "", card.Buttons[sent].Split('\n')[0]), FontSize = TypeRamp.BodyLarge,
+                    Foreground = GpHint.Foreground, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.WrapWholeWords });
             UpdatePromptFocus();
             // The options scroll past what fits under the title.
             GpPromptScroll.MaxHeight = card.Text.Length > 0 ? 172 : 268;
@@ -1137,8 +1163,9 @@ namespace Scarlett.Surfaces
         {
             for (int i = 0; i < _promptButtons.Count; i++)
             {
-                _promptButtons[i].BorderBrush = i == _model.PromptIndex ? RingBrush : NoRing;
-                if (Quiet) PaintOption(_promptButtons[i], i == _model.PromptIndex);
+                bool picked = i == _model.PromptIndex && _model.Prompt is not { OnItsWay: not null };
+                _promptButtons[i].BorderBrush = picked ? RingBrush : NoRing;
+                if (Quiet) PaintOption(_promptButtons[i], picked);
             }
             if (_model.PromptIndex >= 0 && _model.PromptIndex < _promptButtons.Count)
                 _promptButtons[_model.PromptIndex].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
@@ -1146,6 +1173,16 @@ namespace Scarlett.Surfaces
 
         private void AnswerPrompt(PromptButton button)
         {
+            if (_relayed is { Answer: { } pass } asked)
+            {
+                // The card stays until Steam shows that it has the answer.
+                int option = _model.PromptIndex;
+                if (!pass(option)) return;
+                UiSound.Play(ElementSoundKind.Invoke);
+                _pendingWindow = asked with { OnItsWay = option };
+                ShowRelayedPrompt(_pendingWindow);
+                return;
+            }
             DebugLogger.Log($"[Launch] answering dialog: {button.Label}");
             LaunchMonitor.Click(button);
             UiSound.Play(ElementSoundKind.Invoke);

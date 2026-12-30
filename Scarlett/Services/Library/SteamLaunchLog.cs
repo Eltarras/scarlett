@@ -109,6 +109,9 @@ namespace Scarlett.Services.Library
         /// <summary>Steam starts the game's program: everything before that, cloud saves included, is behind it.</summary>
         public bool StartsProgram { get; private set; }
 
+        /// <summary>Counts the steps Steam waited at in this start: a question that comes after another is a new one, also when it is the same.</summary>
+        public int Turn { get; private set; }
+
         /// <summary>One look at the log: what Steam is asking the player now.</summary>
         /// <param name="progress">Steam's "Launching..." window is open.</param>
         public SteamQuestion Look(DateTime now, bool progress)
@@ -120,6 +123,7 @@ namespace Scarlett.Services.Library
                 _waitsFor = step.Groups[2].Success ? step.Groups[2].Value : null;
                 _kind = _waitsFor != null && Detail.Match(line) is { Success: true } named ? named.Groups[3].Value : "";
                 _since = now;
+                if (_waitsFor != null) Turn++;
             }
             _progressSeen |= progress;
             if (progress || !_progressSeen) _progressGone = null;

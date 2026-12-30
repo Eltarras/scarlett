@@ -187,6 +187,11 @@ namespace Scarlett.Services
         /// something says how far it is, and the time since Play. Off, the bar shows a rough guess at each step.
         /// </summary>
         LoadingScreenLook,
+        /// <summary>
+        /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
+        /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.
+        /// </summary>
+        LoadingScreenAnswers,
     }
 
     internal static partial class ExperimentalFeatures

@@ -33,6 +33,15 @@ namespace Scarlett.Services
         /// <summary>What Steam asks in it, by Steam's own word (<see cref="LaunchMonitor.SteamAsks"/>).</summary>
         internal SteamQuestion Asks { get; init; }
 
+        /// <summary>Steam's question is answered with Steam's own options (<see cref="SteamWindowAnswer"/>): what a pick does.</summary>
+        internal Func<int, bool>? Answer { get; init; }
+
+        /// <summary>The option the cursor starts on.</summary>
+        internal int Start { get; init; }
+
+        /// <summary>The option picked, while it is on its way to the launcher. Nothing can be picked meanwhile.</summary>
+        internal int? OnItsWay { get; init; }
+
         /// <summary>Windows' own administrator prompt (<see cref="AdminPrompt"/>): it is brought forward, not shown over the loading screen.</summary>
         internal bool Permission { get; init; }
 
@@ -260,6 +269,12 @@ namespace Scarlett.Services
 
         /// <summary>Steam's log from before the launch on, for a game Steam starts.</summary>
         internal SteamLaunchLog? SteamLog { get; init; }
+
+        /// <summary>Reads Steam's question and passes the player's answer on. Null: it is answered in Steam's own window.</summary>
+        internal SteamWindowAnswer? SteamAnswers { get; init; }
+
+        /// <summary>The player picked Cancel in Steam's question, and Steam has that answer: the start is over.</summary>
+        internal bool CancelledInSteam => SteamAnswers is { Cancelled: true };
 
         /// <summary>Steam's log from here on, for a game started through Steam (taken before the start). Null for any other game.</summary>
         internal static SteamLaunchLog? SteamLogNow(Game game) =>
@@ -1051,9 +1066,7 @@ namespace Scarlett.Services
             // dialog is answered first, as it can be from the loading screen.
             if (SteamAsks != SteamQuestion.None && prompt is not { Native: true } && SteamQuestionWindow.Of(steamWindows, screenH) is IntPtr asking)
             {
-                var (title, text) = SteamQuestionText.Of(SteamAsks);
-                prompt = new LaunchPrompt(asking, "Steam", WindowText(asking), string.Format(L10n.Get(text), _game.Name), new List<PromptButton>(), Alert: true,
-                    Heading: string.Format(L10n.Get(title), _game.Name)) { Asks = SteamAsks };
+                prompt = SteamCard(asking);
             }
             ShownLaunchers = launcherWindows.Select(w => w.Prompt).ToList();
             LauncherWindows = launcherWindows.Select(w => w.Window.Hwnd).ToList();
@@ -1065,6 +1078,25 @@ namespace Scarlett.Services
         }
 
         private string _gameName() => _game.Name;
+
+        /// <summary>The card for what Steam asks. Null while there is nothing to say: its window is being read, or it has just been answered.</summary>
+        private LaunchPrompt? SteamCard(IntPtr window)
+        {
+            string title = WindowText(window);
+            int turn = SteamLog!.Turn;
+            // Steam's full-screen mode has the controller itself, and its questions there weren't looked at.
+            var step = SteamAnswers?.Look(turn, SteamAsks, SteamQuestionWindow.IsBigPicture(title) ? IntPtr.Zero : window) ?? SteamAnswerStep.InSteam;
+            if (step is SteamAnswerStep.Reading or SteamAnswerStep.Arrived) return null;
+            if (step is SteamAnswerStep.Options or SteamAnswerStep.OnItsWay && SteamAnswers!.Dialog is { } dialog)
+                return new LaunchPrompt(window, "Steam", dialog.Title, dialog.Text, dialog.Options.Select(o => new PromptButton(o.Label, IntPtr.Zero)).ToList(), Alert: true)
+                {
+                    Asks = SteamAsks, Start = dialog.Start, OnItsWay = step == SteamAnswerStep.OnItsWay ? SteamAnswers.Picked : null, Answer = option => SteamAnswers.Pick(turn, option),
+                };
+            var (heading, text) = SteamQuestionText.Of(SteamAsks);
+            bool lost = step == SteamAnswerStep.NotArrived;
+            return new LaunchPrompt(window, "Steam", title, lost ? L10n.Format("YouChose0AnswerIn1", SteamAnswers!.Dialog!.Options[SteamAnswers.Picked].Label, "Steam") : string.Format(L10n.Get(text), _game.Name),
+                new List<PromptButton>(), Alert: true, Heading: lost ? L10n.Format("0MayNotHaveYourAnswer", "Steam") : string.Format(L10n.Get(heading), _game.Name)) { Asks = SteamAsks };
+        }
 
         /// <summary>
         /// Store (UWP) apps draw inside a frame owned by ApplicationFrameHost; the app's own process owns the CoreWindow in it.

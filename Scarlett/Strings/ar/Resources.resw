@@ -13585,6 +13585,18 @@ X / Y · X / Y
     <value>إظهار {0}</value>
     <comment>LaunchSurface.cs — button that brings a launcher's own window over the loading screen. {0} = the launcher, as Steam</comment>
   </data>
+  <data name="0MayNotHaveYourAnswer" xml:space="preserve">
+    <value>ربما لم يستلم {0} إجابتك</value>
+    <comment>LaunchMonitor.cs — heading on the loading screen's card: the option the player picked was passed on, and the launcher still waits. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YouChose0AnswerIn1" xml:space="preserve">
+    <value>اخترت {0}، لكن {1} ما زال ينتظر. أجب في نافذة {1}.</value>
+    <comment>LaunchMonitor.cs — under 0MayNotHaveYourAnswer. {0} = the option's own words in the launcher, as Play anyway, {1} = the launcher, as Steam</comment>
+  </data>
+  <data name="Telling01" xml:space="preserve">
+    <value>جارٍ إبلاغ {0}: {1}…</value>
+    <comment>LaunchSurface.cs — line on the loading screen's card while the picked option is passed on. {0} = the launcher, as Steam, {1} = the option's own words, as Play anyway</comment>
+  </data>
   <data name="CancelStart" xml:space="preserve">
     <value>إلغاء البدء</value>
     <comment>Home — X on the tile of a game that is starting, and on the tile itself: stop starting it</comment>
