@@ -46,7 +46,8 @@ namespace Scarlett.Services
             EnumWindows((h, _) =>
             {
                 if ((!includeHidden && !IsWindowVisible(h)) || GetWindow(h, 4 /*GW_OWNER*/) != IntPtr.Zero) return true;
-                if (!pids.Contains(DesktopControlsService.WindowProcessId(h))) return true; // an older Store game's window is a frame around it
+                // An older Store game's window is the frame around it, also while it waits outside, minimised.
+                if (!pids.Contains(DesktopControlsService.WindowProcessId(h)) || DesktopControlsService.IsStoreAppWindow(h)) return true;
                 GetWindowRect(h, out var r);
                 long area = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
                 if (includeHidden && (r.Right - r.Left < 640 || r.Bottom - r.Top < 360)) return true; // skip helper windows
@@ -297,7 +298,8 @@ namespace Scarlett.Services
             int asked = 0;
             EnumWindows((h, _) =>
             {
-                if (IsWindowVisible(h) && pids.Contains(DesktopControlsService.WindowProcessId(h)) && PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero)) asked++;
+                if (IsWindowVisible(h) && pids.Contains(DesktopControlsService.WindowProcessId(h))
+                    && !DesktopControlsService.IsStoreAppWindow(h) && PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero)) asked++;
                 return true;
             }, IntPtr.Zero);
             return asked;

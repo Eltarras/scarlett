@@ -705,13 +705,35 @@ namespace Scarlett.Services
             return GetClassName(hwnd, sb, sb.Capacity) > 0 ? sb.ToString() : "";
         }
 
+        /// <summary>The app last seen in each Store app's frame.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, int> InFrame = new();
+
+        /// <summary>
+        /// The app in a Store app's frame. Windows takes a minimised app's window out of its frame until it is restored: the
+        /// frame then still counts as the app last seen in it, as long as that one's window waits outside.
+        /// </summary>
         private static int? HostedProcess(IntPtr frame)
         {
-            var core = FindWindowEx(frame, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
-            if (core == IntPtr.Zero) return null;
+            var core = FindWindowEx(frame, IntPtr.Zero, StoreAppWindow, null);
+            if (core == IntPtr.Zero) return InFrame.TryGetValue(frame, out int last) && WaitsOutside(last) ? last : null;
             GetWindowThreadProcessId(core, out uint pid);
-            return pid == 0 ? null : (int)pid;
+            if (pid == 0) return null;
+            InFrame[frame] = (int)pid;
+            return (int)pid;
+
+            static bool WaitsOutside(int app)
+            {
+                var window = IntPtr.Zero;
+                while ((window = FindWindowEx(IntPtr.Zero, window, StoreAppWindow, null)) != IntPtr.Zero)
+                    if (GetWindowThreadProcessId(window, out uint owner) != 0 && owner == (uint)app) return true;
+                return false;
+            }
         }
+
+        private const string StoreAppWindow = "Windows.UI.Core.CoreWindow";
+
+        /// <summary>A Store app's own window, which only shows inside its frame: never the one to bring up, or to ask to close.</summary>
+        internal static bool IsStoreAppWindow(IntPtr window) => ClassName(window) == StoreAppWindow;
 
         private static string? ProgramPath(int pid)
         {
