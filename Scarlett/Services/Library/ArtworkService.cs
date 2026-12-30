@@ -476,8 +476,8 @@ namespace Scarlett.Services.Library
             if (kind == ArtKind.Square) return null;
             var steamId = search == null ? await SteamAppIdAsync(game) : null;
             steamId ??= await SteamTitleAppIdAsync(search ?? game.LookupName);
-            if (steamId != null)
-                foreach (var url in SteamCdnUrls(steamId, kind))
+            foreach (var id in WithFullGame(steamId))
+                foreach (var url in SteamCdnUrls(id, kind))
                     if (await ExistsAsync(url)) return new ArtChoice("Steam", url, url);
             return null;
         }
@@ -814,7 +814,8 @@ namespace Scarlett.Services.Library
         {
             bool landscape = kind == ArtKind.Landscape;
             var steamId = await SteamAppIdAsync(game);
-            if (await DownloadSteamArtAsync(steamId, kind, file)) return true;
+            foreach (var id in WithFullGame(steamId))
+                if (await DownloadSteamArtAsync(id, kind, file)) return true;
             if ((landscape || kind == ArtKind.Hero) && game.Source != GameSource.Steam
                 && await SteamTitleAppIdAsync(game.LookupName) is string exact && exact != steamId
                 && await DownloadSteamArtAsync(exact, kind, file)) return true;
@@ -1073,6 +1074,17 @@ namespace Scarlett.Services.Library
             return false;
         }
 
+        /// <summary>
+        /// The Steam apps whose art stands for this one, in the order to ask: itself, then a demo's or playtest's full game, as
+        /// many demos have no cover, banner or logo of their own. None for null.
+        /// </summary>
+        private static IEnumerable<string> WithFullGame(string? appId)
+        {
+            if (string.IsNullOrEmpty(appId)) yield break;
+            yield return appId;
+            if (GameDisplayName.Apps()?.GetValueOrDefault(appId)?.FullGame is string full) yield return full;
+        }
+
         private static IEnumerable<string> SteamCdnUrls(string appId, ArtKind kind)
         {
             var root = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/";
@@ -1164,22 +1176,26 @@ namespace Scarlett.Services.Library
         private static async Task<List<ArtChoice>> SgdbListAsync(Game game, ArtKind kind)
         {
             if (game.Source == GameSource.Steam)
-                return await SgdbArtAsync("steam/" + game.SourceId, kind);
+            {
+                foreach (var id in WithFullGame(game.SourceId))
+                    if (await SgdbArtAsync("steam/" + id, kind) is { Count: > 0 } art) return art;
+                return new();
+            }
             return await SgdbTitleChoicesAsync(game.LookupName, kind);
         }
 
         /// <summary>
         /// The SteamGridDB heroes a game may get as its banner without asking (<see cref="SgdbPick.AutomaticHeroes"/>),
         /// best first. A game on Steam (or a Steam shortcut) is found by its app ID; any other, or a Steam game SteamGridDB
-        /// doesn't know by its ID, by its title, when exactly one SteamGridDB game has that name.
+        /// doesn't know by its ID (nor a demo's full game), by its title, when exactly one SteamGridDB game has that name.
         /// </summary>
         private static async Task<List<SgdbImage>> SgdbAutomaticHeroesAsync(Game game)
         {
             const string query = "?types=static&nsfw=false&humor=false&epilepsy=false";
             var steam = game.Source == GameSource.Steam ? game.SourceId : SteamShortcutAppId(game.LaunchTarget);
-            if (!string.IsNullOrEmpty(steam))
+            foreach (var app in WithFullGame(steam))
             {
-                var byId = SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/steam/{steam}{query}"));
+                var byId = SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/steam/{app}{query}"));
                 if (byId.Count > 0) return byId;
             }
             return await SgdbGameIdAsync(game.LookupName, single: true) is int id
@@ -1195,10 +1211,12 @@ namespace Scarlett.Services.Library
             if (sgdbGame == null && search == null)
             {
                 var steam = game.Source == GameSource.Steam ? game.SourceId : SteamShortcutAppId(game.LaunchTarget);
-                bool any = false;
-                if (!string.IsNullOrEmpty(steam))
-                    await foreach (var page in SgdbArtPagesAsync("steam/" + steam, kind)) { any = true; yield return page; }
-                if (any) yield break;
+                foreach (var app in WithFullGame(steam))
+                {
+                    bool any = false;
+                    await foreach (var page in SgdbArtPagesAsync("steam/" + app, kind)) { any = true; yield return page; }
+                    if (any) yield break;
+                }
             }
             if ((sgdbGame ?? await SgdbGameIdAsync(search ?? game.LookupName, single: false)) is int id)
                 await foreach (var page in SgdbArtPagesAsync("game/" + id, kind)) yield return page;

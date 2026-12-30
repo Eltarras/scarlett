@@ -71,6 +71,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   stays as it is and isn't listed twice. Solitaire, which comes with Windows, is left out; you can still add it yourself.
   Scarlett also recognises such a game in front now, for its menu, preset and play time. Not tried on a handheld yet.
   Reported by heksesang on Reddit.
+- **Installed Steam demos and playtests are in the library.** Scarlett left them out, since Steam doesn't count them as games.
+  They now start, update and uninstall like your other Steam games, and stay apart from the full game: where Steam gives both
+  the same name, Scarlett adds "Demo" or "Playtest". One without artwork of its own gets the full game's. Demos you haven't
+  installed aren't listed. Not tried on a handheld yet. Reported by Vespira on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
