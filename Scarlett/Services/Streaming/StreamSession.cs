@@ -172,9 +172,15 @@ namespace Scarlett.Services.Streaming
                 var window = FindWindow();
                 open = window != IntPtr.Zero;
                 // Only the stream looked at: another may have been opened meanwhile.
-                Interlocked.CompareExchange(ref _session, open ? SessionFor(last.Game, window) : null, last);
+                if (Interlocked.CompareExchange(ref _session, open ? SessionFor(last.Game, window) : null, last) == last && !open) _ = LetGoAsync();
             }
             return (open, Front(menuOverGame));
+        }
+
+        /// <summary>The player closed the stream: its Moonlight has ended, or is about to, and is not left behind (<see cref="ToolProcess"/>).</summary>
+        private static async Task LetGoAsync()
+        {
+            if (Interlocked.Exchange(ref _moonlight, null) is { } moonlight) await Task.Run(() => Moonlight.EndAsync(moonlight));
         }
 
         private static TitleFront Front(bool menuOverGame)
@@ -199,7 +205,7 @@ namespace Scarlett.Services.Streaming
             {
                 var pids = ProcessIds();
                 _session = null;
-                if (pids.Count == 0) return;
+                if (pids.Count == 0) { await LetGoAsync(); return; }
                 bool asked = GameSession.RequestClose(pids.ToHashSet()) > 0;
                 int waits = _moonlight == null ? 12 : 24;
                 for (int i = 0; i < waits && asked && pids.Count > 0; i++)
@@ -213,7 +219,7 @@ namespace Scarlett.Services.Streaming
                     catch (ArgumentException) { } // gone already
                     catch (Exception ex) { DebugLogger.Log($"[Stream] couldn't end process {pid}: {ex.Message}"); }
                 }
-                _moonlight = null;
+                await LetGoAsync();
                 DebugLogger.Log("[Stream] closed the player window");
             }
             catch (Exception ex) { DebugLogger.Log($"[Stream] closing the player window: {ex.GetType().Name} {ex.Message}"); }

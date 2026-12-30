@@ -376,6 +376,31 @@ namespace Scarlett.Tests
             Assert.Equal("", pad.Typed);
         }
 
+        // ── Its end ─────────────────────────────────────────────────────
+
+        private static System.Diagnostics.Process Program(string line) =>
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/d /c " + line) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+
+        [Fact]
+        public async System.Threading.Tasks.Task A_program_that_does_not_go_by_itself_is_ended()
+        {
+            using var stays = Program("ping -n 60 127.0.0.1");
+            Assert.False(ToolProcess.Gone(stays));
+            int asked = 0;
+            Assert.True(await ToolProcess.EndAsync(stays, () => { asked++; return true; }, TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(200)));
+            Assert.Equal(1, asked);
+            Assert.True(stays.WaitForExit(5000));
+        }
+
+        [Fact]
+        public async System.Threading.Tasks.Task A_program_that_has_gone_is_left_alone()
+        {
+            using var goes = Program("exit 3");
+            Assert.True(goes.WaitForExit(10000));
+            Assert.False(await ToolProcess.EndAsync(goes, () => throw new InvalidOperationException("asked"), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)));
+            Assert.Equal(3, goes.ExitCode);
+        }
+
         // ── Kept ────────────────────────────────────────────────────────
 
         [Fact]

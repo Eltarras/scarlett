@@ -120,6 +120,13 @@ namespace Scarlett.Services.Streaming
                 ?? throw new InvalidOperationException("Moonlight didn't start");
         }
 
+        /// <summary>Ends one started here, asked to first, and sees that it is gone: one left behind keeps every other from the PC (<see cref="ToolProcess"/>).</summary>
+        public static async Task EndAsync(Process moonlight)
+        {
+            if (await ToolProcess.EndAsync(moonlight, () => GameSession.RequestClose(new HashSet<int> { moonlight.Id }) > 0, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(1)))
+                DebugLogger.Log("[Stream] a Moonlight didn't go by itself and was ended");
+        }
+
         /// <summary>What it wrote about a stream that failed (<see cref="MoonlightLog"/>); it keeps its log in the folder it is started in. Off the UI thread.</summary>
         public static string Problems()
         {

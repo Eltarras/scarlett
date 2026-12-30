@@ -19,9 +19,10 @@ namespace Scarlett.Services.Streaming
         public static IReadOnlyList<string> Pair(string address, string pin) => ["pair", address, "--pin", pin];
 
         /// <summary>
-        /// Whether to try pairing again after the PC's answer. In about one of ten tries (Moonlight 6.2.0 with Sunshine
-        /// v2026.914.233613, on x64) Moonlight calls the right PIN incorrect, which the PC answers with 409, and now and then
-        /// <see cref="List"/> doesn't end after a pairing that worked (204). Any other answer stays the same however often it is asked.
+        /// Whether to try pairing again after the PC's answer. In one of 18 tries Moonlight 6.2.0 calls the right PIN incorrect,
+        /// which the PC answers with 409: it takes the key made of the PIN and its own random salt for a text, which ends at the
+        /// first zero byte (nvpairingmanager.cpp). The next try has another salt. After 204 the PC did its part, and Moonlight
+        /// didn't get to keep it. Any other answer stays the same however often it is asked.
         /// </summary>
         public static bool PairAgain(int? status, int tries) => tries < 3 && status is 204 or 409;
 
