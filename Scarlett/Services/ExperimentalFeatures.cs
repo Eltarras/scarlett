@@ -171,6 +171,12 @@ namespace Scarlett.Services
         /// The other Allys' buttons are on both channels.
         /// </summary>
         X20BackButtons,
+        /// <summary>
+        /// Settings → Updates and about → Windows updates (WindowsUpdateService): what Windows Update offers, installed when
+        /// chosen, and an optional restart, asked about on Home and in the power menu. Off, Windows isn't asked about its
+        /// updates or a restart, and the power menu is as before.
+        /// </summary>
+        WindowsUpdates,
     }
 
     internal static partial class ExperimentalFeatures

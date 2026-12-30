@@ -341,6 +341,16 @@ namespace Scarlett.Models
         public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
         /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
         public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>When Settings → Updates and about → Windows updates last asked Windows Update (UTC); once a day by itself.</summary>
+        public System.DateTime? WindowsUpdatesCheckedAt { get; set; }
+        /// <summary>Windows updates already announced with a toast (their IDs), so each is mentioned once; the latest 50.</summary>
+        public List<string> WindowsUpdatesAnnounced { get; set; } = new();
+        /// <summary>Windows updates installed from Scarlett that a restart finishes: looked at again after it.</summary>
+        public List<WindowsUpdateRecord> WindowsUpdatesAwaitingRestart { get; set; } = new();
+        /// <summary>How often a Windows update failed, by its ID: from the second time on it is left to Windows Settings.</summary>
+        public Dictionary<string, int> WindowsUpdateFailures { get; set; } = new();
+        /// <summary>When Scarlett last asked about the restart Windows' updates wait for (UTC); null once none is waiting.</summary>
+        public System.DateTime? WindowsRestartAskedAt { get; set; }
         /// <summary>A repair of the graphics driver that was started: taken up by the next Scarlett when this one closes meanwhile.</summary>
         public DriverRepairRecord? DriverRepair { get; set; }
         /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
