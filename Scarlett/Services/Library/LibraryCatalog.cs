@@ -100,7 +100,8 @@ namespace Scarlett.Services.Library
 
             foreach (var (source, items) in owned)
             {
-                foreach (var item in items)
+                // Your own copy of a title counts before one your Steam Family shares, also when another store has it.
+                foreach (var item in items.OrderBy(i => i.FamilyShared))
                 {
                     var key = TitleKey(item.Title);
                     // A hidden title also stays out of the owned list across stores.
@@ -108,7 +109,11 @@ namespace Scarlett.Services.Library
 
                     var entry = GetOrAdd(item.Title, key);
                     bool installedHere = entry.Games.Any(g => g.Source == source && g.SourceId == item.Id);
-                    if (!installedHere && !entry.Owned.Any(o => o.Source == source)) entry.Owned.Add(item);
+                    if (!installedHere && !entry.Owned.Any(o => o.Source == source))
+                    {
+                        int shared = item.FamilyShared ? -1 : entry.Owned.FindIndex(o => o.FamilyShared);
+                        entry.Owned.Insert(shared < 0 ? entry.Owned.Count : shared, item);
+                    }
                 }
             }
 

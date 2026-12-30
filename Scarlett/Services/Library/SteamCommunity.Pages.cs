@@ -43,18 +43,23 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// The games in a GetSharedLibraryApps answer that the account may play, or null when it has no list. Steam gives a
-        /// reason with each one it leaves out of sharing, and a type (1 is a game).
+        /// The games in a GetSharedLibraryApps answer that others share with the account, or null when it isn't an answer.
+        /// Steam gives a reason with each one that isn't shared (free, private, or left out by its publisher), a type (1 is
+        /// a game) and its owners: one the account owns too is its own.
         /// </summary>
-        internal static List<(string AppId, string Name)>? ParseFamilyGames(string json)
+        internal static List<(string AppId, string Name)>? ParseFamilyGames(string json, string userId)
         {
             using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("apps", out var apps)) return null;
+            if (!doc.RootElement.TryGetProperty("response", out var response)) return null;
+            // Steam leaves an empty list out: whose library it is says that this is one.
+            if (!response.TryGetProperty("apps", out var apps)) return response.TryGetProperty("owner_steamid", out _) ? new() : null;
+            bool Own(JsonElement app) => app.TryGetProperty("owner_steamids", out var owners) && owners.ValueKind == JsonValueKind.Array
+                && owners.EnumerateArray().Any(o => (o.ValueKind == JsonValueKind.String ? o.GetString() : o.GetRawText()) == userId);
             static long Number(JsonElement app, string name, long missing) =>
                 app.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long n) ? n : missing;
             var list = new List<(string, string)>();
             foreach (var app in apps.EnumerateArray())
-                if (Number(app, "appid", 0) is > 0 and var id && Number(app, "exclude_reason", 0) == 0 && Number(app, "app_type", 1) == 1
+                if (Number(app, "appid", 0) is > 0 and var id && Number(app, "exclude_reason", 0) == 0 && Number(app, "app_type", 1) == 1 && !Own(app)
                     && app.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
                     list.Add((id.ToString(), n));
             return list;

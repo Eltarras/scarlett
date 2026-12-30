@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace Scarlett.Services.Library
@@ -16,7 +17,9 @@ namespace Scarlett.Services.Library
         /// <param name="Games">App id and name.</param>
         /// <param name="ReadAt">When Steam gave the list, or null when it never has.</param>
         /// <param name="Stale">The list is the one kept, not one Steam gave just now.</param>
-        internal sealed record Answer(IReadOnlyList<(string AppId, string Name)> Games, DateTimeOffset? ReadAt, bool Stale);
+        /// <param name="Gone">App ids the Steam Family shared once and no longer does.</param>
+        internal sealed record Answer(IReadOnlyList<(string AppId, string Name)> Games, DateTimeOffset? ReadAt, bool Stale,
+            IReadOnlyCollection<string>? Gone = null);
 
         /// <summary>
         /// The list to show: what Steam gave now (kept for the next time), or else the last one kept for this account. An
@@ -27,16 +30,24 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// The same for the games the account's Steam Family shares, kept in a file of their own. Here an empty answer does
-        /// count: the account left its family, and the games are no longer there to play.
+        /// count: the account left its family, and the games are no longer there to play. What is no longer shared is kept
+        /// as <see cref="Answer.Gone"/>: Steam still has its art on this PC, which would list it as a game of your own.
         /// </summary>
-        public static Answer SettleFamily(string folder, string userId, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now) =>
-            SettleFile(folder, userId + "-family", given, now);
+        public static Answer SettleFamily(string folder, string userId, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now)
+        {
+            string file = userId + "-family";
+            if (given == null) return SettleFile(folder, file, null, now);
+            var before = Load(folder, file);
+            var gone = (before?.Games.Select(g => g.AppId) ?? []).Concat(before?.Gone ?? []).Except(given.Select(g => g.AppId)).ToList();
+            return SettleFile(folder, file, given, now, gone);
+        }
 
-        private static Answer SettleFile(string folder, string file, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now)
+        private static Answer SettleFile(string folder, string file, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now,
+            IReadOnlyCollection<string>? gone = null)
         {
             if (given == null) return Load(folder, file) ?? new(Array.Empty<(string, string)>(), null, true);
-            Save(folder, file, given, now);
-            return new(given, now, false);
+            Save(folder, file, given, now, gone);
+            return new(given, now, false, gone);
         }
 
         private static string FileFor(string folder, string userId) => Path.Combine(folder, $"steam-library-{userId}.json");
@@ -51,7 +62,8 @@ namespace Scarlett.Services.Library
                 var games = new List<(string, string)>();
                 foreach (var game in doc.RootElement.GetProperty("games").EnumerateObject())
                     if (game.Value.GetString() is { Length: > 0 } name) games.Add((game.Name, name));
-                return new(games, doc.RootElement.GetProperty("readAt").GetDateTimeOffset(), true);
+                var gone = doc.RootElement.TryGetProperty("gone", out var left) ? left.EnumerateArray().Select(id => id.GetString() ?? "").ToList() : null;
+                return new(games, doc.RootElement.GetProperty("readAt").GetDateTimeOffset(), true, gone);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException
                 or InvalidOperationException or FormatException)
@@ -62,7 +74,8 @@ namespace Scarlett.Services.Library
         }
 
         // Written beside the file first and moved over it, so a failed write leaves the list kept before.
-        private static void Save(string folder, string userId, IReadOnlyList<(string AppId, string Name)> games, DateTimeOffset now)
+        private static void Save(string folder, string userId, IReadOnlyList<(string AppId, string Name)> games, DateTimeOffset now,
+            IReadOnlyCollection<string>? gone)
         {
             var file = FileFor(folder, userId);
             var part = file + ".part";
@@ -77,6 +90,12 @@ namespace Scarlett.Services.Library
                     json.WriteStartObject("games");
                     foreach (var (id, name) in games) json.WriteString(id, name);
                     json.WriteEndObject();
+                    if (gone is { Count: > 0 })
+                    {
+                        json.WriteStartArray("gone");
+                        foreach (var id in gone) json.WriteStringValue(id);
+                        json.WriteEndArray();
+                    }
                     json.WriteEndObject();
                 }
                 File.Move(part, file, overwrite: true);

@@ -218,6 +218,19 @@ namespace Scarlett.Tests
             Assert.False(entry.FamilyOnly);
         }
 
+        [Fact]
+        public void YourOwnCopyCountsBeforeOneTheFamilyShares()
+        {
+            static StoreItem Shared(string title, string id) => new() { Title = title, Source = GameSource.Steam, Id = id, FamilyShared = true };
+            var entries = LibraryCatalog.Build([], [], new Dictionary<GameSource, List<StoreItem>>
+            {
+                [GameSource.Steam] = [Shared("Alpha", "1"), Shared("BETA", "2"), Owned("Beta", GameSource.Steam, "3")],
+                [GameSource.Epic] = [Owned("Alpha", GameSource.Epic, "e1")],
+            });
+            Assert.Equal(new[] { "e1", "1" }, entries.Single(e => e.MatchName == "Alpha").Owned.Select(o => o.Id)); // Epic's is yours
+            Assert.Equal("3", Assert.Single(entries.Single(e => e.MatchName == "Beta").Owned).Id);          // so is this Steam copy
+        }
+
         private static StoreItem Owned(string title, GameSource source, string id) =>
             new() { Title = title, Source = source, Id = id };
     }

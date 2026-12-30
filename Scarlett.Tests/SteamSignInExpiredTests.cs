@@ -60,6 +60,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void WhatTheFamilyNoLongerSharesIsRememberedUntilItIsSharedAgain()
+        {
+            (string AppId, string Name)[] shared = [("620", "Portal 2"), ("220", "Half-Life 2")];
+            Assert.Empty(SteamLastLibrary.SettleFamily(_folder, Account, shared, Day1).Gone!);
+            Assert.Equal(new[] { "220" }, SteamLastLibrary.SettleFamily(_folder, Account, shared.Take(1).ToArray(), Day2).Gone!);
+            Assert.Equal(new[] { "220" }, SteamLastLibrary.SettleFamily(_folder, Account, null, Day2).Gone!);   // no answer: as before
+            Assert.Equal(new[] { "220", "620" }, SteamLastLibrary.SettleFamily(_folder, Account, [], Day2).Gone!.Order()); // left it
+            Assert.Empty(SteamLastLibrary.SettleFamily(_folder, Account, shared, Day2).Gone!);
+        }
+
+        [Fact]
         public void SigningInAgainReplacesTheList()
         {
             SteamLastLibrary.Settle(_folder, Account, Owned, Day1);

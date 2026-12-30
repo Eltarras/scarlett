@@ -105,8 +105,9 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// The games others in the account's Steam Family share with it (app id and name): empty when it is in no family,
-        /// null when Steam didn't say. The same calls Steam's own family page makes, with the same token as
-        /// <see cref="OwnedGamesAsync"/>.
+        /// null when Steam didn't say. The calls Steam's own family page makes, with the token of
+        /// <see cref="OwnedGamesAsync"/>; Valve doesn't document them. They answer for the account signed in to Scarlett,
+        /// so <paramref name="userId"/> must be that one.
         /// </summary>
         public static async Task<List<(string AppId, string Name)>?> FamilyGamesAsync(string userId)
         {
@@ -115,7 +116,7 @@ namespace Scarlett.Services.Library
             try
             {
                 var group = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
-                    $"{Service}GetFamilyGroupForUser/v1/?steamid={userId}&access_token={Uri.EscapeDataString(token)}"));
+                    $"{Service}GetFamilyGroupForUser/v1/?access_token={Uri.EscapeDataString(token)}"));
                 string? family = group.Status == WebApiStatus.Ok ? ParseFamilyGroup(group.Body!) : null;
                 if (family == null)
                 {
@@ -124,9 +125,9 @@ namespace Scarlett.Services.Library
                 }
                 if (family.Length == 0) return new();
                 var result = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
-                    $"{Service}GetSharedLibraryApps/v1/?family_groupid={family}&steamid={userId}&include_own=false&include_excluded=false"
+                    $"{Service}GetSharedLibraryApps/v1/?family_groupid={family}&include_own=false&include_excluded=false"
                     + $"&include_non_games=false&language=english&access_token={Uri.EscapeDataString(token)}"));
-                var list = result.Status == WebApiStatus.Ok ? ParseFamilyGames(result.Body!) : null;
+                var list = result.Status == WebApiStatus.Ok ? ParseFamilyGames(result.Body!, userId) : null;
                 if (list == null) DebugLogger.Log($"[Steam] Steam Family: no list of shared games ({result.Detail})");
                 return list;
             }

@@ -7,8 +7,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Games from your Steam Family are in the Library.** Games others in your Steam Family share with you only showed once they
   were installed. They are now under **Library → All games** too, marked **Family library** on the game's page and in the
-  Store, and install from there like your own. This needs the Steam sign-in under **Settings → Accounts**. A game Steam
-  doesn't share stays out. Not tried with a real Steam Family yet. Requested by Lightfire32 on Reddit.
+  Store, and install from there like your own. You can still buy one for yourself from its page. This needs the Steam
+  sign-in under **Settings → Accounts**. What Steam doesn't share stays out: free games, games marked private and games
+  their publisher keeps out. Not tried with a real Steam Family yet. Requested by Lightfire32 and mrdmp1 on Reddit.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

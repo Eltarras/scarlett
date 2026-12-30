@@ -78,18 +78,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void SharedGamesLeaveOutWhatSteamDoesNotShareAndWhatIsNoGame()
+        public void SharedGamesLeaveOutWhatSteamDoesNotShareWhatIsYoursAndWhatIsNoGame()
         {
             Assert.Equal(new[] { ("1145360", "Hades"), ("620", "Portal 2") }, SteamCommunity.ParseFamilyGames("""
                 {"response":{"owner_steamid":"76561198000000000","apps":[
                   {"appid":1145360,"owner_steamids":["76561198000000001"],"name":"Hades","exclude_reason":0,"app_type":1},
                   {"appid":620,"name":"Portal 2"},
-                  {"appid":730,"name":"Not shared","exclude_reason":3,"app_type":1},
+                  {"appid":730,"name":"Free","exclude_reason":3,"app_type":1},
+                  {"appid":400,"owner_steamids":["76561198000000001"],"name":"Private","exclude_reason":4,"app_type":1},
+                  {"appid":220,"owner_steamids":["76561198000000001","76561198000000000"],"name":"Yours too","exclude_reason":0,"app_type":1},
                   {"appid":431960,"name":"Software","exclude_reason":0,"app_type":2},
                   {"appid":5,"name":""},{"name":"No id"}]}}
-                """));
-            Assert.Empty(SteamCommunity.ParseFamilyGames("""{"response":{"apps":[]}}""")!);
-            Assert.Null(SteamCommunity.ParseFamilyGames("""{"response":{}}"""));
+                """, "76561198000000000"));
+            Assert.Empty(SteamCommunity.ParseFamilyGames("""{"response":{"apps":[]}}""", "1")!);
+            // A family that shares nothing: Steam leaves the empty list out.
+            Assert.Empty(SteamCommunity.ParseFamilyGames("""{"response":{"owner_steamid":"1"}}""", "1")!);
+            Assert.Null(SteamCommunity.ParseFamilyGames("""{"response":{}}""", "1"));
         }
 
         private static string Users(params (string Id, string MostRecent)[] users) =>
