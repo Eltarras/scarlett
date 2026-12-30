@@ -56,6 +56,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   already asked for. If the game comes up all the same, Scarlett says so and offers **Play** and **Close game**; until now you
   weren't told, and Scarlett didn't come back when you closed it. Pressing Play again while it is on its way no longer sends a
   second start. Neither has been tried on a handheld yet.
+- **Experimental: a quieter loading screen.** Only the art, the logo and what the start is at, with the screen's buttons at the
+  bottom right for touch too, and the option you are on in white. The bar shows only when Windows or a launcher says how far
+  it is, as with an update; before, it was a guess. From ten seconds on you see how long the start has taken. Themes with
+  their own layout keep it. Not tried on a handheld yet.
 - **Experimental: leave the loading screen without stopping the game.** B on the loading screen now goes to Home, and the game
   keeps starting. Its tile there says how long already, or that it needs you; **A** brings the loading screen back and **X**
   cancels the start. Going to another program with Task View or Alt + Tab, or to another of Scarlett's screens, does the same.

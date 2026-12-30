@@ -46,6 +46,9 @@ namespace Scarlett.Services
     /// </param>
     public sealed record LaunchStage(string Text, double Progress, IntPtr GameWindow, LaunchPrompt? Prompt, string? Failure = null)
     {
+        /// <summary>How far it is, 0 to 1, where Windows or the launcher says so. Null otherwise: <see cref="Progress"/> is only a rough guess at each step.</summary>
+        public double? Done { get; init; }
+
         /// <summary>What the start is doing, for the loading screen's table (<see cref="LaunchTable"/>).</summary>
         internal LaunchDoing Doing { get; init; } = LaunchDoing.WithTheStore;
     }
@@ -471,10 +474,10 @@ namespace Scarlett.Services
 
             if (_progressDialog is { } pd)
                 return new LaunchStage($"{pd.Owner}: {pd.Text}" + (pd.Fraction is double f ? $" · {f:P0}" : ""),
-                    0.2 + 0.5 * (pd.Fraction ?? 0), IntPtr.Zero, prompt);
+                    0.2 + 0.5 * (pd.Fraction ?? 0), IntPtr.Zero, prompt) { Done = pd.Fraction };
             if (update is { } u)
                 return new LaunchStage(L10n.Format("Updating0", _game.Name) + (u.Percent > 0 ? $" {u.Percent / 100:P0}" : ""),
-                    0.15 + 0.6 * u.Percent / 100, IntPtr.Zero, prompt);
+                    0.15 + 0.6 * u.Percent / 100, IntPtr.Zero, prompt) { Done = u.Percent > 0 ? u.Percent / 100 : null };
 
             var ac = AntiCheats.FirstOrDefault(a => Process.GetProcessesByName(a.Process).Length > 0);
             if (gamePids.Count > 0 && ac.Name != null) return new LaunchStage(L10n.Format("Starting0", ac.Name), 0.65, IntPtr.Zero, prompt);

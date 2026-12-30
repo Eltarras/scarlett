@@ -395,7 +395,7 @@
                     <Image x:Name="GpArt" Stretch="UniformToFill" VerticalAlignment="Top"/>
                     <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
                 </Grid>
-                <Rectangle>
+                <Rectangle x:Name="GpSideShade">
                     <Rectangle.Fill>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                             <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 240)}" Offset="0"/>
@@ -491,6 +491,7 @@
             <Grid x:Name="GpLaunch" Visibility="Collapsed">
                 <StackPanel x:Name="GpStageBlock" Spacing="4">
                     <TextBlock x:Name="GpStageText" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
+                    <TextBlock x:Name="GpTimeText" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextStrong)}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>
                     <TextBlock x:Name="GpCloudText" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>
                 </StackPanel>
                 <ProgressBar x:Name="GpStageBar" Height="6" Minimum="0" Maximum="1" Foreground="{x:Bind t:Palette.Paint(t:Palette.OverlayLight)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 51)}"/>

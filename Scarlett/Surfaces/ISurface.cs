@@ -277,6 +277,9 @@ namespace Scarlett.Surfaces
         /// <summary>The loading screen's own hints: what B and Y do on it now.</summary>
         void AddLoadingHints(List<(string Glyph, string Label)> hints);
 
+        /// <summary>A click or a tap on one of the loading screen's buttons.</summary>
+        void PressOnLoadingScreen(PadButton button);
+
         /// <summary>The game page's hints are written again (the loading screen's changed).</summary>
         void RefreshPageHints();
 

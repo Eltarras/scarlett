@@ -99,11 +99,12 @@ namespace Scarlett.Surfaces
             _awayPrompt = null;
             start.ComeBack();
             _launching = true;
-            _gamePage.ShowLoadingScreen(home: true);
+            _gamePage.ShowLoadingScreen(home: true, quiet: Quiet);
+            ShowTime(start);
             HideCard();
             GpHint.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
             GpStageText.Text = _model.Stage;
-            GpStageBar.Value = _model.Progress;
+            if (!Quiet) GpStageBar.Value = _model.Progress;
             _gamePage.Refresh();
             _placement.ComeBack();
             if (_asked != null) DrawAsked();

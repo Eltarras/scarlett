@@ -56,6 +56,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.X20BackButtons, // after 0.2.9.2
                 ExperimentalFeature.CloudSaveStatus, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenButtons, // after 0.2.9.2
+                ExperimentalFeature.LoadingScreenLook, // after 0.2.9.2
             }, ExperimentalFeatures.All);
         }
 

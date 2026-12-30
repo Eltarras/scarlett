@@ -182,6 +182,11 @@ namespace Scarlett.Services
         /// covers another program (Surfaces.LaunchSurface). Off, B cancels and Y shows only a window that may need the player.
         /// </summary>
         LoadingScreenButtons,
+        /// <summary>
+        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, a bar only where
+        /// something says how far it is, and the time since Play. Off, the bar shows a rough guess at each step.
+        /// </summary>
+        LoadingScreenLook,
     }
 
     internal static partial class ExperimentalFeatures

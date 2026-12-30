@@ -49,6 +49,8 @@ namespace Scarlett.Surfaces
         public required TextBlock GpDlPauseText;
         public required Border GpDlCancel;
         public required Grid GpLaunch;
+        /// <summary>The art's shade from the left, behind the page's text.</summary>
+        public required Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade;
         /// <summary>The Performance strip's place (GamePageSurface.Performance.cs builds what is in it).</summary>
         public required StackPanel GpPerformance;
         /// <summary>The times to beat's place (GamePageSurface.Times.cs builds what is in it).</summary>
@@ -354,6 +356,7 @@ namespace Scarlett.Surfaces
             GpActions.Visibility = Visibility.Visible;
             ShowDetails(true);
             GpLaunch.Visibility = Visibility.Collapsed;
+            BeQuiet(false);
             MakeRoomForCard(false);
             t = Lap("page:open:fields", t);
             BuildMedia(opening: true);
@@ -805,6 +808,7 @@ namespace Scarlett.Surfaces
         /// <summary>The page's own hint bar, rebuilt as the hints change; their glyphs follow the pad's faces by themselves.</summary>
         internal void RebuildHints()
         {
+            if (_quiet && _host.Launching) { BuildLoadingButtons(); return; }
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
             // The same hints in the same colours are already there.
@@ -1119,8 +1123,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>Play: the page's own parts step aside for the loading screen, which <see cref="LaunchSurface"/> fills in.</summary>
         /// <param name="home">B goes Home from it, wherever the page was opened from.</param>
-        public void ShowLoadingScreen(bool home = false)
+        /// <param name="quiet">The quieter look (<see cref="ExperimentalFeature.LoadingScreenLook"/>): only the art, the logo and what the start is at.</param>
+        public void ShowLoadingScreen(bool home = false, bool quiet = false)
         {
+            BeQuiet(quiet);
             if (home) GpBackText.Text = L10n.Get("Home");
             GpActions.Visibility = Visibility.Collapsed;
             GpDownload.Visibility = Visibility.Collapsed;
@@ -1140,8 +1146,55 @@ namespace Scarlett.Surfaces
             GpLaunch.Visibility = Visibility.Collapsed;
             GpBackText.Text = _host.BackLabel;
             MakeRoomForCard(false);
+            BeQuiet(false);
             ShowDetails(true);
             Refresh();
+        }
+
+        private bool _quiet;
+
+        /// <summary>The page's own marks (Back, where the game is installed) step aside, and the art shows further to the left.</summary>
+        private void BeQuiet(bool quiet)
+        {
+            if (quiet == _quiet) return;
+            _quiet = quiet;
+            _hintsFrom = null;
+            GpBack.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
+            GpChips.Opacity = quiet ? 0 : 1; // the logo below it keeps its place
+            GpSideShade.Opacity = quiet ? 0.45 : 1;
+            GpHints.Spacing = quiet ? 10 : 20;
+        }
+
+        /// <summary>The loading screen's buttons, where the page has its hints: for touch and a mouse too.</summary>
+        private void BuildLoadingButtons()
+        {
+            var hints = new List<(string Glyph, string Label)>();
+            _host.AddLoadingHints(hints);
+            string from = "loading\n" + string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label)) + "\n" + Palette.Text;
+            if (from == _hintsFrom) return;
+            _hintsFrom = from;
+            GpHints.Children.Clear();
+            foreach (var (glyph, label) in hints)
+            {
+                var button = new Border
+                {
+                    Height = 40, Padding = new Thickness(12, 0, 16, 0), CornerRadius = Shape.CornerLarge,
+                    Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, 0xCC)),
+                    Child = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
+                        Children =
+                        {
+                            PadPanel.Glyph(glyph),
+                            new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(Palette.Text), VerticalAlignment = VerticalAlignment.Center },
+                        },
+                    },
+                };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+                var press = glyph switch { "Y" => PadButton.Y, "\u2261" => PadButton.Menu, _ => PadButton.B };
+                button.Tapped += (_, e) => { e.Handled = true; _host.PressOnLoadingScreen(press); };
+                GpHints.Children.Add(button);
+            }
         }
 
         /// <summary>The description and the media show on the page, and step aside for the loading screen.</summary>
