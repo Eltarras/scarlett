@@ -44,6 +44,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused for the sleep misses that, and may then ignore the controller although it works in Scarlett. Such a game now gets
   the controller reconnected once it runs again, on every Ally. Not tried on an Ally yet. Reported by Zpgttdorothy on
   Discord.
+- **Lossless Scaling isn't restarted at a game's start when nothing needs to change.** For a game set to
+  scale when it starts, with frame generation chosen in Scarlett, Scarlett closed a Lossless Scaling that was already open
+  and started it again, even when its settings were right. With Auto Scale, the game could be scaled for about three seconds
+  before that stopped it. Scarlett now leaves it running. Tried with a stand-in only, not with the real Lossless Scaling. Reported by
+  Old_Bat_9125 on Reddit for Final Fantasy VII Rebirth; whether this was the cause there isn't known.
 
 ## 0.2.9.2 (2026-12-29)
 
