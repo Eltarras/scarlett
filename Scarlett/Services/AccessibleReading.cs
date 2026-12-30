@@ -86,8 +86,14 @@ namespace Scarlett.Services
             return now.Role == was.Role && now.Label == was.Label && now.Label.Length > 0 && (was.Role != ReadElement.PushButton || now.Pressable);
         }
 
-        /// <summary>Presses the button. Whether it was taken: not that it did anything.</summary>
-        public bool Press(int at) => _objects[at].accDoDefaultAction(0) >= 0;
+        /// <summary>
+        /// The button has something a press does. Chromium works that out only from the first time it is asked, a moment
+        /// later, and until then it takes a press and does nothing with it (tried): a button is pressed only once this is true.
+        /// </summary>
+        public bool CanPress(int at) => _objects[at].get_accDefaultAction(0, out var action) >= 0 && !string.IsNullOrEmpty(action);
+
+        /// <summary>Presses the button, once. The window stays where it is. Whether the press was taken: not that it did anything.</summary>
+        public bool Press(int at) => CanPress(at) && _objects[at].accDoDefaultAction(0) >= 0;
 
         public void Dispose()
         {
@@ -143,7 +149,7 @@ namespace Scarlett.Services
             void get_accKeyboardShortcut();
             void get_accFocus();
             void get_accSelection();
-            void get_accDefaultAction();
+            [PreserveSig] int get_accDefaultAction([MarshalAs(UnmanagedType.Struct)] object child, [MarshalAs(UnmanagedType.BStr)] out string? action);
             void accSelect();
             void accLocation();
             void accNavigate();

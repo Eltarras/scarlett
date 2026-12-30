@@ -53,6 +53,8 @@ namespace Scarlett.Services
                     elements = reading.Elements.Count;
                     // Cut off, there could be a second place like it further on.
                     found = reading.CutOff ? null : asks.Find(reading.Elements, texts);
+                    // All options can be pressed or none is shown. Asking this makes the page work it out for the next look.
+                    if (found != null && found.Options.Count(o => reading.CanPress(o.At)) < found.Options.Count) found = null;
                     if (found == null) await Task.Delay(300);
                 }
                 if (texts == null) DebugLogger.Log($"[Launch] {_game}: Steam's texts weren't found, so its question is answered in Steam");
