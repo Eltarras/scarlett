@@ -106,9 +106,9 @@ namespace Scarlett.Surfaces
             foreach (var mouse in ControllerMap.DesktopMouseFunctions)
             {
                 bool ticked = Is(DesktopFunctionKind.Mouse) && current.Mouse == mouse;
-                // A click on a spot chosen again starts without one: the next press in the game sets it.
+                // The page opens on the ticked row: choosing a click on a spot again keeps the spot it has.
                 rows.Add(Choice(DesktopMapNames.Mouse(mouse), ticked,
-                    () => Pick(DesktopMap.Mouse(mouse)), ClickSpot.Is(mouse) ? L10n.Get("MouseSpotDetail") : null));
+                    () => { if (ticked && ClickSpot.Is(mouse)) panel.Back?.Invoke(); else Pick(DesktopMap.Mouse(mouse)); }, ClickSpot.Is(mouse) ? L10n.Get("MouseSpotDetail") : null));
                 // Right under the ticked row, where the page opens: the button is the layout's again.
                 if (ticked && ClickSpot.Is(mouse))
                     rows.Add(Choice(L10n.Get("MouseSpotRemove"), false, () => Pick(null),

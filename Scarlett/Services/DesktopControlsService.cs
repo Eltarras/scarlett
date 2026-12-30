@@ -1615,8 +1615,14 @@ namespace Scarlett.Services
                 {
                     case SpotStep.Down:
                         // Another window came in front since the press: it mustn't get the click.
-                        if (GetForegroundWindow() != s.Window) _spot.Cancel();
-                        else _service.Sent(GameSession.SetMouseButton(_spot.Button, down: true));
+                        if (GetForegroundWindow() != s.Window) { _spot.Cancel(); break; }
+                        // Gyro or the trackpad moved the pointer since: back on the spot, or a small button is missed.
+                        if (GameSession.CursorPosition(out int atX, out int atY) && !_spot.StillThere(atX, atY))
+                        {
+                            Send(_spot.Target.X, _spot.Target.Y);
+                            if (_spot.WaitAgain(now)) break;
+                        }
+                        _service.Sent(GameSession.SetMouseButton(_spot.Button, down: true));
                         break;
                     case SpotStep.Up:
                         _service.Sent(GameSession.SetMouseButton(_spot.Button, down: false));

@@ -113,6 +113,38 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void APointerMovedBeforeTheClickIsWaitedForOnce()
+        {
+            var click = new SpotClick();
+            click.Start(0, (500, 400), (20, 30), now: 10);
+            Assert.Equal(SpotStep.Down, click.Step(10.05));
+            Assert.False(click.StillThere(520, 400));
+            Assert.True(click.WaitAgain(10.05));
+            Assert.Equal(SpotStep.None, click.Step(10.08));
+            Assert.Equal(SpotStep.Down, click.Step(10.1));
+            // Moved again: no more waiting, the click goes on as always.
+            Assert.False(click.WaitAgain(10.1));
+            Assert.True(click.Running);
+            Assert.Equal(SpotStep.Up, click.Step(10.17));
+            Assert.Equal(SpotStep.Back, click.Step(10.22));
+            // The next click may wait again.
+            click.Start(0, (500, 400), (20, 30), now: 20);
+            click.Step(20.05);
+            Assert.True(click.WaitAgain(20.05));
+        }
+
+        [Fact]
+        public void StoppedWhileWaitingAgainNoMouseButtonIsDown()
+        {
+            var click = new SpotClick();
+            click.Start(0, (500, 400), (20, 30), now: 10);
+            click.Step(10.05);
+            click.WaitAgain(10.05);
+            Assert.False(click.Cancel());
+            Assert.False(click.Running);
+        }
+
+        [Fact]
         public void StoppedHalfwayTheMouseButtonIsLetGoOnlyWhenItIsDown()
         {
             var click = new SpotClick();

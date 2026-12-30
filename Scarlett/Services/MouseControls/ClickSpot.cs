@@ -140,6 +140,7 @@ namespace Scarlett.Services.MouseControls
 
         private SpotStep _next;
         private double _due;
+        private bool _waitedAgain;
 
         public bool Running => _next != SpotStep.None;
         /// <summary>0 left, 1 right.</summary>
@@ -155,6 +156,21 @@ namespace Scarlett.Services.MouseControls
             From = from;
             _next = SpotStep.Down;
             _due = now + Settle;
+            _waitedAgain = false;
+        }
+
+        /// <summary>
+        /// The click was due, but gyro or the trackpad had moved the pointer, and it was put back on the target now: true when
+        /// the click waits for that as for the first arrival. Only once, so a pointer that keeps moving can't hold it off:
+        /// then it clicks right after it was put back.
+        /// </summary>
+        public bool WaitAgain(double now)
+        {
+            if (_waitedAgain) return false;
+            _waitedAgain = true;
+            _next = SpotStep.Down;
+            _due = now + Settle;
+            return true;
         }
 
         /// <summary>The step due now, once; None while waiting.</summary>
