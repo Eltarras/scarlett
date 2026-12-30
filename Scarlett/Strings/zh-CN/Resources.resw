@@ -945,7 +945,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>Scarlett 会改用 Armoury Crate 的模式，而不再使用自身的功率设置。</value>
+    <value>功率由 Armoury Crate 按其自身的模式决定。你在 Scarlett 中设置的瓦数会保留，但不会使用。</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -3020,18 +3020,6 @@
     <value>从主页和游戏库中隐藏。它会留在 游戏库 → 已隐藏 中。</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
-    <value>电池下的默认值</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
-    <value>插电时的默认值</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ModeSuffix" xml:space="preserve">
-    <value>（模式）</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
-  </data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>用于游戏之外，以及没有单独设置限制的游戏</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -3604,6 +3592,10 @@ X / Y · X / Y
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>{0} 正在控制性能：请先在「性能控制」中选择 Scarlett</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>功率由 {0} 决定。在「性能控制」中选择 Scarlett 之前，不会使用你在 Scarlett 中设置的瓦数</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>与设置中相同</value>

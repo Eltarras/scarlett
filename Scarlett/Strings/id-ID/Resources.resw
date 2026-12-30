@@ -927,7 +927,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>Scarlett akan beralih menggunakan mode Armoury Crate dan tidak lagi menggunakan pengaturan dayanya sendiri.</value>
+    <value>Armoury Crate mengatur daya dengan modenya sendiri. Watt yang kamu atur di Scarlett tetap disimpan, tetapi tidak dipakai.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -2598,18 +2598,6 @@
     <value>Sembunyikan dari Beranda dan Pustaka. Game tetap tersimpan di Pustaka → Tersembunyi.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
-    <value>Default saat menggunakan baterai</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
-    <value>Default saat tersambung daya</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ModeSuffix" xml:space="preserve">
-    <value> (Mode)</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
-  </data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>Berlaku di luar game, serta untuk game tanpa batas daya khusus</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -3251,6 +3239,10 @@
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>{0} memegang kendali: pilih dulu Scarlett di Kontrol Performa</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>Daya diatur oleh {0}. Watt yang kamu atur di Scarlett tidak dipakai sampai kamu memilih Scarlett di Kontrol Performa</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>Sama seperti di Pengaturan</value>

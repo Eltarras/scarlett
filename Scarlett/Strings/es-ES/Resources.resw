@@ -269,7 +269,7 @@
   <data name="LastPlayed2" xml:space="preserve"><value>Última partida </value></data>
   <data name="LeaveGamesRunning" xml:space="preserve"><value>Dejar juegos en ejecución</value></data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve"><value>Dejar que Armoury Crate controle el rendimiento</value></data>
-  <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve"><value>Scarlett cambia a los modos de Armoury Crate en lugar de usar sus propios vatios.</value></data>
+  <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve"><value>Armoury Crate decide la potencia con sus propios modos. Tus vatios de Scarlett se conservan, pero no se usan.</value></data>
   <data name="LetScarlettControlPerformance" xml:space="preserve"><value>Dejar que Scarlett controle el rendimiento</value></data>
   <data name="LetScarlettControlPerformanceDescription" xml:space="preserve"><value>Recomendado. Termina el cambio y conserva tus vatios por juego. Armoury Crate ya está desactivado, así que Windows no volverá a preguntar.</value></data>
   <data name="Library" xml:space="preserve"><value>Biblioteca</value></data>
@@ -839,9 +839,6 @@
   <data name="ShowInLibrary" xml:space="preserve"><value>Mostrar en la biblioteca</value></data>
   <data name="BackOnHomeAndInTheLibrary" xml:space="preserve"><value>De vuelta en Inicio y en la Biblioteca</value></data>
   <data name="HidesItFromHomeAndTheLibrary" xml:space="preserve"><value>Lo oculta de Inicio y de la Biblioteca. Sigue en Biblioteca → Ocultos.</value></data>
-  <data name="DefaultOnBattery" xml:space="preserve"><value>Predeterminado con batería</value></data>
-  <data name="DefaultPluggedIn" xml:space="preserve"><value>Predeterminado enchufado</value></data>
-  <data name="ModeSuffix" xml:space="preserve"><value> (modo)</value></data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve"><value>Fuera de los juegos y para juegos sin límite propio</value></data>
   <data name="NowSuffix" xml:space="preserve"><value>  (ahora)</value></data>
   <data name="OnBattery" xml:space="preserve"><value>Con batería</value></data>
@@ -1010,6 +1007,10 @@
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>{0} tiene el control: primero elige Scarlett en Control del rendimiento</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>{0} decide la potencia. Tus vatios de Scarlett no se usan hasta que elijas Scarlett en Control del rendimiento</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>Igual que en Ajustes</value>
