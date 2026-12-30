@@ -31,8 +31,8 @@ namespace Scarlett.Tests
             Assert.Contains("ways ? NormalPowerRow(PowerSource.Battery) : OtherAppPowerRow(PowerSource.Battery),", rows);
             Assert.Contains("ways ? NormalPowerRow(PowerSource.Plugged) : OtherAppPowerRow(PowerSource.Plugged),", rows);
             string row = Between(rows, "private static PadRow OtherAppPowerRow(", "        };");
-            Assert.Contains("Value = () => PowerService.OemSoftware,", row);
-            Assert.Contains("Blocked = () => L10n.Format(\"PowerSetByOtherApp0\", PowerService.OemSoftware),", row);
+            Assert.Contains("Value = () => PowerService.OemSoftwareShown,", row);
+            Assert.Contains("Blocked = () => L10n.Format(PowerService.NothingInControl ? \"NothingInControlInSettings0\" : \"PowerSetByOtherApp0\", PowerService.OemSoftware),", row);
             // Stepping here did nothing on the device, and replaced the watts saved for Scarlett.
             Assert.DoesNotContain("Adjust", row);
             Assert.DoesNotContain("SetDefaultWatts", rows);

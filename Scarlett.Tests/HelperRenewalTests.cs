@@ -95,6 +95,21 @@ namespace Scarlett.Tests
         public void OtherSwitchesGoAsBefore(bool force, bool toScarlett, bool scarlettControls, bool ownerIsTarget, bool others, bool renew, bool nothing) =>
             Assert.Equal(nothing, HelperRenewal.NothingToDo(force, toScarlett, scarlettControls, ownerIsTarget, others, renew));
 
+        /// <summary>
+        /// Scarlett deleted while it had the device and installed again: the maker's software has it in name, but is switched
+        /// off. Choosing it did nothing, in Settings and in setup.
+        /// </summary>
+        [Fact]
+        public void ChoosingTheMakersSoftwareWhileItIsOffTurnsItOn()
+        {
+            Assert.False(HelperRenewal.NothingToDo(force: false, toScarlett: false, scarlettControls: false, ownerIsTarget: true, othersToTurnOff: false, needsRenewal: false, targetOff: true));
+            Assert.True(HelperRenewal.NothingToDo(force: false, toScarlett: false, scarlettControls: false, ownerIsTarget: true, othersToTurnOff: false, needsRenewal: false, targetOff: false));
+            // With Scarlett in control it is always off: choosing Scarlett again still has nothing to do.
+            Assert.True(HelperRenewal.NothingToDo(force: false, toScarlett: true, scarlettControls: true, ownerIsTarget: false, othersToTurnOff: false, needsRenewal: false, targetOff: true));
+            Assert.True(HelperRenewal.ChooseAgain(1, othersToTurnOff: false, needsRenewal: false, switchedOff: true));
+            Assert.False(HelperRenewal.ChooseAgain(0, othersToTurnOff: false, needsRenewal: false, switchedOff: true));
+        }
+
         [Theory]
         [InlineData(0, true, false, true)]
         [InlineData(1, true, false, true)]
@@ -122,12 +137,12 @@ namespace Scarlett.Tests
         [Fact]
         public void PerformanceControlGoesByTheseRules()
         {
-            Assert.Contains("HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal)", Source(Rows));
+            Assert.Contains("HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal, i > 0 && choices[i - 1].Off)", Source(Rows));
             Assert.Contains("_controlSwitch.SwitchControl(i == 0 ? null", Source(Rows));
 
             string prepare = Part(Service, "PrepareSwitchAsync(string? target, bool force, bool again = false)", "private static IReadOnlyList<ControlSwitchStep> StepsFor");
             Assert.Contains("bool renew = scarlett && HelperNeedsRenewal;", prepare);
-            Assert.Contains("HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)", prepare);
+            Assert.Contains("HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew, targetOff: owner.Maker && owner.Off)", prepare);
             Assert.Contains("PowerService.SwitchControlAsync(target, progress, again)", Part(Flow, "void SwitchControl(string? target)", "private async Task RunSwitchAsync"));
             Assert.Contains("HelperRenewal.Behind(_helperVersion)", Source("Scarlett/Services/Devices/Legion/LegionLink.cs"));
             Assert.Contains("LegionLink.HelperBehind", Part("Scarlett/Services/Power/LegionPower.cs", "public bool HelperOutdated", ";"));

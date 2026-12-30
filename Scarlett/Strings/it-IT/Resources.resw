@@ -1507,6 +1507,29 @@
 <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
     <value>Armoury Crate è stato spento ma Scarlett non ha il controllo delle performance. Questo può accadere se uno switch non va a buon fine. Finché non scegli, i bottoni del Command Center non faranno nulla e nessuno controlla le performance.</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space è spento, quindi nessuno gestisce i consumi e Legion L e Legion R non fanno nulla. Può succedere se Scarlett è stato installato di nuovo.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (spento)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>{0} è spento, quindi nessuno controlla le performance e i suoi pulsanti non fanno nulla. Scegli {0} per riattivarlo, oppure scegli Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>{0} è spento, quindi nessuno controlla le prestazioni. Scegli {0} o Scarlett nelle Impostazioni, in Controllo delle prestazioni.</value>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>Ora è spento. Sceglilo per riattivarlo (una richiesta di amministratore).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>Lascialo spento</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
   </data>  
 <data name="AddEmulatedGames" xml:space="preserve">
     <value>Aggiungi giochi emulati</value>

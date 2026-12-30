@@ -270,7 +270,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The control apps on offer, by id (choices and keep rows): the Performance control rows compare it to tell when they changed.</summary>
         internal static string ControlChoicesKey() => string.Join("|", PowerService.ControlChoices.Select(app => app.Id))
-            + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id));
+            + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id)) + (PowerService.NothingInControl ? "#off" : "");
 
         /// <summary>
         /// "Also running: G-Helper. Both act on power limits and the controller (mode and button mapping)." for the
@@ -633,7 +633,8 @@ namespace Scarlett.Surfaces
             p.List.SetRows(new[]
             {
                 new PadRow { Label = L10n.Get("ASwitchDidNotFinish"), Enabled = false,
-                    Detail = PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
+                    Detail = PowerService.ControlOwner.Id == ControlSoftware.LegionSpace
+                        ? L10n.Get("LegionSpaceIsOffDescription") : PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
                 new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
                     Detail = PowerService.Oem(L10n.Get("LetScarlettControlPerformanceDescription")),
                     Invoke = () => { _host.ClosePanel(); FinishScarlettControl(); } },
