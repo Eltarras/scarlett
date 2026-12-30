@@ -86,11 +86,8 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>Bring the prompt to the front if Windows left it in the background, when it is time (<see cref="AdminPromptWatch.BringForward"/>).</summary>
-        internal void BringForwardIfParked()
-        {
-            if (_watch.BringForward(DateTime.UtcNow, Parked)) BringForward();
-        }
+        /// <summary>Whether Windows left the prompt in the background and it is time to bring it forward (<see cref="AdminPromptWatch.BringForward"/>).</summary>
+        internal bool ShouldBringForward() => _watch.BringForward(DateTime.UtcNow, Parked);
 
         /// <summary>Bring the prompt to the front (the player asks for it, or it is parked). Windows then shows it as it would by itself.</summary>
         internal void BringForward()
@@ -107,10 +104,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The prompt's own window while it is in front, else zero. Without the dimmed screen that is a normal window, which
-        /// an always-on-top one covers even so (seen in the VM: it had the keyboard, under the loading screen).
+        /// The prompt's own window is in front. Without the dimmed screen that is a normal window, which an always-on-top one
+        /// covers even so (seen in the VM: it had the keyboard, under the loading screen).
         /// </summary>
-        internal IntPtr InFront => _window != IntPtr.Zero && GetForegroundWindow() == _window ? _window : IntPtr.Zero;
+        internal bool InFront => _window != IntPtr.Zero && GetForegroundWindow() == _window;
 
         /// <summary>Its window waits behind others on the player's own desktop (on Windows' secure one, nothing can be in front of it).</summary>
         private bool Parked => _window != IntPtr.Zero && GetForegroundWindow() != _window && OnPlayersDesktop();

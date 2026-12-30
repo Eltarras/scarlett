@@ -105,8 +105,8 @@ namespace Scarlett.Surfaces
         private DateTime? _answeredAt;
         /// <summary>Windows' administrator prompt during this launch.</summary>
         private AdminPrompt? _admin;
-        /// <summary>The loading screen went behind that prompt, which is in front.</summary>
-        private bool _behindPrompt;
+        /// <summary>The loading screen went below that prompt, which is in front.</summary>
+        private bool _belowPrompt;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
         private IntPtr _loadingWindow;
         private GameSurfaceWindow? _loadingSurface;
@@ -236,7 +236,7 @@ namespace Scarlett.Surfaces
                 var steamLog = LaunchMonitor.SteamLogNow(g);
                 if (versions.SteamAsks) DebugLogger.Log($"[Launch] {g.Name}: more than one version, and Scarlett can't tell them apart; Steam asks");
                 var admin = _admin = new AdminPrompt();
-                _behindPrompt = false;
+                _belowPrompt = false;
                 var start = LibraryService.LaunchAsync(g, step =>
                 {
                     _model.Advance(step, _model.Progress);
@@ -853,11 +853,11 @@ namespace Scarlett.Surfaces
                     if (!asked) LaunchMonitor.LockForeground(false); // the prompt must be free to come to the front
                     HandlePrompt(AdminPrompt.Card);
                     RefreshOffer();
-                    admin.BringForwardIfParked();
-                    StepBehindPrompt(admin.InFront);
+                    if (admin.ShouldBringForward()) BringPromptForward(admin);
+                    else MakeWayForPrompt(admin.InFront);
                     return;
                 }
-                StepBehindPrompt(IntPtr.Zero);
+                MakeWayForPrompt(false);
                 HandlePrompt(null);
                 // Xbox mode hides what isn't in front, the loading screen too while the prompt had the screen.
                 if (_surfaced == IntPtr.Zero && LaunchMonitor.IsCloaked(App.MainHwnd)) ReturnToLoadingSurface(restoreFocus: true);
@@ -865,25 +865,31 @@ namespace Scarlett.Surfaces
             finally { _model.Tell(before); }
         }
 
-        /// <summary>
-        /// The loading screen is always on top, and Windows' prompt isn't: go behind it while it is in front, and back on top
-        /// once it isn't (zero).
-        /// </summary>
-        private void StepBehindPrompt(IntPtr prompt)
+        /// <summary>The loading screen steps down first: the prompt then comes up over it, and over a launcher's own window.</summary>
+        private void BringPromptForward(AdminPrompt admin)
         {
-            if (prompt == IntPtr.Zero && !_behindPrompt) return;
-            _behindPrompt = prompt != IntPtr.Zero;
+            MakeWayForPrompt(true, coming: true);
+            admin.BringForward();
+        }
+
+        /// <summary>
+        /// The loading screen is always on top, and Windows' prompt isn't: go below it while it is in front, and back on top
+        /// once it isn't.
+        /// </summary>
+        /// <param name="coming">The prompt isn't in front yet: it will be brought there next.</param>
+        private void MakeWayForPrompt(bool inFront, bool coming = false)
+        {
+            if (inFront == _belowPrompt) return;
+            _belowPrompt = inFront;
             if (_loadingWindow == IntPtr.Zero || _surfaced != IntPtr.Zero) return; // nothing of ours is on top
             if (_loadingSurface?.IsOnScreen == true)
             {
-                if (_behindPrompt) _loadingSurface.StepBehind(prompt);
+                if (inFront) _loadingSurface.StepDown(coming ? IntPtr.Zero : _loadingWindow);
                 else _loadingSurface.ReturnOnTop();
+                return;
             }
-            else
-            {
-                App.KeepOnTop = !_behindPrompt;
-                LaunchMonitor.SetTopmost(_loadingWindow, !_behindPrompt);
-            }
+            App.KeepOnTop = !inFront;
+            LaunchMonitor.SetTopmost(_loadingWindow, !inFront);
         }
 
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
@@ -892,7 +898,7 @@ namespace Scarlett.Surfaces
         {
             if (picked == null && _pendingWindow is { Permission: true })
             {
-                _admin?.BringForward();
+                if (_admin != null) BringPromptForward(_admin);
                 return;
             }
             if ((picked ?? _pendingWindow) is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
