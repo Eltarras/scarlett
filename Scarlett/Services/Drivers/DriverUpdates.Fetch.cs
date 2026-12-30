@@ -54,7 +54,7 @@ namespace Scarlett.Services.Drivers
         }
 
         private static bool MayFetchNow() => DriverChecks.MayFetch(
-            gameRunning: PowerService.Playing,
+            gameRunning: PowerService.Playing || Downloads.SteamInstaller.GameLaunching?.Invoke() == true,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             downloading: DownloadManager.ActiveJobs.Any(),
             busy: Installing,

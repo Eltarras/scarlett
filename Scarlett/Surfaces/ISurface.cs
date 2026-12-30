@@ -253,7 +253,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         void PageClosed(bool back);
 
-        /// <summary>Play was pressed on the game page: it's the loading screen until the game's window is up (or B).</summary>
+        /// <summary>A game is on its way: Play was pressed and its window isn't up yet, also while the player is on Home meanwhile.</summary>
         bool Launching { get; }
 
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
