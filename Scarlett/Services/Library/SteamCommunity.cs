@@ -103,6 +103,40 @@ namespace Scarlett.Services.Library
             }
         }
 
+        /// <summary>
+        /// The games others in the account's Steam Family share with it (app id and name): empty when it is in no family,
+        /// null when Steam didn't say. The same calls Steam's own family page makes, with the same token as
+        /// <see cref="OwnedGamesAsync"/>.
+        /// </summary>
+        public static async Task<List<(string AppId, string Name)>?> FamilyGamesAsync(string userId)
+        {
+            if (!HasSession) return null;
+            const string Service = "https://api.steampowered.com/IFamilyGroupsService/";
+            try
+            {
+                var group = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
+                    $"{Service}GetFamilyGroupForUser/v1/?steamid={userId}&access_token={Uri.EscapeDataString(token)}"));
+                string? family = group.Status == WebApiStatus.Ok ? ParseFamilyGroup(group.Body!) : null;
+                if (family == null)
+                {
+                    DebugLogger.Log($"[Steam] Steam Family: not known ({group.Detail})");
+                    return null;
+                }
+                if (family.Length == 0) return new();
+                var result = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
+                    $"{Service}GetSharedLibraryApps/v1/?family_groupid={family}&steamid={userId}&include_own=false&include_excluded=false"
+                    + $"&include_non_games=false&language=english&access_token={Uri.EscapeDataString(token)}"));
+                var list = result.Status == WebApiStatus.Ok ? ParseFamilyGames(result.Body!) : null;
+                if (list == null) DebugLogger.Log($"[Steam] Steam Family: no list of shared games ({result.Detail})");
+                return list;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Steam] Steam Family failed: {ex.GetType().Name}");
+                return null;
+            }
+        }
+
         // ── The Web API token ─────────────────────────────────────────────
 
         internal enum WebApiStatus { Ok, NotSignedIn, Unauthorized, HttpError, Failed }

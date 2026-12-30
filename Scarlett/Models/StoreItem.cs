@@ -15,6 +15,8 @@ namespace Scarlett.Models
         public string InstallUri { get; set; } = "";
         /// <summary>Wide (roughly 16:9) art for store shelves.</summary>
         public string? WideUrl { get; set; }
+        /// <summary>Shared by someone in your Steam Family, not one of your own games.</summary>
+        public bool FamilyShared { get; set; }
         public string? Price { get; set; }
         public decimal? PriceAmount { get; set; }
         public bool IncludedWithGamePass { get; set; }

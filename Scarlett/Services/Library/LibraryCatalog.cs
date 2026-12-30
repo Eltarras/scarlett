@@ -17,6 +17,8 @@ namespace Scarlett.Services.Library
         public List<Game> Games { get; } = new();
         public List<StoreItem> Owned { get; } = new();
         public bool Installed => Games.Count > 0;
+        /// <summary>Not installed, and only there because someone in your Steam Family shares it.</summary>
+        public bool FamilyOnly => !Installed && Owned.Count > 0 && Owned.All(o => o.FamilyShared);
         /// <summary>An emulated game (a ROM): its own entry, never grouped with store copies.</summary>
         public bool Emulated => Games.Count > 0 && Games.All(g => g.Source == GameSource.Emulated);
         /// <summary>The copy played last; on a tie, the first of them.</summary>

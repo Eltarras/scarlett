@@ -181,7 +181,7 @@ namespace Scarlett.Services.Library
         // ── Steam (owned) ───────────────────────────────────────────────
 
         /// <summary>
-        /// Every Steam game you own, installed or not. The full list comes from Steam's Web API with Scarlett's Steam
+        /// Every Steam game you own or your Steam Family shares with you, installed or not. The full list comes from Steam's Web API with Scarlett's Steam
         /// sign-in; without one (at start, offline, or once it has expired) it is the last list Steam gave for the account
         /// (<see cref="SteamLastLibrary"/>). Games Steam keeps art for on this PC and installed games are always added.
         /// Names come from that list, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
@@ -192,6 +192,7 @@ namespace Scarlett.Services.Library
             if (steam == null) return new List<StoreItem>();
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
+            var family = new HashSet<string>();            // shared by your Steam Family, not your own
 
             if ((SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId) is string user)
             {
@@ -200,6 +201,11 @@ namespace Scarlett.Services.Library
                 DebugLogger.Log(!list.Stale ? $"[Steam] owned games from Steam: {list.Games.Count}"
                     : list.ReadAt is DateTimeOffset at ? $"[Steam] owned games: Steam gave no list; keeping the {list.Games.Count} it gave on {at:yyyy-MM-dd HH:mm} UTC"
                     : "[Steam] owned games: Steam gave no list and none was kept before");
+                // Not asked when Steam just gave no list of owned games: the sign-in or the connection isn't there.
+                var shared = SteamLastLibrary.SettleFamily(CacheDir, user, list.Stale ? null : await SteamCommunity.FamilyGamesAsync(user), DateTimeOffset.UtcNow);
+                foreach (var (id, name) in shared.Games)
+                    if (owned.TryAdd(id, name)) family.Add(id);
+                DebugLogger.Log($"[Steam] Steam Family: {family.Count} shared games{(shared.Stale ? " (the list kept)" : "")}");
             }
 
             var cache = Path.Combine(steam, "appcache", "librarycache");
@@ -241,6 +247,7 @@ namespace Scarlett.Services.Library
                     CoverUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_600x900.jpg",
                     HeroUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_hero.jpg",
                     InstallUri = "steam://install/" + kv.Key,
+                    FamilyShared = family.Contains(kv.Key),
                 })
                 .OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
         });
