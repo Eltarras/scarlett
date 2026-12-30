@@ -30,6 +30,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **The log shows when Windows doesn't finish hibernating.** On a ROG Xbox Ally X20, the device went to sleep and was
+  meant to hibernate after 20 minutes. Instead it ran on for at least ten minutes with the screen off, and later its battery
+  was empty. The time was set and the device woke for it on the second, so Windows probably got stuck, but why isn't known yet
+  and **this doesn't fix it**. The log now says when the device runs on although it should have hibernated. If Scarlett didn't
+  get to close, the log also gets Windows' own notes on the last sleeps at the next start: when each began and ended, and with
+  which error the device stopped. A problem report about power and battery has them too. Until the cause is found, **Settings →
+  Sleep → Hibernate → Off** avoids it. Not tried on a handheld yet. Reported by KingMonke90 on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

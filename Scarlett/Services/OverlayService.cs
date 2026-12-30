@@ -223,8 +223,15 @@ namespace Scarlett.Services
                         GamepadRestart.CheckLeftOff("devices changed");
                         return (IntPtr)1;
                     }
+                    if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0004 /*PBT_APMSUSPEND*/)
+                    {
+                        // Onto the drive at once: should the device never come back, this says how far Windows got.
+                        DebugLogger.LogToDisk("[Power] Windows says it is suspending the device now");
+                        return (IntPtr)1;
+                    }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
+                        DebugLogger.Log("[Power] Windows says the device is back");
                         QuickResume.OnSystemWake();
                         PadArrivals.Current.Woke(Environment.TickCount64);
                         ExternalControllerSwitch.OnSystemWake();
