@@ -357,6 +357,22 @@
   <data name="PauseResume" xml:space="preserve"><value>Pausar / Reanudar</value></data>
   <data name="PauseWhenTheMenuOpens" xml:space="preserve"><value>Pausar en el menú y en Scarlett</value></data>
   <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve"><value>Mantiene el juego detenido mientras el menú está abierto y mientras Scarlett está en primer plano. Los juegos que no se pueden congelar usan Esc para pausar al abrir el menú y siguen en marcha detrás de Scarlett.</value></data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Ocultar el puntero del ratón en los juegos (experimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Cuando usas el mando en un juego, el puntero desaparece. Vuelve en cuanto mueves el ratón o usas el panel táctil. No funciona en juegos con antitrampas.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Desactivado en {0}: tiene antitrampas.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Desactivado en {0}: Scarlett no puede comprobar si tiene antitrampas.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
   <data name="Paused" xml:space="preserve"><value>En pausa</value></data>
   <data name="Paused2" xml:space="preserve"><value> · en pausa</value></data>
   <data name="Performance" xml:space="preserve"><value>Rendimiento</value></data>

@@ -354,7 +354,11 @@ namespace Scarlett.Services
             lock (Lock) Readings[reports.Device] = reading;
             if (guide) Interlocked.Exchange(ref _guideSeen, 1);
             if (chord) Interlocked.Exchange(ref _chordSeen, 1);
-            if (reading.InUse) UserActivity.Note();
+            if (reading.InUse)
+            {
+                UserActivity.Note();
+                GamePointerHider.ControllerUsed();
+            }
             return reading.InUse || guide;
         }
 

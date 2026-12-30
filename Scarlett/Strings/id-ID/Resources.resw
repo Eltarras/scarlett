@@ -1254,6 +1254,22 @@
     <value>Bekukan game saat menu dibuka dan saat Scarlett berada di depan. Game yang tidak bisa dibekukan dijeda dengan tombol Esc saat menu dibuka, dan tetap berjalan di belakang Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Sembunyikan penunjuk mouse di game (eksperimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Saat kamu memakai controller di game, penunjuk menghilang. Penunjuk muncul lagi begitu kamu menggerakkan mouse atau memakai touchpad. Tidak berlaku di game dengan anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Nonaktif di {0}: game ini memiliki anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
   <data name="Paused" xml:space="preserve">
     <value>Dijeda</value>
     <comment>ShellPreview.cs</comment>

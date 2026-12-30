@@ -30,6 +30,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Experimental: hide the mouse pointer in games.** Some games leave the pointer on the screen while you play with the
+  controller. With **Settings → In game → Hide the mouse pointer in games** on, it disappears once you use the controller and
+  the pointer has been still for a second, and comes back as soon as you move the mouse or use the trackpad. Scarlett changes
+  nothing in the game for it. Games that move the pointer with the controller keep it, and so do games with anti-cheat, games
+  Scarlett can't check for it, and games running as administrator. Off until you turn it on, and only on the Experimental
+  update channel. Not tried on a handheld or with a real game yet. Suggested by Muted-Green-2880 on Reddit.
 
 ## 0.2.9.2 (2026-12-29)
 

@@ -309,6 +309,7 @@
     <Compile Include="../Scarlett/Services/Downloads/SteamManifestPoll.cs" Link="Downloads/SteamManifestPoll.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
     <Compile Include="../Scarlett/Services/PointerRules.cs" Link="Services/PointerRules.cs" />
+    <Compile Include="../Scarlett/Services/GamePointerRules.cs" Link="Services/GamePointerRules.cs" />
     <!-- Enhanced trackpad: the start of a stroke Windows leaves out -->
     <Compile Include="../Scarlett/Services/TrackpadStartRules.cs" Link="Services/TrackpadStartRules.cs" />
     <Compile Include="../Scarlett/Services/TrackpadGlideRules.cs" Link="Services/TrackpadGlideRules.cs" />

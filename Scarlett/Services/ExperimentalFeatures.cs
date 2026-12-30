@@ -171,6 +171,11 @@ namespace Scarlett.Services
         /// The other Allys' buttons are on both channels.
         /// </summary>
         X20BackButtons,
+        /// <summary>
+        /// Settings → In game → Hide the mouse pointer in games (GamePointer), off until turned on. Off, the switch isn't there
+        /// and the pointer in games is left to them, whatever was chosen. On Scarlett's own screens it is hidden on both channels.
+        /// </summary>
+        HidePointerInGames,
     }
 
     internal static partial class ExperimentalFeatures

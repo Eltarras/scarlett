@@ -43,6 +43,8 @@ namespace Scarlett.Services
         private static volatile bool _idleInput;
         // Trackball mode: the right stick stops a glide (TrackpadStart), also in a game nothing else is read in.
         private static volatile bool _glideInput;
+        // The mouse pointer hidden in a game while the controller is used (GamePointer).
+        private static volatile bool _pointerInput;
         // Scarlett's own screens, in front: read next to Windows.Gaming.Input, to notice (and get past) the times it
         // lists the controller and reads nothing from it (ControllerInput).
         private static volatile bool _frontInput;
@@ -162,6 +164,14 @@ namespace Scarlett.Services
             UpdateActive();
         }
 
+        /// <summary>Hiding the mouse pointer in games hears whether the controller is in use, over a game where that may be done.</summary>
+        internal static void SetPointerWatch(bool active)
+        {
+            if (_pointerInput == active) return;
+            _pointerInput = active;
+            UpdateActive();
+        }
+
         /// <summary>
         /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
         /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
@@ -178,7 +188,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _frontInput || _probeInput || _xboxInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _pointerInput || _frontInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -266,7 +276,7 @@ namespace Scarlett.Services
                     if (device.Pressed(reports[i].ToArray(), XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
             }
             // The latest report is the last one in the batch.
-            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _glideInput || _frontInput;
+            bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _glideInput || _pointerInput || _frontInput;
             var reading = device.Reports.Read(reports.Latest, full);
             if (_xboxInput && device.HasXboxButton)
             {
@@ -289,7 +299,11 @@ namespace Scarlett.Services
             }
             if (wake && _desktopInput) Arrived.Set();
             if (gyroButtons) GyroButtonsChanged?.Invoke();
-            if (reading.InUse) UserActivity.Note();
+            if (reading.InUse)
+            {
+                UserActivity.Note();
+                GamePointerHider.ControllerUsed();
+            }
             if (reading.InUse || Volatile.Read(ref _xboxDown) != 0) return PadUse.Yes;
             return full ? PadUse.No : PadUse.Maybe; // not every watch reads the sticks, triggers and D-pad
         }
