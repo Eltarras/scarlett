@@ -144,6 +144,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   brought the game's page back, but the game started all the same.
 - **Y on the loading screen no longer shows Steam's "Launching..." window.** It has nothing to press. Y shows the newest window
   that isn't only progress. None of these has been tried on a handheld yet.
+- **The loading screen keeps its place better while a game starts.** After a game had minimized itself once, launchers could
+  cover the loading screen for the rest of the start. It now has the right size again if the resolution changes during a
+  start, for example through a game's preset. A sign-in or another window that needs you is now offered while Epic is still
+  signing in or Steam changes accounts. A game that hands over to a launcher that was already open gets two minutes instead
+  of half a minute before Scarlett says it closed. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
