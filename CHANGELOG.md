@@ -49,6 +49,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and started it again, even when its settings were right. With Auto Scale, the game could be scaled for about three seconds
   before that stopped it. Scarlett now leaves it running. Tried with a stand-in only, not with the real Lossless Scaling. Reported by
   Old_Bat_9125 on Reddit for Final Fantasy VII Rebirth; whether this was the cause there isn't known.
+- **Settings says when the watts you set in Scarlett aren't used.** While Armoury Crate or Legion Space controls performance,
+  Scarlett writes no power limit at all. **Settings → Performance** still let you choose Silent, Performance or Turbo there,
+  and that did nothing except replace the watts you had saved. **On battery** and **Plugged in** are now greyed out, name the
+  app that sets the power and say how to use Scarlett's watts. The question about handing control back says the same; it used
+  to promise that Scarlett switches that app's modes. Not tried on a handheld yet. Reported by J 0 X on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

@@ -945,7 +945,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>O Scarlett passa a usar os modos do Armoury Crate em vez dos próprios watts.</value>
+    <value>O Armoury Crate define a potência com os próprios modos. Seus watts no Scarlett ficam guardados, mas não são usados.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -3020,18 +3020,6 @@
     <value>Oculta do Início e da Biblioteca. Continua em Biblioteca → Oculto.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
-    <value>Padrão na bateria</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
-    <value>Padrão na tomada</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ModeSuffix" xml:space="preserve">
-    <value> (modo)</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
-  </data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>Fora dos jogos e para jogos sem limite próprio</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -3604,6 +3592,10 @@ Menu · M    Exibir · V</value>
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>{0} está no controle: escolha antes Scarlett em Controle de desempenho</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>{0} define a potência. Seus watts no Scarlett só são usados depois que você escolher Scarlett em Controle de desempenho</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>Igual ao das Configurações</value>

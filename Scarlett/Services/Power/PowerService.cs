@@ -922,29 +922,26 @@ namespace Scarlett.Services.Power
 
         private static string PresetName(string name) => name switch { "Silent" => L10n.Get("Silent"), "Performance" => L10n.Get("Performance"), "Turbo" => L10n.Get("Turbo"), _ => name };
 
-        /// <summary>"Armoury Crate", "Silent · 13 W", "21 W"… (in Armoury Crate mode: just the mode name).</summary>
+        /// <summary>"Not set", "Silent · 13 W", "21 W"…: a limit Scarlett writes. While another app has control none is written, so none is shown.</summary>
         /// <param name="source">The power source the limit is for: a level can have other watts plugged in. Null: either.</param>
         public static string Describe(int watts, PowerSource? source = null)
         {
-            if (watts <= 0) return ScarlettControl ? L10n.Get("NotSet") : "Don't change";
-            if (!ScarlettControl) return ModeFor(watts);
+            if (watts <= 0) return L10n.Get("NotSet");
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
             if (LevelWatts.Device != null) return (LevelWatts.LevelAt(watts, source ?? PowerSource.Battery) ?? LevelWatts.LevelAt(watts, source ?? PowerSource.Plugged)) is { } level ? $"{L10n.Get(LevelWatts.NameKey(level))} · {watts} W" : $"{watts} W";
             foreach (var (name, w) in Presets) if (w == watts) return $"{PresetName(name)} · {w} W";
             return $"{watts} W";
         }
 
-        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>) — or, in Armoury Crate mode, its modes (Silent / Performance / Turbo).</summary>
-        public static int Step(int watts, int dir)
-        {
-            if (!ScarlettControl)
-            {
-                int[] modes = Presets.Select(preset => preset.Watts).Prepend(0).ToArray();
-                int i = Array.FindLastIndex(modes, m => m <= Math.Max(0, watts));
-                return modes[Math.Clamp(i + dir, 0, modes.Length - 1)];
-            }
-            return PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
-        }
+        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>).</summary>
+        public static int Step(int watts, int dir) => PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
+
+        /// <summary>
+        /// Why a limit, or a way of choosing one, can't be set now, in words: another app controls performance, and Scarlett
+        /// writes nothing then. Null while Scarlett has control.
+        /// </summary>
+        internal static string? LimitsNotInUse() =>
+            ScarlettControl ? null : Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2"));
 
         /// <summary>Step a per-game value: -1 (use default) → 0 (Armoury Crate) → this model's range of watts.</summary>
         public static int StepGame(int watts, int dir) =>
