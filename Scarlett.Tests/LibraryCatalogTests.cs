@@ -254,6 +254,51 @@ namespace Scarlett.Tests
             Assert.False(LibraryCatalog.SameScan(new[] { other }, new[] { other, At(@"C:\Games") }));
         }
 
+        [Fact]
+        public void AGameIsFamilyOnlyUntilItIsOwnedOrInstalled()
+        {
+            var entry = new LibraryEntry { Key = "hades", Name = "Hades", MatchName = "Hades" };
+            Assert.False(entry.FamilyOnly);
+            entry.Owned.Add(new StoreItem { Title = "Hades", Source = GameSource.Steam, Id = "1145360", FamilyShared = true });
+            Assert.True(entry.FamilyOnly);
+            entry.Owned.Add(Owned("Hades", GameSource.Epic, "epic-1"));
+            Assert.False(entry.FamilyOnly);
+            entry.Owned.RemoveAt(1);
+            entry.Games.Add(new Game { Key = "steam:1145360", Source = GameSource.Steam, SourceId = "1145360", Name = "Hades" });
+            Assert.False(entry.FamilyOnly);
+        }
+
+        [Fact]
+        public void YourOwnCopyCountsBeforeOneTheFamilyShares()
+        {
+            static StoreItem Shared(string title, string id) => new() { Title = title, Source = GameSource.Steam, Id = id, FamilyShared = true };
+            var entries = LibraryCatalog.Build([], [], new Dictionary<GameSource, List<StoreItem>>
+            {
+                [GameSource.Steam] = [Shared("Alpha", "1"), Shared("BETA", "2"), Owned("Beta", GameSource.Steam, "3")],
+                [GameSource.Epic] = [Owned("Alpha", GameSource.Epic, "e1")],
+            });
+            Assert.Equal(new[] { "e1", "1" }, entries.Single(e => e.MatchName == "Alpha").Owned.Select(o => o.Id)); // Epic's is yours
+            Assert.Equal("3", Assert.Single(entries.Single(e => e.MatchName == "Beta").Owned).Id);          // so is this Steam copy
+        }
+
+        [Fact]
+        public void WithoutFamilyGamesOnlyInstalledOnesAndYourOwnAreListed()
+        {
+            static StoreItem Shared(string title, string id) => new() { Title = title, Source = GameSource.Steam, Id = id, FamilyShared = true };
+            var installed = new Game { Key = "steam:2", Source = GameSource.Steam, SourceId = "2", Name = "Beta" };
+            var owned = new Dictionary<GameSource, List<StoreItem>>
+            {
+                [GameSource.Steam] = [Shared("Alpha", "1"), Shared("Beta", "2"), Owned("Gamma", GameSource.Steam, "3")],
+                [GameSource.Epic] = [Owned("Delta", GameSource.Epic, "e1")],
+            };
+            Assert.Equal(new[] { "Alpha", "Beta", "Delta", "Gamma" }, Names(owned));
+            Assert.Equal(new[] { "Beta", "Delta", "Gamma" }, Names(LibraryCatalog.WithoutFamily(owned)));
+            Assert.Equal(3, owned[GameSource.Steam].Count); // kept for when they are shown again
+
+            string[] Names(Dictionary<GameSource, List<StoreItem>> lists) =>
+                LibraryCatalog.Build([installed], [], lists).Select(e => e.Name).Order().ToArray();
+        }
+
         private static StoreItem Owned(string title, GameSource source, string id) =>
             new() { Title = title, Source = source, Id = id };
     }

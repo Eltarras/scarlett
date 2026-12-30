@@ -13563,4 +13563,16 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>My own image</value>
     <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Family library</value>
+    <comment>A game shared through Steam Families, where others show "Owned" or "in your library".  StoreSurface.cs, GamePageSurface.cs</comment>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Show Steam Family games</value>
+    <comment>LibrarySettingsRows.cs — a switch under the Steam source in Settings → Library, and in the Library’s Sort and filter. Steam Family: Steam’s own feature, up to six people sharing games</comment>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Games others in your Steam Family share with you are under All games before you install them. Installed ones always show. Needs the Steam sign-in under Accounts.</value>
+    <comment>LibrarySettingsRows.cs — “All games” and “Accounts” as their own texts say</comment>
+  </data>
 </root>

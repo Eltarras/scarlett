@@ -90,6 +90,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   says you own, what you have played on that account and what is installed. Free games and refunded ones you never played, and
   games only another account on the PC owns, are left out until you install them. Without the sign-in, Scarlett can't tell
   them apart and still lists them. Not tried with a real Steam Family yet. Reported by Cryptosporidium96 on Discord.
+- **Games from your Steam Family can be in the Library.** Turn on **Show Steam Family games** under **Settings → Library**,
+  and the games others in your Steam Family share with you are under **Library → All games** before you install them. They are
+  marked **Family library** on the game's page and in the Store, install like your own, and can still be bought. When there
+  are any, the switch is also in **Sort and filter** (X) there. It is off until you turn it on, and installed games always
+  show. This needs the Steam sign-in under **Settings → Accounts**. What Steam doesn't share stays out: free games, games
+  marked private and games their publisher keeps out. Not tried with a real Steam Family yet. Requested by Lightfire32 and
+  mrdmp1 on Reddit, the switch by Cryptosporidium96 on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
