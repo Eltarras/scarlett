@@ -110,7 +110,7 @@ namespace Scarlett.Surfaces
         public const int AchievementsOrder = 300, UpdatesOrder = 500, DownloadsOrder = 500;
 
         /// <summary>The sorts, in the order Sort and filter lists them.</summary>
-        public static readonly LibrarySort[] Sorts = { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed };
+        public static readonly LibrarySort[] Sorts = { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed, LibrarySort.DateAdded };
 
         private readonly ContributionRegistry _registry;
         private readonly ContributionPoint<LibraryCollection, LibraryRailContext> _point;

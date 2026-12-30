@@ -1052,6 +1052,7 @@ namespace Scarlett.Surfaces
         {
             LibrarySort.Alphabetical => L10n.Get("AZ"),
             LibrarySort.MostPlayed => L10n.Get("MostPlayed"),
+            LibrarySort.DateAdded => L10n.Get("DateAdded"),
             _ => L10n.Get("RecentlyPlayed"),
         };
 
@@ -1069,7 +1070,12 @@ namespace Scarlett.Surfaces
                     rows.Add(new PadRow
                     {
                         Label = SortName(mode), Glyph = _model.Sort == mode ? "" : "",
-                        Detail = mode == LibrarySort.MostPlayed ? L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett") : null,
+                        Detail = mode switch
+                        {
+                            LibrarySort.MostPlayed => L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett"),
+                            LibrarySort.DateAdded => L10n.Get("ByWhenAGameWasFirstInstalledOrAdded"),
+                            _ => null,
+                        },
                         Invoke = () => { int at = panel.List.Index; _model.Run(LibraryViewModel.SortBy, mode); Build(); _host.UpdateFooter(); Fill(at); },
                     });
                 rows.Add(PadRow.Section(L10n.Get("Store")));

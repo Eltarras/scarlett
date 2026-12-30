@@ -944,6 +944,14 @@
     <value>Gestisci la raccolta</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
+  <data name="DateAdded" xml:space="preserve">
+    <value>Data di aggiunta</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>In base a quando il gioco è stato installato o aggiunto la prima volta, dal più recente</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
 <data name="MostPlayed" xml:space="preserve">
     <value>Più giocati</value>
     <comment>ShellPage.Library.cs</comment>

@@ -1061,6 +1061,14 @@
     <value>{0}  ·  касание или геймпад  ·  Y — возврат к экрану загрузки</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>Дата добавления</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>По дате первой установки или добавления игры, сначала новые</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>Чаще всего играли</value>
     <comment>ShellPage.Library.cs</comment>

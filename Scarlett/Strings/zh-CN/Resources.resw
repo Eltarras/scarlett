@@ -1064,6 +1064,14 @@
     <value>{0}  ·  使用触摸或控制器  ·  Y 返回加载画面</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>添加日期</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>按游戏首次安装或添加的时间排序，最新的在前</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>最常游玩</value>
     <comment>ShellPage.Library.cs</comment>

@@ -1034,6 +1034,14 @@
     <value>{0}  ·  Gunakan sentuhan atau kontroler  ·  Y Kembali ke layar pemuatan</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>Tanggal Ditambahkan</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>Berdasarkan kapan game pertama kali diinstal atau ditambahkan, terbaru lebih dulu</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>Paling Sering Dimainkan</value>
     <comment>ShellPage.Library.cs</comment>

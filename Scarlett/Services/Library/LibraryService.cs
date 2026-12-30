@@ -19,9 +19,11 @@ namespace Scarlett.Services.Library
     {
         private static readonly string CachePath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "library.json");
         private static readonly string PlayedPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "played.json");
+        private static readonly string AddedPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "added.json");
 
         private static List<Game> _games = new();
         private static Dictionary<string, long> _played = new(); // our own launch times, key → unix seconds
+        private static Dictionary<string, long> _added = new(); // when each store game first came into the library (AddedDates)
         private static readonly ScanTurns _scans = new();
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
@@ -230,7 +232,9 @@ namespace Scarlett.Services.Library
             {
                 _played = SafeFile.Read(PlayedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
                 _games = SafeFile.Read(CachePath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.ListGame)) ?? new();
+                _added = SafeFile.Read(AddedPath, text => JsonSerializer.Deserialize(text, ScarlettJsonContext.Default.DictionaryStringInt64)) ?? new();
                 _games = LauncherGames.Allowed(_games);
+                NoteAdded(_games);
                 TitleKinds.Apply(_games, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
@@ -264,6 +268,7 @@ namespace Scarlett.Services.Library
                 ApplyLearnedPrograms(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
+                NoteAdded(scanned);
 
                 // Epic beginning with a game, or dropping it, changes how a game shows that isn't installed yet.
                 bool changed = !LibraryCatalog.SameScan(_games, scanned) || !epicInstalling.SetEquals(EpicHandovers.Unfinished);
@@ -501,6 +506,14 @@ namespace Scarlett.Services.Library
             Notify();
         }
 
+
+        /// <summary>Gives the games the dates they came into the library, and keeps those of the new ones (<see cref="AddedDates"/>).</summary>
+        private static void NoteAdded(IEnumerable<Game> games)
+        {
+            if (!AddedDates.Note(_added, games, DateTimeOffset.UtcNow.ToUnixTimeSeconds())) return;
+            try { SafeFile.Write(AddedPath, JsonSerializer.Serialize(_added, ScarlettJsonContext.Default.DictionaryStringInt64)); }
+            catch (Exception ex) { DebugLogger.Log($"[Library] saving when games were added failed: {ex.Message}"); }
+        }
 
         private static void Save()
         {

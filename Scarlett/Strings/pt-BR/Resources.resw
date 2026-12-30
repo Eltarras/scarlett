@@ -1064,6 +1064,14 @@
     <value>{0}  ·  use o toque ou o controle  ·  Y volta para a tela de carregamento</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>Data de adição</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>Por quando o jogo foi instalado ou adicionado pela primeira vez, mais recentes primeiro</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>Mais jogados</value>
     <comment>ShellPage.Library.cs</comment>

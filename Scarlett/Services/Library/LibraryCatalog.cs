@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace Scarlett.Services.Library
 {
-    internal enum LibrarySort { Recent, Alphabetical, MostPlayed }
+    internal enum LibrarySort { Recent, Alphabetical, MostPlayed, DateAdded }
 
     /// <summary>One title with its installed copies and owned copies from other stores.</summary>
     internal sealed class LibraryEntry
@@ -32,6 +32,8 @@ namespace Scarlett.Services.Library
             }
         }
         public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
+        /// <summary>When the first of its installed copies came into the library (unix seconds); 0 when none says, or none is installed.</summary>
+        public long DateAdded => Games.Select(AddedDates.Of).Where(at => at > 0).DefaultIfEmpty(0).Min();
         public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
     }
 
@@ -185,6 +187,7 @@ namespace Scarlett.Services.Library
                 LibrarySort.MostPlayed => installedFirst
                     .ThenByDescending(e => e.Games.Select(g => secondsPlayed(g) ?? 0).DefaultIfEmpty(0).Max())
                     .ThenByDescending(e => e.LastPlayed),
+                LibrarySort.DateAdded => installedFirst.ThenByDescending(e => e.DateAdded),
                 _ => installedFirst,
             };
             return ordered.ThenBy(e => NameOrder.Key(e.Name), NameOrder.Comparer);

@@ -31,6 +31,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
 
+- **Sort the Library by date added.** **Library → Sort and filter** has a new choice, **Date added**, with the newest games
+  first. Games you already have start with the date they were installed, and a game keeps its date when it is updated, moved
+  or installed again. Games you own but haven't installed come after the installed ones, by name. Recently played stays the
+  default. Not tried on a handheld yet. Suggested by JMHC on Reddit.
+
 ## 0.2.9.2 (2026-12-29)
 
 This experimental build has new features and fixes to try before the next stable release. Only the Experimental update channel

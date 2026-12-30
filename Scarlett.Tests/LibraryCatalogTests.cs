@@ -137,6 +137,30 @@ namespace Scarlett.Tests
             Assert.Equal(names, string.Join("|", matches.Select(e => e.Name)));
         }
 
+        [Fact]
+        public void SortsByTheDateAddedNewestFirst()
+        {
+            Game Added(string name, GameSource source, long added, long first = 0)
+            {
+                var g = Installed(name, source, name + source);
+                (g.Added, g.FirstAdded) = (added, first);
+                return g;
+            }
+            var entries = Build(new[]
+            {
+                Added("Unknown", GameSource.Steam, 0),
+                Added("Old, updated today", GameSource.Xbox, 900, first: 100), // the record's date, not the install date
+                Added("By hand", GameSource.Manual, 300),
+                Added("Newest", GameSource.Steam, 500, first: 500),
+                Added("Twice", GameSource.Steam, 800, first: 800), Added("Twice", GameSource.Epic, 200, first: 200), // since its first copy
+                Added("Tie B", GameSource.Steam, 400, first: 400), Added("Tie A", GameSource.Steam, 400, first: 400),
+            }, owned: new[] { Owned("Aardvark", GameSource.Steam, "aardvark") });
+
+            var matches = LibraryCatalog.FilterAndSort(entries, "", true, null, LibrarySort.DateAdded, _ => null);
+
+            Assert.Equal("Newest|Tie A|Tie B|By hand|Twice|Old, updated today|Unknown|Aardvark", string.Join("|", matches.Select(e => e.Name)));
+        }
+
         private static List<LibraryEntry> Build(Game[]? visible = null, Game[]? hidden = null, StoreItem[]? owned = null) =>
             LibraryCatalog.Build(visible ?? [], hidden ?? [],
                 (owned ?? []).GroupBy(item => item.Source).ToDictionary(group => group.Key, group => group.ToList()));
