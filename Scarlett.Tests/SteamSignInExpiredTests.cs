@@ -60,6 +60,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGameSteamHasNoNameForIsKeptInTheList()
+        {
+            (string AppId, string Name)[] owned = [("5", ""), ("620", "Portal 2")];
+            SteamLastLibrary.Settle(_folder, Account, owned, Day1);
+            Assert.Equal(owned, SteamLastLibrary.Settle(_folder, Account, null, Day2).Games);
+        }
+
+        [Fact]
         public void SigningInAgainReplacesTheList()
         {
             SteamLastLibrary.Settle(_folder, Account, Owned, Day1);

@@ -50,7 +50,7 @@ namespace Scarlett.Services.Library
                 using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
                 var games = new List<(string, string)>();
                 foreach (var game in doc.RootElement.GetProperty("games").EnumerateObject())
-                    if (game.Value.GetString() is { Length: > 0 } name) games.Add((game.Name, name));
+                    games.Add((game.Name, game.Value.GetString() ?? "")); // Steam names not every game it lists
                 return new(games, doc.RootElement.GetProperty("readAt").GetDateTimeOffset(), true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException
