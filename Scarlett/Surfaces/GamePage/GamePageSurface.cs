@@ -1166,6 +1166,7 @@ namespace Scarlett.Surfaces
             GpChips.Opacity = quiet ? 0 : 1; // the logo below it keeps its place
             GpSideShade.Opacity = quiet ? 0.45 : 1;
             GpArtFade.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
+            GpArt.HorizontalAlignment = quiet ? HorizontalAlignment.Center : HorizontalAlignment.Stretch; // its middle, not its left end
             FitArt();
             MakeRoomForCard(false);
             GpHints.Spacing = quiet ? 10 : 20;
