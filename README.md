@@ -427,13 +427,25 @@ levels are 6, 15 and 20 W.
 If Scarlett controls performance, first give it back to Armoury Crate or Legion Space: **Settings → Performance →
 Performance control**. Their services are switched off while Scarlett has control. If you skip this, they are switched on
 again a few minutes after the next start or sign-in, provided control was given to a version of Scarlett newer than 0.2.9.1.
+If an older version got it, choose Scarlett there once more. While Windows' Energy saver is on, Windows holds this back until
+it is off again.
 
-If Scarlett is already gone and Armoury Crate won't start or keeps installing itself, open PowerShell as administrator,
-run this, and restart:
+If Scarlett is already gone, open PowerShell as administrator, run the line for your device, and restart.
+
+On a ROG Ally, when Armoury Crate won't start or keeps installing itself:
 
 ```powershell
 'ArmouryCrateSEService', 'ArmouryCrateControlInterface' | ForEach-Object { Set-Service $_ -StartupType Automatic; sc.exe start $_ }
 ```
+
+On a Legion Go, when the Legion L and Legion R buttons do nothing or Legion Space doesn't open:
+
+```powershell
+Set-Service DAService -StartupType Automatic; sc.exe start DAService
+```
+
+If PowerShell can't find `DAService`, Legion Space is missing or very old: install it from Lenovo's support page for your
+device.
 
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up

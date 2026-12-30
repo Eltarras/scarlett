@@ -355,10 +355,10 @@ namespace Scarlett.Services.Power
         public string? TakenBackReason() => _preview ? null : LegionSpace.TakenBackReason(helperNeeded: LegionLink.Kind != LegionLinkKind.Direct);
 
         /// <summary>
-        /// Not detected here: finishing a switch without a prompt also needs Scarlett's power helper, and whether it is
-        /// registered can't always be read without admin rights (<see cref="LegionSpace.HelperInstalled"/> assumes it is).
+        /// Legion Space off with Scarlett's helper left behind: a switch that didn't finish, or Scarlett installed again after
+        /// it was deleted while it had the device. Legion L and R answer nobody then.
         /// </summary>
-        public bool OemSoftwareSwitchedOff() => false;
+        public bool OemSoftwareSwitchedOff() => !_preview && LegionSpace.SwitchedOff();
 
         /// <summary>Every limit goes through the firmware queue (<see cref="Queue"/>), so its work is the write's.</summary>
         public Task PendingWrite => LegionLink.Pending;

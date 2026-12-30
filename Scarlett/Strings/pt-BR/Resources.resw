@@ -36,6 +36,29 @@
     <value>O Armoury Crate está desativado, mas o Scarlett não está configurado para controlar o desempenho. Uma troca não concluída pode deixar as coisas assim. Até você escolher, nada gerencia a energia e o botão Command Center não faz nada.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>O Legion Space está desativado, então nada gerencia a energia, e Legion L e Legion R não fazem nada. Isso pode acontecer quando o Scarlett foi instalado de novo.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (desativado)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>{0} está desativado, então nada controla o desempenho e seus botões não fazem nada. Escolha {0} para ativá-lo de novo ou escolha Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>{0} está desativado, então nada controla o desempenho. Escolha {0} ou Scarlett nas Configurações, em Controle de desempenho.</value>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>Desativado agora. Ao escolhê-lo, ele é ativado de novo (um aviso de administrador).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>Deixar desativado</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Ativar/desativar página   ·   Configurações → Início</value>
     <comment>OnboardingPage.xaml.cs</comment>

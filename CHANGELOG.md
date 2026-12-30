@@ -174,6 +174,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   When the game is up while you are on Home, it comes to the front; in another program you only get a notice. **Y** shows the
   launcher at any moment, also when it asks nothing. With a keyboard, Y and Esc work on the loading screen too, and Enter and
   the arrows while it has a question. Stable keeps B as Cancel. Not tried on a handheld yet.
+- **Choosing Legion Space or Armoury Crate turns it back on when it is switched off.** Both are switched off while Scarlett
+  has control. After Scarlett was deleted without giving control back and then installed again, Performance control said
+  Legion Space was in control, choosing it did nothing, and Legion L and Legion R stayed dead. Settings, first-run setup, the
+  menu and the Game Bar widget now say it is off, and choosing it turns it on, with one admin prompt. If you switched it off
+  on purpose, it stays off until you choose it. A Legion Go also shows the question the Allys already have when nothing
+  controls performance. The README has the repair for a Legion Go that Scarlett is already gone from. Not tried on a Legion Go
+  yet. Reported by nba_xrichyrnx on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
