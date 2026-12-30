@@ -347,12 +347,24 @@ namespace Scarlett.Services.Streaming
 
         /// <summary>
         /// Pairs Moonlight here with Sunshine there without the player: Moonlight asks for it with a PIN Scarlett picks, which
-        /// the PC gets sealed and gives Sunshine. True once Moonlight can use it.
+        /// the PC gets sealed and gives Sunshine. True once Moonlight can use it. More than one try, each with a PIN of its
+        /// own (<see cref="MoonlightCommands.PairAgain"/>).
         /// </summary>
         private async Task<bool> PairEngineAsync(PairedHost host, CancellationToken ct)
         {
-            if (await MoonlightPairedAsync(host, ct)) return true;
-            if ((await SecretStore.ReadAsync(TokenName(host.Id))).Value is not { } token) return false;
+            for (int tries = 1; ; tries++)
+            {
+                if (await MoonlightPairedAsync(host, ct)) return true;
+                var (paired, status) = await PairEngineOnceAsync(host, ct);
+                if (paired) return true;
+                if (!MoonlightCommands.PairAgain(status, tries)) return false;
+                DebugLogger.Log($"[Stream] Moonlight didn't pair, try {tries}");
+            }
+        }
+
+        private async Task<(bool Paired, int? Status)> PairEngineOnceAsync(PairedHost host, CancellationToken ct)
+        {
+            if ((await SecretStore.ReadAsync(TokenName(host.Id))).Value is not { } token) return (false, null);
             string pin = HostProtocol.NewEnginePin();
             using var moonlight = Moonlight.Start(MoonlightCommands.Pair(host.Address, pin));
             ChildProcessJob.Add(moonlight, "Moonlight, pairing");
@@ -361,11 +373,11 @@ namespace Scarlett.Services.Streaming
                 await Task.Delay(TimeSpan.FromSeconds(1.5), ct); // until it has reached Sunshine; the PC waits a little too
                 var answer = await AskAsync(host.Id, HttpMethod.Post, "/v1/engine/pair", new EnginePairRequest { SealedPin = HostProtocol.SealPin(token, pin) }, TimeSpan.FromSeconds(60), ct);
                 DebugLogger.Log($"[Stream] the PC was asked to pair Moonlight: {answer?.Status.ToString() ?? "no answer"}");
-                if (answer?.Status != 204) return false;
+                if (answer?.Status != 204) return (false, answer?.Status);
                 await Task.Delay(TimeSpan.FromSeconds(1.5), ct); // it writes what it was given
             }
             finally { await EndAsync(moonlight); } // its window stays however it went
-            return await MoonlightPairedAsync(host, ct);
+            return (await MoonlightPairedAsync(host, ct), 204);
         }
 
         private static async Task<bool> MoonlightPairedAsync(PairedHost host, CancellationToken ct)

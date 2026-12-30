@@ -19,6 +19,13 @@ namespace Scarlett.Services.Streaming
         public static IReadOnlyList<string> Pair(string address, string pin) => ["pair", address, "--pin", pin];
 
         /// <summary>
+        /// Whether to try pairing again after the PC's answer. In about one of ten tries (Moonlight 6.2.0 with Sunshine
+        /// v2026.914.233613, on x64) Moonlight calls the right PIN incorrect, which the PC answers with 409, and now and then
+        /// <see cref="List"/> doesn't end after a pairing that worked (204). Any other answer stays the same however often it is asked.
+        /// </summary>
+        public static bool PairAgain(int? status, int tries) => tries < 3 && status is 204 or 409;
+
+        /// <summary>
         /// Streams the PC's Desktop, where the game was started: at this screen's own size and rate, in a window without a
         /// frame over all of it, so that Quick access can still show above it.
         /// </summary>

@@ -286,6 +286,17 @@ namespace Scarlett.Tests
         }
 
         [Theory]
+        [InlineData(409, 1, true)]
+        [InlineData(409, 2, true)]
+        [InlineData(409, 3, false)]
+        [InlineData(204, 1, true)]
+        [InlineData(204, 3, false)]
+        [InlineData(503, 1, false)]
+        [InlineData(401, 1, false)]
+        [InlineData(null, 1, false)]
+        public void Moonlight_pairs_again_when_another_try_can_help(int? status, int tries, bool again) => Assert.Equal(again, MoonlightCommands.PairAgain(status, tries));
+
+        [Theory]
         [InlineData(0, 60)]
         [InlineData(60, 60)]
         [InlineData(90, 90)]
