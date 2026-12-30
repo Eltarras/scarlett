@@ -384,6 +384,7 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
         void IShellHost.OpenSteamAccount() => OpenSteamAccount();
+        void IShellHost.OpenEpicSignIn(Action after) => _signIn.OpenEpicSignIn(after);
 
         void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 

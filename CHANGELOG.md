@@ -149,6 +149,25 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   start, for example through a game's preset. A sign-in or another window that needs you is now offered while Epic is still
   signing in or Steam changes accounts. A game that hands over to a launcher that was already open gets two minutes instead
   of half a minute before Scarlett says it closed. Not tried on a handheld yet.
+- **Experimental: the loading screen says whether a Steam game's cloud saves are up to date.** Handy if you play on more than
+  one device. When you start a Steam game with Steam Cloud, a small line says "Cloud saves are up to date" once Steam has
+  compared them and goes on without a question. It also says when Steam couldn't check because it is offline, and when Steam
+  doesn't sync this game. If Steam has a question, you see its card as before; where Scarlett isn't sure, it says nothing.
+  After you close a game, you only hear about it if the saves didn't reach the cloud. Scarlett reads this in Steam's log: it
+  never syncs or changes a save, and no start or sleep waits for it. A game that comes back from Quick Resume isn't started
+  by Steam, so nothing is checked then. Not tried with a real game yet. Suggested by luxh on Reddit.
+- **Questions before a game starts look the same everywhere, and say more.** The loading screen now has one card for all of
+  them, with the options below each other: up and down choose, A answers. Steam's questions are named for what they are, for
+  example that your saves on this device and in the cloud differ, that another PC is still playing, or that a part of the
+  setup failed, with a line on what is at stake. You still answer them in Steam: Y shows it. Which version of a Steam game to
+  play is asked on the same card, before anything starts.
+- **An Epic game that doesn't start asks what to do.** If there is an update, you can install it or play the version you have.
+  Without a connection, you can play offline where Epic allows that for the game, or try again. If your sign-in has ended, the
+  card leads to it, and the game starts afterwards.
+- **Windows boxes with more than buttons are answered in their own window.** The loading screen used to repeat only the
+  buttons of a box, so a tick box or a license above them stayed out of sight. It now says that there is something to read,
+  tick or fill in, and Y shows the box. Newer Windows boxes, which had no text on the card, now show it. None of this has been
+  tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 

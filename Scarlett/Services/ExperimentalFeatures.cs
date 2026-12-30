@@ -178,6 +178,11 @@ namespace Scarlett.Services
         /// </summary>
         WindowsUpdates,
         /// <summary>
+        /// Steam games with Steam Cloud: the loading screen's line about the cloud saves, and the notice when their upload
+        /// failed after the game closed (Library.SteamCloudSaves). Off, Steam's cloud log isn't read.
+        /// </summary>
+        CloudSaveStatus,
+        /// <summary>
         /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>

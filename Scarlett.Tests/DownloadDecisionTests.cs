@@ -11,8 +11,9 @@ namespace Scarlett.Tests
         // It has started the game: what it logged on the way doesn't matter.
         [InlineData(0, "[cli] WARNING: Login failed once, trying again", null)]
         [InlineData(1, "[cli] INFO: Logging in...\n[cli] INFO: Checking for updates...\n[cli] ERROR: Game is out of date, please update or launch with update check skipping!", LegendaryRefusal.OutOfDate)]
-        [InlineData(1, "[cli] INFO: Logging in...\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignIn)]
-        [InlineData(1, "Traceback (most recent call last):\n  File \"legendary\\core.py\", line 218, in _login\nValueError: No saved credentials", LegendaryRefusal.SignIn)]
+        [InlineData(1, "[cli] INFO: Logging in...\n[Core] ERROR: HTTP request for login failed: ConnectionError(), please try again later.\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignIn)]
+        [InlineData(1, "[Core] ERROR: Stored credentials are no longer valid! Please login again.\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignedOut)]
+        [InlineData(1, "Traceback (most recent call last):\n  File \"legendary\\core.py\", line 218, in _login\nValueError: No saved credentials", LegendaryRefusal.SignedOut)]
         [InlineData(1, "[cli] ERROR: Game Salt is not currently installed!", LegendaryRefusal.Other)]
         [InlineData(1, null, LegendaryRefusal.Other)]
         internal void WhyAGameDidntStart(int code, string? output, LegendaryRefusal? expected) =>

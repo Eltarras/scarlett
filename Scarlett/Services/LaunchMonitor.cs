@@ -12,9 +12,6 @@ using System.Text;
 
 namespace Scarlett.Services
 {
-    /// <summary>A button in a relayed dialog.</summary>
-    public sealed record PromptButton(string Label, IntPtr Hwnd);
-
     /// <summary>
     /// A window from a launcher or the game that wants the player's attention while the game starts.
     /// Native Windows dialogs can be relayed (text + buttons read and clicked for the player); anything else
@@ -274,6 +271,12 @@ namespace Scarlett.Services
         /// <summary>Windows' administrator prompt during this launch, watched since before the start.</summary>
         internal AdminPrompt? Admin { get; init; }
 
+        /// <summary>Steam's log of the game's cloud saves from before the launch on (<see cref="SteamCloudSaves.Starting"/>), or null.</summary>
+        internal SteamCloudLog? CloudLog { get; init; }
+
+        /// <summary>What was known about the game's cloud saves at the last look.</summary>
+        internal CloudSaves CloudSaves { get; private set; }
+
         /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
         internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
 
@@ -360,8 +363,12 @@ namespace Scarlett.Services
                              .Select(p => p.Launcher!).Distinct().ToList();
             StartedLaunchers = _folderLauncherName is string own ? running.Append(own).ToList() : running;
 
+            if (SteamLog != null)
+                SteamLog.ClientSince = all.Where(p => p.Launcher == "Steam" && p.Name.Equals("steam", StringComparison.OrdinalIgnoreCase)).Select(p => p.Started).Min();
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
+            // After Steam's launch log: a line about the saves that Steam wrote before it went on is there by now.
+            if (CloudLog != null && SteamLog != null) CloudSaves = CloudLog.LookAtStart(DateTime.UtcNow, SteamLog.AskedAboutCloud, SteamLog.StartsProgram);
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
             // Windows asks whether something may start as administrator: nothing goes on until the player has answered, so no
             // clock runs meanwhile. A game's own launcher can ask with its window open: handing over to that would cover it.
@@ -935,7 +942,8 @@ namespace Scarlett.Services
                 // A standard Windows dialog (message box) from the game or a launcher: relay it.
                 if (className == "#32770")
                 {
-                    var (text, buttons, hasProgress, fraction) = ReadDialog(hwnd);
+                    var (content, hasProgress, fraction) = ReadDialog(hwnd);
+                    string text = content.Text;
                     var owner = fromLauncher ? launcherName! : _gameName();
                     if (hasProgress)
                     {
@@ -946,10 +954,15 @@ namespace Scarlett.Services
                         others.Add(hwnd);
                         return true;
                     }
-                    if (buttons.Count > 0)
+                    if (content.Buttons.Count > 0 || content.OnlyThere)
                     {
-                        prompt ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), text, buttons);
                         others.Add(hwnd);
+                        // Its text isn't there yet: it is asked at a later look, not without its question.
+                        if (!content.OnlyThere && content.Drawn && !WithDrawn(hwnd, now, ref content)) return true;
+                        text = content.Text;
+                        prompt ??= content.OnlyThere
+                            ? new LaunchPrompt(hwnd, owner, WindowText(hwnd), L10n.Get("AnswerThisInItsOwnWindow"), new List<PromptButton>(), Alert: true)
+                            : new LaunchPrompt(hwnd, owner, WindowText(hwnd), text, content.Buttons.ToList());
                         return true;
                     }
                 }
@@ -1030,14 +1043,11 @@ namespace Scarlett.Services
             // Steam says it waits for the player: whatever else is open, the question is what holds the game up. A Windows
             // dialog is answered first, as it can be from the loading screen.
             if (SteamAsks != SteamQuestion.None && prompt is not { Native: true } && SteamQuestionWindow.Of(steamWindows, screenH) is IntPtr asking)
-                prompt = new LaunchPrompt(asking, "Steam", WindowText(asking), L10n.Get("SteamWaitsForYourAnswer"), new List<PromptButton>(), Alert: true,
-                    Heading: SteamAsks switch
-                    {
-                        SteamQuestion.License => L10n.Format("0HasALicenseToAccept", _game.Name),
-                        SteamQuestion.Version => L10n.Get("WhichVersionDoYouWantToPlay"),
-                        SteamQuestion.CloudSaves => L10n.Format("SteamAsksAboutTheCloudSavesOf0", _game.Name),
-                        _ => L10n.Get("SteamHasAQuestion"),
-                    }) { Asks = SteamAsks };
+            {
+                var (title, text) = SteamQuestionText.Of(SteamAsks);
+                prompt = new LaunchPrompt(asking, "Steam", WindowText(asking), string.Format(L10n.Get(text), _game.Name), new List<PromptButton>(), Alert: true,
+                    Heading: string.Format(L10n.Get(title), _game.Name)) { Asks = SteamAsks };
+            }
             ShownLaunchers = launcherWindows.Select(w => w.Prompt).ToList();
             LauncherWindows = launcherWindows.Select(w => w.Window.Hwnd).ToList();
             prompt ??= offer;
@@ -1163,21 +1173,21 @@ namespace Scarlett.Services
             catch (ArgumentException) { } // the splash window already closed
         }
 
-        /// <summary>Text (static labels) and push buttons of a classic dialog.</summary>
-        private static (string Text, List<PromptButton> Buttons, bool HasProgress, double? Fraction) ReadDialog(IntPtr dialog)
+        /// <summary>What a Windows dialog says and offers (<see cref="DialogReader"/>), and how far its progress bar is, if it has one.</summary>
+        private static (DialogContent Content, bool HasProgress, double? Fraction) ReadDialog(IntPtr dialog)
         {
-            var text = new StringBuilder();
-            var buttons = new List<PromptButton>();
+            var controls = new List<DialogControl>();
             bool hasProgress = false;
             double? fraction = null;
             EnumChildWindows(dialog, (child, _) =>
             {
                 if (!IsWindowVisible(child)) return true;
                 var cls = ClassName(child);
+                int style = GetWindowLong(child, -16 /* GWL_STYLE */);
                 if (cls.Equals("msctls_progress32", StringComparison.OrdinalIgnoreCase))
                 {
                     hasProgress = true;
-                    if ((GetWindowLong(child, -16 /* GWL_STYLE */) & 0x08 /* PBS_MARQUEE */) == 0)
+                    if ((style & 0x08 /* PBS_MARQUEE */) == 0)
                     {
                         long low = (long)SendMessage(child, 0x0407 /* PBM_GETRANGE */, (IntPtr)1, IntPtr.Zero);
                         long high = (long)SendMessage(child, 0x0407 /* PBM_GETRANGE */, IntPtr.Zero, IntPtr.Zero);
@@ -1186,22 +1196,46 @@ namespace Scarlett.Services
                     }
                     return true;
                 }
-                var label = WindowText(child).Replace("&", "").Trim();
-                if (label.Length == 0) return true;
-                if (cls == "Button")
-                {
-                    int style = GetWindowLong(child, -16 /* GWL_STYLE */) & 0x0F;
-                    // BS_PUSHBUTTON (0) / BS_DEFPUSHBUTTON (1) only: skip check boxes, radio buttons, group boxes.
-                    if ((style == 0 || style == 1) && IsWindowEnabled(child)) buttons.Add(new PromptButton(label, child));
-                }
-                else if (cls == "Static" || cls == "RichEdit20W" || cls == "Edit")
-                {
-                    if (text.Length > 0) text.Append('\n');
-                    text.Append(label);
-                }
+                controls.Add(new DialogControl(cls, style, WindowText(child), IsWindowEnabled(child), child));
                 return true;
             }, IntPtr.Zero);
-            return (text.ToString(), buttons, hasProgress, fraction);
+            return (DialogReader.Read(controls), hasProgress, fraction);
+        }
+
+        /// <summary>The texts of dialogs of the newer kind, read once each: null in the task when it couldn't be.</summary>
+        private readonly Dictionary<IntPtr, System.Threading.Tasks.Task<List<DrawnElement>>> _drawn = new();
+        private readonly HashSet<IntPtr> _drawnLogged = new();
+        /// <summary>How long what a dialog draws may take to be read before it is offered in its own window.</summary>
+        private static readonly TimeSpan DrawnWithin = TimeSpan.FromSeconds(3);
+
+        /// <summary>
+        /// Adds what a dialog draws itself (a task dialog), through Windows' accessibility interface: what can't be read is
+        /// answered in its own window. False while it is still being read.
+        /// </summary>
+        private bool WithDrawn(IntPtr dialog, DateTime now, ref DialogContent content)
+        {
+            if (!_drawn.TryGetValue(dialog, out var reading))
+                _drawn[dialog] = reading = System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        using var window = UiaReading.Open(out _);
+                        return window?.Read(dialog).Select(e => new DrawnElement(e.Type, e.Name, e.Help, e.Offscreen, e.IsWindow, e.Id)).ToList() ?? new();
+                    }
+                    catch (Exception ex)
+                    {
+                        DebugLogger.Log($"[Launch] what a dialog draws can't be read: {ex.Message}");
+                        return new();
+                    }
+                });
+            // It is usually there at once: a look runs on the pool, so it may wait a moment for it.
+            bool read = reading.Wait(200);
+            if (!read && now - _seenWindows[dialog] <= DrawnWithin) return false;
+            var drawn = read ? reading.Result : new List<DrawnElement>();
+            content = DialogReader.WithDrawn(content, drawn);
+            if (content.OnlyThere && _drawnLogged.Add(dialog))
+                DebugLogger.Log($"[Launch] a dialog is answered in its own window: {drawn.Count} elements read, also draws {string.Join(", ", drawn.Where(DialogReader.NeedsItsWindow).Select(e => $"{e.Type} \"{e.Id}\""))}");
+            return true;
         }
 
         private static string FirstLine(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";

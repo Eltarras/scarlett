@@ -1,7 +1,7 @@
 # Host events reference
 
 Status: **internal, phase 3**. The bus is built and fed. Scarlett's own screens subscribe to the two events between
-them ([below](#between-scarletts-own-screens)), and save backups to `game.exited`. Plugins get it in phase 6 through
+them ([below](#between-scarletts-own-screens)), and save backups and the notice about Steam's cloud saves to `game.exited`. Plugins get it in phase 6 through
 `scarlett.events.on(...)` (see [modular-architecture.md](modular-architecture.md#4-plugin-runtime)). Until
 phase 5 nothing here is public, so names and payloads can still change. Once they ship, a name never changes, and a
 changed payload gets a new name.

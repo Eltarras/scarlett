@@ -28,10 +28,11 @@ namespace Scarlett.Surfaces
     internal sealed class LaunchParts
     {
         public required Grid Root, GamePageOverlay;
-        public required TextBlock GpStageText;
+        public required TextBlock GpStageText, GpCloudText;
         public required ProgressBar GpStageBar;
         public required Border GpPromptCard;
         public required TextBlock GpPromptOwner, GpPromptTitle, GpPromptText;
+        public required ScrollViewer GpPromptScroll;
         public required StackPanel GpPromptButtons;
         public required TextBlock GpHint;
     }
@@ -65,7 +66,7 @@ namespace Scarlett.Surfaces
             _windows = new LaunchWindows(host, ui.Root, ui.GamePageOverlay);
             _placement = new LaunchPlacement(_windows, text => DebugLogger.Log($"[Launch] {_gamePage.LaunchGame?.Name}: {text}"));
             _model = new LaunchViewModel(
-                () => _relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null,
+                () => _asked?.Card ?? (_relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null),
                 () => LauncherShown, () => _pendingWindow != null, () => Offering, Press);
             // "… is open and may need you. Press Y to show it": a click on the line shows it too.
             GpHint.Tapped += (_, e) =>
@@ -77,11 +78,13 @@ namespace Scarlett.Surfaces
 
         // ShellPage.xaml's elements, by their names there.
         private TextBlock GpStageText => _ui.GpStageText;
+        private TextBlock GpCloudText => _ui.GpCloudText;
         private ProgressBar GpStageBar => _ui.GpStageBar;
         private Border GpPromptCard => _ui.GpPromptCard;
         private TextBlock GpPromptOwner => _ui.GpPromptOwner;
         private TextBlock GpPromptTitle => _ui.GpPromptTitle;
         private TextBlock GpPromptText => _ui.GpPromptText;
+        private ScrollViewer GpPromptScroll => _ui.GpPromptScroll;
         private StackPanel GpPromptButtons => _ui.GpPromptButtons;
         private TextBlock GpHint => _ui.GpHint;
 
@@ -89,6 +92,8 @@ namespace Scarlett.Surfaces
 
         private bool _launching;
         private LaunchPrompt? _relayed;
+        /// <summary>A question Scarlett asks itself, before the start or after a store refused it (<see cref="AskAsync"/>).</summary>
+        private (LaunchPromptInfo Card, TaskCompletionSource<int> Answer)? _asked;
         private readonly List<Border> _promptButtons = new();
         /// <summary>What Steam asks in the window that is shown, and when it had its answer.</summary>
         private SteamQuestion _surfacedAsks;
@@ -126,10 +131,7 @@ namespace Scarlett.Surfaces
         /// intermediate launchers) with real stages until the game's own window is ready, then hand over.
         /// Windows dialogs are relayed here; custom launcher windows that wait for input are shown on top.
         /// </summary>
-        public void Launch() => Launch(null);
-
-        /// <param name="picked">The version of a Steam game the player picked (<see cref="AskVersion"/>); null: not asked yet.</param>
-        private async void Launch(SteamVersion? picked)
+        public async void Launch()
         {
             var g = _gamePage.LaunchGame;
             if (g == null || _launching) return;
@@ -162,26 +164,24 @@ namespace Scarlett.Surfaces
             }
             // A Steam game in more than one version: Steam would ask which in a window behind the loading screen.
             var versions = SteamVersionChoice.Question(g);
-            var version = picked ?? SteamVersionChoice.Always(g, versions);
-            if (version == null && versions.Asks)
-            {
-                AskVersion(g, versions.Choices);
-                return;
-            }
-            _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
+            var version = SteamVersionChoice.Always(g, versions);
             var starting = _model.Note();
             _launching = true;
             _relayed = null;
             _pendingWindow = null;
             _offer = null;
             _gamePage.ShowLoadingScreen();
-            GpPromptCard.Visibility = Visibility.Collapsed;
+            HideCard();
             GpHint.Visibility = Visibility.Collapsed;
+            ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
             GpStageBar.Value = _model.Progress;
             _model.Tell(starting);
             _gamePage.Refresh();
+            // Asked on the loading screen, before anything is started or suspended.
+            if (version == null && versions.Asks && (version = await AskVersionAsync(g, versions.Choices)) == null) return;
+            _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             var hwnd = App.MainHwnd;
             _placement.Open(holdFront: !g.IsApp); // an app must be free to come to the front
             int launchId = ++_launchId;
@@ -215,6 +215,7 @@ namespace Scarlett.Surfaces
                 GamePresets.Launching(g);
                 var windowsBefore = LaunchMonitor.WindowsNow();
                 var steamLog = LaunchMonitor.SteamLogNow(g);
+                var cloudLog = SteamCloudSaves.Starting(g);
                 if (versions.SteamAsks) DebugLogger.Log($"[Launch] {g.Name}: more than one version, and Scarlett can't tell them apart; Steam asks");
                 var admin = _admin = new AdminPrompt();
                 var start = LibraryService.LaunchAsync(g, step =>
@@ -225,7 +226,7 @@ namespace Scarlett.Surfaces
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
-                monitor = new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
+                monitor = new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
                 // Starting can take a while in itself: a program that needs administrator rights has started only once the
                 // player has answered Windows, Steam may have to change its account first, and Legendary may have to sign in.
                 // What needs the player meanwhile is shown as later on; whether the start goes well isn't judged yet.
@@ -271,6 +272,7 @@ namespace Scarlett.Surfaces
                     _model.Advance(stage.Text, stage.Progress);
                     GpStageText.Text = _model.Stage;
                     GpStageBar.Value = _model.Progress;
+                    ShowCloudSaves(monitor.CloudSaves);
                     var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
                     if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
 
@@ -350,7 +352,8 @@ namespace Scarlett.Surfaces
                     _relayed = null;
                     _model.Tell(ending);
                     if (handedOver && _gamePage.LaunchGame?.Key == g.Key) _gamePage.Close();
-                    else if (_gamePage.IsOpen)
+                    // Epic's downloader refused: what to do about it is asked on the loading screen.
+                    else if (_gamePage.IsOpen && !(refusal is { } refused && wasLaunching && AskAboutRefusal(g, refused)))
                     {
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
@@ -405,6 +408,24 @@ namespace Scarlett.Surfaces
             _placement.Keep(monitor.OtherWindows, monitor.LauncherWindows, monitor.MinimizedGameWindow);
         }
 
+        /// <summary>The small line under the stage: how the game's cloud saves are, as far as Steam said. It holds nothing up.</summary>
+        private void ShowCloudSaves(CloudSaves saves)
+        {
+            string? key = saves switch
+            {
+                CloudSaves.Checking => "CloudSavesChecking",
+                CloudSaves.UpToDate => "CloudSavesUpToDate",
+                CloudSaves.NotChecked => "CloudSavesNotChecked",
+                CloudSaves.NotSynced => "CloudSavesNotSynced",
+                _ => null,
+            };
+            string text = key == null ? "" : L10n.Get(key);
+            if (GpCloudText.Text == text) return;
+            if (key != null) DebugLogger.Log($"[Cloud] at this start: {saves}");
+            GpCloudText.Text = text;
+            GpCloudText.Visibility = key == null ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         /// <summary>
         /// Play, to the log: what the launch starts from (power, and the launchers that were there already). Read on the
         /// pool, so it holds nothing up.
@@ -427,19 +448,57 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Legendary didn't start the game: say why. One that is out of date can be updated from here, in its own folder,
-        /// through the same downloads as an install; it isn't started by itself afterwards.
+        /// Legendary didn't start the game, for a reason the player can do something about: that is asked on the loading
+        /// screen, which stays. False when there is nothing to ask (or an update of the game's is in the way already).
         /// </summary>
+        private bool AskAboutRefusal(Game g, LegendaryRefusal why)
+        {
+            if (why == LegendaryRefusal.OutOfDate)
+            {
+                // One that was cut off has some new files and some old ones, and one that is under way has the game's files.
+                if (GameUpdates.Job(g) != null || GameUpdates.For(g) is { Phase: GameUpdatePhase.Interrupted }) return false;
+                GameUpdates.EpicRefused(g);
+            }
+            if (EpicStart.Ask(why, why == LegendaryRefusal.SignIn && EpicOffline.Allowed(g)) is not { } ask) return false;
+            Follow();
+            return true;
+
+            async void Follow()
+            {
+                // async void: an error escaping here would end the app.
+                try
+                {
+                    _launching = true;
+                    var answer = await AskAsync(g, new LaunchPromptInfo(true, "Epic Games", L10n.Format(ask.Title, g.Name), string.Format(L10n.Get(ask.Text), g.Name),
+                        ask.Answers.Select(a => L10n.Get(EpicStart.Label(a))).ToList()));
+                    if (answer is not int picked) return;
+                    _launching = false;
+                    _gamePage.ShowPageAgain();
+                    DebugLogger.Log($"[Launch] {g.Name}: Epic said {why}; the player picked {ask.Answers[picked]}");
+                    switch (ask.Answers[picked])
+                    {
+                        case EpicAnswer.Update: _host.UpdateGame(g); break;
+                        case EpicAnswer.PlayAsItIs: GameUpdates.PlayAnyway(g); Launch(); break;
+                        case EpicAnswer.PlayOffline: EpicOffline.PlayNext(g); Launch(); break;
+                        case EpicAnswer.TryAgain: Launch(); break;
+                        case EpicAnswer.SignIn: _host.OpenEpicSignIn(() => { if (_gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key) Launch(); }); break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Launch] {g.Key}: the question about Epic's answer failed: {ex.Message}");
+                    _launching = false;
+                    if (_gamePage.IsOpen) _gamePage.ShowPageAgain();
+                }
+            }
+        }
+
+        /// <summary>Legendary didn't start the game, and there is nothing to choose: say why, or what its update is at.</summary>
         private void TellRefusal(Game g, LegendaryRefusal why)
         {
-            if (why != LegendaryRefusal.OutOfDate)
-            {
-                _host.ShowToast(why == LegendaryRefusal.SignIn
-                    ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
-                return;
-            }
-            GameUpdates.EpicRefused(g);
-            KeptByItsUpdate(g, refused: true);
+            if (why == LegendaryRefusal.OutOfDate) KeptByItsUpdate(g, refused: true);
+            else _host.ShowToast(why is LegendaryRefusal.SignIn or LegendaryRefusal.SignedOut
+                ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
         }
 
         /// <summary>
@@ -491,36 +550,62 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// "Which version do you want to play?": the one picked starts, and is kept with "Always use this" on. B goes back to
-        /// the game's page.
+        /// "Which version do you want to play?": the one picked starts, and is kept with "Always start the one I pick" on.
+        /// Null: the player went back.
         /// </summary>
-        private void AskVersion(Game g, IReadOnlyList<SteamVersion> versions)
+        private async Task<SteamVersion?> AskVersionAsync(Game g, IReadOnlyList<SteamVersion> versions)
         {
+            var labels = versions.Select(v => v.Label).Append(L10n.Get("AlwaysUseThisVersion")).ToList();
+            var card = new LaunchPromptInfo(true, L10n.Format("0Asks", "Steam"), L10n.Get("WhichVersionDoYouWantToPlay"), "", labels) { Ticked = false };
             bool always = false;
-            var p = new PadPanel(PanelSide.Right, g.Name, L10n.Get("WhichVersionDoYouWantToPlay"), 440);
-            var rows = versions.Select(v => new PadRow
+            if (await AskAsync(g, card, ticked => always = ticked) is not int picked) return null;
+            if (always) SteamVersionChoice.Choose(g, versions[picked]);
+            return versions[picked];
+        }
+
+        /// <summary>
+        /// Asks a question on the loading screen while nothing is being started, and waits for the answer. Null when the
+        /// player went back or left the page; the page is a page again then.
+        /// </summary>
+        private async Task<int?> AskAsync(Game g, LaunchPromptInfo card, Action<bool>? ticked = null)
+        {
+            var answer = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var before = _model.Note();
+            _asked = (card, answer);
+            _tickedTo = ticked;
+            GpHint.Visibility = Visibility.Collapsed;
+            DrawCard(card, () => _model.Run(LaunchViewModel.Answer));
+            _model.Tell(before);
+            DebugLogger.Log($"[Launch] {g.Name}: asking the player ({card.Buttons.Count} choices)");
+            bool Here() => _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
+            while (Here() && await Task.WhenAny(answer.Task, Task.Delay(350)) != answer.Task) { }
+            bool answered = Here() && answer.Task.IsCompleted;
+            before = _model.Note();
+            _asked = null;
+            _tickedTo = null;
+            HideCard();
+            if (!answered)
             {
-                Label = v.Label,
-                Glyph = "\uE768",
-                Invoke = () =>
-                {
-                    if (always) SteamVersionChoice.Choose(g, v);
-                    _host.CloseAllPanels();
-                    if (_gamePage.LaunchGame?.Key == g.Key) Launch(v);
-                },
-            }).ToList();
-            rows.Add(new PadRow
-            {
-                Label = L10n.Get("AlwaysUseThisVersion"),
-                Detail = L10n.Get("AlwaysUseThisVersionDescription"),
-                Glyph = "\uE718",
-                IsOn = () => always,
-                Adjust = _ => always = !always,
-            });
-            p.List.SetRows(rows, 0);
-            p.List.HoldTaps();
-            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
-            _host.OpenPanel(p);
+                _launching = false;
+                if (_gamePage.IsOpen) _gamePage.ShowPageAgain();
+            }
+            _model.Tell(before);
+            return answered ? answer.Task.Result : null;
+        }
+
+        private Action<bool>? _tickedTo;
+
+        /// <summary>A on the question's button picked: the answer, or its tick box switched.</summary>
+        private void AnswerAsked()
+        {
+            var (card, answer) = _asked!.Value;
+            int picked = _model.PromptIndex;
+            UiSound.Play(ElementSoundKind.Invoke);
+            if (!card.IsTick(picked)) { answer.TrySetResult(picked); return; }
+            card = card with { Ticked = card.Ticked != true };
+            _asked = (card, answer);
+            _tickedTo?.Invoke(card.Ticked == true);
+            ShowTick(card);
         }
 
         /// <summary>The loading screen goes, and a launcher's window it showed is a normal one again.</summary>
@@ -640,6 +725,7 @@ namespace Scarlett.Surfaces
             {
                 case LaunchViewModel.PreviousButton or LaunchViewModel.NextButton: UpdatePromptFocus(); break;
                 case LaunchViewModel.ShowWindow: ShowPendingWindow(); break;
+                case LaunchViewModel.Answer when _asked != null: AnswerAsked(); break;
                 case LaunchViewModel.Answer: AnswerPrompt(_relayed!.Buttons[_model.PromptIndex]); break;
                 case LaunchViewModel.BackToLoading:
                     BackToLoadingScreen();
@@ -665,7 +751,7 @@ namespace Scarlett.Surfaces
         private string _offerText = "";
 
         /// <summary>The hint is free for the offer: nothing a launcher shows needs the player.</summary>
-        private bool Offering => _launching && _offer != null && _relayed == null && _pendingWindow == null && !LauncherShown;
+        private bool Offering => _launching && _offer != null && _asked == null && _relayed == null && _pendingWindow == null && !LauncherShown;
 
         private async void OfferMouseControls(Game g, int launchId)
         {
@@ -763,7 +849,7 @@ namespace Scarlett.Surfaces
             _surfacedAsks = _pendingWindow is { } asking && LaunchMonitor.SameProcess(asking.Hwnd, w.Hwnd) ? asking.Asks : w.Asks;
             _surfacedTakesPad = SteamQuestionWindow.IsBigPicture(w.Title);
             _answeredAt = null;
-            if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
+            if (_relayed is { Native: false }) { _relayed = null; HideCard(); }
             _placement.Show(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
@@ -804,7 +890,7 @@ namespace Scarlett.Surfaces
             if (p == null || p.Native) _pendingWindow = null;
             if (p == null)
             {
-                if (_relayed != null) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
+                if (_relayed != null) { _relayed = null; HideCard(); }
                 if (!LauncherShown) GpHint.Visibility = Visibility.Collapsed;
                 return;
             }
@@ -830,7 +916,7 @@ namespace Scarlett.Surfaces
                 if (!LauncherShown && (_relayed?.Hwnd != p.Hwnd || _relayed.Heading != p.Heading)) ShowRelayedPrompt(p);
                 return;
             }
-            if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
+            if (_relayed is { Native: false }) { _relayed = null; HideCard(); }
             if (!LauncherShown)
             {
                 ButtonGlyph.Say(GpHint, p.Hint ?? L10n.FormatMarked("0IsOpenAndMayNeedYouPressY", p.Owner));
@@ -841,46 +927,98 @@ namespace Scarlett.Surfaces
         private void ShowRelayedPrompt(LaunchPrompt p)
         {
             _relayed = p;
-            _model.NewPrompt();
-            GpPromptOwner.Text = p.Native ? L10n.Format("0RelayedByScarlett", p.Owner) : L10n.Format("0NeedsYou", p.Owner);
-            GpPromptTitle.Text = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
+            string title = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
                 : p.Heading ?? L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
-            GpPromptText.Text = p.Native || p.Text.Length > 0 ? p.Text
-                : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
-            GpPromptText.Visibility = p.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            GpPromptButtons.Children.Clear();
-            _promptButtons.Clear();
-            var labels = p.Native ? p.Buttons : new List<PromptButton> { new(L10n.Get("ShowIt"), IntPtr.Zero) };
-            foreach (var button in labels)
-            {
-                var b = new Border
-                {
-                    Height = 44, Padding = new Thickness(20, 0, 20, 0), CornerRadius = Shape.CornerMedium,
-                    Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
-                    BorderThickness = Shape.FocusRingThickness, BorderBrush = NoRing,
-                    Child = new TextBlock { Text = button.Label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
-                };
-                b.Tapped += (_, _) =>
-                {
-                    var before = _model.Note();
-                    if (p.Native) AnswerPrompt(button); else ShowPendingWindow();
-                    _model.Tell(before);
-                };
-                _promptButtons.Add(b);
-                GpPromptButtons.Children.Add(b);
-            }
-            UpdatePromptFocus();
-            GpPromptCard.Visibility = Visibility.Visible;
+            string owner = L10n.Format(p.Native ? "0RelayedByScarlett" : p.Asks != SteamQuestion.None ? "0Asks" : "0NeedsYou", p.Owner);
+            // What can't be read here is said to be so, with the way to the window.
+            string text = p.Native || p.Text.Length > 0 ? p.Text : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
+            DrawCard(new LaunchPromptInfo(p.Native, owner, title, text, p.Native ? p.Buttons.Select(b => b.Label).ToList() : new[] { p.Asks != SteamQuestion.None ? L10n.Format("Show0", p.Owner) : L10n.Get("ShowIt") }),
+                () => { if (p.Native) AnswerPrompt(p.Buttons[_model.PromptIndex]); else ShowPendingWindow(); });
             UiSound.Play(ElementSoundKind.Show);
             DebugLogger.Log(p.Native
                 ? $"[Launch] relaying dialog from {p.Owner}: \"{p.Title}\" ({p.Buttons.Count} buttons)"
                 : $"[Launch] {p.Owner} window may need the player: \"{p.Title}\"");
         }
 
+        /// <summary>The one card: who asks, the question, and its options below each other, on the one the question starts on.</summary>
+        /// <param name="press">A tap on an option, once it is the one picked.</param>
+        private void DrawCard(LaunchPromptInfo card, Action press)
+        {
+            _model.NewPrompt();
+            GpPromptOwner.Text = card.Owner;
+            GpPromptTitle.Text = card.Title;
+            GpPromptText.Text = card.Text;
+            GpPromptText.Visibility = card.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GpPromptButtons.Children.Clear();
+            _promptButtons.Clear();
+            for (int i = 0; i < card.Buttons.Count; i++)
+            {
+                int index = i;
+                bool tick = card.IsTick(i);
+                // A second line is a note on the option (a command link's).
+                var lines = card.Buttons[i].Split('\n', 2);
+                var label = new TextBlock { Text = lines[0], FontSize = TypeRamp.BodyLarge, FontWeight = tick ? TypeRamp.Regular : TypeRamp.SemiBold,
+                    VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords };
+                if (lines.Length > 1)
+                {
+                    label.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
+                    label.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = lines[1], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Regular });
+                }
+                var line = new Grid { ColumnSpacing = 12 };
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                line.ColumnDefinitions.Add(new ColumnDefinition());
+                Grid.SetColumn(label, 1);
+                line.Children.Add(label);
+                if (tick) line.Children.Add(new FontIcon { Glyph = TickGlyph(card), FontSize = TypeRamp.BodyLarge });
+                var b = new Border
+                {
+                    MinHeight = 44, Padding = new Thickness(18, 8, 18, 8), CornerRadius = Shape.CornerMedium,
+                    Background = tick ? NoRing : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
+                    BorderThickness = Shape.FocusRingThickness, BorderBrush = NoRing,
+                    Child = line,
+                };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, card.Buttons[i]);
+                b.Tapped += (_, e) =>
+                {
+                    e.Handled = true;
+                    var before = _model.Note();
+                    _model.Pick(index);
+                    UpdatePromptFocus();
+                    press();
+                    _model.Tell(before);
+                };
+                _promptButtons.Add(b);
+                GpPromptButtons.Children.Add(b);
+            }
+            UpdatePromptFocus();
+            // The options scroll past what fits under the title.
+            GpPromptScroll.MaxHeight = card.Text.Length > 0 ? 172 : 268;
+            _gamePage.MakeRoomForCard(true);
+            // While a question waits for its answer, nothing else goes on. Beside a window that may need the player, it may.
+            GpStageText.Visibility = GpStageBar.Visibility = card.Native ? Visibility.Collapsed : Visibility.Visible;
+            GpPromptCard.Visibility = Visibility.Visible;
+        }
+
+        private void HideCard()
+        {
+            GpPromptCard.Visibility = Visibility.Collapsed;
+            GpStageText.Visibility = GpStageBar.Visibility = Visibility.Visible;
+            _gamePage.MakeRoomForCard(false);
+        }
+
+        private static string TickGlyph(LaunchPromptInfo card) => card.Ticked == true ? "\uE73A" : "\uE739";
+
+        private void ShowTick(LaunchPromptInfo card)
+        {
+            if (_promptButtons.LastOrDefault()?.Child is Grid line && line.Children.OfType<FontIcon>().FirstOrDefault() is { } icon) icon.Glyph = TickGlyph(card);
+        }
+
         private void UpdatePromptFocus()
         {
             for (int i = 0; i < _promptButtons.Count; i++)
                 _promptButtons[i].BorderBrush = i == _model.PromptIndex ? RingBrush : NoRing;
+            if (_model.PromptIndex >= 0 && _model.PromptIndex < _promptButtons.Count)
+                _promptButtons[_model.PromptIndex].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
         }
 
         private void AnswerPrompt(PromptButton button)
@@ -889,7 +1027,7 @@ namespace Scarlett.Surfaces
             LaunchMonitor.Click(button);
             UiSound.Play(ElementSoundKind.Invoke);
             _relayed = null;
-            GpPromptCard.Visibility = Visibility.Collapsed;
+            HideCard();
         }
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -46,6 +47,7 @@ namespace Scarlett.Surfaces
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
             GpHint.Visibility = Visibility.Collapsed;
+            ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
             GpStageBar.Value = _model.Progress;
