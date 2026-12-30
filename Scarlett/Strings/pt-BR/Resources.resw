@@ -13324,4 +13324,240 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
   <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
     <value>Os jogos que outras pessoas da sua família Steam compartilham com você ficam em Todos os jogos antes de serem instalados. Os instalados sempre aparecem. É preciso entrar na Steam em Contas.</value>
   </data>
+  <data name="WindowsUpdates" xml:space="preserve">
+    <value>Atualizações do Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the row and its page, beside Drivers</comment>
+  </data>
+  <data name="WindowsUpdatesDescription" xml:space="preserve">
+    <value>Veja o que o Windows Update oferece e instale por aqui</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesSource" xml:space="preserve">
+    <value>Do Windows Update, verificadas uma vez por dia</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under the page's title</comment>
+  </data>
+  <data name="CheckForWindowsUpdates" xml:space="preserve">
+    <value>Procurar atualizações do Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="RestartToFinishWindowsUpdates" xml:space="preserve">
+    <value>Reinicie para concluir as atualizações</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsHasUpdatesToFinish" xml:space="preserve">
+    <value>O Windows tem atualizações para concluir.</value>
+    <comment>UpdatesSettingsRows.Windows.cs, GameMenuSurface.WindowsUpdates.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="UpdatesWaiting" xml:space="preserve">
+    <value>Atualizações pendentes</value>
+    <comment>GameMenuSurface.cs — value of the Restart and Shut down rows in the narrow menu</comment>
+  </data>
+  <data name="WindowsUpdatesManaged" xml:space="preserve">
+    <value>As atualizações do Windows deste PC são gerenciadas</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesManagedDetail" xml:space="preserve">
+    <value>Uma organização ou uma política deste PC decide sobre elas, então o Scarlett não instala nenhuma.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under WindowsUpdatesManaged</comment>
+  </data>
+  <data name="WindowsUpdatesPaused" xml:space="preserve">
+    <value>As atualizações estão pausadas nas Configurações do Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesPausedUntil0" xml:space="preserve">
+    <value>Até {0}. Você pode retomá-las por lá.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — {0} is a date</comment>
+  </data>
+  <data name="WindowsUpdateDone" xml:space="preserve">
+    <value>Instalada. A reinicialização a concluiu.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="WindowsUpdateNotDone" xml:space="preserve">
+    <value>O Windows não conseguiu concluí-la e a desfez.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="InstallAllWindowsDetail0" xml:space="preserve">
+    <value>{0} atualizações, uma depois da outra. O Windows pede aprovação de administrador uma vez.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesOptional" xml:space="preserve">
+    <value>Opcionais</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="InWindowsSettings" xml:space="preserve">
+    <value>Nas Configurações do Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="WindowsUpdateNewVersion" xml:space="preserve">
+    <value>Uma nova versão do Windows é instalada pelas Configurações do Windows.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateFailedTwice" xml:space="preserve">
+    <value>Falhou duas vezes aqui. As Configurações do Windows explicam melhor o motivo.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateHasTerms" xml:space="preserve">
+    <value>O Windows precisa perguntar algo antes, como aceitar termos. Faça isso nas Configurações do Windows.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesNote" xml:space="preserve">
+    <value>O Scarlett nunca reinicia sozinho. Os drivers não aparecem aqui, e o Windows instala por conta própria as atualizações do Microsoft Defender.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines</comment>
+  </data>
+  <data name="WindowsUpdatesNoteMessages" xml:space="preserve">
+    <value>Desativar Avisos de atualização também desativa estas mensagens e a pergunta de reinicialização.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines; Update messages is the switch named UpdateMessages</comment>
+  </data>
+  <data name="MayNeedRestart" xml:space="preserve">
+    <value>pode precisar reiniciar</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an update's line, like RestartNeeded</comment>
+  </data>
+  <data name="NotInInstallAll" xml:space="preserve">
+    <value>não faz parte de instalar tudo</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an optional update's line; Install all is the row named InstallAll</comment>
+  </data>
+  <data name="WindowsUpdateInstalling0" xml:space="preserve">
+    <value>Instalando {0}%</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a row's value; {0} is a percentage</comment>
+  </data>
+  <data name="WindowsUpdateDeclined" xml:space="preserve">
+    <value>Nada foi instalado: a aprovação de administrador foi recusada</value>
+    <comment>UpdatesSettingsRows.Windows.cs, ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateNotOffered" xml:space="preserve">
+    <value>O Windows Update não a oferece mais ou não respondeu. Verifique de novo.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateDownloadFailed" xml:space="preserve">
+    <value>O Windows não conseguiu baixar a atualização. Nada foi instalado.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateRestartFirst" xml:space="preserve">
+    <value>O Windows precisa reiniciar antes de instalar esta.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateWindowsBusy" xml:space="preserve">
+    <value>O Windows está se atualizando sozinho agora. Tente mais tarde.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedBusy" xml:space="preserve">
+    <value>Uma atualização do Windows está sendo instalada</value>
+    <comment>UpdatesSettingsRows.Windows.cs, UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="WindowsUpdateInstallFailed" xml:space="preserve">
+    <value>O Windows não conseguiu instalar a atualização.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedMetered" xml:space="preserve">
+    <value>Esta conexão é limitada: use outra para as atualizações</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsRestartPlugIn" xml:space="preserve">
+    <value>Conecte o carregador primeiro.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartDownloads0" xml:space="preserve">
+    <value>Downloads que vão parar: {0}.</value>
+    <comment>WindowsUpdateTexts.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsRestartByItself01" xml:space="preserve">
+    <value>O Windows também pode reiniciar sozinho fora do seu horário ativo ({0} – {1}).</value>
+    <comment>WindowsUpdateTexts.cs — {0} and {1} are times of day</comment>
+  </data>
+  <data name="WindowsRestartInstalling" xml:space="preserve">
+    <value>Algo ainda está sendo instalado. Espere terminar.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartOthersSignedIn" xml:space="preserve">
+    <value>Outra pessoa está conectada a este PC. Reinicie pelo Windows.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndRestart" xml:space="preserve">
+    <value>Atualizar e reiniciar</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndShutDown" xml:space="preserve">
+    <value>Atualizar e desligar</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="RestartAnyway" xml:space="preserve">
+    <value>Reiniciar mesmo assim</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="ShutDownAnyway" xml:space="preserve">
+    <value>Desligar mesmo assim</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsUpdateAvailable0" xml:space="preserve">
+    <value>Há uma atualização do Windows: {0} · Configurações → Atualizações e sobre → Atualizações do Windows</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAvailable0" xml:space="preserve">
+    <value>Há {0} atualizações do Windows · Configurações → Atualizações e sobre → Atualizações do Windows</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartFailed0" xml:space="preserve">
+    <value>O Windows não conseguiu concluir esta atualização: {0}. Tente de novo em Configurações → Atualizações e sobre → Atualizações do Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartDone0" xml:space="preserve">
+    <value>O Windows foi atualizado: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAfterRestartDone0" xml:space="preserve">
+    <value>O Windows foi atualizado: {0} atualizações concluídas</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesPartlyInstalled01" xml:space="preserve">
+    <value>{0} de {1} atualizações instaladas. Configurações → Atualizações e sobre → Atualizações do Windows mostra por que as outras não foram.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesInstalled0" xml:space="preserve">
+    <value>{0} atualizações do Windows instaladas</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesHeld0" xml:space="preserve">
+    <value>Pendentes: {0}. Instale mais tarde em Configurações → Atualizações e sobre → Atualizações do Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesRestartLater" xml:space="preserve">
+    <value>Uma reinicialização conclui tudo. O Scarlett pergunta no Início.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartClosesGames0" xml:space="preserve">
+    <value>Jogos suspensos que serão fechados: {0}. O que você não salvou neles será perdido.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="WindowsRestartCloses0" xml:space="preserve">
+    <value>Jogos que serão fechados: {0}. O que você não salvou será perdido.</value>
+    <comment>GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names, the one being played too</comment>
+  </data>
+  <data name="FinishWindowsUpdatesQuestion" xml:space="preserve">
+    <value>Reiniciar para concluir a atualização?</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartLaterDetail" xml:space="preserve">
+    <value>Pergunta de novo amanhã, no mínimo</value>
+    <comment>ShellPage.WindowsUpdates.cs — under Later</comment>
+  </data>
+  <data name="UpdateCanTakeMinutes" xml:space="preserve">
+    <value>Pode levar vários minutos.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="GameDidntClose0" xml:space="preserve">
+    <value>Não fechou: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="GameDidntCloseDetail0" xml:space="preserve">
+    <value>{0} ainda pode estar salvando ou perguntando algo. Se você continuar, ele é encerrado na hora e o que não foi salvo se perde.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="RestartingForUpdates" xml:space="preserve">
+    <value>Reiniciando para concluir as atualizações…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ShuttingDownForUpdates" xml:space="preserve">
+    <value>Desligando para concluir as atualizações…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
 </root>

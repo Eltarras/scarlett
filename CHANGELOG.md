@@ -103,6 +103,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   **Other systems**. It is off until you turn it on: X in **Library → Emulated**, under **Show**, or **Settings → Library →
   Display**. If a game has the wrong system, **≡ Options → Platform** changes it; the game keeps its play time and its art. Not
   tried on a handheld yet. Suggested by Migu on Discord.
+- **Experimental: Windows updates in Scarlett, beside Drivers.** **Settings → Updates and about → Windows updates** lists what
+  Windows Update offers this PC, on handhelds and desktops alike. Install one update or all of them with one administrator
+  prompt, while you go on using Scarlett. Optional and preview updates stand apart, are never part of **Install all** and are
+  never announced. New versions of Windows, and anything that asks you to accept terms, open in Windows Settings. Nothing
+  installs during a game, on battery, under 30% or on a metered connection, and games suspended in Quick Resume can stay
+  suspended. Scarlett doesn't change any of Windows' settings.
+- **Experimental: Scarlett asks before a restart that finishes Windows' updates, and never restarts by itself.** When one is
+  needed, also for updates Windows installed on its own, Home asks **Later**, **Update and restart** or **Update and shut
+  down**, at most once a day and only with no game running. The question names the suspended games that will close. Scarlett
+  closes them only after you say yes, and asks again if one doesn't close. Until the restart, **Restart** and **Shut down** in
+  the menu have a dot, and **Shut down** lets you choose with or without the updates. Turning off **Update messages** also turns
+  off this question and the messages. **Only the screens have been tried so far, with made-up updates.** A real update, its
+  progress and the restart haven't been tried on any device yet, so please tell us how it goes.
 
 ## 0.2.9.2 (2026-12-29)
 
