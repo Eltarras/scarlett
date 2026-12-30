@@ -15,15 +15,21 @@ namespace Scarlett.Services.Library
             public bool Online => Status != "Offline";
         }
 
-        /// <summary>The games in a GetOwnedGames answer, or null when it has no list (which isn't the same as owning none).</summary>
-        internal static List<(string AppId, string Name)>? ParseOwnedGames(string json)
+        /// <summary>
+        /// The games in a GetOwnedGames answer, or null when it has no list (which isn't the same as owning none). One Steam
+        /// gives no name for, as some it no longer sells, is owned all the same: its name is "".
+        /// </summary>
+        /// <param name="whole">As many games came as Steam says there are.</param>
+        internal static List<(string AppId, string Name)>? ParseOwnedGames(string json, out bool whole)
         {
+            whole = false;
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("games", out var games)) return null;
             var list = new List<(string, string)>();
             foreach (var g in games.EnumerateArray())
-                if (g.TryGetProperty("appid", out var id) && g.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
-                    list.Add((id.GetInt64().ToString(), n));
+                if (g.TryGetProperty("appid", out var id))
+                    list.Add((id.GetInt64().ToString(), g.TryGetProperty("name", out var name) ? name.GetString() ?? "" : ""));
+            whole = response.TryGetProperty("game_count", out var count) && count.TryGetInt64(out long said) && list.Count >= said;
             return list;
         }
 

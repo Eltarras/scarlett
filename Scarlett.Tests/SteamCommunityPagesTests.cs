@@ -51,19 +51,29 @@ namespace Scarlett.Tests
         [Fact]
         public void OwnedGamesAreReadWithTheirNames()
         {
-            Assert.Equal(new[] { ("440", "Team Fortress 2"), ("3000000001", "原神") }, SteamCommunity.ParseOwnedGames("""
+            Assert.Equal(new[] { ("440", "Team Fortress 2"), ("3000000001", "原神"), ("5", ""), ("6", "") }, SteamCommunity.ParseOwnedGames("""
                 {"response":{"game_count":4,"games":[{"appid":440,"name":"Team Fortress 2","playtime_forever":12},{"appid":3000000001,"name":"原神"},
                   {"appid":5,"name":""},{"appid":6}]}}
-                """));
+                """, out bool whole));
+            Assert.True(whole);
+        }
+
+        [Theory]
+        [InlineData("""{"response":{"game_count":2,"games":[{"appid":440,"name":"Team Fortress 2"}]}}""")] // cut short
+        [InlineData("""{"response":{"games":[{"appid":440,"name":"Team Fortress 2"}]}}""")]                // doesn't say how many
+        public void AListWithGamesMissingIsUsedButIsNotWhole(string json)
+        {
+            Assert.Single(SteamCommunity.ParseOwnedGames(json, out bool whole)!);
+            Assert.False(whole);
         }
 
         [Fact]
         public void AnAnswerWithoutAListIsNotAnEmptyLibrary()
         {
             // What Steam gives for a private profile or a token of another account: not "owns nothing", which would clear the Library.
-            Assert.Null(SteamCommunity.ParseOwnedGames("""{"response":{}}"""));
-            Assert.Null(SteamCommunity.ParseOwnedGames("""{}"""));
-            Assert.Empty(SteamCommunity.ParseOwnedGames("""{"response":{"game_count":0,"games":[]}}""")!);
+            Assert.Null(SteamCommunity.ParseOwnedGames("""{"response":{}}""", out _));
+            Assert.Null(SteamCommunity.ParseOwnedGames("""{}""", out _));
+            Assert.Empty(SteamCommunity.ParseOwnedGames("""{"response":{"game_count":0,"games":[]}}""", out _)!);
         }
 
         private static string Users(params (string Id, string MostRecent)[] users) =>
