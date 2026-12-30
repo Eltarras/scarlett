@@ -13904,4 +13904,12 @@ Menu · M    View · V</value>
     <value>Выключение для завершения обновления…</value>
     <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>Геймпад нажимает его клавиши</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>На случай, если геймпад не работает в {0}. Вместо него Scarlett нажимает клавиши программы: крестовина перемещает, A выбирает, B возвращает назад. В её обычном окне стики также двигают курсор и прокручивают, RT щёлкает, а Menu открывает Big Picture. Не включайте, если геймпад там уже работает: каждое нажатие сработает дважды.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>

@@ -13841,4 +13841,12 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>Shutting down to finish the updates…</value>
     <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>Controller presses its keys</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>For when the controller does nothing in {0}. Scarlett presses its keys instead: the D-pad moves, A chooses and B goes back. In its desktop view, the sticks also point and scroll, RT clicks and Menu opens Big Picture. Leave this off if the controller already works there: each press would count twice.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>

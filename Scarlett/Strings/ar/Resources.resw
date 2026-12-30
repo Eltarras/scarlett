@@ -13736,4 +13736,12 @@ X / Y · X / Y
     <value>جارٍ إيقاف التشغيل لإنهاء التحديثات…</value>
     <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>وحدة التحكم تضغط مفاتيحه</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>للحالات التي لا تفعل فيها وحدة التحكم شيئًا في {0}. يضغط Scarlett مفاتيحه بدلًا منها: لوحة الاتجاهات للتنقل، وA للاختيار، وB للرجوع. وفي عرض سطح المكتب الخاص به، تحرّك العصوان المؤشر وتمرّران أيضًا، وRT للنقر، وزر القائمة يفتح Big Picture. اتركه معطّلًا إذا كانت وحدة التحكم تعمل هناك أصلًا: ستُحتسب كل ضغطة مرتين.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>

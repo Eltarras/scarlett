@@ -119,8 +119,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Desktop controls stay off in RecompLauncher.** RecompLauncher works with the controller by itself, but Scarlett took it
   for an ordinary desktop program and also used the controller as a mouse and keyboard there, so one press could do two
   things. If you do want desktop controls in RecompLauncher, you can still turn them on there. This doesn't fix a controller
-  that RecompLauncher doesn't react to at all; we are still looking into that. Not tried with the real RecompLauncher yet.
-  Found while looking into a report by Vespira on Discord.
+  that RecompLauncher doesn't react to at all: see the next point. Not tried with the real RecompLauncher yet. Found while
+  looking into a report by Vespira on Discord.
+- **Experimental: for when the controller does nothing in RecompLauncher.** With the new switch on, Scarlett presses
+  RecompLauncher's own keys for the controller, in its desktop view and in Big Picture, also while Armoury Crate is in
+  control: the D-pad moves, A chooses and B goes back. In the desktop view, the sticks also point and scroll, RT clicks and
+  Menu opens Big Picture. It is off until you turn it on: **Settings → Desktop controls → Controller presses its keys**. Leave
+  it off if the controller already works in RecompLauncher, or each press counts twice. We don't know yet why the controller
+  does nothing there for some players, so this is **meant to help and may not solve it**. Not tried with the real
+  RecompLauncher or a controller yet, so please tell us how it goes. Reported by Vespira on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

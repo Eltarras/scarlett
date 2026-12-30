@@ -177,6 +177,11 @@ namespace Scarlett.Services
         /// updates or a restart, and the power menu is as before.
         /// </summary>
         WindowsUpdates,
+        /// <summary>
+        /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
+        /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
+        /// </summary>
+        ControllerAsAppKeys,
     }
 
     internal static partial class ExperimentalFeatures

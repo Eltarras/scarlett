@@ -13752,4 +13752,12 @@ X / Y · X / Y
     <value>正在关机以完成更新…</value>
     <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>手柄按下它的按键</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>适用于手柄在 {0} 中没有反应的情况。Scarlett 会改为按下它的键盘按键：方向键移动，A 选择，B 返回。在它的桌面视图中，摇杆还可移动指针和滚动，RT 点击，菜单键打开 Big Picture。如果手柄在那里已经可用，请保持关闭：否则每次按键都会算两次。</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>
