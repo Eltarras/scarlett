@@ -2435,7 +2435,7 @@ namespace Scarlett.Surfaces
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                ShowToast(PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 return;
             }
             string now = MenuWay(st), next = MenuNextWay(st);
@@ -2511,7 +2511,7 @@ namespace Scarlett.Surfaces
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                ShowToast(PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 return;
             }
             // At an end of the levels under Dynamic or Battery life the press still counts: the level itself, back in Manual.
@@ -4955,7 +4955,7 @@ namespace Scarlett.Surfaces
                         bool hasGame = !_menuHome && (st0 == null || Obj(st0, "game") != null);
                         if (!scarlett)
                         {
-                            Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
+                            Note(body, PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance"), noteColor, TypeRamp.Body, 0);
                             if (PowerService.StopBoostingBlocked() != null) StopBoostingRow(body);
                             return;
                         }

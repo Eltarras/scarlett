@@ -19,7 +19,7 @@
   <data name="ASwitchDidNotFinish" xml:space="preserve"><value>Un cambio no se completó</value></data>
   <data name="ASwitchDidNotFinishDescription" xml:space="preserve"><value>Armoury Crate está desactivado, pero Scarlett no está configurado para controlar el rendimiento. Un cambio sin terminar puede dejarlo así. Hasta que elijas, nada gestiona la energía y el botón Command Center no hace nada.</value></data>
   <data name="LegionSpaceIsOffDescription" xml:space="preserve">
-    <value>Legion Space está desactivado, pero Scarlett no está configurado para controlar el rendimiento. Puede ocurrir si un cambio no terminó o si Scarlett se volvió a instalar. Hasta que elijas, nada gestiona la energía y los botones Legion L y Legion R no hacen nada.</value>
+    <value>Legion Space está desactivado, así que nada gestiona la energía y los botones Legion L y Legion R no hacen nada. Puede ocurrir si Scarlett se volvió a instalar.</value>
     <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>
   <data name="ControlAppOff0" xml:space="preserve">
@@ -30,13 +30,16 @@
     <value>{0} está desactivado, así que nada controla el rendimiento y sus botones no hacen nada. Elige {0} para volver a activarlo, o elige Scarlett.</value>
     <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
   </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>{0} está desactivado, así que nada controla el rendimiento. Elige {0} o Scarlett en Ajustes, en Control del rendimiento.</value>
+  </data>
   <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
     <value>Ahora está desactivado. Al elegirlo se vuelve a activar (un aviso de administrador).</value>
     <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
   </data>
-  <data name="LeaveControlAppOff0" xml:space="preserve">
-    <value>Dejar {0} desactivado</value>
-    <comment>First-run setup, Device control: go on with the maker's software switched off; {0} is its name</comment>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>Dejarlo desactivado</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
   </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve"><value>A  Cambiar de página   ·   Ajustes → Inicio</value></data>
   <data name="AZ" xml:space="preserve"><value>A–Z</value></data>

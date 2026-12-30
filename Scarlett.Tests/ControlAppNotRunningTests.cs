@@ -1,3 +1,5 @@
+using System.IO;
+using System.Linq;
 using Scarlett.Services.Power;
 using Xunit;
 
@@ -35,6 +37,19 @@ namespace Scarlett.Tests
             Assert.False(ControlSoftware.NothingInControl(Now(false, off,
                 new ControlAppState(ControlSoftware.HandheldCompanion, "Handheld Companion", true, true, Scripted: false))));
             Assert.False(ControlSoftware.NothingInControl(Now(false, off with { Installed = false, Off = false })));
+        }
+
+        // "Legion Space is in control" must not be said while it is off: those texts go through PowerService.OemInControlText.
+        [Fact]
+        public void NoTextSaysASwitchedOffAppIsInControl()
+        {
+            string app = Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett");
+            var shown = Directory.GetFiles(app, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+                .SelectMany(f => File.ReadLines(f).Where(l => l.Contains("ArmouryCrateControlSwitchScarlettPerformance") || l.Contains("\"LegionControlBody\"")))
+                .ToList();
+            Assert.NotEmpty(shown);
+            Assert.DoesNotContain(shown, l => l.Contains("L10n.Get(\"ArmouryCrateControlSwitch") || l.Contains("L10n.Get(LegionModel"));
         }
 
         [Fact]

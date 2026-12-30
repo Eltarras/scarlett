@@ -253,6 +253,13 @@ namespace Scarlett.Services.Power
         /// <summary>The software that has the device while Scarlett doesn't, as shown: "Legion Space", or "Legion Space (off)".</summary>
         internal static string OemSoftwareShown => NothingInControl ? L10n.Format("ControlAppOff0", OemSoftware) : OemSoftware;
 
+        /// <summary>
+        /// A text saying the maker's software is in control (<paramref name="key"/>, written for Armoury Crate), or that it is
+        /// switched off when it is (<see cref="NothingInControl"/>). For places that can't change it themselves.
+        /// </summary>
+        internal static string OemInControlText(string key) =>
+            NothingInControl ? L10n.Format("NothingInControlInSettings0", OemSoftware) : Oem(L10n.Get(key));
+
         /// <summary>Scarlett's power texts name Armoury Crate; they name the software that has this device instead (or <paramref name="name"/>).</summary>
         public static string Oem(string text, string? name = null) => (name ?? OemSoftware) is var software && software != "Armoury Crate" ? text.Replace("Armoury Crate", software) : text;
 
@@ -1021,7 +1028,7 @@ namespace Scarlett.Services.Power
         /// <summary>"15 W · 25 W plugged in", "Default", …</summary>
         public static string Summary(Game g)
         {
-            if (!ScarlettControl) return OemSoftware;
+            if (!ScarlettControl) return OemSoftwareShown;
             int b = GameWatts(g, PowerSource.Battery), p = GameWatts(g, PowerSource.Plugged);
             if (b < 0 && p < 0) return L10n.Get("Default");
             string B(int w, PowerSource s) => w < 0 ? L10n.Get("Default").ToLowerInvariant() : Describe(w, s);
@@ -1300,6 +1307,8 @@ namespace Scarlett.Services.Power
         {
             if (!Supported) return null;
             var why = StopBoostingAvailability.Why(Backend?.MayBoost == true, ScarlettControl, CanBoost, HelperNeedsRenewal);
+            // Nothing is in control while the maker's software is switched off.
+            if (why == StopBoostingBlock.OtherAppInControl && NothingInControl) return L10n.Get("NeedsScarlettPerformanceControl");
             return StopBoostingAvailability.ReasonKey(why) is { } key ? L10n.Format(key, OemSoftware) : null;
         }
 

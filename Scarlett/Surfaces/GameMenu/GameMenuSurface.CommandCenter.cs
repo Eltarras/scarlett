@@ -978,7 +978,7 @@ namespace Scarlett.Surfaces
             var st = _menuState; if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                ShowToast(PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 return;
             }
             int w = MenuWatts(st);

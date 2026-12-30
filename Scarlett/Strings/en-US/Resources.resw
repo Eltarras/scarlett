@@ -37,7 +37,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LegionSpaceIsOffDescription" xml:space="preserve">
-    <value>Legion Space is switched off, but Scarlett isn't set to control performance. This can happen when a switch didn't finish, or when Scarlett was installed again. Until you choose, nothing manages power, and Legion L and Legion R do nothing.</value>
+    <value>Legion Space is switched off, so nothing manages power, and Legion L and Legion R do nothing. This can happen when Scarlett was installed again.</value>
     <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>
   <data name="ControlAppOff0" xml:space="preserve">
@@ -48,13 +48,17 @@
     <value>{0} is switched off, so nothing controls performance and its buttons do nothing. Choose {0} to turn it back on, or choose Scarlett.</value>
     <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
   </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>{0} is switched off, so nothing controls performance. Choose {0} or Scarlett in Settings, under Performance control.</value>
+    <comment>Where only Settings can change it: the in-game menu, game presets and the update page. {0} = Legion Space or Armoury Crate; Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
   <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
     <value>Switched off now. Choosing it turns it back on (one admin prompt).</value>
     <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
   </data>
-  <data name="LeaveControlAppOff0" xml:space="preserve">
-    <value>Leave {0} off</value>
-    <comment>First-run setup, Device control: go on with the maker's software switched off; {0} is its name</comment>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>Leave it off</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
   </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Toggle page   ·   Settings → Home</value>

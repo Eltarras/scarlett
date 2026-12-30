@@ -94,6 +94,8 @@ namespace Scarlett.Pages
             };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
                 ? new Thickness(24, 20, 24, 20) : new Thickness(56, 28, 56, 28);
+            Actions.SizeChanged += (_, _) => PlaceHint();
+            Footer.SizeChanged += (_, e) => { if (e.NewSize.Width != e.PreviousSize.Width) PlaceHint(); };
             Loaded += (_, _) =>
             {
                 Palette.Changed -= FollowColors;
@@ -112,6 +114,21 @@ namespace Scarlett.Pages
             GradientStartStop.Color = GradientStart;
             GradientMiddleStop.Color = GradientMiddle;
             GradientEndStop.Color = GradientEnd;
+        }
+
+        /// <summary>
+        /// The line under a page is beside its buttons, or above them where they leave it no room: squeezed into what was left
+        /// it grew so tall that it pushed the whole page off the screen. The buttons get smaller only where they don't fit alone.
+        /// </summary>
+        private void PlaceHint()
+        {
+            bool beside = SetupFlow.HintFitsBeside(Footer.ActualWidth, Actions.ActualWidth);
+            Grid.SetRow(Hint, beside ? 1 : 0);
+            Grid.SetColumn(Hint, beside ? 1 : 0);
+            Grid.SetColumnSpan(Hint, beside ? 1 : 2);
+            Grid.SetColumnSpan(ActionsFit, beside ? 1 : 2);
+            Hint.Margin = new Thickness(0, 0, 0, beside ? 0 : 8);
+            Hint.HorizontalAlignment = beside ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         }
 
         public void Show()
@@ -320,6 +337,10 @@ namespace Scarlett.Pages
         {
             var details = Heading(L10n.Get("DeviceControl"),
                 L10n.Format("ChooseWhatManagesPowerOnYour", _detected?.Name));
+            // Switched off (Scarlett was deleted while it had the device, or the player turned it off): nothing is kept then.
+            // Said first: the choices below hang on it, and with large text the end of the page has to be scrolled to.
+            bool off = PowerService.NothingInControl;
+            if (off) details.Children.Add(Text(L10n.Format("NothingInControlNote0", PowerService.OemSoftware), TypeRamp.BodyLarge, White));
             details.Children.Add(Benefit(L10n.Get("InGameMenu"), LegionModel.Current != null
                 ? L10n.Get("PressLegionLToResumeSuspendAdjust")
                 : L10n.Get("PressCommandCenterToResumeSuspend")));
@@ -333,10 +354,7 @@ namespace Scarlett.Pages
             // Scarlett, then each control app Settings' Performance control lists (and the app in control if it isn't one
             // of them), each named. The one in control now is the filled button: "Keep" it, or "Use" another.
             bool active = PowerService.ScarlettControl;
-            // Switched off (Scarlett was deleted while it had the device, or the player turned it off): nothing is kept then.
-            bool off = PowerService.NothingInControl;
             string owner = PowerService.ControlOwner.Id;
-            if (off) details.Children.Add(Text(L10n.Format("NothingInControlNote0", PowerService.OemSoftware), TypeRamp.Body, Muted));
             AddAction(active ? L10n.Get("KeepScarlettControl") : L10n.Get("EnableScarlettControl"), () => SetDeviceControl(null), active);
             foreach (var app in PowerService.SetupControlChoices)
             {
@@ -345,7 +363,7 @@ namespace Scarlett.Pages
                 AddAction(PowerService.Oem(L10n.Get(current ? "KeepArmouryCrate" : "UseArmouryCrate"), app.Name), () => SetDeviceControl(id), current);
             }
             // Off on purpose stays off: going on without either has to be possible.
-            if (off) AddAction(L10n.Format("LeaveControlAppOff0", PowerService.OemSoftware), () =>
+            if (off) AddAction(L10n.Get("LeaveControlAppOff"), () =>
             {
                 if (_busy) return;
                 DebugLogger.Log($"[Onboarding] {PowerService.OemSoftware} is switched off and stays off: nothing controls performance");

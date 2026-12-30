@@ -635,7 +635,7 @@ namespace Scarlett.Surfaces
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
                         ? L10n.Get("PerformanceSection") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
-                        : L10n.Get("PerformanceSection") + " · " + PowerService.OemSoftware,
+                        : L10n.Get("PerformanceSection") + " · " + PowerService.OemSoftwareShown,
                     Palette.Callout));
             var times = GameTimesService.ForPage(_model.Product, _model.Entry);
             if (!_placesTimes && TimesChip(times) is string timesChip) chips.Add((timesChip, Palette.Callout));
