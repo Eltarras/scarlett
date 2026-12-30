@@ -58,6 +58,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   reconnect the controller for the resumed game while the lock screen was still in front. The game got nothing from it, and
   Scarlett didn't try again. It now leaves the controller to the lock screen and reconnects it once, when the game is in
   front. Games that ignore a controller that comes back still need a restart. Not tried on a handheld yet.
+- **The controller should work right after Windows starts, without a tap on the screen first.** Scarlett's screens only read
+  the controller while Scarlett is in front, and when Windows started Scarlett, it left that to Windows. Sometimes Windows
+  didn't hand it over, or took it away again, and no button did anything until you tapped the screen. For the first minute
+  after its start, Scarlett now looks for that itself and comes to the front when nothing, one of Windows' own screens or,
+  right after you signed in, a launcher that opened by itself is in the way. It never does so over a game, an administrator
+  prompt, the lock screen or a program you opened. The log says what was in front and whether the controller got through, so
+  if it still happens, a problem report shows why. Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
 - **It is easier to find how to close Scarlett.** Switch to desktop mode leaves Scarlett running in the background, but Quick
   access never said so, nor where to close it. The question now does: open Quick access on the desktop and choose **System →
   Close Scarlett**. In Quick access's **System** tab, the charge limit moved below **Power**, so that Close Scarlett is in view
