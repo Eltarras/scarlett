@@ -59,6 +59,7 @@ namespace Scarlett.Surfaces
                 },
             });
             Settings.OpenPage(panel, pc.Name);
+            StreamRoutes.RefreshSoon();
         }
 
         // ── Pairing ─────────────────────────────────────────────────────

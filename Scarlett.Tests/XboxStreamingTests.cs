@@ -340,7 +340,7 @@ namespace Scarlett.Tests
                 .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(d => d is "bin" or "obj"))
                 .Where(f => File.ReadAllText(f).Contains("StreamRoutes.RefreshSoon(")).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal);
 
-            Assert.Equal(new[] { "GamePageSurface.Streaming.cs", "StreamingSettingsRows.cs" }, callers);
+            Assert.Equal(new[] { "GamePageSurface.Streaming.cs", "StreamingSettingsRows.Pcs.cs", "StreamingSettingsRows.cs" }, callers);
         }
     }
 }

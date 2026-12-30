@@ -38,6 +38,13 @@ namespace Scarlett.Services.Streaming
     internal static class HostRoutes
     {
         /// <summary>
+        /// Whether a PC is asked again. One that is ready stays so for a while; one that was off, or wasn't set up yet, is what
+        /// the player is just seeing to, and what Scarlett says of it has to keep up.
+        /// </summary>
+        public static bool IsOld(HostState state, HostAnnouncement? info, TimeSpan since) =>
+            since > (state == HostState.On && info is { EngineReady: true, ControllerReady: true } ? TimeSpan.FromMinutes(2) : TimeSpan.FromSeconds(10));
+
+        /// <summary>
         /// Each paired PC's route for a title it has installed: one press for a PC that is on or can be woken, in Play on…
         /// alone for one that is somewhere else. A PC without the game offers nothing for it.
         /// </summary>

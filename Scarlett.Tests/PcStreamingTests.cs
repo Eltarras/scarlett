@@ -51,6 +51,22 @@ namespace Scarlett.Tests
             Assert.Empty(Routes(Title(), HostState.NotPaired, game));
         }
 
+        [Theory]
+        [InlineData(HostState.On, true, true, false)]
+        [InlineData(HostState.On, true, false, true)] // no controller driver yet
+        [InlineData(HostState.On, false, true, true)] // Sunshine isn't set up yet
+        [InlineData(HostState.Asleep, true, true, true)]
+        [InlineData(HostState.Away, true, true, true)]
+        public void A_PC_that_was_not_ready_is_asked_again_soon(object last, bool engine, bool controller, bool again)
+        {
+            var state = (HostState)last; // an internal type can't be a public test's parameter
+            var info = new HostAnnouncement { Id = Id, Name = "GAMING-PC", EngineReady = engine, ControllerReady = controller };
+            Assert.False(HostRoutes.IsOld(state, info, TimeSpan.FromSeconds(5)));
+            Assert.Equal(again, HostRoutes.IsOld(state, info, TimeSpan.FromSeconds(30)));
+            Assert.True(HostRoutes.IsOld(state, info, TimeSpan.FromMinutes(3)));
+            Assert.True(HostRoutes.IsOld(HostState.On, null, TimeSpan.FromSeconds(30)));
+        }
+
         [Fact]
         public void The_players_own_PC_comes_before_their_console_and_the_cloud()
         {

@@ -24,11 +24,11 @@ namespace Scarlett.Services.Streaming
     /// The player's own gaming PCs, each running Scarlett Host (<see cref="HostProtocol"/>): searched for, paired with a PIN,
     /// asked what is installed, woken, and told to start a game, which Moonlight then shows here. Nothing goes out on the
     /// network while no PC is paired, except when the player opens Pair with a PC; with one, it is asked when a game's page or
-    /// the Streaming settings open, at most every two minutes.
+    /// the Streaming settings open, at most every two minutes, or every ten seconds while something is still to be done there.
     /// </summary>
     internal sealed class PcHostStreams(Action changed)
     {
-        private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(2), Listen = TimeSpan.FromSeconds(1.5), Quick = TimeSpan.FromSeconds(4);
+        private static readonly TimeSpan Listen = TimeSpan.FromSeconds(1.5), Quick = TimeSpan.FromSeconds(4);
         /// <summary>
         /// How long a PC gets to wake up, and its Sunshine to answer once it has: Sunshine looks for controllers and encoders
         /// first, which took it 30 to 45 seconds on a PC without ViGEmBus.
@@ -75,7 +75,7 @@ namespace Scarlett.Services.Streaming
                 read = true;
             }
             if (read) changed();
-            var old = hosts.Where(h => !_seen.TryGetValue(h.Id, out var seen) || DateTime.UtcNow - seen.At > Fresh).ToArray();
+            var old = hosts.Where(h => !_seen.TryGetValue(h.Id, out var seen) || HostRoutes.IsOld(seen.State, seen.Info, DateTime.UtcNow - seen.At)).ToArray();
             if (old.Length == 0) return read;
             await Task.WhenAll(old.Select(host => LookAsync(host, ct)));
             return true;
