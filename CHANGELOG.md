@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Steam games you don't own no longer fill the Library.** Scarlett listed every game Steam keeps pictures of on the PC, and
+  Steam keeps those for your Steam Family's games and for other accounts too. With 0.2.9.2 they could all show up at once as
+  if they were yours. When you are signed in to Steam in Scarlett, **All games** now has only what Steam says you own, and
+  what is installed. A free game you never played is left out until you play or install it. Without the sign-in, Scarlett
+  can't tell them apart and still lists them. Not tried with a real Steam Family yet. Reported by Cryptosporidium96 on Discord.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's
