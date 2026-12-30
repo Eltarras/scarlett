@@ -47,6 +47,8 @@ namespace Scarlett.Surfaces
             _offer = null;
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
+            GpStageText.Visibility = GpStageBar.Visibility = Visibility.Visible; // a game's start may have hidden them
+            ShowTime(null);
             GpHint.Visibility = Visibility.Collapsed;
             ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));

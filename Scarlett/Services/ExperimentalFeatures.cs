@@ -189,6 +189,11 @@ namespace Scarlett.Services
         /// </summary>
         LoadingScreenButtons,
         /// <summary>
+        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, a bar only where
+        /// something says how far it is, and the time since Play. Off, the bar shows a rough guess at each step.
+        /// </summary>
+        LoadingScreenLook,
+        /// <summary>
         /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>

@@ -19,6 +19,13 @@ namespace Scarlett.Services
             Always.Concat(new[] { new LoadingKey(Enter, PadButton.A), new LoadingKey(Up, PadButton.Up), new LoadingKey(Down, PadButton.Down) }).ToArray();
 
         /// <summary>
+        /// Keys reach Scarlett by themselves: one of its windows is in front, and not the loading screen's own, which a tap or
+        /// click puts there and which passes none on.
+        /// </summary>
+        public static bool Arrive(IntPtr front, IntPtr loadingScreen, bool scarlettInFront) =>
+            scarlettInFront && (front != loadingScreen || loadingScreen == IntPtr.Zero);
+
+        /// <summary>
         /// Only while the loading screen covers everything and another program has the keyboard under it: over a launcher's own
         /// window every key is the launcher's (a password has a Y in it), and with Scarlett in front they arrive by themselves.
         /// </summary>

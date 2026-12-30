@@ -430,6 +430,8 @@ namespace Scarlett.Pages
 
         void IShellHost.AddLoadingHints(List<(string Glyph, string Label)> hints) => _launch.AddHints(hints);
 
+        void IShellHost.PressOnLoadingScreen(PadButton button) => _launch.HandleInput(button);
+
         void IShellHost.RefreshPageHints() => _gamePage.RebuildHints();
 
         void IShellHost.ShowOnHome(Game game)
