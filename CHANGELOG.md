@@ -38,10 +38,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Experimental: for when the controller does nothing in RecompLauncher.** With the new switch on, Scarlett presses
   RecompLauncher's own keys for the controller, in its desktop view and in Big Picture, also while Armoury Crate is in
   control: the D-pad moves, A chooses and B goes back. In the desktop view, the sticks also point and scroll, RT clicks and
-  Menu opens Big Picture. It is off until you turn it on: **Settings → Controller → Desktop controls → Controller presses its
-  keys**. Leave it off if the controller already works in RecompLauncher, or each press counts twice. We don't know yet why
-  the controller does nothing there for some players, so this is **meant to help and may not solve it**. Not tried with the
-  real RecompLauncher or a controller yet, so please tell us how it goes. Reported by Vespira on Discord.
+  Menu opens Big Picture. It is off until you turn it on: **Settings → Desktop controls → Controller presses its keys**. Leave
+  it off if the controller already works in RecompLauncher, or each press counts twice. We don't know yet why the controller
+  does nothing there for some players, so this is **meant to help and may not solve it**. Not tried with the real
+  RecompLauncher or a controller yet, so please tell us how it goes. Reported by Vespira on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

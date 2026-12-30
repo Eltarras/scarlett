@@ -172,7 +172,7 @@ namespace Scarlett.Services
         /// </summary>
         X20BackButtons,
         /// <summary>
-        /// Settings → Controller → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
+        /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>
         ControllerAsAppKeys,
