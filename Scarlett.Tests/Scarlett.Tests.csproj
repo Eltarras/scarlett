@@ -272,6 +272,7 @@
     <Compile Include="../Scarlett/Services/Downloads/SteamRemoteData.cs" Link="Downloads/SteamRemoteData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamWebToken.cs" Link="Library/SteamWebToken.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamLastLibrary.cs" Link="Library/SteamLastLibrary.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamLastPlayed.cs" Link="Library/SteamLastPlayed.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamSignInCheck.cs" Link="Library/SteamSignInCheck.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxSignInAnswers.cs" Link="Library/XboxSignInAnswers.cs" />
     <Compile Include="../Scarlett/Services/Library/AchievementListRules.cs" Link="Library/AchievementListRules.cs" />

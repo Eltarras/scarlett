@@ -32,6 +32,10 @@ namespace Scarlett.Services.Library
             }
         }
         public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
+        /// <summary>When a store says you last played it, on any device (unix seconds); 0 when none says (<see cref="StoreItem.LastPlayed"/>).</summary>
+        public long PlayedByStore { get; set; }
+        /// <summary>Last played on this device or, where the store says, on another: the later of the two. For the Library's Recently played.</summary>
+        public long PlayedAnywhere => Math.Max(LastPlayed, PlayedByStore);
         /// <summary>When the first of its installed copies came into the library (unix seconds); 0 when none says, or none is installed.</summary>
         public long DateAdded => Games.Select(AddedDates.Of).Where(at => at > 0).DefaultIfEmpty(0).Min();
         public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
@@ -87,6 +91,12 @@ namespace Scarlett.Services.Library
                 return entry;
             }
 
+            // By the store's own ID: an installed copy can go by another name than the store's list has.
+            var played = new Dictionary<(GameSource, string), long>();
+            foreach (var (source, items) in owned)
+                foreach (var item in items)
+                    if (item.LastPlayed > 0) played[(source, item.Id)] = item.LastPlayed;
+
             var hiddenKeys = hidden.Select(g => TitleKey(g.MatchName)).ToHashSet();
             // Group by the store title so renamed copies still appear together. An emulated game stays on its own: the
             // same title on another system, or on a store, is a different game.
@@ -95,6 +105,7 @@ namespace Scarlett.Services.Library
                 var title = game.MatchName;
                 var entry = GetOrAdd(title, game.Source == GameSource.Emulated ? game.Key : TitleKey(title));
                 entry.Games.Add(game);
+                entry.PlayedByStore = Math.Max(entry.PlayedByStore, played.GetValueOrDefault((game.Source, game.SourceId)));
                 if (game.Name != title) entry.Name = game.Name;
             }
 
@@ -107,6 +118,7 @@ namespace Scarlett.Services.Library
                     if (hiddenKeys.Contains(key)) continue;
 
                     var entry = GetOrAdd(item.Title, key);
+                    entry.PlayedByStore = Math.Max(entry.PlayedByStore, item.LastPlayed);
                     bool installedHere = entry.Games.Any(g => g.Source == source && g.SourceId == item.Id);
                     if (!installedHere && !entry.Owned.Any(o => o.Source == source)) entry.Owned.Add(item);
                 }
@@ -183,7 +195,7 @@ namespace Scarlett.Services.Library
             var installedFirst = matches.OrderByDescending(e => e.Installed);
             var ordered = sort switch
             {
-                LibrarySort.Recent => installedFirst.ThenByDescending(e => e.LastPlayed),
+                LibrarySort.Recent => installedFirst.ThenByDescending(e => e.PlayedAnywhere),
                 LibrarySort.MostPlayed => installedFirst
                     .ThenByDescending(e => e.Games.Select(g => secondsPlayed(g) ?? 0).DefaultIfEmpty(0).Max())
                     .ThenByDescending(e => e.LastPlayed),

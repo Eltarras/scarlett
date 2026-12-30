@@ -27,6 +27,19 @@ namespace Scarlett.Services.Library
             return list;
         }
 
+        /// <summary>When each game in a GetOwnedGames answer was last played on any device, by app id (unix seconds), where Steam says.</summary>
+        internal static Dictionary<string, long> ParseLastPlayed(string json)
+        {
+            var times = new Dictionary<string, long>();
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("games", out var games)) return times;
+            foreach (var g in games.EnumerateArray())
+                if (g.TryGetProperty("appid", out var id) && g.TryGetProperty("rtime_last_played", out var at)
+                    && at.ValueKind == JsonValueKind.Number && at.TryGetInt64(out long seconds) && seconds > 0)
+                    times[id.GetInt64().ToString()] = seconds;
+            return times;
+        }
+
         /// <summary>
         /// The account loginusers.vdf says Steam used last (the only one, when there is one); null when it doesn't say.
         /// False when the text has no list of accounts, as when Steam is writing the file.

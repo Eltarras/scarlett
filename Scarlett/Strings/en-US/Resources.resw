@@ -1064,6 +1064,10 @@
     <value>{0}  ·  use touch or the controller  ·  Y returns to the loading screen</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Also counts Steam games played on your other devices</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
   <data name="DateAdded" xml:space="preserve">
     <value>Date added</value>
     <comment>LibrarySurface.cs — Sort and filter</comment>

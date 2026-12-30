@@ -1072,6 +1072,7 @@ namespace Scarlett.Surfaces
                         Label = SortName(mode), Glyph = _model.Sort == mode ? "" : "",
                         Detail = mode switch
                         {
+                            LibrarySort.Recent when SettingsStore.Data.LinkedSteamId != null => L10n.Get("AlsoCountsSteamGamesPlayedElsewhere"),
                             LibrarySort.MostPlayed => L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett"),
                             LibrarySort.DateAdded => L10n.Get("ByWhenAGameWasFirstInstalledOrAdded"),
                             _ => null,

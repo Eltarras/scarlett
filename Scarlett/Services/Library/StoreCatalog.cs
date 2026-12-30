@@ -192,10 +192,13 @@ namespace Scarlett.Services.Library
             if (steam == null) return new List<StoreItem>();
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
+            IReadOnlyDictionary<string, long> played = new Dictionary<string, long>(); // appid → last played on any device
 
             if ((SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId) is string user)
             {
-                var list = SteamLastLibrary.Settle(CacheDir, user, await SteamCommunity.OwnedGamesAsync(user), DateTimeOffset.UtcNow);
+                var list = SteamLastLibrary.Settle(CacheDir, user, await SteamCommunity.OwnedGamesAsync(user, times => played = times), DateTimeOffset.UtcNow);
+                played = SteamLastPlayed.Settle(CacheDir, user, played, DateTimeOffset.UtcNow);
+                DebugLogger.Log($"[Steam] last played on any device: known for {played.Count} games");
                 foreach (var (id, name) in list.Games) owned[id] = name;
                 DebugLogger.Log(!list.Stale ? $"[Steam] owned games from Steam: {list.Games.Count}"
                     : list.ReadAt is DateTimeOffset at ? $"[Steam] owned games: Steam gave no list; keeping the {list.Games.Count} it gave on {at:yyyy-MM-dd HH:mm} UTC"
@@ -241,6 +244,7 @@ namespace Scarlett.Services.Library
                     CoverUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_600x900.jpg",
                     HeroUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_hero.jpg",
                     InstallUri = "steam://install/" + kv.Key,
+                    LastPlayed = played.GetValueOrDefault(kv.Key),
                 })
                 .OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
         });

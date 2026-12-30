@@ -77,7 +77,8 @@ namespace Scarlett.Services.Library
         /// you're signed in. Steam's games page is a React app now: it carries no list of its own, and its XML version is
         /// gone. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
         /// </summary>
-        public static async Task<List<(string AppId, string Name)>?> OwnedGamesAsync(string userId)
+        /// <param name="played">Told when each game was last played on any device, which the same answer says.</param>
+        public static async Task<List<(string AppId, string Name)>?> OwnedGamesAsync(string userId, Action<Dictionary<string, long>>? played = null)
         {
             if (!HasSession) return null;
             try
@@ -94,6 +95,7 @@ namespace Scarlett.Services.Library
                 }
                 var list = ParseOwnedGames(result.Body!);
                 if (list == null) DebugLogger.Log("[Steam] owned games: the Web API returned no games");
+                played?.Invoke(ParseLastPlayed(result.Body!));
                 return list;
             }
             catch (Exception ex)

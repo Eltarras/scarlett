@@ -1064,6 +1064,10 @@
     <value>{0}  ·  使用触摸或控制器  ·  Y 返回加载画面</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>也包括您在其他设备上玩过的 Steam 游戏</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
   <data name="DateAdded" xml:space="preserve">
     <value>添加日期</value>
     <comment>LibrarySurface.cs — Sort and filter</comment>

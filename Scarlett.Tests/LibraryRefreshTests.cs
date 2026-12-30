@@ -54,6 +54,9 @@ namespace Scarlett.Tests
             Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha")]));
             Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha"), Item("30", "Gamma 2")]));
             Assert.False(LibraryRefresh.SameGames(null, []));
+            var played = Item("30", "Gamma");
+            played.LastPlayed = 1_790_000_000; // on another device meanwhile
+            Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha"), played]));
         }
     }
 }

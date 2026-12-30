@@ -138,6 +138,39 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void RecentlyPlayedCountsWhatSteamSaysOfOtherDevicesAndNeverMakesAGameOlder()
+        {
+            StoreItem Steam(string title, long played, string? id = null)
+            {
+                var item = Owned(title, GameSource.Steam, id ?? title);
+                item.LastPlayed = played;
+                return item;
+            }
+            var renamed = Installed("My own name", GameSource.Steam, "123", lastPlayed: 5);
+            renamed.StoreName = "Store name";
+            Game[] games =
+            [
+                Installed("Here", GameSource.Steam, "Here", lastPlayed: 50),
+                Installed("There", GameSource.Steam, "There", lastPlayed: 10),
+                Installed("Epic here, Steam there", GameSource.Epic, "epic", lastPlayed: 1),
+                Installed("No store says", GameSource.Gog, "gog", lastPlayed: 40),
+                renamed,
+            ];
+            StoreItem[] owned =
+            [
+                Steam("Here", 20), Steam("There", 60), Steam("Epic here, Steam there", 45), Steam("My own name", 70, "123"),
+                Steam("Away, older", 80), Steam("Away, newer", 90), Steam("Away, never", 0),
+            ];
+
+            string Recent(StoreItem[] steam) => string.Join("|", LibraryCatalog.FilterAndSort(
+                Build(games, owned: steam).Where(e => e.Installed || e.Name.StartsWith("Away")), "", true, null, LibrarySort.Recent, _ => null).Select(e => e.Name));
+
+            Assert.Equal("My own name|There|Here|Epic here, Steam there|No store says|Away, newer|Away, older|Away, never", Recent(owned));
+            Assert.Equal("Here|No store says|There|My own name|Epic here, Steam there", Recent([])); // no sign-in: this device alone
+            Assert.Equal(new long[] { 50, 10, 1, 40, 5 }, games.Select(g => g.LastPlayed)); // Home goes by these
+        }
+
+        [Fact]
         public void SortsByTheDateAddedNewestFirst()
         {
             Game Added(string name, GameSource source, long added, long first = 0)

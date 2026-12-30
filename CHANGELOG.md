@@ -35,6 +35,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   first. Games you already have start with the date they were installed, and a game keeps its date when it is updated, moved
   or installed again. Games you own but haven't installed come after the installed ones, by name. Recently played stays the
   default. Not tried on a handheld yet. Suggested by JMHC on Reddit.
+- **Recently played in the Library counts your other Steam devices.** With Steam signed in to Scarlett, a game you played on
+  another PC or a Steam Deck moves up in the Library's **Recently played** here too, and Steam games you haven't installed
+  are sorted the same way after the installed ones. It uses whichever is later, the time Steam has or the one on this
+  device, and offline it uses what Steam said last. Home's order and the time on a game's page stay those of this device.
+  Not tried with a real account yet. Suggested by luxh on Reddit.
 
 ## 0.2.9.2 (2026-12-29)
 

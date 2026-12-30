@@ -1034,6 +1034,10 @@
     <value>{0}  ·  Gunakan sentuhan atau kontroler  ·  Y Kembali ke layar pemuatan</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Termasuk game Steam yang dimainkan di perangkat Anda yang lain</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
   <data name="DateAdded" xml:space="preserve">
     <value>Tanggal Ditambahkan</value>
     <comment>LibrarySurface.cs — Sort and filter</comment>

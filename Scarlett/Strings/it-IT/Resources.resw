@@ -944,6 +944,10 @@
     <value>Gestisci la raccolta</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>  
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Conta anche i giochi di Steam giocati sugli altri tuoi dispositivi</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
   <data name="DateAdded" xml:space="preserve">
     <value>Data di aggiunta</value>
     <comment>LibrarySurface.cs — Sort and filter</comment>

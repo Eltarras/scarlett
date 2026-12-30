@@ -1,5 +1,6 @@
 using Scarlett.Services.Library;
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -55,6 +56,17 @@ namespace Scarlett.Tests
                 {"response":{"game_count":4,"games":[{"appid":440,"name":"Team Fortress 2","playtime_forever":12},{"appid":3000000001,"name":"原神"},
                   {"appid":5,"name":""},{"appid":6}]}}
                 """));
+        }
+
+        [Fact]
+        public void WhenOwnedGamesWereLastPlayedIsReadWhereSteamSays()
+        {
+            Assert.Equal(new Dictionary<string, long> { ["440"] = 1_790_000_000, ["6"] = 86_400 }, SteamCommunity.ParseLastPlayed("""
+                {"response":{"game_count":4,"games":[{"appid":440,"name":"Team Fortress 2","rtime_last_played":1790000000},
+                  {"appid":5,"name":"Never played","rtime_last_played":0},{"appid":7,"name":"Not said"},{"appid":6,"rtime_last_played":86400}]}}
+                """));
+            Assert.Empty(SteamCommunity.ParseLastPlayed("""{"response":{}}"""));
+            Assert.Empty(SteamCommunity.ParseLastPlayed("{}"));
         }
 
         [Fact]
