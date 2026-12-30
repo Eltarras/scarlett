@@ -259,6 +259,62 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheOptionsBelowEachOtherArePickedWithUpAndDown()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Yes", "No"));
+            Assert.Null(h.Model.ActionFor(PadButton.Up));
+            Assert.True(h.Model.Press(PadButton.Down));
+            Assert.Equal(1, h.Model.PromptIndex);
+            Assert.Null(h.Model.ActionFor(PadButton.Down));
+            Assert.True(h.Model.Press(PadButton.Up));
+            Assert.Equal(0, h.Model.PromptIndex);
+        }
+
+        [Fact]
+        public void AQuestionWhereEveryOptionLosesSomethingStartsOnNone()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Local Save", "Cloud Save") with { Start = -1 });
+            Assert.Equal(-1, h.Model.PromptIndex);
+            Assert.Null(h.Model.FocusId);
+            // A press of A, meant for something else, answers nothing.
+            Assert.Null(h.Model.ActionFor(PadButton.A));
+            Assert.False(h.Model.Run(LaunchViewModel.Answer));
+            Assert.Null(h.Model.ActionFor(PadButton.Up));
+            Assert.True(h.Model.Press(PadButton.Down));
+            Assert.Equal(0, h.Model.PromptIndex);
+            Assert.Equal(LaunchViewModel.Answer, h.Model.ActionFor(PadButton.A));
+        }
+
+        [Fact]
+        public void AQuestionStartsOnTheOptionItNames()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Play anyway", "Cancel") with { Start = 1 });
+            Assert.Equal(1, h.Model.PromptIndex);
+        }
+
+        [Fact]
+        public void ATapPicksTheOptionTapped()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Yes", "No"));
+            h.Model.Pick(1);
+            Assert.Equal(1, h.Model.PromptIndex);
+            h.Model.Pick(2);
+            Assert.Equal(1, h.Model.PromptIndex);
+        }
+
+        [Fact]
+        public void TheTickBoxIsTheLastOptionAndOnlyWhereThereIsOne()
+        {
+            var versions = Dialog("Cogsprout", "Safe Mode", "Always start the one I pick") with { Ticked = false };
+            Assert.Equal(new[] { false, false, true }, new[] { versions.IsTick(0), versions.IsTick(1), versions.IsTick(2) });
+            Assert.False(Dialog("Yes", "No").IsTick(1));
+        }
+
+        [Fact]
         public void NothingIsNotedWithoutAListener()
         {
             var h = new Harness();

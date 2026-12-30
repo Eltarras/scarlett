@@ -210,6 +210,9 @@ namespace Scarlett.Surfaces
         /// <summary>Steam's sign-in page, over Settings → Accounts, for a download that waits for it.</summary>
         void OpenSteamAccount();
 
+        /// <summary>Epic's sign-in, with what to do once it is done.</summary>
+        void OpenEpicSignIn(Action after);
+
         /// <summary>Shows the Library tab.</summary>
         void OpenLibrary();
 

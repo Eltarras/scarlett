@@ -31,8 +31,9 @@ namespace Scarlett.Services.Library
         /// <param name="Launch">Its launch list, when more than one entry could start on this PC (<see cref="SteamVersions"/>).</param>
         /// <param name="HasLicense">It has a license of its own, which Steam asks to accept before the first start; some only in certain countries.</param>
         /// <param name="Parent">The app it belongs to: a demo's or playtest's full game, a soundtrack's or DLC's game.</param>
+        /// <param name="HasCloud">Its store page has the Steam Cloud mark, and Steam shows how its saves are doing (it hides that for a few).</param>
         public sealed record App(string Name, string? Type, IReadOnlyDictionary<string, string>? LocalizedNames = null, SteamControls Controls = default,
-            IReadOnlyList<SteamLaunchEntry>? Launch = null, bool HasLicense = false, string? Parent = null)
+            IReadOnlyList<SteamLaunchEntry>? Launch = null, bool HasLicense = false, string? Parent = null, bool HasCloud = false)
         {
             /// <summary>
             /// Steam calls it a game, as it does mods and most test servers. Software ("Application"), demos, playtests, tools, DLC,
@@ -210,8 +211,12 @@ namespace Scarlett.Services.Library
             if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
                 apps[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common), SteamControls.FromAppInfo(common),
                     SteamVersions.FromAppInfo(appInfo), common.GetValueOrDefault("eulas") is Dictionary<string, object> { Count: > 0 },
-                    common.GetValueOrDefault("parent")?.ToString() is { Length: > 0 } parent ? parent : null);
+                    common.GetValueOrDefault("parent")?.ToString() is { Length: > 0 } parent ? parent : null,
+                    (common.GetValueOrDefault("category") as Dictionary<string, object>)?.ContainsKey("category_23") == true && !HidesCloud(appInfo));
         }
+
+        private static bool HidesCloud(Dictionary<string, object>? appInfo) =>
+            (appInfo?.GetValueOrDefault("ufs") as Dictionary<string, object>)?.GetValueOrDefault("hidecloudui") is { } hides && hides.ToString() != "0";
 
         /// <summary>The names Steam keeps per language ("schinese", "japanese", …), or null when the app has none.</summary>
         private static IReadOnlyDictionary<string, string>? Localized(Dictionary<string, object> common)

@@ -245,16 +245,16 @@ namespace Scarlett.Pages
                 {
                     Parts = new Dictionary<string, FrameworkElement>
                     {
-                        [LaunchLayout.Stage] = GpStageText, [LaunchLayout.Progress] = GpStageBar, [LaunchLayout.Prompt] = GpPromptCard,
+                        [LaunchLayout.Stage] = GpStageBlock, [LaunchLayout.Progress] = GpStageBar, [LaunchLayout.Prompt] = GpPromptCard,
                         [LaunchLayout.Hint] = GpHint,
                     },
                     Dispatcher = DispatcherQueue,
                 });
             _launch = new LaunchSurface(this, _gamePage, _homeFeed, new LaunchParts
             {
-                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpStageBar = GpStageBar,
+                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpCloudText = GpCloudText, GpStageBar = GpStageBar,
                 GpPromptCard = GpPromptCard, GpPromptOwner = GpPromptOwner, GpPromptTitle = GpPromptTitle,
-                GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
+                GpPromptText = GpPromptText, GpPromptScroll = GpPromptScroll, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _resume = new ResumeTransition(this, _gamePage, _homeFeed, Root);
             Lifetime.On(() => QuickResume.HandedOver += OnResumedGameInFront, () => QuickResume.HandedOver -= OnResumedGameInFront, "QuickResume.HandedOver");

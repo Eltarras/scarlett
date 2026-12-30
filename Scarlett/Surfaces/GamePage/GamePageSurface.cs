@@ -354,6 +354,7 @@ namespace Scarlett.Surfaces
             GpActions.Visibility = Visibility.Visible;
             ShowDetails(true);
             GpLaunch.Visibility = Visibility.Collapsed;
+            MakeRoomForCard(false);
             t = Lap("page:open:fields", t);
             BuildMedia(opening: true);
             t = Lap("page:open:media", t);
@@ -1130,10 +1131,14 @@ namespace Scarlett.Surfaces
             GpStatus.Text = "";
         }
 
+        /// <summary>A question is on the loading screen: its card needs the room of the line under the title ("Last played …").</summary>
+        public void MakeRoomForCard(bool card) => GpStatus.Visibility = card ? Visibility.Collapsed : Visibility.Visible;
+
         /// <summary>The loading screen gave up or was cancelled: back to the page.</summary>
         public void ShowPageAgain()
         {
             GpLaunch.Visibility = Visibility.Collapsed;
+            MakeRoomForCard(false);
             ShowDetails(true);
             Refresh();
         }
