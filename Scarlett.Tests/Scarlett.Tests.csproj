@@ -46,6 +46,7 @@
     <Compile Include="../Scarlett/Services/Library/RowIconQueue.cs" Link="Library/RowIconQueue.cs" />
     <Compile Include="../Scarlett/Services/Library/SgdbPick.cs" Link="Library/SgdbPick.cs" />
     <Compile Include="../Scarlett/Services/Library/OwnArt.cs" Link="Library/OwnArt.cs" />
+    <Compile Include="../Scarlett/Services/Library/ArtTiles.cs" Link="Library/ArtTiles.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/DriverInstallRecord.cs" Link="Models/DriverInstallRecord.cs" />

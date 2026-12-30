@@ -30,6 +30,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Change a game's cover, banner and logo in one go.** **Options → Change artwork** closed after every picture you chose. It
+  now stays open, on the same kind of picture, and the one in use is marked **In use**. **LB** and **RB** go to the next kind,
+  also with a search you made, and **B** goes back as before. The first picture is always the game's **original** one, so you
+  can undo one kind without resetting the rest. If you choose another picture while a slow one still downloads, the last one
+  you chose counts. Not tried on a handheld yet. Suggested by CowpokeMorgan on Reddit.
 
 ## 0.2.9.2 (2026-12-29)
 
