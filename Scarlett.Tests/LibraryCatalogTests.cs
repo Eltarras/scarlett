@@ -31,6 +31,32 @@ namespace Scarlett.Tests
             Assert.Same(entry, LibraryCatalog.FindByTitle(entries, "HADES-II™"));
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ADemoAndItsFullGameStayApartWhenSteamNamesThemAlike(bool fullInstalled)
+        {
+            var known = new Dictionary<string, SteamAppInfo.App>
+            {
+                ["2711590"] = new("Goodbye Seoul", "Demo", Parent: "2551550"), ["2551550"] = new("Goodbye Seoul", "Game"),
+            };
+            Game Scanned(string id)
+            {
+                var app = SteamManifest.Read($"\"AppState\" {{ \"appid\" \"{id}\" \"name\" \"Goodbye Seoul\" \"StateFlags\" \"4\" }}", known);
+                return Installed(app!.Name, GameSource.Steam, app.AppId);
+            }
+            var full = Owned("Goodbye Seoul", GameSource.Steam, "2551550");
+            var games = fullInstalled ? new[] { Scanned("2711590"), Scanned("2551550") } : new[] { Scanned("2711590") };
+
+            var entries = Build(games, owned: new[] { full });
+
+            Assert.Equal(2, entries.Count);
+            var demo = Assert.Single(entries, e => e.Name == "Goodbye Seoul Demo");
+            Assert.Equal("2711590", Assert.Single(demo.Games).SourceId);
+            Assert.Empty(demo.Owned); // the full game isn't offered as another copy of the demo
+            Assert.Equal(fullInstalled, Assert.Single(entries, e => e.Name == "Goodbye Seoul").Installed);
+        }
+
         [Fact]
         public void KeepsAnOwnedCopyWithADifferentStoreId()
         {

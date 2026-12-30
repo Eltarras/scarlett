@@ -30,12 +30,21 @@ namespace Scarlett.Services.Library
         /// <param name="Controls">What Steam says about controllers and its own anti-cheat for it.</param>
         /// <param name="Launch">Its launch list, when more than one entry could start on this PC (<see cref="SteamVersions"/>).</param>
         /// <param name="HasLicense">It has a license of its own, which Steam asks to accept before the first start; some only in certain countries.</param>
+        /// <param name="Parent">The app it belongs to: a demo's or playtest's full game, a soundtrack's or DLC's game.</param>
         public sealed record App(string Name, string? Type, IReadOnlyDictionary<string, string>? LocalizedNames = null, SteamControls Controls = default,
-            IReadOnlyList<SteamLaunchEntry>? Launch = null, bool HasLicense = false)
+            IReadOnlyList<SteamLaunchEntry>? Launch = null, bool HasLicense = false, string? Parent = null)
         {
-            /// <summary>Steam calls it a game. Software ("Application"), tools, DLC, soundtracks and videos aren't.</summary>
+            /// <summary>
+            /// Steam calls it a game, as it does mods and most test servers. Software ("Application"), demos, playtests, tools, DLC,
+            /// soundtracks and videos aren't.
+            /// </summary>
             public bool IsGame => Type == null || Type.Equals("game", StringComparison.OrdinalIgnoreCase);
             public bool IsSoftware => Type != null && Type.Equals("application", StringComparison.OrdinalIgnoreCase);
+            public bool IsDemo => Type != null && Type.Equals("demo", StringComparison.OrdinalIgnoreCase);
+            /// <summary>A playtest, which Steam's list calls "Beta".</summary>
+            public bool IsPlaytest => Type != null && Type.Equals("beta", StringComparison.OrdinalIgnoreCase);
+            /// <summary>The game a demo or playtest is of; null for everything else.</summary>
+            public string? FullGame => IsDemo || IsPlaytest ? Parent : null;
         }
 
         /// <summary>What one of Steam's files said.</summary>
@@ -200,7 +209,8 @@ namespace Scarlett.Services.Library
             var common = appInfo?.GetValueOrDefault("common") as Dictionary<string, object>;
             if (common?.GetValueOrDefault("name") is string name && name.Length > 0)
                 apps[id] = new App(name, common.GetValueOrDefault("type") as string, Localized(common), SteamControls.FromAppInfo(common),
-                    SteamVersions.FromAppInfo(appInfo), common.GetValueOrDefault("eulas") is Dictionary<string, object> { Count: > 0 });
+                    SteamVersions.FromAppInfo(appInfo), common.GetValueOrDefault("eulas") is Dictionary<string, object> { Count: > 0 },
+                    common.GetValueOrDefault("parent")?.ToString() is { Length: > 0 } parent ? parent : null);
         }
 
         /// <summary>The names Steam keeps per language ("schinese", "japanese", …), or null when the app has none.</summary>
