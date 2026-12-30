@@ -30,6 +30,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Older Game Pass and Microsoft Store games show up in the library.** Scarlett recognised an Xbox game by a file that only
+  newer games have, so installed older ones such as Ori and the Blind Forest or Resident Evil 7 were missing. It now asks
+  Microsoft's store catalogue, once for each app you have from the Store, which of them are games, and remembers the answer.
+  That needs the internet but no sign-in, and ordinary apps such as Netflix stay out. A game you had already added by hand
+  stays as it is and isn't listed twice. Solitaire, which comes with Windows, is left out; you can still add it yourself.
+  Scarlett also recognises such a game in front now, for its menu, preset and play time. Not tried on a handheld yet.
+  Reported by heksesang on Reddit.
 
 ## 0.2.9.2 (2026-12-29)
 

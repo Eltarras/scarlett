@@ -483,9 +483,19 @@ namespace Scarlett.Services
             if (window == IntPtr.Zero) return 0;
             GetWindowThreadProcessId(window, out uint raw);
             int pid = (int)raw;
-            if (ClassName(window) == "ApplicationFrameWindow" && HostedProcess(window) is int hosted) pid = hosted;
+            if (IsStoreFrame(window) && HostedProcess(window) is int hosted) pid = hosted;
             return pid;
         }
+
+        /// <summary>
+        /// The process to freeze or end for a window: null for a Store app's frame without its app, whose own process has
+        /// the frames of every Store app.
+        /// </summary>
+        internal static int? OwnProcessId(IntPtr window) =>
+            window == IntPtr.Zero ? null : IsStoreFrame(window) ? HostedProcess(window) : WindowProcessId(window);
+
+        /// <summary>The frame Windows puts around a Store (UWP) app, owned by ApplicationFrameHost.</summary>
+        internal static bool IsStoreFrame(IntPtr window) => ClassName(window) == "ApplicationFrameWindow";
 
         /// <summary>
         /// The name for people of the program a window belongs to, as the desktop controls pill names it ("Microsoft
