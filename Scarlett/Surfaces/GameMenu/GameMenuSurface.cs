@@ -2360,7 +2360,7 @@ namespace Scarlett.Surfaces
 
         private string MenuModeLabel(JsonObject st)
         {
-            if (Bool(st, "scarlett") == false) return PowerService.OemSoftware;
+            if (Bool(st, "scarlett") == false) return PowerService.OemSoftwareShown;
             if (MenuWay(st) is var way && way != PowerWays.ManualId) return MenuWayLabel(st, way, "  ·  ");
             int w = MenuWatts(st);
             string mode = MenuMode(st);

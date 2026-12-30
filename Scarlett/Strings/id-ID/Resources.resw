@@ -40,6 +40,22 @@
     <value>Legion Space dimatikan, tetapi Scarlett belum diatur untuk mengontrol performa. Ini dapat terjadi jika proses peralihan tidak selesai atau Scarlett dipasang ulang. Sebelum Anda memilih, tidak ada program yang mengelola daya, dan tombol Legion L serta Legion R tidak berfungsi.</value>
     <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (nonaktif)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>{0} dimatikan, sehingga tidak ada yang mengontrol performa dan tombolnya tidak berfungsi. Pilih {0} untuk mengaktifkannya lagi, atau pilih Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>Saat ini nonaktif. Pilih untuk mengaktifkannya lagi (satu permintaan admin).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff0" xml:space="preserve">
+    <value>Biarkan {0} nonaktif</value>
+    <comment>First-run setup, Device control: go on with the maker's software switched off; {0} is its name</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Ganti Halaman   ·   Pengaturan → Beranda</value>
     <comment>OnboardingPage.xaml.cs</comment>

@@ -170,6 +170,8 @@ namespace Scarlett.Surfaces
             int Current()
             {
                 if (PowerService.ScarlettControl) return 0;
+                // Switched off: nothing is in control, so nothing is ticked, and choosing it turns it on.
+                if (PowerService.NothingInControl) return -1;
                 string owner = PowerService.ControlOwner.Id;
                 for (int i = 0; i < choices.Count; i++)
                     if (choices[i].Id == owner) return i + 1;
@@ -198,6 +200,8 @@ namespace Scarlett.Surfaces
                     if (ToTurnOff(i) is { Count: > 0 } off)
                         preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", ControlSwitchFlow.JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 }
+                else if (i > 0 && PowerService.NothingInControl && choices[i - 1].Id == PowerService.ControlOwner.Id)
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlSwitchedOffNow"), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 return preview;
             }
             return new()
@@ -206,16 +210,17 @@ namespace Scarlett.Surfaces
                 Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
                     : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
                 // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
-                Enabled = PowerService.Supported || PowerService.ScarlettControl,
+                Enabled = PowerService.Supported || PowerService.ScarlettControl || PowerService.NothingInControl,
                 ChoiceList = true,
                 Options = options,
                 Selected = Current,
-                Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
-                Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus)
+                Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftwareShown,
+                Note = () => PowerService.NothingInControl ? L10n.Format("NothingInControlNote0", PowerService.OemSoftware)
+                    : PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus)
                     ?? (MakerReturn.TaskMissing ? PowerService.Oem(L10n.Get("MakerReturnNote")) : null),
                 // SwitchControl rebuilds Settings once the change is through.
                 Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
-                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal)
+                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal, i > 0 && choices[i - 1].Off)
                     || (i == 0 && MakerReturn.TaskMissing),
                 PreviewOption = OptionPreview,
             };
@@ -401,7 +406,7 @@ namespace Scarlett.Surfaces
             if (ShowDeviceControl())
             {
                 int others = PowerService.ControlStatus.AlsoRunning.Count;
-                parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware) + (others > 0 ? $" +{others}" : ""));
+                parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftwareShown) + (others > 0 ? $" +{others}" : ""));
             }
             var rsr = AmdGraphics.Read().Rsr;
             if (rsr.Supported) parts.Add(L10n.Get(rsr.On ? "RsrOn" : "RsrOff"));

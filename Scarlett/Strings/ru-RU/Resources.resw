@@ -40,6 +40,22 @@
     <value>Legion Space отключена, но Scarlett не настроена на управление производительностью. Так бывает, если переключение не завершилось или Scarlett установили заново. Пока вы не сделаете выбор, мощностью ничто не управляет, а кнопки Legion L и Legion R ничего не делают.</value>
     <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (отключена)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>{0} отключена, поэтому производительностью ничто не управляет, а её кнопки ничего не делают. Выберите {0}, чтобы снова включить её, или выберите Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>Сейчас отключена. Если выбрать её, она снова включится (один запрос прав администратора).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff0" xml:space="preserve">
+    <value>Оставить {0} отключённой</value>
+    <comment>First-run setup, Device control: go on with the maker's software switched off; {0} is its name</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Переключить страницу   ·   Настройки → Главная</value>
     <comment>OnboardingPage.xaml.cs</comment>

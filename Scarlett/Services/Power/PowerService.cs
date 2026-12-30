@@ -246,6 +246,13 @@ namespace Scarlett.Services.Power
         internal static (bool Answered, bool MakerButtons) SetupAnswer { get; set; }
 
         public static string OemSoftware => ControlOwner.Name;
+
+        /// <summary>Scarlett isn't in control and the maker's software is switched off (<see cref="ControlSoftware.NothingInControl"/>). From the last look: never blocks.</summary>
+        internal static bool NothingInControl => ControlSoftware.NothingInControl(ControlStatus);
+
+        /// <summary>The software that has the device while Scarlett doesn't, as shown: "Legion Space", or "Legion Space (off)".</summary>
+        internal static string OemSoftwareShown => NothingInControl ? L10n.Format("ControlAppOff0", OemSoftware) : OemSoftware;
+
         /// <summary>Scarlett's power texts name Armoury Crate; they name the software that has this device instead (or <paramref name="name"/>).</summary>
         public static string Oem(string text, string? name = null) => (name ?? OemSoftware) is var software && software != "Armoury Crate" ? text.Replace("Armoury Crate", software) : text;
 
@@ -494,7 +501,8 @@ namespace Scarlett.Services.Power
             bool renew = scarlett && HelperNeedsRenewal;
             // Taken by an older version and chosen again: go ahead, for the task that gives the device back (MakerReturnScripts).
             if (scarlett && again && MakerReturn.TaskMissing) force = true;
-            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)) return (null, true, null);
+            // The maker's software chosen while it is switched off: go ahead and turn it on, though it has the device in name.
+            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew, targetOff: owner.Maker && owner.Off)) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
             ControlAppState into = default;

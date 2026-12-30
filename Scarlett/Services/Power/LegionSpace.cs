@@ -59,6 +59,17 @@ namespace Scarlett.Services.Power
             return null;
         }
 
+        /// <summary>Legion Space's service is disabled and stopped, whoever did that: nothing answers Legion L and R for it. False when that can't be read.</summary>
+        internal static bool ServiceOff()
+        {
+            try { return UnfinishedSwitch.OemSwitchedOff(ArmouryCrateServices.StatesOf(Services)); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] Legion Space check failed: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <summary>
         /// The counterpart of <see cref="TakenBackReason"/>: Legion Space is off the way Scarlett's handoff leaves it, whatever
         /// the setting says (<see cref="UnfinishedSwitch.LegionSpaceSwitchedOff"/>). The helper counts by its file, which every

@@ -40,6 +40,22 @@
     <value>تم إيقاف Legion Space، لكن Scarlett غير مضبوط للتحكم في الأداء. قد يحدث هذا إذا لم يكتمل التبديل أو إذا أُعيد تثبيت Scarlett. وإلى أن تختار، لن يدير أي شيء الطاقة، ولن يعمل الزران Legion L وLegion R.</value>
     <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (متوقف)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>تم إيقاف {0}، لذلك لا يتحكم أي شيء في الأداء ولا تعمل أزراره. اختر {0} لتشغيله من جديد، أو اختر Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>متوقف الآن. اختياره يعيد تشغيله (طلب مسؤول واحد).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff0" xml:space="preserve">
+    <value>إبقاء {0} متوقفًا</value>
+    <comment>First-run setup, Device control: go on with the maker's software switched off; {0} is its name</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  إظهار/إخفاء الصفحة   ·   الإعدادات ← الرئيسية</value>
     <comment>OnboardingPage.xaml.cs</comment>

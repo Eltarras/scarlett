@@ -420,7 +420,7 @@ namespace Scarlett.Surfaces
                 {
                     string now = MenuMode(st);
                     int w = MenuWatts(st);
-                    mode.Text = ours ? L10n.Get(MenuModes.First(x => x.Id == now).Key) : PowerService.OemSoftware;
+                    mode.Text = ours ? L10n.Get(MenuModes.First(x => x.Id == now).Key) : PowerService.OemSoftwareShown;
                     light(ours ? now : null);
                     view.Value.Text = w > 0 ? $"{w} W" : "—";
                     view.SetFraction(w > 0 ? MenuManualShare(w) : 0);

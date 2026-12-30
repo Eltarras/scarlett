@@ -333,14 +333,24 @@ namespace Scarlett.Pages
             // Scarlett, then each control app Settings' Performance control lists (and the app in control if it isn't one
             // of them), each named. The one in control now is the filled button: "Keep" it, or "Use" another.
             bool active = PowerService.ScarlettControl;
+            // Switched off (Scarlett was deleted while it had the device, or the player turned it off): nothing is kept then.
+            bool off = PowerService.NothingInControl;
             string owner = PowerService.ControlOwner.Id;
+            if (off) details.Children.Add(Text(L10n.Format("NothingInControlNote0", PowerService.OemSoftware), TypeRamp.Body, Muted));
             AddAction(active ? L10n.Get("KeepScarlettControl") : L10n.Get("EnableScarlettControl"), () => SetDeviceControl(null), active);
             foreach (var app in PowerService.SetupControlChoices)
             {
-                bool current = !active && app.Id == owner;
+                bool current = !active && !off && app.Id == owner;
                 string id = app.Id;
                 AddAction(PowerService.Oem(L10n.Get(current ? "KeepArmouryCrate" : "UseArmouryCrate"), app.Name), () => SetDeviceControl(id), current);
             }
+            // Off on purpose stays off: going on without either has to be possible.
+            if (off) AddAction(L10n.Format("LeaveControlAppOff0", PowerService.OemSoftware), () =>
+            {
+                if (_busy) return;
+                DebugLogger.Log($"[Onboarding] {PowerService.OemSoftware} is switched off and stays off: nothing controls performance");
+                Next();
+            });
             AddBack();
             return Split(details, ShellPreview.GameMenu(GameMenuSurface.MenuTabs));
         }
@@ -358,7 +368,7 @@ namespace Scarlett.Pages
                 // An app Scarlett can't switch off itself (Handheld Companion) has to be closed first. Keeping what is in
                 // control changes nothing, so nothing is in its way.
                 bool keeping = target == null ? PowerService.ScarlettControl
-                    : !PowerService.ScarlettControl && PowerService.ControlOwner.Id == target;
+                    : !PowerService.ScarlettControl && !PowerService.NothingInControl && PowerService.ControlOwner.Id == target;
                 if (!keeping && await PowerService.SwitchBlockedByAsync(target) is { } blocking)
                     _error = L10n.Format("CloseAppToSwitchDeviceControl", blocking);
                 else if (await PowerService.SwitchControlAsync(target))

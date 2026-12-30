@@ -865,6 +865,7 @@ namespace Scarlett.Services
                         // Game presets are put in force here (GamePresets.InForceHere): also on a PC without power control.
                         ["presets"] = GamePresets.InForceHere,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
+                        ["ownerOff"] = PowerService.NothingInControl, // ... in name only: it is switched off
                         // The other control apps that run (beside the one in control, or under Scarlett control).
                         ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
                         ["supported"] = PowerService.Supported,

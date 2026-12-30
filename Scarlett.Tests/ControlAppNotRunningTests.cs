@@ -22,6 +22,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ASwitchedOffLegionSpaceIsNotInControl()
+        {
+            var off = new ControlAppState(ControlSoftware.LegionSpace, "Legion Space", Installed: true, Running: false, Scripted: true, Maker: true, Off: true);
+            static ControlStatus Now(bool scarlett, params ControlAppState[] apps) => ControlSoftware.Status(scarlett, apps, null, null);
+            Assert.True(ControlSoftware.NothingInControl(Now(false, off)));
+            Assert.Equal("Legion Space in control (switched off)", Now(false, off).Describe());
+            // As Scarlett keeps it while it has the device; only closed; opened by hand; or another app has the device.
+            Assert.False(ControlSoftware.NothingInControl(Now(true, off)));
+            Assert.False(ControlSoftware.NothingInControl(Now(false, off with { Off = false })));
+            Assert.False(ControlSoftware.NothingInControl(Now(false, off with { Running = true })));
+            Assert.False(ControlSoftware.NothingInControl(Now(false, off,
+                new ControlAppState(ControlSoftware.HandheldCompanion, "Handheld Companion", true, true, Scripted: false))));
+            Assert.False(ControlSoftware.NothingInControl(Now(false, off with { Installed = false, Off = false })));
+        }
+
+        [Fact]
         public void AClosedGHelperDoesNotComeBackAtTheNextSignIn()
         {
             // Not running now, but its startup task would bring it back beside Scarlett, and both would set the power limit.

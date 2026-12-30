@@ -40,6 +40,22 @@
     <value>O Legion Space está desativado, mas o Scarlett não está configurado para controlar o desempenho. Isso pode acontecer quando uma troca não foi concluída ou quando o Scarlett foi instalado de novo. Até você escolher, nada gerencia a energia, e Legion L e Legion R não fazem nada.</value>
     <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (desativado)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>{0} está desativado, então nada controla o desempenho e seus botões não fazem nada. Escolha {0} para ativá-lo de novo ou escolha Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>Desativado agora. Ao escolhê-lo, ele é ativado de novo (um aviso de administrador).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff0" xml:space="preserve">
+    <value>Deixar {0} desativado</value>
+    <comment>First-run setup, Device control: go on with the maker's software switched off; {0} is its name</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Ativar/desativar página   ·   Configurações → Início</value>
     <comment>OnboardingPage.xaml.cs</comment>

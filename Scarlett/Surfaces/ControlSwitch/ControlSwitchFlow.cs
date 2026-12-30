@@ -270,7 +270,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The control apps on offer, by id (choices and keep rows): the Performance control rows compare it to tell when they changed.</summary>
         internal static string ControlChoicesKey() => string.Join("|", PowerService.ControlChoices.Select(app => app.Id))
-            + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id));
+            + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id)) + (PowerService.NothingInControl ? "#off" : "");
 
         /// <summary>
         /// "Also running: G-Helper. Both act on power limits and the controller (mode and button mapping)." for the
