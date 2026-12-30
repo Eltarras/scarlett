@@ -7720,4 +7720,16 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Para cuando el mando no hace nada en {0}. Scarlett pulsa sus teclas en su lugar: la cruceta se mueve, A elige y B vuelve atrás. En su vista de escritorio, los sticks también apuntan y desplazan, RT hace clic y Menu abre Big Picture. Déjalo desactivado si el mando ya funciona ahí: cada pulsación contaría dos veces.</value>
     <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows te pide permiso</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>El juego, o algo que inicia, necesita permisos de administrador. Responde a la pregunta de Windows con la pantalla táctil, con un panel táctil o ratón, o con un teclado. El mando no suele funcionar ahí.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} no se ha iniciado: Windows no recibió tu permiso</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

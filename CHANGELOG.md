@@ -128,6 +128,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   it off if the controller already works in RecompLauncher, or each press counts twice. We don't know yet why the controller
   does nothing there for some players, so this is **meant to help and may not solve it**. Not tried with the real
   RecompLauncher or a controller yet, so please tell us how it goes. Reported by Vespira on Discord.
+- **Windows' administrator prompt comes up when a game needs it.** Some games, or launchers they go through, need administrator
+  rights, and Windows asks you first. It only shows that question at once for the program in front; for one in the background
+  it leaves a blinking button in the taskbar, and the full screen experience has no taskbar. You only saw the loading screen,
+  and the game never started. Scarlett now brings Windows' question to the front, says on the loading screen that Windows is
+  waiting for you, and doesn't give up meanwhile. After Yes the start goes on; after No, or no answer, you are back on the
+  game's page with the reason. The question is Windows' own, and only you can answer it: by touch, with a trackpad or mouse,
+  or on a keyboard, as the controller usually doesn't work there. An Epic game that needs these rights and has launch options
+  now starts through Epic's launcher, without the options. Not tried on a handheld yet. Reported by dionevirto and J 0 X on
+  Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

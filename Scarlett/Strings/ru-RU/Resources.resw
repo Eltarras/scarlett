@@ -13912,4 +13912,16 @@ Menu · M    View · V</value>
     <value>На случай, если геймпад не работает в {0}. Вместо него Scarlett нажимает клавиши программы: крестовина перемещает, A выбирает, B возвращает назад. В её обычном окне стики также двигают курсор и прокручивают, RT щёлкает, а Menu открывает Big Picture. Не включайте, если геймпад там уже работает: каждое нажатие сработает дважды.</value>
     <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows запрашивает ваше разрешение</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>Игре или программе, которую она запускает, нужны права администратора. Ответьте на вопрос Windows касанием, с помощью трекпада или мыши либо на клавиатуре. Контроллер там обычно не работает.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0}: запуск отменён, Windows не получила вашего разрешения</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>

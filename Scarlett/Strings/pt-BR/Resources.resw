@@ -13568,4 +13568,16 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>Para quando o controle não faz nada no {0}. O Scarlett pressiona as teclas dele no lugar: o direcional move, A escolhe e B volta. Na visualização de área de trabalho, os analógicos também apontam e rolam, RT clica e Menu abre o Big Picture. Deixe desativado se o controle já funciona lá: cada toque contaria duas vezes.</value>
     <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
   </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>O Windows está pedindo sua permissão</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>O jogo, ou algo que ele inicia, precisa de direitos de administrador. Responda à pergunta do Windows pelo toque, com um trackpad ou mouse, ou com um teclado. O controle normalmente não funciona ali.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} não foi iniciado: o Windows não recebeu sua permissão</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
 </root>
