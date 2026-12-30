@@ -106,6 +106,12 @@ namespace Scarlett.Services
             DebugLogger.Log("[Launch] Windows' administrator prompt is in the background: bringing it to the front");
         }
 
+        /// <summary>
+        /// The prompt's own window while it is in front, else zero. Without the dimmed screen that is a normal window, which
+        /// an always-on-top one covers even so (seen in the VM: it had the keyboard, under the loading screen).
+        /// </summary>
+        internal IntPtr InFront => _window != IntPtr.Zero && GetForegroundWindow() == _window ? _window : IntPtr.Zero;
+
         /// <summary>Its window waits behind others on the player's own desktop (on Windows' secure one, nothing can be in front of it).</summary>
         private bool Parked => _window != IntPtr.Zero && GetForegroundWindow() != _window && OnPlayersDesktop();
 

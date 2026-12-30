@@ -295,6 +295,15 @@ namespace Scarlett.Services
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
+            // Windows asks whether something may start as administrator: nothing goes on until the player has answered, so no
+            // clock runs meanwhile. A game's own launcher can ask with its window open: handing over to that would cover it.
+            Admin?.Look(_processes);
+            if (Admin is { Waiting: true })
+            {
+                _lastNewsAt = DateTime.UtcNow;
+                (_gameGoneAt, _windowSeenAt) = (null, null);
+                return new LaunchStage(L10n.Get("WindowsAsksForPermission"), 0.3, IntPtr.Zero, AdminPrompt.Card);
+            }
             if (gameWindow != IntPtr.Zero)
             {
                 // Wait a beat once the window shows so we don't reveal a half-drawn splash.
@@ -314,16 +323,6 @@ namespace Scarlett.Services
                 return new LaunchStage(L10n.Format("Starting0", _game.Name), 0.94, IntPtr.Zero, prompt);
             }
             _windowSeenAt = null;
-
-            // Windows asks whether something may start as administrator: nothing goes on until the player has answered, so no
-            // clock runs meanwhile.
-            Admin?.Look(_processes);
-            if (Admin is { Waiting: true })
-            {
-                _lastNewsAt = DateTime.UtcNow;
-                _gameGoneAt = null;
-                return new LaunchStage(L10n.Get("WindowsAsksForPermission"), 0.3, IntPtr.Zero, AdminPrompt.Card);
-            }
 
             // An Xbox game being updated before it starts: progress from Windows' install queue, and its errors.
             var update = XboxUpdate();
