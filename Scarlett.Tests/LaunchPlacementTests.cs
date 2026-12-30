@@ -268,6 +268,91 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HomeHasTheScreenWhileTheStartGoesOn()
+        {
+            _screen.Open();
+            _desk.Foreground = Steam; // has the front under the loading screen, which never takes it
+            _screen.Leave(home: true);
+            Assert.Equal((LaunchPlace.Away, "free", Main, false), (_screen.Place, _desk.Screen, _desk.Foreground, _desk.Locked));
+            _screen.ComeBack();
+            Assert.Equal((LaunchPlace.Shown, "loading"), (_screen.Place, _desk.Screen));
+        }
+
+        [Fact]
+        public void ALauncherThatComesOverHomeIsSentBackOnce()
+        {
+            _screen.Open();
+            _screen.Leave(home: true);
+            _desk.Foreground = Steam;
+            Keep(Steam);
+            Assert.Equal(Main, _desk.Foreground);
+            _desk.Foreground = Steam; // it insists, or the player went to it
+            Keep(Steam);
+            Assert.Equal(Steam, _desk.Foreground);
+        }
+
+        [Fact]
+        public void TheLauncherThePlayerWentToFromHomeStays()
+        {
+            _screen.Open();
+            _screen.Leave(home: true);
+            _desk.Foreground = Steam;
+            _screen.WentToLauncher();
+            _desk.Done.Clear();
+            Keep(Steam);
+            Assert.Equal(Steam, _desk.Foreground);
+            Assert.Empty(_desk.Done);
+        }
+
+        [Fact]
+        public void NothingIsMovedWhileThePlayerIsInAnotherProgram()
+        {
+            _screen.Open();
+            _desk.Foreground = Browser;
+            _screen.Leave(home: false);
+            _desk.Done.Clear();
+            _screen.Keep(new[] { Steam }, new[] { Steam }, Game);
+            Assert.Equal((Browser, "free"), (_desk.Foreground, _desk.Screen));
+            Assert.Empty(_desk.Done);
+        }
+
+        [Fact]
+        public void TheGameComesToTheFrontFromHomeAndNotOverAnotherProgram()
+        {
+            _screen.Open();
+            _screen.Leave(home: true);
+            Assert.True(_screen.HandOver(Game));
+            Assert.Equal(Game, _desk.Foreground);
+
+            _screen.Open();
+            _screen.Leave(home: true);
+            _desk.Foreground = Browser; // opened from Home meanwhile
+            Assert.False(_screen.HandOver(Game));
+            Assert.Equal((Browser, LaunchPlace.Gone), (_desk.Foreground, _screen.Place));
+        }
+
+        [Fact]
+        public void AGameThatTookTheFrontItselfHasIt()
+        {
+            _screen.Open();
+            _screen.Leave(home: true);
+            _desk.Foreground = Game;
+            Assert.True(_screen.HandOver(Game, ours: true));
+            Assert.Equal(Game, _desk.Foreground);
+        }
+
+        [Fact]
+        public void LeavingAShownLauncherPutsItDown()
+        {
+            _screen.Open();
+            _screen.Show(Steam);
+            _desk.Foreground = Browser;
+            _screen.Leave(home: false);
+            Assert.Equal((LaunchPlace.Away, "free", Browser), (_screen.Place, _desk.Screen, _desk.Foreground));
+            Assert.False(_screen.Show(Epic)); // only from the loading screen
+        }
+
+        [Fact]
         public void AGameThatMinimisesItselfIsBroughtBackWithTheScreenBehindIt()
         {
             _screen.Open();

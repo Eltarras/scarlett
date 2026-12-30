@@ -610,8 +610,8 @@ namespace Scarlett.Pages
         /// </summary>
         private async Task AnnounceDriversAsync()
         {
-            // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
-            if (!Services.Drivers.DriverUpdates.Supported || PowerService.Playing) return;
+            // Not while a game runs or starts: the Windows Update scan is heavy. The next hourly tick checks instead.
+            if (!Services.Drivers.DriverUpdates.Supported || PowerService.Playing || LaunchUnderWay) return;
             SayDriversAfterRestart(await Services.Drivers.DriverUpdates.AfterRestartAsync());
             await Services.Drivers.DriverUpdates.CheckAsync();
             UpdateUpdateDot();
@@ -682,7 +682,7 @@ namespace Scarlett.Pages
                     Services.Drivers.DriverInstallBlock.OnBattery or Services.Drivers.DriverInstallBlock.BatteryLow => L10n.Format("DriversHeldPower01", o.Held, Services.Drivers.DriverMatching.MinBatteryPercent),
                     _ => L10n.Format("DriversHeld0", o.Held),
                 });
-            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing;
+            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing && !LaunchUnderWay;
             if (o.RestartNeeded && !ask) parts.Add(L10n.Get("DriversRestartLater"));
             if (parts.Count > 0) ShowToast(string.Join(" ", parts), kind);
             if (ask) AskRestartForDrivers();
@@ -703,10 +703,10 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Drivers"), question);
         }
 
-        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
+        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running or starting and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !Services.Drivers.DriverUpdates.Installing && !Services.WindowsUpdates.WindowsUpdateService.Installing
+            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !LaunchUnderWay && !Services.Drivers.DriverUpdates.Installing && !Services.WindowsUpdates.WindowsUpdateService.Installing
             // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
             && !Surfaces.Themes.ThemeChange.TrialOn;
 
@@ -1335,6 +1335,7 @@ namespace Scarlett.Pages
             if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
             if (_panels.Count > 0) DebugLogger.Log($"[Shell] going to {where ?? "the front"}: closing {_panels.Count} open panels ({_panels[^1].Title})");
             CloseAllPanels();
+            _launch.StepAside(); // a game that is starting goes on, where its screen goes for this
             _gamePage.Close();
             if (where == ShellTabs.Library) { _librarySurface.LeaveDownloads(); ShowTab(_librarySurface); }
             else if (where == ShellTabs.Home) ShowTab(_homeSurface);

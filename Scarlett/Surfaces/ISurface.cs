@@ -253,7 +253,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         void PageClosed(bool back);
 
-        /// <summary>Play was pressed on the game page: it's the loading screen until the game's window is up (or B).</summary>
+        /// <summary>A game is on its way: Play was pressed and its window isn't up yet, also while the player is on Home meanwhile.</summary>
         bool Launching { get; }
 
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
@@ -270,6 +270,18 @@ namespace Scarlett.Surfaces
 
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
+
+        /// <summary>The loading screen's own hints: what B and Y do on it now.</summary>
+        void AddLoadingHints(List<(string Glyph, string Label)> hints);
+
+        /// <summary>The game page's hints are written again (the loading screen's changed).</summary>
+        void RefreshPageHints();
+
+        /// <summary>Home, with the cursor on this game's tile.</summary>
+        void ShowOnHome(Game game);
+
+        /// <summary>X on the tile of a game that is starting: the start is cancelled.</summary>
+        void CancelStart();
 
         /// <summary>
         /// Quick access open over the loading screen stays above it each time the launch raises the loading screen again

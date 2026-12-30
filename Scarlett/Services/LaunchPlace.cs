@@ -34,10 +34,12 @@ namespace Scarlett.Services
         BehindGame,
         /// <summary>Put away: a launcher's window has the screen.</summary>
         Launcher,
+        /// <summary>Put away: the player is on Home or in another program, and the start goes on without the screen.</summary>
+        Away,
     }
 
     /// <summary>Whose screen it is.</summary>
-    internal enum LaunchFrontOwner { Nobody, LoadingScreen, Windows, Game, Launcher }
+    internal enum LaunchFrontOwner { Nobody, LoadingScreen, Windows, Game, Launcher, Player }
 
     /// <summary>What goes for one place of the loading screen.</summary>
     /// <param name="Front">Who has the screen, and with it touch and mouse.</param>
@@ -62,6 +64,8 @@ namespace Scarlett.Services
             LaunchPlace.BehindPrompt => new(LaunchFrontOwner.Windows, Raise: false, PushBack: false, BringGameBack: false, Pad: true),
             LaunchPlace.BehindGame => new(LaunchFrontOwner.Game, Raise: false, PushBack: true, BringGameBack: true, Pad: true),
             LaunchPlace.Launcher => new(LaunchFrontOwner.Launcher, Raise: false, PushBack: false, BringGameBack: false, Pad: false, OnlyY: true),
+            // Launchers stay behind Home as they do behind the loading screen; over another program nothing is moved.
+            LaunchPlace.Away => new(LaunchFrontOwner.Player, Raise: false, PushBack: true, BringGameBack: true, Pad: false),
             _ => new(LaunchFrontOwner.Nobody, Raise: false, PushBack: false, BringGameBack: false, Pad: false),
         };
 
@@ -70,6 +74,12 @@ namespace Scarlett.Services
         /// loading screen is.
         /// </summary>
         public static bool Counts(LaunchDoing doing) => doing is not (LaunchDoing.Updating or LaunchDoing.NeedsYou);
+
+        /// <summary>
+        /// The game's window comes to the front once it is up: from the loading screen, and from Home, where the player waits
+        /// for it. In another program it doesn't; a notice says that it is up.
+        /// </summary>
+        public static bool GameTakesTheScreen(LaunchPlace place, bool onHome) => place != LaunchPlace.Away || onHome;
 
         /// <summary>The start is over: nothing is looked at any more.</summary>
         public static bool Over(LaunchDoing doing) => doing is LaunchDoing.Up or LaunchDoing.Failed;

@@ -1366,11 +1366,20 @@ namespace Scarlett.Services
 
         /// <summary>What <paramref name="front"/> is while a game starts.</summary>
         /// <param name="launcher">It is a launcher's window, or the one on offer.</param>
-        internal static LaunchFront FrontFor(IntPtr front, bool launcher) =>
+        /// <param name="ours">It is part of the start otherwise: the game's, or a window kept behind the loading screen.</param>
+        internal static LaunchFront FrontFor(IntPtr front, bool launcher, bool ours = true) =>
             front == IntPtr.Zero ? LaunchFront.Nothing
             : launcher ? LaunchFront.Launcher
             : LauncherSwitch.IsSwitcher(ClassName(front)) ? LaunchFront.Switcher
+            : !ours && IsOtherAppWindow(front) ? LaunchFront.Program
             : LaunchFront.Other;
+
+        /// <summary>The window belongs to one of the game's processes.</summary>
+        internal bool IsGames(IntPtr hwnd)
+        {
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            return pid != 0 && _gamePids.Contains(pid);
+        }
 
         /// <summary>Keep ordinary startup windows from claiming focus while the loader is active.</summary>
         public static void LockForeground(bool locked) => LockSetForegroundWindow(locked ? 1u : 2u);

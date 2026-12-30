@@ -168,6 +168,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   buttons of a box, so a tick box or a license above them stayed out of sight. It now says that there is something to read,
   tick or fill in, and Y shows the box. Newer Windows boxes, which had no text on the card, now show it. None of this has been
   tried on a handheld yet.
+- **Experimental: leave the loading screen without stopping the game.** B on the loading screen now goes to Home, and the game
+  keeps starting. Its tile there says how long already, or that it needs you; **A** brings the loading screen back and **X**
+  cancels the start. Going to another program with Task View or Alt + Tab, or to another of Scarlett's screens, does the same.
+  When the game is up while you are on Home, it comes to the front; in another program you only get a notice. **Y** shows the
+  launcher at any moment, also when it asks nothing. With a keyboard, Y and Esc work on the loading screen too, and Enter and
+  the arrows while it has a question. Stable keeps B as Cancel. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
