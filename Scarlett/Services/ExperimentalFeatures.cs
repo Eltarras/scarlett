@@ -194,6 +194,11 @@ namespace Scarlett.Services
         /// </summary>
         LoadingScreenLook,
         /// <summary>
+        /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
+        /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.
+        /// </summary>
+        LoadingScreenAnswers,
+        /// <summary>
         /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>

@@ -198,6 +198,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   25 seconds", and "longer than usual" after twice that. A start with an update, a question or a sleep in it doesn't count.
   **☰** opens **Details**: each step with its time, the power limit, the game's preset and its last starts. The times stay on
   this device. Not tried on a handheld yet.
+- **Experimental: answer some of Steam's questions on the loading screen.** When Steam couldn't sync your saves, another device
+  hasn't uploaded its save yet, another PC is still playing, a part of the setup failed, or a VR headset doesn't fit the game,
+  the card shows Steam's own words and options. It starts on Cancel, and your answer goes to Steam once. If Steam doesn't
+  take it within five seconds, the card says so and **Y** shows Steam. Licenses, keys, and which of two saves or controller
+  layouts to keep are still answered in Steam, and so is anything Scarlett can't read for certain. No real
+  question has been answered through it yet: it was tried on a made-up page, and on Steam's own buttons only by reading them.
+  Stable leaves all of them to Steam.
 
 ## 0.2.9.2 (2026-12-29)
 

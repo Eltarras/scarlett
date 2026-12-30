@@ -97,6 +97,9 @@
     <Compile Include="../Scarlett/Services/DialogReader.cs" Link="Services/DialogReader.cs" />
     <Compile Include="../Scarlett/Services/Downloads/EpicStart.cs" Link="Downloads/EpicStart.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamQuestionText.cs" Link="Library/SteamQuestionText.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamTexts.cs" Link="Library/SteamTexts.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamDialog.cs" Link="Library/SteamDialog.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamAnswer.cs" Link="Library/SteamAnswer.cs" />
     <Compile Include="../Scarlett/Services/LaunchPlacement.cs" Link="Services/LaunchPlacement.cs" />
     <Compile Include="../Scarlett/Services/StartSteps.cs" Link="Services/StartSteps.cs" />
     <Compile Include="../Scarlett/Services/LoadingTime.cs" Link="Services/LoadingTime.cs" />
