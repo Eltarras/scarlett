@@ -120,7 +120,8 @@ namespace Scarlett.Layout
     /// <summary>
     /// A tile of the Library's grid (<c>library.tiles</c>) as a game: a game's or app's tile, a title's (its copy played
     /// last), an achievements tile's game. A title with no copy installed has its name and its owned copy's art from the
-    /// store; a system of Emulated's has its name, its number of games and its drawing; Recent unlocks and the Add tiles have a title and nothing else. The game fields are a game's
+    /// store; a system of Emulated's has its name, its number of games and its drawing; Recent unlocks and the Add tiles
+    /// have a title and nothing else. The game fields are a game's
     /// (<see cref="GameProjection"/>).
     /// </summary>
     internal sealed class LibraryTileProjection : IItemProjection
