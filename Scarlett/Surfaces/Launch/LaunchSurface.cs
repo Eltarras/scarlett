@@ -1012,9 +1012,11 @@ namespace Scarlett.Surfaces
             if (p.Answer != null)
             {
                 // Steam's question with its options: Y shows it in Steam all the same, and the card isn't drawn behind that.
+                bool same = _relayed is { Answer: not null } shown && shown.Question == p.Question;
+                if (same && p.OnItsWay == null && _relayed!.OnItsWay != null) return; // looked at just before it was answered
                 _pendingWindow = p;
                 NoteAskedInShown(p);
-                if (!LauncherShown && (_relayed?.Answer == null || _relayed.Hwnd != p.Hwnd || _relayed.OnItsWay != p.OnItsWay || _relayed.Title != p.Title || _relayed.Text != p.Text)) ShowRelayedPrompt(p);
+                if (!LauncherShown && !(same && _relayed!.OnItsWay == p.OnItsWay)) ShowRelayedPrompt(p);
                 return;
             }
             if (p.Native)

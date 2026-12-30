@@ -43,8 +43,9 @@ namespace Scarlett.Services
             FoundDialog? found = null;
             try
             {
+                AccessibleReading.Wake(window);
                 var texts = Texts();
-                // More than once: the first look wakes the page, and the question may only just be coming up.
+                // More than once: the page needs a moment to wake, and the question may only just be coming up.
                 while (texts != null && found == null && DateTime.UtcNow < until)
                 {
                     reading?.Dispose();

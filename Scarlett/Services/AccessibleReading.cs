@@ -1,6 +1,7 @@
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Scarlett.Services
@@ -9,13 +10,13 @@ namespace Scarlett.Services
     /// Reads the pages in another program's window through Windows' older accessibility interface (IAccessible), and presses
     /// a button there. Steam's window needs it: tried on its client of December 2026, UI Automation (<see cref="UiaReading"/>)
     /// finds nothing there, with or without Steam's own switch for it, and this one finds every button by name without any.
-    /// Asking wakes the page's accessibility, so the first reading may find next to nothing. Each call waits for the other
+    /// A page describes itself only once it has been asked (<see cref="Wake"/>), and takes a moment for it. Each call waits for the other
     /// program: never from the UI thread. Holds on to what it found until it is disposed.
     /// </summary>
     internal sealed class AccessibleReading : IDisposable
     {
         /// <summary>The window a page is drawn in, in programs made with Chromium.</summary>
-        private const string PageClass = "Chrome_RenderWidgetHostHWND";
+        private const string PageClass = "Chrome_RenderWidgetHostHWND", BrowserClass = "Chrome_WidgetWin_1";
         private const int Link = 30, Graphic = 40, MostElements = 8000, MostChildren = 2000, Deepest = 80;
 
         private readonly List<IAccessible> _objects = new();
@@ -26,16 +27,36 @@ namespace Scarlett.Services
         /// <summary>There was more than could be read in the time.</summary>
         public bool CutOff { get; private set; }
 
+        /// <summary>
+        /// Asks the browser windows around the pages, and the pages, what they are, as a screen reader does first: Chromium
+        /// describes what is in a page only from then on (tried: asking only the page doesn't do it). It keeps doing so for
+        /// as long as it likes, which costs the program memory.
+        /// </summary>
+        public static void Wake(IntPtr window)
+        {
+            foreach (var part in Parts(window, BrowserClass).Concat(Parts(window, PageClass)))
+                if (Root(part) is { } root)
+                {
+                    Role(root);
+                    Name(root);
+                    root.get_accChildCount(out _);
+                    Release(root);
+                }
+        }
+
+        private static IAccessible? Root(IntPtr page)
+        {
+            var id = typeof(IAccessible).GUID;
+            return AccessibleObjectFromWindow(page, 0xFFFFFFFC /* OBJID_CLIENT */, ref id, out var root) >= 0 ? root : null;
+        }
+
         /// <summary>Everything in the window's pages, in their order.</summary>
         /// <param name="until">When to stop, whatever is left.</param>
         public static AccessibleReading Of(IntPtr window, DateTime until)
         {
             var reading = new AccessibleReading();
-            foreach (var page in Pages(window))
-            {
-                var id = typeof(IAccessible).GUID;
-                if (AccessibleObjectFromWindow(page, 0xFFFFFFFC /* OBJID_CLIENT */, ref id, out var root) >= 0 && root != null) reading.Walk(root, -1, 0, until);
-            }
+            foreach (var page in Parts(window, PageClass))
+                if (Root(page) is { } root) reading.Walk(root, -1, 0, until);
             return reading;
         }
 
@@ -74,17 +95,17 @@ namespace Scarlett.Services
             _objects.Clear();
         }
 
-        private static List<IntPtr> Pages(IntPtr window)
+        private static List<IntPtr> Parts(IntPtr window, string kind)
         {
-            var pages = new List<IntPtr>();
+            var parts = new List<IntPtr>();
             var name = new char[64];
             EnumChildWindows(window, (child, _) =>
             {
                 int length = GetClassName(child, name, name.Length);
-                if (IsWindowVisible(child) && new string(name, 0, Math.Max(0, length)) == PageClass) pages.Add(child);
+                if (IsWindowVisible(child) && new string(name, 0, Math.Max(0, length)) == kind) parts.Add(child);
                 return true;
             }, IntPtr.Zero);
-            return pages;
+            return parts;
         }
 
         private static int Role(IAccessible element) => element.get_accRole(0, out var role) >= 0 && role is int n ? n : 0;

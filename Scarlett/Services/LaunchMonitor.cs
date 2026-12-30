@@ -36,6 +36,9 @@ namespace Scarlett.Services
         /// <summary>Steam's question is answered with Steam's own options (<see cref="SteamWindowAnswer"/>): what a pick does.</summary>
         internal Func<int, bool>? Answer { get; init; }
 
+        /// <summary>Which of the start's questions it is (<see cref="SteamLaunchLog.Turn"/>).</summary>
+        internal int Question { get; init; }
+
         /// <summary>The option the cursor starts on.</summary>
         internal int Start { get; init; }
 
@@ -1090,7 +1093,7 @@ namespace Scarlett.Services
             if (step is SteamAnswerStep.Options or SteamAnswerStep.OnItsWay && SteamAnswers!.Dialog is { } dialog)
                 return new LaunchPrompt(window, "Steam", dialog.Title, dialog.Text, dialog.Options.Select(o => new PromptButton(o.Label, IntPtr.Zero)).ToList(), Alert: true)
                 {
-                    Asks = SteamAsks, Start = dialog.Start, OnItsWay = step == SteamAnswerStep.OnItsWay ? SteamAnswers.Picked : null, Answer = option => SteamAnswers.Pick(turn, option),
+                    Asks = SteamAsks, Question = turn, Start = dialog.Start, OnItsWay = step == SteamAnswerStep.OnItsWay ? SteamAnswers.Picked : null, Answer = option => SteamAnswers.Pick(turn, option),
                 };
             var (heading, text) = SteamQuestionText.Of(SteamAsks);
             bool lost = step == SteamAnswerStep.NotArrived;
