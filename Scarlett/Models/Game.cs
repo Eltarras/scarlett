@@ -63,6 +63,13 @@ namespace Scarlett.Models
         public long LastPlayed { get; set; }
         /// <summary>When the game was installed (unix seconds), best effort.</summary>
         public long Added { get; set; }
+        /// <summary>
+        /// When the game first came into the library (unix seconds), from Scarlett's own record (see AddedDates): it stays when
+        /// the game is updated, moved or installed again, which can change <see cref="Added"/>. 0 for games you added yourself,
+        /// emulated ones too, whose Added is that day.
+        /// </summary>
+        [JsonIgnore]
+        public long FirstAdded { get; set; }
 
         /// <summary>Art the store already keeps on disk; used when SteamGridDB has nothing.</summary>
         public string? LocalCover { get; set; }

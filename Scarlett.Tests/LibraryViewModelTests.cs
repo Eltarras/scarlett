@@ -245,7 +245,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "add:game" }, h.Tiles());
             Assert.Equal(LibrarySort.Alphabetical, h.Model.Read(LibraryViewModel.SortFeed));
             Assert.False(h.Model.Run(LibraryViewModel.SortBy, "A-Z"));
-            Assert.Equal(new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed }, LibraryViewModel.Sorts);
+            Assert.Equal(new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed, LibrarySort.DateAdded }, LibraryViewModel.Sorts);
         }
 
         [Fact]

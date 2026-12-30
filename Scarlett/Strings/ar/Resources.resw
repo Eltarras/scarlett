@@ -1064,6 +1064,14 @@
     <value>{0}  ·  استخدم اللمس أو وحدة التحكم  ·  Y للعودة إلى شاشة التحميل</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>تاريخ الإضافة</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>حسب تاريخ تثبيت اللعبة أو إضافتها لأول مرة، الأحدث أولاً</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>الأكثر لعبًا</value>
     <comment>ShellPage.Library.cs</comment>
