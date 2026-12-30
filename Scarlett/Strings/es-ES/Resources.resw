@@ -299,6 +299,8 @@
   <data name="ManageLibrary" xml:space="preserve"><value>Gestionar biblioteca</value></data>
   <data name="Message0DidnOpenWindowCheckApp" xml:space="preserve"><value>{0} no abrió ninguna ventana. Revisa el selector de apps por si hay un mensaje suyo.</value></data>
   <data name="Message0UseTouchControllerYReturns" xml:space="preserve"><value>{0}  ·  usa el táctil o el mando  ·  Y vuelve a la pantalla de carga</value></data>
+  <data name="DateAdded" xml:space="preserve"><value>Fecha de incorporación</value></data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve"><value>Según cuándo se instaló o añadió el juego por primera vez, los más nuevos primero</value></data>
   <data name="MostPlayed" xml:space="preserve"><value>Más jugados</value></data>
   <data name="MoveAlongTheRow" xml:space="preserve"><value>Moverse por la fila</value></data>
   <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve"><value>Muévete entre las opciones para ver dónde aparecen tus juegos suspendidos en Inicio.</value></data>

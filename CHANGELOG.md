@@ -75,6 +75,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   They now start, update and uninstall like your other Steam games, and stay apart from the full game: where Steam gives both
   the same name, Scarlett adds "Demo" or "Playtest". One without artwork of its own gets the full game's. Demos you haven't
   installed aren't listed. Not tried on a handheld yet. Reported by Vespira on Discord.
+- **Sort the Library by date added.** **Library → Sort and filter** has a new choice, **Date added**, with the newest games
+  first. Games you already have start with the date they were installed, and a game keeps its date when it is updated, moved
+  or installed again. Games you own but haven't installed come after the installed ones, by name. Recently played stays the
+  default. Not tried on a handheld yet. Suggested by JMHC on Reddit.
 
 ## 0.2.9.2 (2026-12-29)
 
