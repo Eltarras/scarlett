@@ -2296,14 +2296,6 @@
     <value>In esecuzione insieme a Scarlett: {0}</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
   </data>  
-<data name="DefaultOnBattery" xml:space="preserve">
-    <value>Predefinito a batteria</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>  
-<data name="DefaultPluggedIn" xml:space="preserve">
-    <value>Predefinito in carica</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>  
 <data name="Default0" xml:space="preserve">
     <value>Predefinito ({0})</value>
     <comment>ShellPage.Panels.cs — {0} is a watt limit such as "17 W"</comment>
@@ -2355,6 +2347,10 @@
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>{0} ha il controllo: scegli prima Scarlett in Controllo delle prestazioni</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>{0} decide la potenza. I watt impostati in Scarlett non sono usati finché non scegli Scarlett in Controllo delle prestazioni</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>Come nelle Impostazioni</value>
@@ -4810,7 +4806,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>  
 <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>Scarlett passa alle modalità di Armoury Crate invece dei propri watt.</value>
+    <value>Armoury Crate decide la potenza con le proprie modalità. I watt impostati in Scarlett restano conservati, ma non sono usati.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>  
 <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -5684,10 +5680,6 @@ Menu · M    View · V</value>
 <data name="HidesItFromHomeAndTheLibrary" xml:space="preserve">
     <value>Lo nasconde da Home e dalla raccolta. Resta in Raccolta → Nascosti.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>  
-<data name="ModeSuffix" xml:space="preserve">
-    <value> (modalità)</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
   </data>  
 <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>Fuori dai giochi e per i giochi senza un limite proprio</value>

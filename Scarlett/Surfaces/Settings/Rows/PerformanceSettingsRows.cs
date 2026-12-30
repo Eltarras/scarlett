@@ -93,7 +93,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The normal settings, for Home and games without a preset (performance.power): under Scarlett's control each
         /// power source's way and its value as a game preset's editor shows them, and the frame rate limit where the
-        /// driver has one; under Armoury Crate the modes, as the View-button System panel shows them. Then the power
+        /// driver has one; while another app has control, that it decides the watts and Scarlett's aren't used. Then the power
         /// levels, Stop boosting, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
         /// </summary>
         private PadRow[] PerformancePowerRows()
@@ -104,8 +104,8 @@ namespace Scarlett.Surfaces
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get(ways ? "NormalSettingsSection" : "Power")),
-                ways ? NormalPowerRow(PowerSource.Battery) : DefaultPowerRow(PowerSource.Battery, stepper: true),
-                ways ? NormalPowerRow(PowerSource.Plugged) : DefaultPowerRow(PowerSource.Plugged, stepper: true),
+                ways ? NormalPowerRow(PowerSource.Battery) : OtherAppPowerRow(PowerSource.Battery),
+                ways ? NormalPowerRow(PowerSource.Plugged) : OtherAppPowerRow(PowerSource.Plugged),
             };
             if (frameLimit != null) rows.Add(frameLimit);
             if (PowerService.BoostWaitsForHelper) rows.Add(BoostWaitsRow());
@@ -673,22 +673,17 @@ namespace Scarlett.Surfaces
                 };
         }
 
-        private static PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
+        /// <summary>
+        /// A power source's row while another app (Armoury Crate, Legion Space) controls performance. Scarlett writes no
+        /// limit and switches none of that app's modes then, so nothing can be chosen here: it names the app and says the
+        /// watts set in Scarlett aren't used. Those stay saved for when Scarlett has control again.
+        /// </summary>
+        private static PadRow OtherAppPowerRow(PowerSource source) => new()
         {
-            Stepper = stepper,
-            Label = (source == PowerSource.Battery ? L10n.Get("DefaultOnBattery") : L10n.Get("DefaultPluggedIn"))
-                + (PowerService.ScarlettControl ? "" : L10n.Get("ModeSuffix")),
-            Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,
+            Label = L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
-            Enabled = PowerService.Supported,
-            Value = () => PowerService.Describe(PowerService.DefaultWatts(source), source) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
-            // SetDefaultWatts saves the limit; Home, whose hero shows it, follows the change (setting.changed).
-            Adjust = dir =>
-            {
-                PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir));
-                HostEvents.SettingChanged(source == PowerSource.Battery
-                    ? nameof(ScarlettSettingsData.DefaultWattsBattery) : nameof(ScarlettSettingsData.DefaultWattsPlugged));
-            },
+            Value = () => PowerService.OemSoftware,
+            Blocked = () => L10n.Format("PowerSetByOtherApp0", PowerService.OemSoftware),
         };
     }
 }

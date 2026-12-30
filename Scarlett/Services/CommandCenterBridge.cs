@@ -219,6 +219,10 @@ namespace Scarlett.Services
             }
             switch (type)
             {
+                // Not saved while another app has control: it would do nothing, and look as if it did.
+                case "watts" or "dynFps" or "batteryLeft" when PowerService.Supported && PowerService.LimitsNotInUse() is { } notInUse:
+                    _lastError = notInUse;
+                    break;
                 case "watts":
                 {
                     if (!PowerService.Supported) break;

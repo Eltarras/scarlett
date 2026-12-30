@@ -30,6 +30,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Settings says when the watts you set in Scarlett aren't used.** While Armoury Crate or Legion Space controls performance,
+  Scarlett writes no power limit at all. **Settings → Performance** still let you choose Silent, Performance or Turbo there,
+  and that did nothing except replace the watts you had saved. **On battery** and **Plugged in** are now greyed out, name the
+  app that sets the power and say how to use Scarlett's watts. The question about handing control back says the same; it used
+  to promise that Scarlett switches that app's modes. Not tried on a handheld yet. Reported by J 0 X on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
