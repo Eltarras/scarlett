@@ -56,7 +56,7 @@ namespace Scarlett.Services.Streaming
                 ct.ThrowIfCancellationRequested();
                 if (File.Exists(Program)) File.Move(Program, Older, overwrite: true);
                 File.Move(Part, Program);
-                DeleteQuietly(Older); // stays while that one runs; gone the next time
+                DeleteQuietly(Older); // stays while that one runs: Tidy
             }
             catch (HttpRequestException ex) { throw new HostFileException(HostFileProblem.NoConnection, $"{ex.HttpRequestError} {(int?)ex.StatusCode}"); }
             catch (DownloadStoppedException ex) { throw new HostFileException(HostFileProblem.NoConnection, ex.Message); }
@@ -68,6 +68,12 @@ namespace Scarlett.Services.Streaming
                 DeleteQuietly(Part);
                 if (!File.Exists(Program) && File.Exists(Older)) MoveQuietly(Older, Program); // stopped between the two moves
             }
+        }
+
+        /// <summary>Removes the older program an update left, once it no longer runs and the newer one is in its place.</summary>
+        public void Tidy()
+        {
+            if (File.Exists(Program) && File.Exists(Older)) DeleteQuietly(Older);
         }
 
         /// <summary>Checks the program in its place and has <paramref name="start"/> open it, while nobody can change it in between.</summary>

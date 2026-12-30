@@ -13,6 +13,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **Experimental: get Scarlett Host from Scarlett.** If Scarlett is also on your gaming PC, **Settings → Library →
+  Streaming → Set up this PC for streaming** downloads Scarlett Host there and opens it. Scarlett opens the file only when it
+  is exactly the released one and has Scarlett's signature. You set it up in its own window, where Windows asks for your
+  approval. The same page opens it later, and offers a newer version when there is one; nothing is updated by itself. On a
+  handheld, **Pair with a PC** shows the address to open on the PC, with a code to scan. On the Experimental channel only.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

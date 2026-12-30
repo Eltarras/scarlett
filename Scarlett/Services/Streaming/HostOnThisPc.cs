@@ -47,7 +47,11 @@ namespace Scarlett.Services.Streaming
         /// <summary>Looks whether it runs, and which is kept here.</summary>
         public static async Task LookAsync()
         {
-            var (running, kept) = await Task.Run(() => (RunningVersion(), VersionOf(Kept.Program)));
+            var (running, kept) = await Task.Run(() =>
+            {
+                Kept.Tidy();
+                return (RunningVersion(), VersionOf(Kept.Program));
+            });
             var state = HostRelease.OnThisPc(HostRelease.Known, running, kept);
             if (state == HostOnPc.Open && Problem == HostFileProblem.Changed) state = HostOnPc.Download;
             var version = running ?? kept;

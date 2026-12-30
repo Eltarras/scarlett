@@ -134,6 +134,8 @@ namespace Scarlett.Tests
                 await kept.DownloadAsync(_http, File_(server), null, default);
                 Assert.Equal(Right, File.ReadAllBytes(kept.Program));
                 Assert.Equal(["ScarlettHost.exe", "ScarlettHost.old"], There); // Windows keeps the file of a program that runs
+                kept.Tidy();
+                Assert.True(File.Exists(Path.Combine(_folder, "ScarlettHost.old")));
                 Assert.False(older.HasExited);
             }
             finally
@@ -141,8 +143,17 @@ namespace Scarlett.Tests
                 older.Kill();
                 older.WaitForExit();
             }
-            await kept.DownloadAsync(_http, File_(server), null, default);
+            kept.Tidy();
             Assert.Equal(["ScarlettHost.exe"], There);
+        }
+
+        [Fact]
+        public void An_older_one_stays_when_there_is_nothing_newer()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllBytes(Path.Combine(_folder, "ScarlettHost.old"), Right);
+            Kept().Tidy();
+            Assert.Equal(["ScarlettHost.old"], There);
         }
 
         // ── Opening ─────────────────────────────────────────────────────
