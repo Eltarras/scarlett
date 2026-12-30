@@ -28,7 +28,7 @@ namespace Scarlett.Surfaces
     internal sealed class LaunchParts
     {
         public required Grid Root, GamePageOverlay;
-        public required TextBlock GpStageText;
+        public required TextBlock GpStageText, GpCloudText;
         public required ProgressBar GpStageBar;
         public required Border GpPromptCard;
         public required TextBlock GpPromptOwner, GpPromptTitle, GpPromptText;
@@ -77,6 +77,7 @@ namespace Scarlett.Surfaces
 
         // ShellPage.xaml's elements, by their names there.
         private TextBlock GpStageText => _ui.GpStageText;
+        private TextBlock GpCloudText => _ui.GpCloudText;
         private ProgressBar GpStageBar => _ui.GpStageBar;
         private Border GpPromptCard => _ui.GpPromptCard;
         private TextBlock GpPromptOwner => _ui.GpPromptOwner;
@@ -177,6 +178,7 @@ namespace Scarlett.Surfaces
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
             GpHint.Visibility = Visibility.Collapsed;
+            ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
             GpStageBar.Value = _model.Progress;
@@ -215,6 +217,7 @@ namespace Scarlett.Surfaces
                 GamePresets.Launching(g);
                 var windowsBefore = LaunchMonitor.WindowsNow();
                 var steamLog = LaunchMonitor.SteamLogNow(g);
+                var cloudLog = SteamCloudSaves.Starting(g);
                 if (versions.SteamAsks) DebugLogger.Log($"[Launch] {g.Name}: more than one version, and Scarlett can't tell them apart; Steam asks");
                 var admin = _admin = new AdminPrompt();
                 var start = LibraryService.LaunchAsync(g, step =>
@@ -225,7 +228,7 @@ namespace Scarlett.Surfaces
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
-                monitor = new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
+                monitor = new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
                 // Starting can take a while in itself: a program that needs administrator rights has started only once the
                 // player has answered Windows, Steam may have to change its account first, and Legendary may have to sign in.
                 // What needs the player meanwhile is shown as later on; whether the start goes well isn't judged yet.
@@ -271,6 +274,7 @@ namespace Scarlett.Surfaces
                     _model.Advance(stage.Text, stage.Progress);
                     GpStageText.Text = _model.Stage;
                     GpStageBar.Value = _model.Progress;
+                    ShowCloudSaves(monitor.CloudSaves);
                     var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
                     if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
 
@@ -403,6 +407,24 @@ namespace Scarlett.Surfaces
             }
             finally { _model.Tell(prompting); }
             _placement.Keep(monitor.OtherWindows, monitor.LauncherWindows, monitor.MinimizedGameWindow);
+        }
+
+        /// <summary>The small line under the stage: how the game's cloud saves are, as far as Steam said. It holds nothing up.</summary>
+        private void ShowCloudSaves(CloudSaves saves)
+        {
+            string? key = saves switch
+            {
+                CloudSaves.Checking => "CloudSavesChecking",
+                CloudSaves.UpToDate => "CloudSavesUpToDate",
+                CloudSaves.NotChecked => "CloudSavesNotChecked",
+                CloudSaves.NotSynced => "CloudSavesNotSynced",
+                _ => null,
+            };
+            string text = key == null ? "" : L10n.Get(key);
+            if (GpCloudText.Text == text) return;
+            if (key != null) DebugLogger.Log($"[Cloud] at this start: {saves}");
+            GpCloudText.Text = text;
+            GpCloudText.Visibility = key == null ? Visibility.Collapsed : Visibility.Visible;
         }
 
         /// <summary>

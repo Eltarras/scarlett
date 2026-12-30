@@ -274,6 +274,12 @@ namespace Scarlett.Services
         /// <summary>Windows' administrator prompt during this launch, watched since before the start.</summary>
         internal AdminPrompt? Admin { get; init; }
 
+        /// <summary>Steam's log of the game's cloud saves from before the launch on (<see cref="SteamCloudSaves.Starting"/>), or null.</summary>
+        internal SteamCloudLog? CloudLog { get; init; }
+
+        /// <summary>What was known about the game's cloud saves at the last look.</summary>
+        internal CloudSaves CloudSaves { get; private set; }
+
         /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
         internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
 
@@ -362,6 +368,8 @@ namespace Scarlett.Services
 
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
+            // After Steam's launch log: a line about the saves that Steam wrote before it went on is there by now.
+            if (CloudLog != null && SteamLog != null) CloudSaves = CloudLog.LookAtStart(DateTime.UtcNow, SteamLog.AskedAboutCloud, SteamLog.StartsProgram);
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
             // Windows asks whether something may start as administrator: nothing goes on until the player has answered, so no
             // clock runs meanwhile. A game's own launcher can ask with its window open: handing over to that would cover it.

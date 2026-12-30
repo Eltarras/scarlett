@@ -12,6 +12,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   or M2 held; Armoury Crate's own settings aren't changed. Scarlett writes no other button, and Secondary function isn't
   available for M1 and M2 on the X20. If the controller isn't found or refuses, Settings says so. **Nobody has tried this on
   an X20 yet**, so please tell us how it goes. Reported by Monster on Discord.
+- **Experimental: the loading screen says whether a Steam game's cloud saves are up to date.** Handy if you play on more than
+  one device. When you start a Steam game with Steam Cloud, a small line says "Cloud saves are up to date" once Steam has
+  compared them and goes on without a question. It also says when Steam couldn't check because it is offline, and when Steam
+  doesn't sync this game. If Steam has a question, you see its card as before; where Scarlett isn't sure, it says nothing.
+  After you close a game, you only hear about it if the saves didn't reach the cloud. Scarlett reads this in Steam's log: it
+  never syncs or changes a save, and no start or sleep waits for it. A game that comes back from Quick Resume isn't started
+  by Steam, so nothing is checked then. Not tried with a real game yet. Suggested by luxh on Reddit.
 - **The performance overlay can show the time.** Turn on **Time** under **Settings → Overlay**, for each style on its own, or
   in the Game Bar widget. It is written as in Windows' taskbar, in 12 or 24-hour format, and is off until you turn it on. Not
   tried on a handheld yet. Suggested by Vincent K. Badguy on Discord.

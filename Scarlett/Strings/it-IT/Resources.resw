@@ -13427,6 +13427,26 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Il gioco si avvia quando rispondi in Steam. Mostra Steam per leggere e rispondere.</value>
     <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
+  <data name="CloudSavesChecking" xml:space="preserve">
+    <value>Controllo dei salvataggi cloud…</value>
+    <comment>LaunchSurface.cs — small line on the loading screen, while Steam compares a game's cloud saves for longer than two seconds</comment>
+  </data>
+  <data name="CloudSavesUpToDate" xml:space="preserve">
+    <value>✓ I salvataggi cloud sono aggiornati</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam compared the game's saves with its cloud at this start and they are the same. Keep the check mark</comment>
+  </data>
+  <data name="CloudSavesNotChecked" xml:space="preserve">
+    <value>Salvataggi cloud non controllati: Steam è offline</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam starts the game without having reached its cloud</comment>
+  </data>
+  <data name="CloudSavesNotSynced" xml:space="preserve">
+    <value>I salvataggi cloud non vengono sincronizzati per questo gioco</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam doesn't sync this game's saves. It can be turned off in Steam, or Steam isn't signed in; so not "turned off"</comment>
+  </data>
+  <data name="CloudSavesOf0NotUploaded" xml:space="preserve">
+    <value>I salvataggi di {0} non sono ancora nel cloud. Apri Steam per riprovare.</value>
+    <comment>SteamCloudSaves.cs — notice after a game closed, when Steam couldn't send its saves to its cloud. {0} = the game</comment>
+  </data>
   <data name="SteamQuestionControls" xml:space="preserve">
     <value>Stick sinistro: puntatore · Stick destro: scorri · A: scegli · Y: torna a Scarlett</value>
     <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>

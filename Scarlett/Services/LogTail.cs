@@ -18,13 +18,17 @@ namespace Scarlett.Services
         /// <summary>The same, or null when there is no such log.</summary>
         public static LogTail? FromEndOrNull(string path) => Length(path) is long length ? new LogTail(path, length) : null;
 
+        /// <summary>The last <see cref="ReadNew"/> found the log started anew: the end of the one before it may be missing.</summary>
+        public bool StartedAnew { get; private set; }
+
         /// <summary>What was written since the mark, which moves on. A log that got shorter was started anew: then from its start.</summary>
         public string ReadNew()
         {
+            StartedAnew = false;
             try
             {
                 using var fs = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                if (fs.Length < _mark) _mark = 0;
+                if (fs.Length < _mark) { _mark = 0; StartedAnew = true; }
                 if (fs.Length == _mark) return "";
                 fs.Position = _mark;
                 var bytes = new byte[fs.Length - _mark];

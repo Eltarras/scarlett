@@ -119,6 +119,47 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheProgramStartsAfterTheCloudStepWhichIsNoQuestionByItself()
+        {
+            // The step's own name from Steam's interface code; the form of the lines as seen.
+            Look(0, Line("changed task to SynchronizingCloud with \"\"") + Waits("SynchronizingCloud") + Goes("SynchronizingCloud"));
+            Assert.Equal((false, false), (_log.AskedAboutCloud, _log.StartsProgram));
+            Look(1, Line("changed task to CreatingProcess with \"\"", app: "70"));
+            Assert.False(_log.StartsProgram);
+            Look(2, Line("changed task to CreatingProcess with \"\""));
+            Assert.Equal((false, true), (_log.AskedAboutCloud, _log.StartsProgram));
+        }
+
+        // From other projects' code and Steam's interface code; not seen in a log yet.
+        [Theory]
+        [InlineData("waiting for user response to SynchronizingCloud \"pendingcloudsessions\"", "continues with user response \"IgnorePendingCloudSessions\"")]
+        [InlineData("waiting for user response to SynchronizingCloud \"syncfailed\"", "continues with user response \"IgnoreCloud\"")]
+        [InlineData("waiting for user response to SynchronizingCloud \"cloudconflict\"", "continues with user response \"KeepLocal\"")]
+        [InlineData("waiting for user response to SynchronizingCloud \"\"", "continues with user response \"IgnoreCloud\"")]
+        public void AQuestionAboutCloudSavesIsRememberedThoughAnsweredAtOnce(string asks, string answered)
+        {
+            Look(0, Line(asks) + Line(answered) + Line("changed task to CreatingProcess with \"\""));
+            Assert.Equal((true, true), (_log.AskedAboutCloud, _log.StartsProgram));
+        }
+
+        [Fact]
+        public void ACloudStepThatWaitedWasAQuestion()
+        {
+            Look(0, Waits("SynchronizingCloud"));
+            Look(3);
+            Look(4, Goes("SynchronizingCloud"));
+            Assert.True(_log.AskedAboutCloud);
+        }
+
+        [Fact]
+        public void AnotherStepsAnswerIsNoQuestionAboutCloudSaves()
+        {
+            Look(0, Waits("ShowEula"));
+            Look(9, Line("continues with user response \"EulaAccepted\""));
+            Assert.False(_log.AskedAboutCloud);
+        }
+
+        [Fact]
         public void OnlyWhatIsWrittenAfterTheMarkIsReadLineByLine()
         {
             var path = Path.Combine(Path.GetTempPath(), "scarlett-log-" + Guid.NewGuid().ToString("N") + ".txt");
@@ -139,9 +180,13 @@ namespace Scarlett.Tests
                     Assert.Equal("", log.ReadNew());
                     Write("o\n");
                     Assert.Equal("two\n", log.ReadNew());
+                    Assert.False(log.StartedAnew);
                 }
                 File.WriteAllText(path, "anew\n"); // Steam started the log again
                 Assert.Equal("anew\n", log.ReadNew());
+                Assert.True(log.StartedAnew);
+                Assert.Equal("", log.ReadNew());
+                Assert.False(log.StartedAnew);
             }
             finally { File.Delete(path); }
         }
