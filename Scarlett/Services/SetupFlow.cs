@@ -33,6 +33,12 @@ namespace Scarlett.Services
             writesChip && (controlAnswered ? makerHere && makerInControl : makerHere || !looked);
 
         /// <summary>
+        /// The line under a page fits beside its buttons (OnboardingPage.PlaceHint): they leave it
+        /// room for a few words a line. Narrower than that it goes above them. Widths in layout units.
+        /// </summary>
+        internal static bool HintFitsBeside(double width, double buttons) => buttons <= 0 || width - buttons >= 220;
+
+        /// <summary>
         /// Every page in order. <paramref name="keep"/> (the page on screen) stays in even if its condition stopped
         /// holding while it showed, so it doesn't lose its place.
         /// </summary>

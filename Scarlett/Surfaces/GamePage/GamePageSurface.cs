@@ -49,6 +49,8 @@ namespace Scarlett.Surfaces
         public required TextBlock GpDlPauseText;
         public required Border GpDlCancel;
         public required Grid GpLaunch;
+        /// <summary>The art's shade from the left, behind the page's text.</summary>
+        public required Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade, GpArtFade;
         /// <summary>The Performance strip's place (GamePageSurface.Performance.cs builds what is in it).</summary>
         public required StackPanel GpPerformance;
         /// <summary>The times to beat's place (GamePageSurface.Times.cs builds what is in it).</summary>
@@ -197,6 +199,8 @@ namespace Scarlett.Surfaces
         private TextBlock GpDlPauseText => _ui.GpDlPauseText;
         private Border GpDlCancel => _ui.GpDlCancel;
         private Grid GpLaunch => _ui.GpLaunch;
+        private Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade => _ui.GpSideShade;
+        private Microsoft.UI.Xaml.Shapes.Rectangle GpArtFade => _ui.GpArtFade;
         private Grid GpTimes => _ui.GpTimes;
         private StackPanel GpAbout => _ui.GpAbout;
         private StackPanel GpMediaBlock => _ui.GpMediaBlock;
@@ -277,7 +281,7 @@ namespace Scarlett.Surfaces
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
             bool downloading = CurrentJob != null && !_host.Launching;
-            if (_host.Launching) hints.Add(("B", L10n.Get("Cancel")));
+            if (_host.Launching) _host.AddLoadingHints(hints);
             else if (downloading) { hints.Add(("A", GpDlPauseText.Text)); hints.Add(("X", L10n.Get("Cancel"))); hints.Add(("B", L10n.Get("Back"))); }
             else if (_model.Zone == GamePageZone.Performance && _model.PerformanceTile is string tile)
             {
@@ -354,6 +358,8 @@ namespace Scarlett.Surfaces
             GpActions.Visibility = Visibility.Visible;
             ShowDetails(true);
             GpLaunch.Visibility = Visibility.Collapsed;
+            BeQuiet(false);
+            MakeRoomForCard(false);
             t = Lap("page:open:fields", t);
             BuildMedia(opening: true);
             t = Lap("page:open:media", t);
@@ -497,12 +503,13 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The banner sits across the top of the page as it does on Home, at the same size, instead of being stretched
-        /// over the whole page (which showed only its middle, zoomed in). The loading screen is this page too.
+        /// over the whole page (which showed only its middle, zoomed in). The loading screen is this page too; in its
+        /// quieter look (Experimental) the art does fill the screen, as there is nothing below it but the text.
         /// </summary>
         private void FitArt()
         {
             double width = GamePageOverlay.ActualWidth, height = GamePageOverlay.ActualHeight;
-            if (width > 0 && height > 0) GpArtHost.Height = BannerFit.Height(width, height);
+            if (width > 0 && height > 0) GpArtHost.Height = _quiet ? height : BannerFit.Height(width, height);
         }
 
         /// <summary>
@@ -620,7 +627,7 @@ namespace Scarlett.Surfaces
                 chips.Add(((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
-                    CopyState.Owned => L10n.Get("InYourLibrary"),
+                    CopyState.Owned => L10n.Get(copy.Item?.FamilyShared == true ? "FamilyLibrary" : "InYourLibrary"),
                     _ => L10n.Get("GamePass"),
                 }, StoreColor(copy.Source)));
             var cheapest = copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
@@ -635,7 +642,7 @@ namespace Scarlett.Surfaces
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
                         ? L10n.Get("PerformanceSection") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source), PowerService.Source) + " " + PowerService.SourceName(PowerService.Source)
-                        : L10n.Get("PerformanceSection") + " · " + PowerService.OemSoftware,
+                        : L10n.Get("PerformanceSection") + " · " + PowerService.OemSoftwareShown,
                     Palette.Callout));
             var times = GameTimesService.ForPage(_model.Product, _model.Entry);
             if (!_placesTimes && TimesChip(times) is string timesChip) chips.Add((timesChip, Palette.Callout));
@@ -663,6 +670,7 @@ namespace Scarlett.Surfaces
                         L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
+                    CopyState.Owned when c.Item?.FamilyShared == true => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                     CopyState.Owned => L10n.Get(_model.MainButton == GamePageButton.OpenEpic ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
@@ -802,8 +810,9 @@ namespace Scarlett.Surfaces
         private string? _hintPartsInk;
 
         /// <summary>The page's own hint bar, rebuilt as the hints change; their glyphs follow the pad's faces by themselves.</summary>
-        private void RebuildHints()
+        internal void RebuildHints()
         {
+            if (_quiet && _host.Launching) { BuildLoadingButtons(); return; }
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
             // The same hints in the same colours are already there.
@@ -1081,6 +1090,7 @@ namespace Scarlett.Surfaces
                 Detail = c.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
+                    CopyState.Owned when c.Item?.FamilyShared == true => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                     CopyState.Owned => L10n.Get(c.Item is { } own && EpicHandovers.EpicInstalls(own) ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
                     _ => c == cheapest ? L10n.Get("LowestPrice") : null,
@@ -1117,8 +1127,12 @@ namespace Scarlett.Surfaces
         // ── Loading screen ──────────────────────────────────────────────
 
         /// <summary>Play: the page's own parts step aside for the loading screen, which <see cref="LaunchSurface"/> fills in.</summary>
-        public void ShowLoadingScreen()
+        /// <param name="home">B goes Home from it, wherever the page was opened from.</param>
+        /// <param name="quiet">The quieter look (<see cref="ExperimentalFeature.LoadingScreenLook"/>): only the art, the logo and what the start is at.</param>
+        public void ShowLoadingScreen(bool home = false, bool quiet = false)
         {
+            BeQuiet(quiet);
+            if (home) GpBackText.Text = L10n.Get("Home");
             GpActions.Visibility = Visibility.Collapsed;
             GpDownload.Visibility = Visibility.Collapsed;
             ShowDetails(false);
@@ -1128,12 +1142,68 @@ namespace Scarlett.Surfaces
             GpStatus.Text = "";
         }
 
+        /// <summary>A question is on the loading screen: its card needs the room of the line under the title ("Last played …").</summary>
+        public void MakeRoomForCard(bool card) => GpStatus.Visibility = card || _quiet ? Visibility.Collapsed : Visibility.Visible;
+
         /// <summary>The loading screen gave up or was cancelled: back to the page.</summary>
         public void ShowPageAgain()
         {
             GpLaunch.Visibility = Visibility.Collapsed;
+            GpBackText.Text = _host.BackLabel;
+            BeQuiet(false);
+            MakeRoomForCard(false);
             ShowDetails(true);
             Refresh();
+        }
+
+        private bool _quiet;
+
+        /// <summary>The page's own marks (Back, where the game is installed, when it was last played) step aside, and the art fills the screen.</summary>
+        private void BeQuiet(bool quiet)
+        {
+            if (quiet == _quiet) return;
+            _quiet = quiet;
+            _hintsFrom = null;
+            GpBack.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
+            GpChips.Opacity = quiet ? 0 : 1; // the logo below it keeps its place
+            GpSideShade.Opacity = quiet ? 0.45 : 1;
+            GpArtFade.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
+            GpArt.HorizontalAlignment = quiet ? HorizontalAlignment.Center : HorizontalAlignment.Stretch; // its middle, not its left end
+            FitArt();
+            MakeRoomForCard(false);
+            GpHints.Spacing = quiet ? 10 : 20;
+        }
+
+        /// <summary>The loading screen's buttons, where the page has its hints: for touch and a mouse too.</summary>
+        private void BuildLoadingButtons()
+        {
+            var hints = new List<(string Glyph, string Label)>();
+            _host.AddLoadingHints(hints);
+            string from = "loading\n" + string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label)) + "\n" + Palette.Text;
+            if (from == _hintsFrom) return;
+            _hintsFrom = from;
+            GpHints.Children.Clear();
+            foreach (var (glyph, label) in hints)
+            {
+                var button = new Border
+                {
+                    Height = 40, Padding = new Thickness(12, 0, 16, 0), CornerRadius = Shape.CornerLarge,
+                    Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, 0xCC)),
+                    Child = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
+                        Children =
+                        {
+                            PadPanel.Glyph(glyph),
+                            new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(Palette.Text), VerticalAlignment = VerticalAlignment.Center },
+                        },
+                    },
+                };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+                var press = glyph switch { "Y" => PadButton.Y, "\u2261" => PadButton.Menu, _ => PadButton.B };
+                button.Tapped += (_, e) => { e.Handled = true; _host.PressOnLoadingScreen(press); };
+                GpHints.Children.Add(button);
+            }
         }
 
         /// <summary>The description and the media show on the page, and step aside for the loading screen.</summary>

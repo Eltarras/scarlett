@@ -156,14 +156,14 @@ namespace Scarlett.Services.Drivers
             _pretend != null ? DriverInstallBlock.None :
 #endif
             DriverMatching.Block(
-            gameRunning: PowerService.Playing,
+            gameRunning: PowerService.Playing || Downloads.SteamInstaller.GameLaunching?.Invoke() == true,
             gameFrozen: QuickResume.HasSuspendedGames,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             batteryPercent: BatteryPercent(),
             downloading: DownloadManager.ActiveJobs.Any(),
-            busy: !ignoreBusy && Installing);
+            busy: !ignoreBusy && (Installing || WindowsUpdates.WindowsUpdateService.Installing));
 
-        private static int? BatteryPercent()
+        internal static int? BatteryPercent()
         {
             try
             {
@@ -562,7 +562,8 @@ namespace Scarlett.Services.Drivers
             return list.OrderByDescending(k => k.Made).ToList();
         }
 
-        private static async Task<(DriverScriptResult Result, IReadOnlyDictionary<string, string> Lines)> RunAsync(string script, Guid run, string what, Action approved, Action? eachSecond = null)
+        /// <summary>One elevated script to its end, with its result file's lines; <paramref name="eachSecond"/> can follow that file meanwhile. Windows updates run through it too.</summary>
+        internal static async Task<(DriverScriptResult Result, IReadOnlyDictionary<string, string> Lines)> RunAsync(string script, Guid run, string what, Action approved, Action? eachSecond = null)
         {
             using var staged = ElevatedScripts.Stage(script, $"[Drivers] {what}");
             if (staged == null) return (DriverScriptResult.CouldNotStart, new Dictionary<string, string>());
@@ -593,7 +594,7 @@ namespace Scarlett.Services.Drivers
             return (result, lines);
         }
 
-        private static IReadOnlyDictionary<string, string> ReadResultFile(Guid run)
+        internal static IReadOnlyDictionary<string, string> ReadResultFile(Guid run)
         {
             try
             {

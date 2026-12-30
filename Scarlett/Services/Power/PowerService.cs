@@ -246,6 +246,20 @@ namespace Scarlett.Services.Power
         internal static (bool Answered, bool MakerButtons) SetupAnswer { get; set; }
 
         public static string OemSoftware => ControlOwner.Name;
+
+        /// <summary>Scarlett isn't in control and the maker's software is switched off (<see cref="ControlSoftware.NothingInControl"/>). From the last look: never blocks.</summary>
+        internal static bool NothingInControl => ControlSoftware.NothingInControl(ControlStatus);
+
+        /// <summary>The software that has the device while Scarlett doesn't, as shown: "Legion Space", or "Legion Space (off)".</summary>
+        internal static string OemSoftwareShown => NothingInControl ? L10n.Format("ControlAppOff0", OemSoftware) : OemSoftware;
+
+        /// <summary>
+        /// A text saying the maker's software is in control (<paramref name="key"/>, written for Armoury Crate), or that it is
+        /// switched off when it is (<see cref="NothingInControl"/>). For places that can't change it themselves.
+        /// </summary>
+        internal static string OemInControlText(string key) =>
+            NothingInControl ? L10n.Format("NothingInControlInSettings0", OemSoftware) : Oem(L10n.Get(key));
+
         /// <summary>Scarlett's power texts name Armoury Crate; they name the software that has this device instead (or <paramref name="name"/>).</summary>
         public static string Oem(string text, string? name = null) => (name ?? OemSoftware) is var software && software != "Armoury Crate" ? text.Replace("Armoury Crate", software) : text;
 
@@ -494,7 +508,8 @@ namespace Scarlett.Services.Power
             bool renew = scarlett && HelperNeedsRenewal;
             // Taken by an older version and chosen again: go ahead, for the task that gives the device back (MakerReturnScripts).
             if (scarlett && again && MakerReturn.TaskMissing) force = true;
-            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew)) return (null, true, null);
+            // The maker's software chosen while it is switched off: go ahead and turn it on, though it has the device in name.
+            if (HelperRenewal.NothingToDo(force, scarlett, ScarlettControl, owner.Id == target, othersToTurnOff, renew, targetOff: owner.Maker && owner.Off)) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
             ControlAppState into = default;
@@ -922,29 +937,26 @@ namespace Scarlett.Services.Power
 
         private static string PresetName(string name) => name switch { "Silent" => L10n.Get("Silent"), "Performance" => L10n.Get("Performance"), "Turbo" => L10n.Get("Turbo"), _ => name };
 
-        /// <summary>"Armoury Crate", "Silent · 13 W", "21 W"… (in Armoury Crate mode: just the mode name).</summary>
+        /// <summary>"Not set", "Silent · 13 W", "21 W"…: a limit Scarlett writes. While another app has control none is written, so none is shown.</summary>
         /// <param name="source">The power source the limit is for: a level can have other watts plugged in. Null: either.</param>
         public static string Describe(int watts, PowerSource? source = null)
         {
-            if (watts <= 0) return ScarlettControl ? L10n.Get("NotSet") : "Don't change";
-            if (!ScarlettControl) return ModeFor(watts);
+            if (watts <= 0) return L10n.Get("NotSet");
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
             if (LevelWatts.Device != null) return (LevelWatts.LevelAt(watts, source ?? PowerSource.Battery) ?? LevelWatts.LevelAt(watts, source ?? PowerSource.Plugged)) is { } level ? $"{L10n.Get(LevelWatts.NameKey(level))} · {watts} W" : $"{watts} W";
             foreach (var (name, w) in Presets) if (w == watts) return $"{PresetName(name)} · {w} W";
             return $"{watts} W";
         }
 
-        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>) — or, in Armoury Crate mode, its modes (Silent / Performance / Turbo).</summary>
-        public static int Step(int watts, int dir)
-        {
-            if (!ScarlettControl)
-            {
-                int[] modes = Presets.Select(preset => preset.Watts).Prepend(0).ToArray();
-                int i = Array.FindLastIndex(modes, m => m <= Math.Max(0, watts));
-                return modes[Math.Clamp(i + dir, 0, modes.Length - 1)];
-            }
-            return PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
-        }
+        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>).</summary>
+        public static int Step(int watts, int dir) => PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
+
+        /// <summary>
+        /// Why a limit, or a way of choosing one, can't be set now, in words: another app controls performance, and Scarlett
+        /// writes nothing then. Null while Scarlett has control.
+        /// </summary>
+        internal static string? LimitsNotInUse() =>
+            ScarlettControl ? null : OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2");
 
         /// <summary>Step a per-game value: -1 (use default) → 0 (Armoury Crate) → this model's range of watts.</summary>
         public static int StepGame(int watts, int dir) =>
@@ -1013,7 +1025,7 @@ namespace Scarlett.Services.Power
         /// <summary>"15 W · 25 W plugged in", "Default", …</summary>
         public static string Summary(Game g)
         {
-            if (!ScarlettControl) return OemSoftware;
+            if (!ScarlettControl) return OemSoftwareShown;
             int b = GameWatts(g, PowerSource.Battery), p = GameWatts(g, PowerSource.Plugged);
             if (b < 0 && p < 0) return L10n.Get("Default");
             string B(int w, PowerSource s) => w < 0 ? L10n.Get("Default").ToLowerInvariant() : Describe(w, s);
@@ -1292,6 +1304,8 @@ namespace Scarlett.Services.Power
         {
             if (!Supported) return null;
             var why = StopBoostingAvailability.Why(Backend?.MayBoost == true, ScarlettControl, CanBoost, HelperNeedsRenewal);
+            // Nothing is in control while the maker's software is switched off.
+            if (why == StopBoostingBlock.OtherAppInControl && NothingInControl) return L10n.Get("NeedsScarlettPerformanceControl");
             return StopBoostingAvailability.ReasonKey(why) is { } key ? L10n.Format(key, OemSoftware) : null;
         }
 

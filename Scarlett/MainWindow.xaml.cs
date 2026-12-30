@@ -199,6 +199,7 @@ namespace Scarlett
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();
             DiscordPresence.Start(DispatcherQueue);
+            Services.Library.SteamCloudSaves.Start((text, kind) => DispatcherQueue.TryEnqueue(() => ShellPageControl.ShowShellToast(text, kind)));
             Services.SaveBackups.SaveBackupService.Start(DispatcherQueue, (text, kind) => ShellPageControl.ShowShellToast(text, kind));
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;

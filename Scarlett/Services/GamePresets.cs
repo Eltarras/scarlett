@@ -1111,7 +1111,7 @@ namespace Scarlett.Services
             if (way != PowerWay.Manual)
             {
                 if (!PowerService.Supported || !PowerService.ScarlettControl)
-                    return new PresetChange(false, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                    return new PresetChange(false, PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 if (way == PowerWay.BatteryLife && s != PowerSource.Battery) return new PresetChange(false, L10n.Get("PowerWayBatteryOnly"));
                 if (way == PowerWay.Dynamic && !FramesReadable()) return new PresetChange(false, L10n.Get("PowerWayNeedsFrameCounter"));
             }

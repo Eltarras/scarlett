@@ -333,7 +333,7 @@ namespace Scarlett.Services
             {
                 DebugLogger.Log($"[Lossless] {tag}: {(next == LosslessPress.AlreadyOn ? $"{game.Name} already looks scaled" : $"Auto Scale is on in {game.Name}'s own profile")}; not pressing");
                 Record(session, LosslessOutcome.AlreadyScaling, losslessPid);
-                if (next == LosslessPress.LeaveToAutoScale) _ = LogOutputAsync(losslessPid, window);
+                if (next == LosslessPress.LeaveToAutoScale) _ = LogOutputAsync(losslessPid, window, autoScale.Delay);
                 return LosslessOutcome.AlreadyScaling;
             }
             Press(shortcut.Combo);
@@ -574,10 +574,11 @@ namespace Scarlett.Services
         }
 
         /// <summary>For the log: whether an output window shows up after asking (a guess: see LooksLikeScalingOutput).</summary>
-        private static async Task LogOutputAsync(int losslessPid, IntPtr window)
+        private static async Task LogOutputAsync(int losslessPid, IntPtr window, TimeSpan autoScaleDelay = default)
         {
-            await Task.Delay(2500);
-            try { DebugLogger.Log($"[Lossless] output window seen 2.5 s later: {SeemsScaling(losslessPid, window)}"); }
+            var wait = autoScaleDelay + TimeSpan.FromSeconds(2.5);
+            await Task.Delay(wait);
+            try { DebugLogger.Log(FormattableString.Invariant($"[Lossless] output window seen {wait.TotalSeconds:0.#} s later: {SeemsScaling(losslessPid, window)}")); }
             catch { }
         }
 
@@ -873,7 +874,8 @@ namespace Scarlett.Services
         /// close it if it runs (which also stops scaling), change frame generation in the profile it uses for the game,
         /// start it again, put the game back in front and press the Scale shortcut. Off leaves it closed, unless that
         /// profile also upscales and it was scaling the game. When Scarlett already started it with this frame
-        /// generation for the game, only the shortcut is pressed (if Scarlett hasn't asked it to scale yet).
+        /// generation for the game, only the shortcut is pressed (if Scarlett hasn't asked it to scale yet). As a game starts,
+        /// one the player opened stays open too when its settings hold the choice (LosslessScalingRules.HeldAtStart).
         /// A newer choice waiting stops this one between steps. The LSFG version is the one chosen, else the one the game's
         /// profile has once Lossless Scaling has closed (and saved what was changed in its window). A profile set to frame
         /// generation Scarlett doesn't know is left alone, with Lossless Scaling as it was.
@@ -919,6 +921,16 @@ namespace Scarlett.Services
                 if (wasScaling || multiplier == 0) { DebugLogger.Log($"[Lossless] {tag}: already {Describe(multiplier)}"); return LosslessFrameGenProblem.None; }
                 _applied = applied with { Session = session };
                 return await ScaleAsync(game, window, session, running, shortcut, tag, justStarted: auto);
+            }
+
+            // The game starts and Lossless Scaling, opened by the player, has these settings already: nothing to restart it for.
+            if (auto && running != 0 && LosslessScalingRules.HeldAtStart(ReadSettings().Text, exe, title, multiplier, lsfg ?? Lsfg(window)))
+            {
+                int version = lsfg ?? Lsfg(window);
+                DebugLogger.Log($"[Lossless] auto: its settings have {Describe(multiplier, version)} for {game.Name} already; left running (process {running})");
+                DropLsfgPick(profile.Profile, version);
+                _applied = new AppliedFrameGen(running, multiplier, version, game.Key, session);
+                return await ScaleAsync(game, window, session, running, shortcut, tag, justStarted: true);
             }
 
             if (running != 0)
@@ -1181,12 +1193,7 @@ namespace Scarlett.Services
 
         private static bool IsAlive(IntPtr hwnd) => hwnd != IntPtr.Zero && LaunchMonitor.IsAlive(hwnd);
 
-        private static int WindowProcess(IntPtr hwnd)
-        {
-            if (hwnd == IntPtr.Zero) return 0;
-            GetWindowThreadProcessId(hwnd, out uint pid);
-            return (int)pid;
-        }
+        private static int WindowProcess(IntPtr hwnd) => DesktopControlsService.WindowProcessId(hwnd);
 
         /// <summary>Where a process's program is (readable for elevated ones too), or null.</summary>
         private static string? ProcessPath(int pid)

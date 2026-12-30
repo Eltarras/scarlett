@@ -43,6 +43,181 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **The log shows when Windows doesn't finish hibernating.** On a ROG Xbox Ally X20, the device went to sleep and was
+  meant to hibernate after 20 minutes. Instead it ran on for at least ten minutes with the screen off, and later its battery
+  was empty. The time was set and the device woke for it on the second, so Windows probably got stuck, but why isn't known yet
+  and **this doesn't fix it**. The log now says when the device runs on although it should have hibernated. If Scarlett didn't
+  get to close, the log also gets Windows' own notes on the last sleeps at the next start: when each began and ended, and with
+  which error the device stopped. A problem report about power and battery has them too. Until the cause is found, **Settings →
+  Sleep → Hibernate → Off** avoids it. Not tried on a handheld yet. Reported by KingMonke90 on Discord.
+- **Original ROG Ally: the built-in controller should come back after hibernation.** The original Ally lists its gamepad in
+  Windows differently from the newer ones, so Scarlett never saw it there and couldn't tell when it was missing after
+  waking. Now it can, and it switches the controller off and on again when that happens, as it already did on the Ally X and
+  the Xbox Allys. The original Ally also seems to switch its controller on by itself when it wakes. A game that Scarlett had
+  paused for the sleep misses that, and may then ignore the controller although it works in Scarlett. Such a game now gets
+  the controller reconnected once it runs again, on every Ally. Not tried on an Ally yet. Reported by Zpgttdorothy on
+  Discord.
+- **Lossless Scaling isn't restarted at a game's start when nothing needs to change.** For a game set to
+  scale when it starts, with frame generation chosen in Scarlett, Scarlett closed a Lossless Scaling that was already open
+  and started it again, even when its settings were right. With Auto Scale, the game could be scaled for about three seconds
+  before that stopped it. Scarlett now leaves it running. Tried with a stand-in only, not with the real Lossless Scaling. Reported by
+  Old_Bat_9125 on Reddit for Final Fantasy VII Rebirth; whether this was the cause there isn't known.
+- **Settings says when the watts you set in Scarlett aren't used.** While Armoury Crate or Legion Space controls performance,
+  Scarlett writes no power limit at all. **Settings → Performance** still let you choose Silent, Performance or Turbo there,
+  and that did nothing except replace the watts you had saved. **On battery** and **Plugged in** are now greyed out, name the
+  app that sets the power and say how to use Scarlett's watts. The question about handing control back says the same; it used
+  to promise that Scarlett switches that app's modes. Not tried on a handheld yet. Reported by J 0 X on Discord.
+- **After a sleep, the controller is reconnected once you have unlocked.** With Windows' lock screen on, Scarlett could
+  reconnect the controller for the resumed game while the lock screen was still in front. The game got nothing from it, and
+  Scarlett didn't try again. It now leaves the controller to the lock screen and reconnects it once, when the game is in
+  front. Games that ignore a controller that comes back still need a restart. Not tried on a handheld yet.
+- **It is easier to find how to close Scarlett.** Switch to desktop mode leaves Scarlett running in the background, but Quick
+  access never said so, nor where to close it. The question now does: open Quick access on the desktop and choose **System →
+  Close Scarlett**. In Quick access's **System** tab, the charge limit moved below **Power**, so that Close Scarlett is in view
+  without scrolling at the largest Interface size too. With games suspended, **Close Scarlett?** also says that they wait
+  until you open Scarlett again, and that they close without saving if you restart or shut down first. Not tried on a
+  handheld yet. Reported by Sami on Discord.
+- **Older Game Pass and Microsoft Store games show up in the library.** Scarlett recognised an Xbox game by a file that only
+  newer games have, so installed older ones such as Ori and the Blind Forest or Resident Evil 7 were missing. It now asks
+  Microsoft's store catalogue, once for each app you have from the Store, which of them are games, and remembers the answer.
+  That needs the internet but no sign-in, and ordinary apps such as Netflix stay out. A game you had already added by hand
+  stays as it is and isn't listed twice. Solitaire, which comes with Windows, is left out; you can still add it yourself.
+  Scarlett also recognises such a game in front now, for its menu, preset and play time. Not tried on a handheld yet.
+  Reported by heksesang on Reddit.
+- **Installed Steam demos and playtests are in the library.** Scarlett left them out, since Steam doesn't count them as games.
+  They now start, update and uninstall like your other Steam games, and stay apart from the full game: where Steam gives both
+  the same name, Scarlett adds "Demo" or "Playtest". One without artwork of its own gets the full game's. Demos you haven't
+  installed aren't listed. Not tried on a handheld yet. Reported by Vespira on Discord.
+- **Sort the Library by date added.** **Library → Sort and filter** has a new choice, **Date added**, with the newest games
+  first. Games you already have start with the date they were installed, and a game keeps its date when it is updated, moved
+  or installed again. Games you own but haven't installed come after the installed ones, by name. Recently played stays the
+  default. Not tried on a handheld yet. Suggested by JMHC on Reddit.
+- **Change a game's cover, banner and logo in one go.** **Options → Change artwork** closed after every picture you chose. It
+  now stays open, on the same kind of picture, and the one in use is marked **In use**. **LB** and **RB** go to the next kind,
+  also with a search you made, and **B** goes back as before. The first picture is always the game's **original** one, so you
+  can undo one kind without resetting the rest. If you choose another picture while a slow one still downloads, the last one
+  you chose counts. Not tried on a handheld yet. Suggested by CowpokeMorgan on Reddit.
+- **Steam games you don't own no longer fill the Library.** Scarlett listed every game Steam keeps pictures of on the PC, and
+  Steam keeps those for your Steam Family's games and for other accounts too. With 0.2.9.2 they could all show up at once as
+  if they were yours. When you are signed in to Steam in Scarlett with the account Steam uses, **All games** now has what Steam
+  says you own, what you have played on that account and what is installed. Free games and refunded ones you never played, and
+  games only another account on the PC owns, are left out until you install them. Without the sign-in, Scarlett can't tell
+  them apart and still lists them. Not tried with a real Steam Family yet. Reported by Cryptosporidium96 on Discord.
+- **Games from your Steam Family can be in the Library.** Turn on **Show Steam Family games** under **Settings → Library**,
+  and the games others in your Steam Family share with you are under **Library → All games** before you install them. They are
+  marked **Family library** on the game's page and in the Store, install like your own, and can still be bought. When there
+  are any, the switch is also in **Sort and filter** (X) there. It is off until you turn it on, and installed games always
+  show. This needs the Steam sign-in under **Settings → Accounts**. What Steam doesn't share stays out: free games, games
+  marked private and games their publisher keeps out. Not tried with a real Steam Family yet. Requested by Lightfire32 and
+  mrdmp1 on Reddit, the switch by Cryptosporidium96 on Discord.
+- **Emulated games by system.** **Library → Emulated** can open with a tile for each system instead of one long list: A opens
+  a system, B goes back, and **All emulated games** is the first tile. The systems follow the sorting you chose, and the search
+  looks through all emulated games, or through the system you are in. Games whose system Scarlett doesn't know are under
+  **Other systems**. It is off until you turn it on: X in **Library → Emulated**, under **Show**, or **Settings → Library →
+  Display**. If a game has the wrong system, **≡ Options → Platform** changes it; the game keeps its play time and its art. Not
+  tried on a handheld yet. Suggested by Migu on Discord.
+- **Experimental: Windows updates in Scarlett, beside Drivers.** **Settings → Updates and about → Windows updates** lists what
+  Windows Update offers this PC, on handhelds and desktops alike. Install one update or all of them with one administrator
+  prompt, while you go on using Scarlett. Optional and preview updates stand apart, are never part of **Install all** and are
+  never announced. New versions of Windows, and anything that asks you to accept terms, open in Windows Settings. Nothing
+  installs during a game, on battery, under 30% or on a metered connection, and games suspended in Quick Resume can stay
+  suspended. Scarlett doesn't change any of Windows' settings.
+- **Experimental: Scarlett asks before a restart that finishes Windows' updates, and never restarts by itself.** When one is
+  needed, also for updates Windows installed on its own, Home asks **Later**, **Update and restart** or **Update and shut
+  down**, at most once a day and only with no game running. The question names the suspended games that will close. Scarlett
+  closes them only after you say yes, and asks again if one doesn't close. Until the restart, **Restart** and **Shut down** in
+  the menu have a dot, and **Shut down** lets you choose with or without the updates. Turning off **Update messages** also turns
+  off this question and the messages. **Only the screens have been tried so far, with made-up updates.** A real update, its
+  progress and the restart haven't been tried on any device yet, so please tell us how it goes.
+- **Desktop controls stay off in RecompLauncher.** RecompLauncher works with the controller by itself, but Scarlett took it
+  for an ordinary desktop program and also used the controller as a mouse and keyboard there, so one press could do two
+  things. If you do want desktop controls in RecompLauncher, you can still turn them on there. This doesn't fix a controller
+  that RecompLauncher doesn't react to at all: see the next point. Not tried with the real RecompLauncher yet. Found while
+  looking into a report by Vespira on Discord.
+- **Experimental: for when the controller does nothing in RecompLauncher.** With the new switch on, Scarlett presses
+  RecompLauncher's own keys for the controller, in its desktop view and in Big Picture, also while Armoury Crate is in
+  control: the D-pad moves, A chooses and B goes back. In the desktop view, the sticks also point and scroll, RT clicks and
+  Menu opens Big Picture. It is off until you turn it on: **Settings → Desktop controls → Controller presses its keys**. Leave
+  it off if the controller already works in RecompLauncher, or each press counts twice. We don't know yet why the controller
+  does nothing there for some players, so this is **meant to help and may not solve it**. Not tried with the real
+  RecompLauncher or a controller yet, so please tell us how it goes. Reported by Vespira on Discord.
+- **Windows' administrator prompt comes up when a game needs it.** Some games, or launchers they go through, need administrator
+  rights, and Windows asks you first. It only shows that question at once for the program in front; for one in the background
+  it leaves a blinking button in the taskbar, and the full screen experience has no taskbar. You only saw the loading screen,
+  and the game never started. Scarlett now brings Windows' question to the front, says on the loading screen that Windows is
+  waiting for you, and doesn't give up meanwhile. After Yes the start goes on; after No, or no answer, you are back on the
+  game's page with the reason. The question is Windows' own, and only you can answer it: by touch, with a trackpad or mouse,
+  or on a keyboard, as the controller usually doesn't work there. An Epic game that needs these rights and has launch options
+  now starts through Epic's launcher, without the options. Not tried on a handheld yet. Reported by dionevirto and J 0 X on
+  Discord.
+- **A game's start is given up less often for no reason.** The loading screen ended after ten minutes, also while an update was
+  still running or a question waited for your answer; that time no longer counts. The time the PC sleeps doesn't count
+  either, so a start isn't ended the moment you wake it. One failed look at what is running no longer ends the start.
+- **Cancel stops a game that waits for another Steam account.** Pressing B while Steam was signing in to the game's own account
+  brought the game's page back, but the game started all the same.
+- **Y on the loading screen no longer shows Steam's "Launching..." window.** It has nothing to press. Y shows the newest window
+  that isn't only progress. None of these has been tried on a handheld yet.
+- **The loading screen keeps its place better while a game starts.** After a game had minimized itself once, launchers could
+  cover the loading screen for the rest of the start. It now has the right size again if the resolution changes during a
+  start, for example through a game's preset. A sign-in or another window that needs you is now offered while Epic is still
+  signing in or Steam changes accounts. A game that hands over to a launcher that was already open gets two minutes instead
+  of half a minute before Scarlett says it closed. Not tried on a handheld yet.
+- **Experimental: the loading screen says whether a Steam game's cloud saves are up to date.** Handy if you play on more than
+  one device. When you start a Steam game with Steam Cloud, a small line says "Cloud saves are up to date" once Steam has
+  compared them and goes on without a question. It also says when Steam couldn't check because it is offline, and when Steam
+  doesn't sync this game. If Steam has a question, you see its card as before; where Scarlett isn't sure, it says nothing.
+  After you close a game, you only hear about it if the saves didn't reach the cloud. Scarlett reads this in Steam's log: it
+  never syncs or changes a save, and no start or sleep waits for it. A game that comes back from Quick Resume isn't started
+  by Steam, so nothing is checked then. Not tried with a real game yet. Suggested by luxh on Reddit.
+- **Questions before a game starts look the same everywhere, and say more.** The loading screen now has one card for all of
+  them, with the options below each other: up and down choose, A answers. Steam's questions are named for what they are, for
+  example that your saves on this device and in the cloud differ, that another PC is still playing, or that a part of the
+  setup failed, with a line on what is at stake. You still answer them in Steam: Y shows it. Which version of a Steam game to
+  play is asked on the same card, before anything starts.
+- **An Epic game that doesn't start asks what to do.** If there is an update, you can install it or play the version you have.
+  Without a connection, you can play offline where Epic allows that for the game, or try again. If your sign-in has ended, the
+  card leads to it, and the game starts afterwards.
+- **Windows boxes with more than buttons are answered in their own window.** The loading screen used to repeat only the
+  buttons of a box, so a tick box or a license above them stayed out of sight. It now says that there is something to read,
+  tick or fill in, and Y shows the box. Newer Windows boxes, which had no text on the card, now show it. None of this has been
+  tried on a handheld yet.
+- **Experimental: leave the loading screen without stopping the game.** B on the loading screen now goes to Home, and the game
+  keeps starting. Its tile there says how long already, or that it needs you; **A** brings the loading screen back and **X**
+  cancels the start. Going to another program with Task View or Alt + Tab, or to another of Scarlett's screens, does the same.
+  When the game is up while you are on Home, it comes to the front; in another program you only get a notice. **Y** shows the
+  launcher at any moment, also when it asks nothing. With a keyboard, Y and Esc work on the loading screen too, and Enter and
+  the arrows while it has a question. Stable keeps B as Cancel. Not tried on a handheld yet.
+- **Choosing Legion Space or Armoury Crate turns it back on when it is switched off.** Both are switched off while Scarlett
+  has control. After Scarlett was deleted without giving control back and then installed again, Performance control said
+  Legion Space was in control, choosing it did nothing, and Legion L and Legion R stayed dead. Settings, first-run setup, the
+  menu and the Game Bar widget now say it is off, and choosing it turns it on, with one admin prompt. If you switched it off
+  on purpose, it stays off until you choose it. A Legion Go also shows the question the Allys already have when nothing
+  controls performance. The README has the repair for a Legion Go that Scarlett is already gone from. Not tried on a Legion Go
+  yet. Reported by nba_xrichyrnx on Discord.
+- **A game that doesn't start says why until you have seen it.** The reason used to show for a few seconds on the game's page.
+  It now stays on the loading screen, with **Try again** on A. If you went Home meanwhile (Experimental), the game's tile says
+  "Didn't start", and A there shows the reason.
+- **A start you cancelled is still watched for up to ten minutes.** Scarlett can't take back what Steam or another launcher was
+  already asked for. If the game comes up all the same, Scarlett says so and offers **Play** and **Close game**; until now you
+  weren't told, and Scarlett didn't come back when you closed it. Pressing Play again while it is on its way no longer sends a
+  second start. Neither has been tried on a handheld yet.
+- **The controller keeps working on the loading screen after a tap or click on it.** It could turn into a mouse there, with the
+  card of Desktop controls over the screen. On the Experimental channel the keyboard's keys keep working there too.
+- **Experimental: a quieter loading screen.** Only the art, the logo and what the start is at, with the screen's buttons at the
+  bottom right for touch too, and the option you are on in white. The bar shows only when Windows or a launcher says how far
+  it is, as with an update; before, it was a guess. From ten seconds on you see how long the start has taken. Themes with
+  their own layout keep it. Not tried on a handheld yet.
+- **Experimental: the loading screen knows how long a game usually takes.** After three starts of a game it says "usually about
+  25 seconds", and "longer than usual" after twice that. A start with an update, a question or a sleep in it doesn't count.
+  **☰** opens **Details**: each step with its time, the power limit, the game's preset and its last starts. The times stay on
+  this device. Not tried on a handheld yet.
+- **Experimental: answer some of Steam's questions on the loading screen.** When Steam couldn't sync your saves, another device
+  hasn't uploaded its save yet, another PC is still playing, a part of the setup failed, or a VR headset doesn't fit the game,
+  the card shows Steam's own words and options. It starts on Cancel, and your answer goes to Steam once. If Steam doesn't
+  take it within five seconds, the card says so and **Y** shows Steam. Licenses, keys, and which of two saves or controller
+  layouts to keep are still answered in Steam, and so is anything Scarlett can't read for certain. No real
+  question has been answered through it yet: it was tried on a made-up page, and on Steam's own buttons only by reading them.
+  Stable leaves all of them to Steam.
 
 ## 0.2.9.2 (2026-12-29)
 

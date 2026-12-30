@@ -258,6 +258,15 @@ namespace Scarlett.Surfaces
                 Glyph = "",
                 Invoke = () => OpenRename(g),
             });
+            // An emulated game's system: where it was found can say the wrong one, or none.
+            AddGameAction("platform", 520, g => g.Source == GameSource.Emulated, g => new PadRow
+            {
+                Label = L10n.Get("Platform"),
+                Detail = L10n.Get("PlatformForArtDescription"),
+                Glyph = "\uE7FC",
+                Value = () => PlatformName(EmuPlatforms.Get(g.Platform)),
+                Invoke = () => OpenPlatform(g),
+            });
             // One added by hand starts whatever was picked for it; picking again keeps the entry (name, art, play time).
             AddGameAction("changeProgram", 550, g => g.Source == GameSource.Manual, g => new PadRow
             {
@@ -379,10 +388,7 @@ namespace Scarlett.Surfaces
             {
                 yield return new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true };
                 if (g.Source == GameSource.Emulated)
-                {
-                    yield return new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name };
                     yield return new PadRow { Label = L10n.Get("Emulator"), Value = () => EmulatedLibrary.Describe(g), Detail = g.SourceId, PreviewDetail = g.SourceId };
-                }
                 yield return new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? RelativeTime.Ago(g.LastPlayed) : L10n.Get("Never") };
                 if (!g.IsApp) yield return new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") };
             }

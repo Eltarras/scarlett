@@ -56,6 +56,16 @@ namespace Scarlett.Tests
             Assert.Equal(Other, At(5, Window(Main, 0), Window(Other, 1, pid: 11, wait: 3)));
         }
 
+        [Fact]
+        public void AProgressWindowIsNeverOffered()
+        {
+            // Steam's "Launching..." comes up after its main window at every start; there is nothing to do in it.
+            var launching = Window(Other, 6) with { Progress = true };
+            Assert.Equal(Main, At(40, Window(Main, 0), launching));
+            Assert.Null(At(40, launching));
+            Assert.Null(At(10, Window(Main, 0), launching with { Wait = TimeSpan.FromSeconds(3) }));
+        }
+
         private static bool Went(params LaunchFront[] fronts)
         {
             var at = new LauncherSwitch();
@@ -87,6 +97,30 @@ namespace Scarlett.Tests
             Assert.False(Went(LaunchFront.Other, LaunchFront.Nothing, LaunchFront.Launcher));
             // The switcher closed on Scarlett or another program, and the launcher opened a window later.
             Assert.False(Went(LaunchFront.Switcher, LaunchFront.Other, LaunchFront.Launcher));
+        }
+
+        private static bool WentElsewhere(params LaunchFront[] fronts)
+        {
+            var at = new LauncherSwitch();
+            foreach (var front in fronts) Assert.False(at.Went(front) && at.WentElsewhere); // never both
+            return at.WentElsewhere;
+        }
+
+        [Fact]
+        public void AnotherProgramPickedInASwitcherIsThePlayerLeaving()
+        {
+            Assert.True(WentElsewhere(LaunchFront.Other, LaunchFront.Switcher, LaunchFront.Program));
+            Assert.True(WentElsewhere(LaunchFront.Switcher, LaunchFront.Nothing, LaunchFront.Program)); // between two windows
+        }
+
+        [Fact]
+        public void AProgramThatComesUpByItselfIsNot()
+        {
+            Assert.False(WentElsewhere(LaunchFront.Program));
+            Assert.False(WentElsewhere(LaunchFront.Other, LaunchFront.Program));
+            Assert.False(WentElsewhere(LaunchFront.Switcher, LaunchFront.Other, LaunchFront.Program)); // back to Scarlett first
+            Assert.False(WentElsewhere(LaunchFront.Switcher, LaunchFront.Program, LaunchFront.Program)); // told once
+            Assert.False(WentElsewhere(LaunchFront.Switcher, LaunchFront.Launcher));
         }
 
         [Fact]

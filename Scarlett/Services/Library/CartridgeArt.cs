@@ -30,6 +30,9 @@ namespace Scarlett.Services.Library
         internal static string DrawingPath(CartridgeTemplate template) =>
             Path.Combine(AppContext.BaseDirectory, "Assets", "Cartridges", template.Id + ".png");
 
+        /// <summary>The bundled picture of a system's tile (<see cref="EmulatedSystem.Id"/>), drawn by scripts/cartridges.py.</summary>
+        public static string SystemPicture(string system) => Path.Combine(AppContext.BaseDirectory, "Assets", "Systems", system + ".png");
+
         /// <summary>Draw the tile for a game and save it as a PNG.</summary>
         /// <param name="artFile">The game's art, or null to print its name on the label.</param>
         internal static void Render(CartridgeTemplate template, string title, string? artFile, string outputPng)
