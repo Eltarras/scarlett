@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Turn Armoury Crate back on as you close Scarlett.** While Scarlett controls performance, Armoury Crate is switched off, and
+  it stayed off after Scarlett was closed without a word about it. Now **Close Scarlett?** says so and has a second choice,
+  **Close and turn Armoury Crate back on** (one admin prompt). If you decline the prompt, Scarlett stays open and nothing
+  changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

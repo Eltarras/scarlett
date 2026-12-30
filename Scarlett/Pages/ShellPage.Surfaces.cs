@@ -474,6 +474,18 @@ namespace Scarlett.Pages
             if (!ThemePreview.Holds(PreviewGate.LeaveScarlett)) Services.DesktopMode.Quit();
         }
 
+        void IShellHost.GiveBackAndClose(Action close) => _controlSwitchFlow.GiveBackAndClose(close);
+
+        void IShellHost.AskCloseScarlett()
+        {
+            IShellHost host = this;
+            string question = L10n.Get("CloseScarlettQuestion");
+            if (ControlSwitchFlow.BackOnClose is not { } app) Confirm(PanelSide.Full, question, L10n.Get("CloseScarlett"), host.ExitToDesktop);
+            else
+                Confirm(PanelSide.Full, question + "\n\n" + ControlSwitchFlow.StaysOffText(app), L10n.Get("CloseScarlett"), host.ExitToDesktop,
+                    other: (ControlSwitchFlow.CloseAndTurnOnText(app), () => host.GiveBackAndClose(host.ExitToDesktop)));
+        }
+
         /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
         internal void ShowShellToast(string text, NoticeKind kind = NoticeKind.Info) => ShowToast(text, kind);
 

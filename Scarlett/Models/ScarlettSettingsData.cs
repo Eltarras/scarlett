@@ -414,6 +414,11 @@ namespace Scarlett.Models
         /// </summary>
         public string? DeviceControlApp { get; set; }
         /// <summary>
+        /// The device was given back to that app as Scarlett closed: the next start offers to take it again. Any switch of
+        /// control since, or the player choosing to keep the app, ends it.
+        /// </summary>
+        public bool ControlGivenBackOnClose { get; set; }
+        /// <summary>
         /// Ids of the control apps (ControlSoftware) the user keeps running beside whatever is in control, G-Helper for
         /// fans or lighting say: switches leave them alone. Never the maker's own. Replaced, never changed in place.
         /// </summary>

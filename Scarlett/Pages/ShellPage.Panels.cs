@@ -78,23 +78,27 @@ namespace Scarlett.Pages
 
         private void CloseAllPanels() => _panels.CloseAll();
 
-        private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null)
+        /// <param name="other">A second way to say yes, between the two.</param>
+        private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null, (string Label, Action Run)? other = null)
         {
             // Every question here comes before something that can't be undone (closing, removing, uninstalling, leaving
             // Scarlett): a theme preview doesn't ask it (docs/theme-packages.md, section 4).
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(side, title ?? L10n.Get("AreYouSure"), question, 360, settingsRows: inSettings);
-            p.List.SetRows(new[]
+            PadRow Yes(string label, Action run) => new()
             {
-                new PadRow { Label = yes, Glyph = "", Invoke = () =>
-                    {
-                        if (inSettings) p.Back?.Invoke();
-                        else CloseAllPanels();
-                        action();
-                    } },
-                new PadRow { Label = no ?? L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() },
-            }, inSettings ? 1 : 0);
+                Label = label, Glyph = "", Invoke = () =>
+                {
+                    if (inSettings) p.Back?.Invoke();
+                    else CloseAllPanels();
+                    run();
+                },
+            };
+            var rows = new List<PadRow> { Yes(yes, action) };
+            if (other is { } second) rows.Add(Yes(second.Label, second.Run));
+            rows.Add(new PadRow { Label = no ?? L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() });
+            p.List.SetRows(rows, inSettings ? rows.Count - 1 : 0);
             p.List.HoldTaps();
             PushSettingsPage(p, L10n.Get("Confirm"), question);
         }

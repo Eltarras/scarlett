@@ -8349,6 +8349,22 @@ Menu · M    Exibir · V</value>
     <value>Os botões do controle e o Acesso rápido param de funcionar até o Scarlett ser aberto de novo.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>O Armoury Crate continua desativado se você não o reativar.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Fechar e reativar o Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>Você o reativou ao fechar o Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>O Scarlett não vai perguntar de novo ao iniciar.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Área de trabalho</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

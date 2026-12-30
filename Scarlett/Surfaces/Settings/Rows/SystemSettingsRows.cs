@@ -189,7 +189,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow DesktopModeRow() => Host.DesktopModeRow == DesktopPowerRow.CloseOnly
             ? new PadRow { Label = L10n.Get("CloseScarlett"), Glyph = "\uE711", OpensPage = true, Detail = L10n.Get("CloseScarlettDescription"),
-                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlett"), Host.ExitToDesktop) }
+                Invoke = () => Host.AskCloseScarlett() }
             : new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("DesktopModeKeepsScarlettRunning2"),
                 Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), Host.ExitToDesktop) };
 

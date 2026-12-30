@@ -309,7 +309,7 @@ namespace Scarlett.Surfaces
         private Border? _menuDialog;
         private DateTime _menuLocalAt;
         // A question over the menu waiting for A / B ("force close this suspended game?", "restart the device?").
-        private (string Title, string Text, string Yes, Color? YesColor, Action Confirm)? _menuAsk;
+        private (string Title, string Text, string Yes, Color? YesColor, Action Confirm, (string Label, Action Run)? Other)? _menuAsk;
         private Border? _menuAskEl;
         // Gameplay clips on the Switch to cards: the highlighted card plays its clip.
         private readonly Dictionary<Border, (ImageBrush Brush, ClipSheet Sheet)> _menuSheets = new();
@@ -1593,10 +1593,11 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// A question over the menu: A runs <paramref name="confirm"/>, B cancels. <paramref name="text"/> may be empty;
         /// <paramref name="yesColor"/> marks a button that loses something (red), otherwise the button is white.
+        /// <paramref name="other"/> is a second way to say yes, on X.
         /// </summary>
-        private void AskInMenu(string title, string text, string yes, Action confirm, Color? yesColor = null)
+        private void AskInMenu(string title, string text, string yes, Action confirm, Color? yesColor = null, (string Label, Action Run)? other = null)
         {
-            _menuAsk = (title, text, yes, yesColor, confirm);
+            _menuAsk = (title, text, yes, yesColor, confirm, other);
             ShowMenuAsk();
             UiSound.Play(ElementSoundKind.Show);
         }
@@ -1618,8 +1619,10 @@ namespace Scarlett.Surfaces
             if (_menuAskEl != null) GameMenuOverlay.Children.Remove(_menuAskEl);
             _menuAskEl = null;
             if (_menuAsk is not { } ask) return;
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
+            // Three don't fit beside each other in every language.
+            var buttons = new StackPanel { Orientation = ask.Other == null ? Orientation.Horizontal : Orientation.Vertical, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
             buttons.Children.Add(DialogButton(PadButton.A, ask.Yes, true, ask.YesColor));
+            if (ask.Other is { } other) buttons.Children.Add(DialogButton(PadButton.X, other.Label, false));
             buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
@@ -1661,10 +1664,11 @@ namespace Scarlett.Surfaces
             if (_picker != null) { PickerInput(b); return; }
             if (_menuAsk is { } ask)
             {
-                if (b is not (PadButton.A or PadButton.B)) return;
+                if (b is not (PadButton.A or PadButton.B) && !(b == PadButton.X && ask.Other != null)) return;
                 _menuAsk = null;
                 ShowMenuAsk();
                 if (b == PadButton.A) { UiSound.Play(ElementSoundKind.Invoke); ask.Confirm(); }
+                else if (b == PadButton.X) { UiSound.Play(ElementSoundKind.Invoke); ask.Other?.Run(); }
                 else UiSound.Play(ElementSoundKind.GoBack);
                 return;
             }

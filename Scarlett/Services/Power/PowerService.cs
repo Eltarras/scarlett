@@ -585,6 +585,7 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.ScarlettPowerControl = scarlett;
             // With Scarlett in control: what it took the device from, so handing back goes there.
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
+            SettingsStore.Data.ControlGivenBackOnClose = false; // set after this by a switch that closes Scarlett
             SettingsStore.Save();
             Backend?.ControlChanged();
             if (access.Length > 0)
@@ -758,6 +759,7 @@ namespace Scarlett.Services.Power
                 DebugLogger.Log($"[Power] finishing the switch: {OemSoftware} is already off, Scarlett takes control");
                 // As a finished switch leaves it (SwitchAsync): handing back goes to the software the device was taken from.
                 SettingsStore.Data.DeviceControlApp = ControlOwner.Id;
+                SettingsStore.Data.ControlGivenBackOnClose = false;
                 SettingsStore.Data.ScarlettPowerControl = true;
                 SettingsStore.Save();
                 backend.ControlChanged();
