@@ -58,6 +58,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.CloudSaveStatus, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenButtons, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenLook, // after 0.2.9.2
+                ExperimentalFeature.LoadingScreenAnswers, // after 0.2.9.2
                 ExperimentalFeature.ControllerAsAppKeys, // after 0.2.9.2
             }, ExperimentalFeatures.All);
         }

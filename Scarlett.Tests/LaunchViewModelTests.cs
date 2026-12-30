@@ -51,6 +51,24 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "offered", "shown" }, new[] { LaunchViewModel.WindowOffered, LaunchViewModel.WindowShown });
         }
 
+        /// <summary>An option was picked, and the launcher hasn't shown yet that it got it: B and Y go on working, nothing else does.</summary>
+        [Fact]
+        public void NothingCanBePickedWhileAnAnswerIsOnItsWay()
+        {
+            var h = new Harness { WindowOffered = true, Leaves = true };
+            h.Relay(Dialog("Play anyway", "Cancel") with { Start = 1 });
+            Assert.Equal(1, h.Model.PromptIndex);
+            Assert.Equal(LaunchViewModel.Answer, h.Model.ActionFor(PadButton.A));
+            h.Relay(h.Prompt! with { OnItsWay = 0 });
+            foreach (var press in new[] { PadButton.A, PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right }) Assert.Null(h.Model.ActionFor(press));
+            foreach (var action in new[] { LaunchViewModel.Answer, LaunchViewModel.NextButton, LaunchViewModel.PreviousButton }) Assert.False(h.Model.Run(action));
+            h.Model.Pick(0);
+            Assert.Equal(1, h.Model.PromptIndex);
+            Assert.Empty(h.Pressed);
+            Assert.Equal(LaunchViewModel.ShowWindow, h.Model.ActionFor(PadButton.Y));
+            Assert.Equal(LaunchViewModel.GoHome, h.Model.ActionFor(PadButton.B));
+        }
+
         [Fact]
         public void XTakesTheOfferOfMouseControlsOnlyWhileItIsOnScreen()
         {

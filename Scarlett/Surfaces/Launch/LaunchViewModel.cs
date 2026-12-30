@@ -18,6 +18,9 @@ namespace Scarlett.Surfaces
         /// <summary>The last button is a tick box of the question ("Always start the one I pick"): it is switched, and answers nothing.</summary>
         public bool? Ticked { get; init; }
 
+        /// <summary>The option picked, while the launcher hasn't shown yet that it got it: it can be seen, and nothing can be picked.</summary>
+        public int? OnItsWay { get; init; }
+
         /// <summary>This button is the tick box.</summary>
         public bool IsTick(int button) => Ticked != null && button == Buttons.Count - 1;
     }
@@ -87,17 +90,17 @@ namespace Scarlett.Surfaces
 
             Act(PreviousButton, _ =>
             {
-                if (Prompt == null || PromptIndex <= 0) return false;
+                if (Prompt is null or { OnItsWay: not null } || PromptIndex <= 0) return false;
                 PromptIndex--;
                 return _press(PreviousButton);
             });
             Act(NextButton, _ =>
             {
-                if (Prompt is not { } prompt || PromptIndex >= prompt.Buttons.Count - 1) return false;
+                if (Prompt is not { OnItsWay: null } prompt || PromptIndex >= prompt.Buttons.Count - 1) return false;
                 PromptIndex++;
                 return _press(NextButton);
             });
-            Act(Answer, _ => Prompt is { Native: true } && PromptIndex >= 0 && _press(Answer));
+            Act(Answer, _ => Prompt is { Native: true, OnItsWay: null } && PromptIndex >= 0 && _press(Answer));
             Act(ShowWindow, _ => (Prompt is { Native: false } || _windowOffered()) && _press(ShowWindow));
             Act(BackToLoading, _ => _windowShown() && _press(BackToLoading));
             Act(MouseControls, _ => _mouseControlsOffered() && _press(MouseControls));
@@ -151,7 +154,7 @@ namespace Scarlett.Surfaces
         public void Pick(int button)
         {
             var before = Note();
-            if (Prompt is { } prompt && button >= 0 && button < Math.Max(1, prompt.Buttons.Count)) PromptIndex = button;
+            if (Prompt is { OnItsWay: null } prompt && button >= 0 && button < Math.Max(1, prompt.Buttons.Count)) PromptIndex = button;
             Tell(before);
         }
 
@@ -163,7 +166,7 @@ namespace Scarlett.Surfaces
         {
             bool shown = _windowShown();
             if (shown && button != PadButton.Y) return null;
-            var prompt = Prompt;
+            var prompt = Prompt is { OnItsWay: null } open ? open : null;
             return button switch
             {
                 // The buttons are below each other. A theme may have them side by side, as they were before: both ways move.
@@ -237,6 +240,6 @@ namespace Scarlett.Surfaces
 
         private static bool SamePrompt(LaunchPromptInfo? a, LaunchPromptInfo? b) =>
             a == null || b == null ? a == b
-                : a.Native == b.Native && a.Owner == b.Owner && a.Title == b.Title && a.Text == b.Text && a.Ticked == b.Ticked && a.Buttons.SequenceEqual(b.Buttons);
+                : a.Native == b.Native && a.Owner == b.Owner && a.Title == b.Title && a.Text == b.Text && a.Ticked == b.Ticked && a.OnItsWay == b.OnItsWay && a.Buttons.SequenceEqual(b.Buttons);
     }
 }
