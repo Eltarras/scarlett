@@ -7270,6 +7270,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>Tampilkan game emulasi dalam bentuk cartridges atau kotak disk platformnya. Jika dimatikan, game akan menampilkan sampul biasa seperti game lainnya.</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Game emulasi menurut sistem</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Pustaka → Emulasi dibuka dengan satu kotak untuk setiap sistem. Jika dimatikan, semua game emulasi tampil dalam satu daftar.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>Semua game emulasi</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Sistem lain</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>Semua sistem</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} sistem</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Cari game emulasi</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Cari di {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>Satu daftar</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>Menurut sistem</value>
+  </data>
   <data name="WaitingToStart" xml:space="preserve">
     <value>Menunggu untuk dimulai</value>
     <comment>ShellPage.GamePage.cs</comment>

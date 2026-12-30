@@ -30,6 +30,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **Emulated games by system.** **Library → Emulated** can open with a tile for each system instead of one long list: A opens
+  a system, B goes back, and **All emulated games** is the first tile. The systems follow the sorting you chose, and the search
+  looks through all emulated games, or through the system you are in. Games whose system Scarlett doesn't know are under
+  **Other systems**. It is off until you turn it on: X in **Library → Emulated**, under **Show**, or **Settings → Library →
+  Display**. If a game has the wrong system, **≡ Options → Platform** changes it; the game keeps its play time and its art. Not
+  tried on a handheld yet. Suggested by Migu on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 

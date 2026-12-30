@@ -82,7 +82,7 @@ Feeds:
 | `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows), `updates` and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `updates`, `downloads`, `hidden` (when something is hidden). |
 | `library.section` | The ID of the entry picked. |
 | `library.counts` | How many games or apps each entry lists, by ID. |
-| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Updates and Downloads list the updates and the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title). |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements), `icon` (each one's own icon alone with its name under it; Apps) or `system` (a drawing with a name and a number of games under it: Emulated's systems, while Settings → Library shows them; all emulated games come first, games of no known system and the Add tile last). The shape is the collection's (`library.collection`, covers unless it says icons), or `system` where it lists those. Updates and Downloads list the updates and the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title; a system has its name as the title, its number of games as the subtitle and its drawing as the art). |
 | `library.sort` | The sort: Recent, Alphabetical or Most played. |
 | `library.store` | The store the list is filtered to, or none. |
 | `library.stores` | The stores the filter offers. |
@@ -93,7 +93,7 @@ Actions:
 | --- | --- | --- | --- |
 | `library.section.previous`, `library.section.next` | | Move along the rail. | Yes |
 | `library.section.select` | place (int) | Pick an entry of the rail by its place. | No |
-| `library.open` | tile (a `library.tiles` item, or its tag) | Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game. | Yes |
+| `library.open` | tile (a `library.tiles` item, or its tag) | Open a tile: the game's page, its achievements, a system (the tiles are then its games; B goes back), Recent unlocks, or adding a game, app or emulated game. | Yes |
 | `library.sort.set` | sort | Sort the list. | Yes |
 | `library.store.set` | store, or none | Filter the list by store. | No |
 | `library.search` | text | Search the library. | No |

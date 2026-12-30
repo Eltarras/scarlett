@@ -2833,6 +2833,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>Show emulated games as their platform's cartridge or disc case. Off shows their cover art, like any other game.</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Emulated games by system</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Library → Emulated opens with a tile for each system. Off shows all emulated games in one list.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>All emulated games</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Other systems</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>All systems</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} systems</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Search emulated games</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Search {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>One list</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>By system</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>Which device is this?</value>
     <comment>OnboardingPage.xaml.cs</comment>

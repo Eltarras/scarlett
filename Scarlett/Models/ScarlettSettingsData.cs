@@ -724,6 +724,8 @@ namespace Scarlett.Models
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
+        /// <summary>Library → Emulated opens with a tile for each system instead of one list of every game.</summary>
+        public bool EmulatedBySystem { get; set; }
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>
         public List<CustomEmulator>? CustomEmulators { get; set; }
         public bool MinimalHomeUi { get; set; }

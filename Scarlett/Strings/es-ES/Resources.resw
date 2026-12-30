@@ -792,6 +792,36 @@
   <data name="RomMissing" xml:space="preserve"><value>Falta el archivo del juego: {0}</value></data>
   <data name="EmulatedCartridges" xml:space="preserve"><value>Cartuchos y cajas</value></data>
   <data name="EmulatedCartridgesDescription" xml:space="preserve"><value>Muestra los juegos emulados como el cartucho o la caja de disco de su plataforma. Desactivado muestra su portada, como cualquier otro juego.</value></data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Juegos emulados por sistema</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Biblioteca → Emulados se abre con una tarjeta para cada sistema. Desactivado muestra todos los juegos emulados en una sola lista.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>Todos los juegos emulados</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Otros sistemas</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>Todos los sistemas</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} sistemas</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Buscar en los juegos emulados</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Buscar en {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>Una sola lista</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>Por sistema</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve"><value>¿Qué dispositivo es este?</value></data>
   <data name="SETUP0OF1DeviceDetectedTitle" xml:space="preserve"><value>¿Cuál tienes?</value></data>
   <data name="SETUP0OF1DeviceDescription" xml:space="preserve"><value>Elige cómo juegas. Scarlett funciona con un portátil de juego o con un mando en una tele.</value></data>

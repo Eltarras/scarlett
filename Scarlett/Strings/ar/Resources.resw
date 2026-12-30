@@ -2832,6 +2832,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>عرض ألعاب المحاكاة على شكل خرطوشة منصتها أو علبة أقراصها. عند الإيقاف يظهر غلافها مثل أي لعبة أخرى.</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>ألعاب المحاكاة حسب النظام</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>يفتح قسم المحاكاة في المكتبة على بطاقة لكل نظام. عند الإيقاف تظهر كل ألعاب المحاكاة في قائمة واحدة.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>كل ألعاب المحاكاة</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>أنظمة أخرى</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>كل الأنظمة</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} نظام</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>البحث في ألعاب المحاكاة</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>البحث في {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>قائمة واحدة</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>حسب النظام</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>ما هذا الجهاز؟</value>
     <comment>OnboardingPage.xaml.cs</comment>

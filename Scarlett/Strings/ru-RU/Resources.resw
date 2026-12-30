@@ -2845,6 +2845,36 @@
     <value>Показывать эмулированные игры в виде картриджа или футляра диска их платформы. При выключении — обложка, как у обычных игр.</value>
     <comment></comment>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Эмулированные игры по системам</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Библиотека → Эмуляция открывается с плиткой для каждой системы. При выключении все эмулированные игры показаны одним списком.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>Все эмулированные игры</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Другие системы</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>Все системы</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>Системы: {0}</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Поиск в эмулированных играх</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Поиск: {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>Одним списком</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>По системам</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>Какое у вас устройство?</value>
     <comment>OnboardingPage.xaml.cs</comment>

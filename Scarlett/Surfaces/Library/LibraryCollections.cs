@@ -59,6 +59,15 @@ namespace Scarlett.Surfaces
                 return new LibraryListing(tiles, shown.Count);
             }
 
+            // The emulated games' systems: all their games first, the systems, and Add last.
+            LibraryListing Systems(List<EmulatedSystem> systems, int games)
+            {
+                var tiles = new List<LibraryTile>(systems.Count + 2) { new(new EmulatedSystem(EmulatedSystems.All, text("AllEmulatedGames"), games)) };
+                tiles.AddRange(systems.Select(system => new LibraryTile(system)));
+                tiles.Add(new LibraryTile(LibraryViewModel.AddEmulatedTag));
+                return new LibraryListing(tiles, games) { Shape = LibraryTileShape.System };
+            }
+
             registry.Add(point, LibraryViewModel.Installed, new LibraryCollection(() => text("Installed"),
                 Listed(LibraryViewModel.Installed, query => Games(query, false)),
                 Counted(LibraryViewModel.Installed, () => entries().Count(LibraryCatalog.InInstalledView)), Sorted: true), order: 0);
@@ -67,14 +76,20 @@ namespace Scarlett.Surfaces
                 Listed(LibraryViewModel.AllGames, query => Games(query, true)),
                 Counted(LibraryViewModel.AllGames, () => entries().Count(e => !e.Emulated)), Sorted: true), order: 100);
 
-            // Emulated games come from no store: the store filter doesn't narrow them.
+            // Emulated games come from no store: the store filter doesn't narrow them. Asked for its systems, it lists a tile
+            // for each once there are two (one system's games need no tile in front of them); asked for one, its games.
             registry.Add(point, LibraryViewModel.Emulated, new LibraryCollection(() => text("Emulated"),
                 Listed(LibraryViewModel.Emulated, query =>
                 {
-                    var shown = LibraryCatalog.FilterAndSort(
-                        entries().Where(e => e.Emulated), query.Search, true, null, query.Sort, secondsPlayed).ToList();
+                    var asked = entries().Where(e => e.Emulated);
+                    bool bySystem = query.System == LibraryViewModel.SystemTiles;
+                    bool oneSystem = query.System != null && !bySystem;
+                    if (oneSystem) asked = asked.Where(e => EmulatedSystems.Of(e) == query.System);
+                    var shown = LibraryCatalog.FilterAndSort(asked, query.Search, true, null, query.Sort, secondsPlayed).ToList();
+                    if (bySystem && EmulatedSystems.Group(shown, query.Sort, secondsPlayed, text("OtherSystems")) is { Count: > 1 } systems)
+                        return Systems(systems, shown.Count);
                     var tiles = shown.Select(e => new LibraryTile(e)).ToList();
-                    if (query.Search.Length == 0) tiles.Add(new LibraryTile(LibraryViewModel.AddEmulatedTag));
+                    if (query.Search.Length == 0 && !oneSystem) tiles.Add(new LibraryTile(LibraryViewModel.AddEmulatedTag));
                     return new LibraryListing(tiles, shown.Count);
                 }),
                 Counted(LibraryViewModel.Emulated, () => entries().Count(e => e.Emulated)), Sorted: true), order: 200);

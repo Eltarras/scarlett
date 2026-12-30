@@ -2832,6 +2832,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>Mostra jogos emulados como o cartucho ou o estojo de disco da plataforma. Desativado mostra a capa, como nos outros jogos.</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Jogos emulados por sistema</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Biblioteca → Emulados abre com um bloco para cada sistema. Desativado mostra todos os jogos emulados em uma única lista.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>Todos os jogos emulados</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Outros sistemas</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>Todos os sistemas</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} sistemas</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Buscar nos jogos emulados</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Buscar em {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>Uma única lista</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>Por sistema</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>Que dispositivo é este?</value>
     <comment>OnboardingPage.xaml.cs</comment>

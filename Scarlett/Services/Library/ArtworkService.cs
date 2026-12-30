@@ -639,6 +639,17 @@ namespace Scarlett.Services.Library
 
         private static void RequestFailed() => Interlocked.Increment(ref _failedRequests);
 
+        /// <summary>Art this game had none of is looked for again (an emulated game given another system: it is looked for under that).</summary>
+        public static void ForgetMisses(Game game)
+        {
+            foreach (var kind in Enum.GetValues<ArtKind>())
+            {
+                string file = CachePath(game, kind);
+                TryDelete(file + ".miss");
+                TryDelete(file + Settled);
+            }
+        }
+
         public static void ClearMisses()
         {
             foreach (var f in Directory.EnumerateFiles(CacheDir, "*.miss")) TryDelete(f);

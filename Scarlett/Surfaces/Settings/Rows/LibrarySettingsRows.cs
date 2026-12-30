@@ -301,6 +301,10 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("EmulatedCartridgesDescription"),
                     IsOn = () => !d.HideEmulatedCartridges,
                     Adjust = _ => { d.HideEmulatedCartridges = !d.HideEmulatedCartridges; Saved(nameof(d.HideEmulatedCartridges)); } },
+                new() { Label = L10n.Get("EmulatedBySystem"), Glyph = "\uF0E2",
+                    Detail = L10n.Get("EmulatedBySystemDescription"),
+                    IsOn = () => d.EmulatedBySystem,
+                    Adjust = _ => { d.EmulatedBySystem = !d.EmulatedBySystem; Saved(nameof(d.EmulatedBySystem)); } },
             ];
         }
 
