@@ -13639,7 +13639,7 @@ X / Y · X / Y
     <comment>StreamingSettingsRows.Pcs.cs, PcHostStreams.cs — a paired PC's Scarlett Host is too old; {0} is the PC's name</comment>
   </data>
   <data name="Version0Size1Mb" xml:space="preserve">
-    <value>{0} · {1} م.ب</value>
+    <value>{0} ({1} م.ب)</value>
     <comment>StreamingSettingsRows.Host.cs — the download's version number and size, in megabytes</comment>
   </data>
   <data name="GetScarlettHostForYourPc" xml:space="preserve">
