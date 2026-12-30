@@ -29,8 +29,6 @@ namespace Scarlett.Services
         private readonly HashSet<IntPtr> _standInsBefore = new();
         private HashSet<uint> _running = new();
         private IntPtr _window;
-        private DateTime? _since;
-        private TimeSpan _waited;
 
         internal AdminPrompt()
         {
@@ -48,9 +46,6 @@ namespace Scarlett.Services
 
         /// <summary>Windows waits for the player's answer.</summary>
         internal bool Waiting => _watch.Waiting;
-
-        /// <summary>How long the launch has waited for the player's answers: no fault of the game's.</summary>
-        internal TimeSpan Waited => _waited + (DateTime.UtcNow - _since ?? TimeSpan.Zero);
 
         /// <summary>The player said No, or the prompt ran out: nothing started after it.</summary>
         internal bool NotAllowed => _watch.NotAllowed(DateTime.UtcNow);
@@ -74,16 +69,9 @@ namespace Scarlett.Services
             // It has the screen: by itself, or since it was brought forward.
             if (_watch.Waiting && (!OnPlayersDesktop() || (_window != IntPtr.Zero && GetForegroundWindow() == _window))) _watch.Shown();
             if (_watch.Waiting && !was)
-            {
-                _since = now;
                 DebugLogger.Log("[Launch] Windows asks for administrator permission");
-            }
             else if (was && !_watch.Waiting)
-            {
-                _waited += now - _since ?? TimeSpan.Zero;
-                _since = null;
                 DebugLogger.Log("[Launch] Windows' administrator prompt is gone");
-            }
         }
 
         /// <summary>Whether Windows left the prompt in the background and it is time to bring it forward (<see cref="AdminPromptWatch.BringForward"/>).</summary>

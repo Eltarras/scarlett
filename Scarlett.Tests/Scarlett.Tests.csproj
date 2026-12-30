@@ -90,6 +90,8 @@
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
     <Compile Include="../Scarlett/Services/LauncherWindows.cs" Link="Services/LauncherWindows.cs" />
     <Compile Include="../Scarlett/Services/LaunchClock.cs" Link="Services/LaunchClock.cs" />
+    <Compile Include="../Scarlett/Services/LaunchPlace.cs" Link="Services/LaunchPlace.cs" />
+    <Compile Include="../Scarlett/Services/LaunchPlacement.cs" Link="Services/LaunchPlacement.cs" />
     <Compile Include="../Scarlett/Services/LaunchTiming.cs" Link="Services/LaunchTiming.cs" />
     <Compile Include="../Scarlett/Services/AdminPromptWatch.cs" Link="Services/AdminPromptWatch.cs" />
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />
