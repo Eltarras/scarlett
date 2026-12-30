@@ -50,7 +50,7 @@ namespace Scarlett.Surfaces
         public required Border GpDlCancel;
         public required Grid GpLaunch;
         /// <summary>The art's shade from the left, behind the page's text.</summary>
-        public required Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade;
+        public required Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade, GpArtFade;
         /// <summary>The Performance strip's place (GamePageSurface.Performance.cs builds what is in it).</summary>
         public required StackPanel GpPerformance;
         /// <summary>The times to beat's place (GamePageSurface.Times.cs builds what is in it).</summary>
@@ -200,6 +200,7 @@ namespace Scarlett.Surfaces
         private Border GpDlCancel => _ui.GpDlCancel;
         private Grid GpLaunch => _ui.GpLaunch;
         private Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade => _ui.GpSideShade;
+        private Microsoft.UI.Xaml.Shapes.Rectangle GpArtFade => _ui.GpArtFade;
         private Grid GpTimes => _ui.GpTimes;
         private StackPanel GpAbout => _ui.GpAbout;
         private StackPanel GpMediaBlock => _ui.GpMediaBlock;
@@ -502,12 +503,13 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The banner sits across the top of the page as it does on Home, at the same size, instead of being stretched
-        /// over the whole page (which showed only its middle, zoomed in). The loading screen is this page too.
+        /// over the whole page (which showed only its middle, zoomed in). The loading screen is this page too; in its
+        /// quieter look (Experimental) the art does fill the screen, as there is nothing below it but the text.
         /// </summary>
         private void FitArt()
         {
             double width = GamePageOverlay.ActualWidth, height = GamePageOverlay.ActualHeight;
-            if (width > 0 && height > 0) GpArtHost.Height = BannerFit.Height(width, height);
+            if (width > 0 && height > 0) GpArtHost.Height = _quiet ? height : BannerFit.Height(width, height);
         }
 
         /// <summary>
@@ -1139,22 +1141,22 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A question is on the loading screen: its card needs the room of the line under the title ("Last played …").</summary>
-        public void MakeRoomForCard(bool card) => GpStatus.Visibility = card ? Visibility.Collapsed : Visibility.Visible;
+        public void MakeRoomForCard(bool card) => GpStatus.Visibility = card || _quiet ? Visibility.Collapsed : Visibility.Visible;
 
         /// <summary>The loading screen gave up or was cancelled: back to the page.</summary>
         public void ShowPageAgain()
         {
             GpLaunch.Visibility = Visibility.Collapsed;
             GpBackText.Text = _host.BackLabel;
-            MakeRoomForCard(false);
             BeQuiet(false);
+            MakeRoomForCard(false);
             ShowDetails(true);
             Refresh();
         }
 
         private bool _quiet;
 
-        /// <summary>The page's own marks (Back, where the game is installed) step aside, and the art shows further to the left.</summary>
+        /// <summary>The page's own marks (Back, where the game is installed, when it was last played) step aside, and the art fills the screen.</summary>
         private void BeQuiet(bool quiet)
         {
             if (quiet == _quiet) return;
@@ -1163,6 +1165,9 @@ namespace Scarlett.Surfaces
             GpBack.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
             GpChips.Opacity = quiet ? 0 : 1; // the logo below it keeps its place
             GpSideShade.Opacity = quiet ? 0.45 : 1;
+            GpArtFade.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
+            FitArt();
+            MakeRoomForCard(false);
             GpHints.Spacing = quiet ? 10 : 20;
         }
 
