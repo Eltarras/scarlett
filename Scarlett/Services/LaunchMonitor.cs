@@ -321,8 +321,6 @@ namespace Scarlett.Services
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
-            // Steam's progress window isn't offered, and it says that Steam is at work.
-            if (_steamProgress) _lastNewsAt = DateTime.UtcNow;
             if (gameWindow != IntPtr.Zero)
             {
                 // Wait a beat once the window shows so we don't reveal a half-drawn splash.
@@ -352,7 +350,8 @@ namespace Scarlett.Services
             // An update or a question takes as long as it takes.
             _clock.Hold(updating || _progressDialog != null || SteamAsks != SteamQuestion.None || prompt is { Native: true });
             // Battle.net is still coming up and hasn't been asked for the game yet: its minute starts after that.
-            if (updating || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
+            // Steam's progress window isn't offered to the player, and it says that Steam is at work.
+            if (updating || _steamProgress || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
 
             // Nothing of the game after a while, but the Xbox app is there: Xbox sent the launch to the game's page in the
             // app instead of starting it (seen for every Xbox game on one Xbox Ally X with the new Xbox app), and the page
