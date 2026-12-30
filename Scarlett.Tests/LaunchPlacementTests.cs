@@ -109,6 +109,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OnlyAStartThePlayerLeftIsStillWatched()
+        {
+            Assert.True(LaunchTable.StillWatched(asked: true, LaunchEnd.Left, app: false));
+            Assert.False(LaunchTable.StillWatched(asked: false, LaunchEnd.Left, app: false)); // cancelled before anything was asked for
+            Assert.False(LaunchTable.StillWatched(asked: true, LaunchEnd.Left, app: true));
+            foreach (var end in new[] { LaunchEnd.Up, LaunchEnd.Failed, LaunchEnd.NoWindow })
+                Assert.False(LaunchTable.StillWatched(asked: true, end, app: false));
+        }
+
+        [Fact]
         public void AStartCoversEverythingAndItsEndLeavesNothingBehind()
         {
             _screen.Open();

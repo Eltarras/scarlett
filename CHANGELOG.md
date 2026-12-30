@@ -181,6 +181,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   on purpose, it stays off until you choose it. A Legion Go also shows the question the Allys already have when nothing
   controls performance. The README has the repair for a Legion Go that Scarlett is already gone from. Not tried on a Legion Go
   yet. Reported by nba_xrichyrnx on Discord.
+- **A game that doesn't start says why until you have seen it.** The reason used to show for a few seconds on the game's page.
+  It now stays on the loading screen, with **Try again** on A. If you went Home meanwhile (Experimental), the game's tile says
+  "Didn't start", and A there shows the reason.
+- **A start you cancelled is still watched for up to ten minutes.** Scarlett can't take back what Steam or another launcher was
+  already asked for. If the game comes up all the same, Scarlett says so and offers **Play** and **Close game**; until now you
+  weren't told, and Scarlett didn't come back when you closed it. Pressing Play again while it is on its way no longer sends a
+  second start. Neither has been tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 

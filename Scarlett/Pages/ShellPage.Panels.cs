@@ -6,6 +6,7 @@ using Scarlett.Surfaces;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Pages
 {
@@ -97,6 +98,15 @@ namespace Scarlett.Pages
             }, inSettings ? 1 : 0);
             p.List.HoldTaps();
             PushSettingsPage(p, L10n.Get("Confirm"), question);
+        }
+
+        /// <summary>Says something and offers what to do about it, the first one picked. B leaves it at that.</summary>
+        private void Offer(string title, string text, params (string Label, Action Do)[] choices)
+        {
+            var p = new PadPanel(PanelSide.Full, title, text, 360);
+            p.List.SetRows(choices.Select(c => new PadRow { Label = c.Label, Glyph = "", Invoke = () => { CloseAllPanels(); c.Do(); } }).ToArray());
+            p.List.HoldTaps();
+            _panels.Push(p);
         }
     }
 }

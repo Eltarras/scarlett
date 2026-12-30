@@ -75,6 +75,7 @@ namespace Scarlett.Tests
         [InlineData("Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "if (!auto ||", "return;", "_host.Launching")]
         [InlineData("Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "if (!unfinished ||", "return;", "_host.Launching")]
         [InlineData("Scarlett/Pages/ShellPage.Surfaces.cs", "internal bool LaunchUnderWay =>", ";", "_launch.Starting")]
+        [InlineData("Scarlett/Surfaces/Launch/LaunchSurface.cs", "public bool Starting =>", ";", "Failed: false")] // a tile that says "Didn't start" holds nothing up
         [InlineData("Scarlett/Pages/ShellPage.Surfaces.cs", "bool IShellHost.Launching =>", ";", "LaunchUnderWay")]
         public void WhatMustNotCutAStartShortWaitsForItBehindHomeToo(string file, string from, string to, string asks)
         {

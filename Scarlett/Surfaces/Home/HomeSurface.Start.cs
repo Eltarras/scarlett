@@ -22,12 +22,15 @@ namespace Scarlett.Surfaces
         private Border? _startBadge, _cancelBadge;
         private DispatcherQueueTimer? _startTimer;
 
+        /// <summary>X on the tile: the start is cancelled, or the word that it failed goes.</summary>
+        private static string CancelLabel => L10n.Get(OngoingStart.Current is { Failed: true } ? "Dismiss" : "CancelStart");
+
         private static string StartText() => OngoingStart.Current is { } start ? HomeFeed.StartBadge(start) : L10n.Get("Starting");
 
         /// <summary>The tile's two badges: how the start stands at the top, "X Cancel start" at the bottom while the tile is picked.</summary>
         private void AddStartBadges(HomeTile tile, Canvas root)
         {
-            bool needs = OngoingStart.Current?.NeededBy != null;
+            bool needs = OngoingStart.Current is { NeededBy: not null } or { Failed: true };
             _startTile = tile;
             _startBadge = tile.Badge = StateBadge(needs ? "\uE7BA" : "\uE768", needs ? Palette.Warning : Palette.Text, StartText(), _tileScale);
             root.Children.Add(_startBadge);
@@ -42,7 +45,7 @@ namespace Scarlett.Surfaces
                     Children =
                     {
                         PadPanel.Glyph("X"),
-                        new TextBlock { Text = L10n.Get("CancelStart"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold,
+                        new TextBlock { Text = CancelLabel, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold,
                             Foreground = new SolidColorBrush(Palette.Text), VerticalAlignment = VerticalAlignment.Center },
                     },
                 },
@@ -95,7 +98,7 @@ namespace Scarlett.Surfaces
         /// <summary>The seconds on the tile and in the hero's line: only while Home is what the player looks at.</summary>
         private void FollowStart()
         {
-            bool counts = _homePresenting && OngoingStart.Current is { NeededBy: null };
+            bool counts = _homePresenting && OngoingStart.Current is { NeededBy: null, Failed: false };
             if (!counts) { _startTimer?.Stop(); return; }
             if (_startTimer == null)
             {
