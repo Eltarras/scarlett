@@ -48,7 +48,13 @@ namespace Scarlett.Surfaces
         {
             try
             {
-                _surface ??= new GameSurfaceWindow();
+                if (_surface == null)
+                {
+                    _surface = new GameSurfaceWindow();
+                    // A tap or click on it puts it in front all the same. It is Scarlett then, not a dialog: otherwise the
+                    // controller would work as a mouse on it.
+                    ScarlettScreens.Add(_surface.Handle);
+                }
                 _pageIndex = _root.Children.IndexOf(_page);
                 _root.Children.RemoveAt(_pageIndex);
                 _surface.Content = _page;

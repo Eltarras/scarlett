@@ -42,6 +42,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   either, so a start isn't ended the moment you wake it. One failed look at what is running no longer ends the start.
 - **Cancel stops a game that waits for another Steam account.** Pressing B while Steam was signing in to the game's own account
   brought the game's page back, but the game started all the same.
+- **The controller keeps working on the loading screen after a tap or click on it.** It could turn into a mouse there, with the
+  card of Desktop controls over the screen.
 - **Y on the loading screen no longer shows Steam's "Launching..." window.** It has nothing to press. Y shows the newest window
   that isn't only progress. None of these has been tried on a handheld yet.
 - **The loading screen keeps its place better while a game starts.** After a game had minimized itself once, launchers could
