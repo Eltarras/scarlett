@@ -100,7 +100,9 @@ namespace Scarlett.Controls
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
         /// <summary>A name shown for want of a cover stays above the store icons in the corner, which covered its end.</summary>
         public Thickness TitleMargin => new(10, 10, 10, StoreVisibility0 == Visibility.Visible ? 38 : 10);
-        public Visibility TitleVisibility => Shaped && _art != null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility TitleVisibility => (Shaped || TitleWithoutArtOnly) && _art != null ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>The name goes once the art is in: for art shown whole, or see-through (a logo), which doesn't cover it.</summary>
+        internal bool TitleWithoutArtOnly { get; init; }
         private string _badge = "";
         public string Badge
         {
@@ -113,6 +115,21 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(BadgeVisibility)));
             }
         }
+        private bool _marked;
+        /// <summary>The badge in the accent colour: the one tile among the others that is in use.</summary>
+        public bool Marked
+        {
+            get => _marked;
+            set
+            {
+                if (_marked == value) return;
+                _marked = value;
+                PropertyChanged?.Invoke(this, new(nameof(BadgeSurface)));
+                PropertyChanged?.Invoke(this, new(nameof(BadgeInk)));
+            }
+        }
+        public Brush BadgeSurface => _marked ? Palette.SharedPaint(Palette.Accent) : Palette.SharedPaintAlpha(Palette.Shade, 217);
+        public Brush BadgeInk => Palette.SharedPaint(_marked ? Palette.TextOnAccent : Palette.Text);
         private bool _hasUpdate;
         /// <summary>A cover's mark for a game with an update.</summary>
         public bool HasUpdate
@@ -162,9 +179,8 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(Art)));
                 if (shown == (value != null)) return;
                 if (Shape == CoverTileShape.Icon) PropertyChanged?.Invoke(this, new(nameof(IconMarkVisibility)));
-                if (!Shaped) return;
-                PropertyChanged?.Invoke(this, new(nameof(Surface)));
-                PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+                if (Shaped || TitleWithoutArtOnly) PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+                if (Shaped) PropertyChanged?.Invoke(this, new(nameof(Surface)));
             }
         }
 

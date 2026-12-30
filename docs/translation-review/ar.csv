@@ -2719,3 +2719,6 @@ ScarlettControlsButtonsX20Description,"Scarlett’s controller maps apply, with 
 ArmouryCrateControlsButtonsX20Description,"While Armoury Crate has performance control, Scarlett leaves M1 and M2 to it. Scarlett’s controller maps, per-game maps and keys do nothing then. They are kept for when you switch back.",عندما يتحكم Armoury Crate في الأداء، يترك له Scarlett الزرين M1 وM2. عندها لا تعمل خرائط وحدة التحكم في Scarlett ولا خرائط كل لعبة ولا المفاتيح. وتبقى محفوظة لحين عودتك.,"as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's",
 DateAdded,Date added,تاريخ الإضافة,LibrarySurface.cs — Sort and filter,
 ByWhenAGameWasFirstInstalledOrAdded,"By when a game was first installed or added, newest first",حسب تاريخ تثبيت اللعبة أو إضافتها لأول مرة، الأحدث أولاً,LibrarySurface.cs — Sort and filter,
+ArtworkInUse,In use,قيد الاستخدام,"on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.",
+ArtworkOriginal,Original,الأصلية,on the picture a game has without a choice by the player. Keep it short.,
+ArtworkOwn,My own image,صورتي,"on a picture of the player's own, chosen with 'Use my own image'. Keep it short.",
