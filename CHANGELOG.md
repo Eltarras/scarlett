@@ -116,6 +116,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the menu have a dot, and **Shut down** lets you choose with or without the updates. Turning off **Update messages** also turns
   off this question and the messages. **Only the screens have been tried so far, with made-up updates.** A real update, its
   progress and the restart haven't been tried on any device yet, so please tell us how it goes.
+- **Desktop controls stay off in RecompLauncher.** RecompLauncher works with the controller by itself, but Scarlett took it
+  for an ordinary desktop program and also used the controller as a mouse and keyboard there, so one press could do two
+  things. If you do want desktop controls in RecompLauncher, you can still turn them on there. This doesn't fix a controller
+  that RecompLauncher doesn't react to at all; we are still looking into that. Not tried with the real RecompLauncher yet.
+  Found while looking into a report by Vespira on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
