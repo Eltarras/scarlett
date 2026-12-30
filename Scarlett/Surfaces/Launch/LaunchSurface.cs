@@ -304,7 +304,7 @@ namespace Scarlett.Surfaces
                     ShowTime(start, held);
                     ShowCloudSaves(monitor.CloudSaves);
                     if (GpCloudText.Text != cloudStep) NoteStep(start, cloudStep = GpCloudText.Text);
-                    NoteStep(start, _model.Prompt is { Title.Length: > 0 } asks ? asks.Title : stage.Text);
+                    NoteStep(start, _model.Prompt != null && GpPromptTitle.Text.Length > 0 ? GpPromptTitle.Text : stage.Text); // a question by its heading
                     var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
                     if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
 
