@@ -76,6 +76,13 @@ namespace Scarlett.Services
         public static bool Counts(LaunchDoing doing) => doing is not (LaunchDoing.Updating or LaunchDoing.NeedsYou);
 
         /// <summary>
+        /// A start that was cancelled is looked after a while longer: what a store was asked for can't be taken back. Not an
+        /// app, which has nothing to come back to, nor one that was cancelled before anything was asked for.
+        /// </summary>
+        /// <param name="asked">The store, or the game's program, was started.</param>
+        public static bool StillWatched(bool asked, LaunchEnd end, bool app) => asked && end == LaunchEnd.Left && !app;
+
+        /// <summary>
         /// The game's window comes to the front once it is up: from the loading screen, and from Home, where the player waits
         /// for it. In another program it doesn't; a notice says that it is up.
         /// </summary>

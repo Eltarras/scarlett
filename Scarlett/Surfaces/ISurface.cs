@@ -191,6 +191,9 @@ namespace Scarlett.Surfaces
         /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
         void Confirm(PanelSide side, string question, string yes, Action action);
 
+        /// <summary>Says something and offers what to do about it, the first one picked. B leaves it at that.</summary>
+        void Offer(string title, string text, params (string Label, Action Do)[] choices);
+
         /// <summary>
         /// A notification at the top of the screen, over a game or Scarlett (<see cref="ShellNotice"/>). How long it stays
         /// follows its kind (<see cref="NoticeRules"/>): <see cref="NoticeKind.Working"/> stays until the next notification

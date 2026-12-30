@@ -40,6 +40,14 @@ namespace Scarlett.Surfaces
         private void GoHome()
         {
             if (_start is not { } start) return;
+            if (start.Failed)
+            {
+                // Read, and nothing goes on: the tile is the game's again.
+                _start = null;
+                _launching = false;
+                _host.ShowOnHome(start.Game);
+                return;
+            }
             Leave(home: true, "the player went Home");
             _host.ShowOnHome(start.Game);
             if (SettingsStore.Data.KeepsStartingTold >= Tells) return;
@@ -51,7 +59,9 @@ namespace Scarlett.Surfaces
         /// <summary>Scarlett goes to another of its screens while a game starts: the start goes on.</summary>
         public void StepAside()
         {
-            if (_launching && Leaves) Leave(home: true, "another screen opens");
+            if (!_launching || !Leaves) return;
+            if (_start is { Failed: true }) (_start, _launching) = (null, false);
+            else Leave(home: true, "another screen opens");
         }
 
         /// <summary>The loading screen goes and the start goes on. A question it shows waits on the tile.</summary>
@@ -153,11 +163,16 @@ namespace Scarlett.Surfaces
         private void ShowLauncher()
         {
             if (_start is not { } start) return;
-            if (_monitor?.ShownLaunchers.FirstOrDefault() is { } shown) { ShowPendingWindow(shown); return; }
+            if (_monitor?.ShownLaunchers.FirstOrDefault() is { } shown)
+            {
+                if (start.Failed) LaunchMonitor.BringToFront(shown.Hwnd); // nothing covers it any more
+                else ShowPendingWindow(shown);
+                return;
+            }
             // Steam is the only client whose own address for this has been tried.
-            if (start.Game.Source != GameSource.Steam || _asked != null) { TellNoLauncher(); return; }
+            if (start.Game.Source != GameSource.Steam || (_asked != null && !start.Failed)) { TellNoLauncher(); return; }
             DebugLogger.Log($"[Launch] {start.Game.Name}: Steam has no window up; asking it to open one");
-            _launcherAsked = DateTime.UtcNow + LauncherOpens;
+            if (!start.Failed) _launcherAsked = DateTime.UtcNow + LauncherOpens;
             _ = OpenAsync();
 
             static async System.Threading.Tasks.Task OpenAsync()
@@ -171,7 +186,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The launcher Y shows, by name; null for a start without one.</summary>
         private string? LauncherName => _pendingWindow?.Owner ?? _monitor?.ShownLaunchers.FirstOrDefault()?.Owner
-            ?? (_start is { Game.Source: GameSource.Steam } && _asked == null ? "Steam" : null);
+            ?? (_start is { Game.Source: GameSource.Steam } on && (_asked == null || on.Failed) ? "Steam" : null);
 
         private void FollowLauncherName()
         {
@@ -183,7 +198,7 @@ namespace Scarlett.Surfaces
         /// <summary>What B and Y do on the loading screen, for its hints.</summary>
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
-            if (!Leaves) { hints.Add(("B", L10n.Get("Cancel"))); return; }
+            if (!Leaves) { hints.Add(("B", L10n.Get(_start is { Failed: true } ? "Back" : "Cancel"))); return; }
             if (_launcherName is { } launcher) hints.Add(("Y", L10n.Format("Show0", launcher)));
             hints.Add(("B", L10n.Get("Home")));
         }

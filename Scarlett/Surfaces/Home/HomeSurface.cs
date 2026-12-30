@@ -481,7 +481,7 @@ namespace Scarlett.Surfaces
             }
             if (game == null) return;
             var state = HomeFeed.RunState(game);
-            if (state == GameRunState.Starting) hints.Add(("X", L10n.Get("CancelStart")));
+            if (state == GameRunState.Starting) hints.Add(("X", CancelLabel));
             else if (state != GameRunState.Closed) hints.Add(("X", L10n.Get("CloseGame")));
             if (CanSuspend(game)) hints.Add(("Y", L10n.Get("Suspend")));
         }

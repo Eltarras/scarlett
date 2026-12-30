@@ -24,8 +24,11 @@ namespace Scarlett.Surfaces
         /// <summary>Who waits for an answer of the player's (Steam, Windows, the game); null while nobody does.</summary>
         public string? NeededBy { get; private set; }
 
-        /// <summary>What the start is at, in the loading screen's words.</summary>
+        /// <summary>What the start is at, in the loading screen's words. Why it didn't work, once it has failed.</summary>
         public string Stage { get; set; } = "";
+
+        /// <summary>It is over without the game: the reason stays for the player to see, with the way to try again.</summary>
+        public bool Failed { get; init; }
 
         /// <summary>Since Play.</summary>
         public TimeSpan Elapsed => clock();

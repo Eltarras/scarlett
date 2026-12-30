@@ -112,8 +112,8 @@ namespace Scarlett.Surfaces
         /// <summary>Play was pressed: the game page is the loading screen until the game's window is up (or B).</summary>
         public bool Launching => _launching;
 
-        /// <summary>A start goes on, also while the player is on Home or in another program.</summary>
-        public bool Starting => _start != null;
+        /// <summary>A start goes on, also while the player is on Home or in another program. One that failed is over, though its tile still says so.</summary>
+        public bool Starting => _start is { Failed: false };
 
         /// <summary>The loading screen is kept on top while a game starts.</summary>
         public bool GameStarting => _placement.Place is not (LaunchPlace.Gone or LaunchPlace.Away);
@@ -201,7 +201,7 @@ namespace Scarlett.Surfaces
             _placement.Open(holdFront: !g.IsApp); // an app must be free to come to the front
             int launchId = ++_launchId;
             OfferMouseControls(g, launchId);
-            bool handedOver = false;
+            bool handedOver = false, begun = false;
             string? failure = null;
             LegendaryRefusal? refusal = null;
             bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
@@ -209,6 +209,8 @@ namespace Scarlett.Surfaces
             string lastStep = "";
             var switched = new LauncherSwitch();
             LaunchMonitor? monitor = null;
+            // This game was cancelled a moment ago and is starting all the same: that start is followed on, and no second one sent.
+            var going = TakeLeft(g);
             var timing = g.IsApp ? null : new LaunchTiming(PowerService.AppliedWatts);
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
@@ -230,17 +232,18 @@ namespace Scarlett.Surfaces
                 var launchedAt = DateTime.UtcNow;
                 // Started now (a resume never comes here): a preset's Battery life counts its play time from this moment.
                 GamePresets.Launching(g);
+                if (going != null) (monitor, begun) = (going, true);
                 var windowsBefore = LaunchMonitor.WindowsNow();
                 var steamLog = LaunchMonitor.SteamLogNow(g);
                 var cloudLog = SteamCloudSaves.Starting(g);
                 if (versions.SteamAsks) DebugLogger.Log($"[Launch] {g.Name}: more than one version, and Scarlett can't tell them apart; Steam asks");
-                var admin = _admin = new AdminPrompt();
-                var started = LibraryService.LaunchAsync(g, step =>
+                var admin = _admin = going?.Admin ?? new AdminPrompt();
+                var started = going != null ? Task.FromResult<int?>(null) : LibraryService.LaunchAsync(g, step =>
                 {
                     _model.Advance(step, _model.Progress);
                     GpStageText.Text = start.Stage = _model.Stage;
                 }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && (_launching || start.Away));
-                _monitor = monitor = new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
+                _monitor = monitor ??= new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true };
                 // Starting can take a while in itself: a program that needs administrator rights has started only once the
                 // player has answered Windows, Steam may have to change its account first, and Legendary may have to sign in.
                 // What needs the player meanwhile is shown as later on; whether the start goes well isn't judged yet.
@@ -262,8 +265,11 @@ namespace Scarlett.Surfaces
                     }
                     if (!g.IsApp) FollowLaunchers(g, monitor, early.Prompt, switched);
                 }
-                monitor.Begin(await started);
-                while (Still() && monitor.Elapsed < limit)
+                var process = await started;
+                if (!begun) monitor.Begin(process);
+                begun = true;
+                double left = going?.Elapsed.TotalSeconds ?? 0; // the time it had already doesn't count again
+                while (Still() && monitor.Elapsed.TotalSeconds - left < limit.TotalSeconds)
                 {
                     await Task.Delay(350);
                     bool askedBefore = admin.Waiting;
@@ -353,18 +359,20 @@ namespace Scarlett.Surfaces
             {
                 bool mine = _start == start, away = start.Away, goes = Goes(start);
                 if (mine) _monitor = null;
+                var end = handedOver ? LaunchEnd.Up : failure != null || refusal != null ? LaunchEnd.Failed
+                    : goes ? LaunchEnd.NoWindow : LaunchEnd.Left;
                 if (launchId == _launchId)
                 {
                     PowerService.LaunchOver(handedOver);
                     if (timing != null)
                     {
-                        var end = handedOver ? LaunchEnd.Up : failure != null || refusal != null ? LaunchEnd.Failed
-                            : goes ? LaunchEnd.NoWindow : LaunchEnd.Left;
                         double at = sincePlay.Elapsed.TotalSeconds;
                         double? window = monitor?.WindowSince is DateTime since ? at - (DateTime.UtcNow - since).TotalSeconds : null;
                         DebugLogger.Log($"[LaunchTime] {g.Name}: {timing.Summary(at, end, window)}");
                     }
                 }
+                // Cancelled, or left for another game's start: what the store was asked for can't be taken back.
+                if (monitor != null && LaunchTable.StillWatched(begun, end, g.IsApp)) WatchLeft(g, monitor);
                 if (launchId == _launchId && !mine) CloseLoadingScreen(); // cancelled, and the next one asks its first question already
                 if (launchId == _launchId && mine)
                 {
@@ -376,30 +384,28 @@ namespace Scarlett.Surfaces
                     _start = null;
                     start.ComeBack();
                     _model.Tell(ending);
+                    string? went = failure ?? (goes ? L10n.Format("Message0DidnOpenWindowCheckApp", g.Name) : null);
                     if (handedOver && _gamePage.LaunchGame?.Key == g.Key) _gamePage.Close();
                     else if (away)
                     {
                         // The player is elsewhere: a question waits on the game's tile, anything else is told.
                         if (handedOver || (refusal is { } asks && AskAboutRefusal(g, asks, away))) { }
                         else if (refusal is { } said) TellRefusal(g, said);
-                        else _host.ShowToast(failure ?? L10n.Format("Message0DidnOpenWindowCheckApp", g.Name), NoticeKind.Error);
+                        else if (went != null) StayWithFailure(g, went, away, monitor);
                     }
                     // Epic's downloader refused: what to do about it is asked on the loading screen.
                     else if (_gamePage.IsOpen && !(refusal is { } refused && wasLaunching && AskAboutRefusal(g, refused, away)))
                     {
-                        // Gave up or cancelled: return to the game page.
-                        _gamePage.ShowPageAgain();
-                        if (refusal is { } why) TellRefusal(g, why);
-                        else if (failure != null)
+                        // Cancelled: the game's page again. It didn't work: the reason stays where the player is looking.
+                        if (failure == null && goes) DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s");
+                        if (refusal == null && went != null && wasLaunching) StayWithFailure(g, went, away, monitor);
+                        else
                         {
-                            _host.ShowToast(failure, NoticeKind.Error);
-                            if (showSteam) SteamAccountSwitch.ShowSteam();
+                            _gamePage.ShowPageAgain();
+                            if (refusal is { } why) TellRefusal(g, why);
+                            else if (went != null) _host.ShowToast(went, NoticeKind.Error);
                         }
-                        else if (wasLaunching)
-                        {
-                            DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
-                            _host.ShowToast(L10n.Format("Message0DidnOpenWindowCheckApp", g.Name), NoticeKind.Error);
-                        }
+                        if (showSteam) SteamAccountSwitch.ShowSteam();
                     }
                 }
             }
@@ -635,8 +641,8 @@ namespace Scarlett.Surfaces
             _asked = (card, answer);
             _tickedTo = ticked;
             GpHint.Visibility = Visibility.Collapsed;
-            if (start.Away) TellNeeds(start, AskedBy(g), card.Title);
-            else DrawAsked();
+            if (!start.Away) DrawAsked();
+            else if (!start.Failed) TellNeeds(start, AskedBy(g), card.Title);
             _model.Tell(before);
             DebugLogger.Log($"[Launch] {g.Name}: asking the player ({card.Buttons.Count} choices)");
             bool Here() => Goes(start);
@@ -1030,6 +1036,7 @@ namespace Scarlett.Surfaces
         {
             _model.NewPrompt();
             GpPromptOwner.Text = card.Owner;
+            GpPromptOwner.Visibility = card.Owner.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptTitle.Text = card.Title;
             GpPromptText.Text = card.Text;
             GpPromptText.Visibility = card.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
