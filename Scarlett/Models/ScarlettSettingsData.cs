@@ -474,6 +474,13 @@ namespace Scarlett.Models
         /// <summary>Each game's own settings (Game preset), by game key: on or off, kept either way.</summary>
         public Dictionary<string, GamePreset> GamePresets { get; set; } = new();
         /// <summary>
+        /// The Stop boosting saved in <see cref="GamePresets"/> is the player's own choice for the game. Not in settings from
+        /// 0.2.9 to 0.2.9.2, whose presets held a copy of the normal one: sorted once as Scarlett starts
+        /// (Services.GamePresets.SortCopiedStopBoosting).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool GamePresetStopBoostingSorted { get; set; }
+        /// <summary>
         /// The game whose preset is in force now, by key, and the normal settings it replaced: put back when the game
         /// leaves, also after Scarlett closed while the preset was in force. Null while none is.
         /// </summary>

@@ -34,7 +34,8 @@ namespace Scarlett.Services
         /// <summary>
         /// The preset a game gets the first time Game preset is turned on for it: a copy of the settings in use now (the
         /// normal power limits for both power sources and the normal frame rate limit too, and the normal ways of control
-        /// with Dynamic's frame rate targets), so nothing changes as it comes on.
+        /// with Dynamic's frame rate targets), so nothing changes as it comes on. Stop boosting alone follows Settings until
+        /// it is chosen for the game (<see cref="Copied"/>).
         /// </summary>
         public static GamePreset StartFrom(PresetValues current, int wattsBattery, int wattsPlugged, int? frameLimit,
             string? wayBattery = null, string? wayPlugged = null, int dynamicFpsBattery = 0, int dynamicFpsPlugged = 0) => new()
@@ -47,8 +48,49 @@ namespace Scarlett.Services
             WayPlugged = wayPlugged,
             DynamicFpsBattery = dynamicFpsBattery,
             DynamicFpsPlugged = dynamicFpsPlugged,
-            Values = current.Copy(),
+            Values = Copied(current),
         };
+
+        /// <summary>
+        /// The settings in use now as a new preset holds them: all but Stop boosting, so that turning it on in Settings also
+        /// counts for the games with a preset. A copy nobody chose kept it off there (J 0 X's report).
+        /// </summary>
+        private static PresetValues Copied(PresetValues current)
+        {
+            var values = current.Copy();
+            values.StopBoosting = null;
+            return values;
+        }
+
+        /// <summary>
+        /// Once, for the presets saved by 0.2.9 to 0.2.9.2, which hold a copy of Stop boosting or the player's choice, and
+        /// nothing tells which. A saved "off" follows Settings from now on; a saved "on" stays the game's own. So no game
+        /// boosts that didn't before. In the rare wrong case, "off" chosen for one game while Settings has it on, that game
+        /// stops boosting until it is chosen again. Returns how many follow Settings now.
+        /// </summary>
+        public static int SortCopiedStopBoosting(IEnumerable<GamePreset?> presets)
+        {
+            int following = 0;
+            foreach (var preset in presets)
+            {
+                if (preset?.Values is not { StopBoosting: false } values) continue;
+                values.StopBoosting = null;
+                following++;
+            }
+            return following;
+        }
+
+        /// <summary>
+        /// Stop boosting changed in Settings to <paramref name="stop"/>: the normal settings with it, and what is in force
+        /// now, which is the own choice of the preset in force (<paramref name="preset"/>'s values; null: none in force), else
+        /// the same.
+        /// </summary>
+        public static (PresetValues Normal, bool InForce) WithNormalStopBoosting(PresetValues? preset, PresetValues normal, bool stop)
+        {
+            var next = normal.Copy();
+            next.StopBoosting = stop;
+            return (next, preset?.StopBoosting ?? stop);
+        }
 
         /// <summary>
         /// The game's preset with Game preset turned on: the one saved before, as it was, or when there is none yet a new
@@ -182,7 +224,7 @@ namespace Scarlett.Services
         /// <summary>
         /// The power profiles of earlier versions as presets: every game with a power limit of its own (for either power
         /// source) gets a preset that is on, with those limits (-1 where it had none: the normal one), its frame rate
-        /// limit if it had one, and the settings in use now (<paramref name="current"/>) for the rest. A game that already
+        /// limit if it had one, and the settings in use now (<paramref name="current"/>) for the rest but Stop boosting. A game that already
         /// has a preset keeps it. Returns the presets to add, by game key.
         /// </summary>
         public static Dictionary<string, GamePreset> FromProfiles(IReadOnlyDictionary<string, int> battery, IReadOnlyDictionary<string, int> plugged,
@@ -201,7 +243,7 @@ namespace Scarlett.Services
                     WattsBattery = b,
                     WattsPlugged = p,
                     FrameLimit = frameLimits.TryGetValue(key, out var fps) && fps >= 0 ? fps : null,
-                    Values = current.Copy(),
+                    Values = Copied(current),
                 };
             }
             return added;

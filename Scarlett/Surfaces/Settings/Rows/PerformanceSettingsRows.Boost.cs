@@ -32,7 +32,7 @@ namespace Scarlett.Surfaces
             };
         }
 
-        private static string? BoostLimitsUnused() => SettingsStore.Data.StopBoosting ? L10n.Get("BoostLimitsUnused") : null;
+        private static string? BoostLimitsUnused() => GamePresets.NormalStopBoosting ? L10n.Get("BoostLimitsUnused") : null;
 
         private void OpenBoostLimitsPage()
         {

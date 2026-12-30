@@ -194,10 +194,12 @@ namespace Scarlett.Surfaces
                 if (_choices.Fsr4) yield return (PresetRow.Fsr4, null);
                 if (_choices.FrameGen) yield return (PresetRow.FrameGen, null);
             }
-            if (_choices.StopBoosting || _choices.CpuBoost || _choices.FanModes != null)
+            // Stop boosting where it can't be used too: greyed out, with the reason.
+            bool stopBoosting = _choices.StopBoosting || PowerService.StopBoostingBlocked() != null;
+            if (stopBoosting || _choices.CpuBoost || _choices.FanModes != null)
             {
                 yield return (null, "System");
-                if (_choices.StopBoosting) yield return (PresetRow.StopBoosting, null);
+                if (stopBoosting) yield return (PresetRow.StopBoosting, null);
                 if (_choices.CpuBoost) yield return (PresetRow.CpuBoost, null);
                 if (_choices.FanModes != null) yield return (PresetRow.FanMode, null);
             }
@@ -230,6 +232,15 @@ namespace Scarlett.Surfaces
             // A value held that the device can't be set to now: the normal one applies.
             return GamePresetEdits.Follows(new GamePreset { FrameLimit = view.FrameLimit, Values = Usable }, row);
         }
+
+        /// <summary>
+        /// Stop boosting follows Settings: the preset, on or off, has no choice of its own (a game with none would follow it
+        /// too). Said under its row, unlike the other rows', since it starts that way.
+        /// </summary>
+        public bool StopBoostingFollowsSettings => GamePresetEdits.Follows(View, PresetRow.StopBoosting);
+
+        /// <summary>Stop boosting as it applies to the game: its own, else the one in Settings as it is now, not as last read.</summary>
+        private static bool StopBoosting(PresetValues usable) => usable.StopBoosting ?? GamePresets.NormalStopBoosting;
 
         private static PowerSource SourceOf(PresetRow row) => row == PresetRow.Plugged ? PowerSource.Plugged : PowerSource.Battery;
 
@@ -272,7 +283,7 @@ namespace Scarlett.Surfaces
                 case PresetRow.RsrSharpness: return SharpnessText(usable.RsrSharpness ?? _normal.RsrSharpness);
                 case PresetRow.Fsr4: return OnOff(usable.Fsr4 ?? _normal.Fsr4);
                 case PresetRow.FrameGen: return OnOff(usable.FrameGen ?? _normal.FrameGen);
-                case PresetRow.StopBoosting: return OnOff(usable.StopBoosting ?? _normal.StopBoosting);
+                case PresetRow.StopBoosting: return OnOff(StopBoosting(usable));
                 case PresetRow.CpuBoost: return OnOff(usable.CpuBoost ?? _normal.CpuBoost);
                 case PresetRow.FanMode: return GamePresetText.FanName(usable.FanMode ?? _normal.FanMode) ?? "–";
                 default: return "";
@@ -389,7 +400,7 @@ namespace Scarlett.Surfaces
                 PresetRow.Rsr => GamePresets.SetRsr(Game, !(usable.Rsr ?? _normal.Rsr ?? false)),
                 PresetRow.Fsr4 => GamePresets.SetFsr4(Game, !(usable.Fsr4 ?? _normal.Fsr4 ?? false)),
                 PresetRow.FrameGen => GamePresets.SetFrameGen(Game, !(usable.FrameGen ?? _normal.FrameGen ?? false)),
-                PresetRow.StopBoosting => GamePresets.SetStopBoosting(Game, !(usable.StopBoosting ?? _normal.StopBoosting ?? false)),
+                PresetRow.StopBoosting => GamePresets.SetStopBoosting(Game, !StopBoosting(usable)),
                 PresetRow.CpuBoost => GamePresets.SetCpuBoost(Game, !(usable.CpuBoost ?? _normal.CpuBoost ?? false)),
                 _ => null,
             };

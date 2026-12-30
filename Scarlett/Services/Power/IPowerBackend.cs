@@ -39,6 +39,12 @@ namespace Scarlett.Services.Power
         bool CanBoost => false;
 
         /// <summary>
+        /// Limits could boost on this device, if not now: once Scarlett controls it, or once its helper is renewed. Tells why
+        /// Stop boosting can't be used (<see cref="StopBoostingAvailability"/>).
+        /// </summary>
+        bool MayBoost => CanBoost;
+
+        /// <summary>
         /// The limit in force is a power level that runs in the maker's own mode, on a power source where it isn't known what
         /// that mode holds (a plugged-in Legion Go): the level's watts are then no limit to hold the chip to. Any thread.
         /// </summary>

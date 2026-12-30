@@ -218,6 +218,96 @@ namespace Scarlett.Tests
             Assert.Equal(144, added["e"].Values.RefreshRate);
         }
 
+        // ── Stop boosting follows Settings (J 0 X's report) ─────────────
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ANewPresetFollowsSettingsForStopBoosting(bool inSettings)
+        {
+            var normal = Normal();
+            normal.StopBoosting = inSettings;
+            var preset = GamePresetRules.StartFrom(normal, 15, 25, 60);
+            Assert.Null(preset.Values.StopBoosting);
+            Assert.Equal(inSettings, normal.StopBoosting); // the normal settings themselves aren't touched
+            Assert.Equal(inSettings, GamePresetRules.Target(preset.Values, normal).StopBoosting);
+            // Turned the other way in Settings later: the preset follows.
+            normal.StopBoosting = !inSettings;
+            Assert.Equal(!inSettings, GamePresetRules.Target(preset.Values, normal).StopBoosting);
+            // CPU boost is still copied, and an old power profile's preset follows too.
+            Assert.True(preset.Values.CpuBoost);
+            var moved = GamePresetRules.FromProfiles(new Dictionary<string, int> { ["a"] = 10 }, new Dictionary<string, int>(),
+                new Dictionary<string, int>(), new Dictionary<string, GamePreset>(), normal);
+            Assert.Null(moved["a"].Values.StopBoosting);
+        }
+
+        [Fact]
+        public void ACopiedOffFollowsSettingsAndAnOnStays()
+        {
+            GamePreset With(bool? stop, bool on = true) => new() { On = on, Values = new PresetValues { StopBoosting = stop, CpuBoost = false, RefreshRate = 60 } };
+            var off = With(false);
+            var keptOff = With(false, on: false); // a preset turned off is sorted too: it may be turned on again
+            var stopped = With(true);
+            var before = With(null);
+            Assert.Equal(2, GamePresetRules.SortCopiedStopBoosting(new[] { off, keptOff, stopped, before, null, new GamePreset { Values = null! } }));
+            Assert.Null(off.Values.StopBoosting);
+            Assert.Null(keptOff.Values.StopBoosting);
+            Assert.True(stopped.Values.StopBoosting);
+            Assert.Null(before.Values.StopBoosting);
+            // Nothing else of a preset changes.
+            Assert.False(off.Values.CpuBoost);
+            Assert.Equal(60, off.Values.RefreshRate);
+            Assert.False(keptOff.On);
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void SortingNeverMakesAGameBoostThatDidNot(bool saved, bool inSettings)
+        {
+            var normal = Normal();
+            normal.StopBoosting = inSettings;
+            var preset = new GamePreset { On = true, Values = new PresetValues { StopBoosting = saved } };
+            bool stoppedBefore = GamePresetRules.Target(preset.Values, normal).StopBoosting == true;
+            GamePresetRules.SortCopiedStopBoosting(new[] { preset });
+            bool stoppedAfter = GamePresetRules.Target(preset.Values, normal).StopBoosting == true;
+            Assert.True(stoppedAfter || !stoppedBefore);
+            // It only changes where "off" was saved and Settings has it on: the report, or the rare choice made for one game.
+            Assert.Equal(!saved && inSettings, stoppedAfter != stoppedBefore);
+        }
+
+        [Fact]
+        public void SettingsReachesTheRunningGameUnlessItsPresetHasItsOwn()
+        {
+            var normal = Normal();
+            // No preset in force, or one that follows: what Settings says is in force at once.
+            Assert.True(GamePresetRules.WithNormalStopBoosting(null, normal, true).InForce);
+            var (next, inForce) = GamePresetRules.WithNormalStopBoosting(new PresetValues(), normal, true);
+            Assert.True(inForce);
+            Assert.True(next.StopBoosting);
+            Assert.False(normal.StopBoosting); // a copy
+            Assert.Equal(144, next.RefreshRate);
+            // Its own choice stays in force; the normal setting changes under it and comes back after the game.
+            var own = new PresetValues { StopBoosting = false };
+            (next, inForce) = GamePresetRules.WithNormalStopBoosting(own, normal, true);
+            Assert.False(inForce);
+            Assert.True(next.StopBoosting);
+            Assert.False(GamePresetRules.Target(own, next).StopBoosting);
+        }
+
+        [Fact]
+        public void ChangedWhileItsPresetIsInUseItBecomesTheGamesOwn()
+        {
+            var preset = GamePresetRules.StartFrom(Normal(), 15, 25, 60);
+            // Another part changed doesn't make Stop boosting the game's own.
+            var live = Normal();
+            live.StopBoosting = true;
+            Assert.Null(GamePresetRules.With(preset.Values, PresetPart.CpuBoost, live).StopBoosting);
+            Assert.True(GamePresetRules.With(preset.Values, PresetPart.StopBoosting, live).StopBoosting);
+        }
+
         [Fact]
         public void TheLogSaysWhatIsHeld()
         {

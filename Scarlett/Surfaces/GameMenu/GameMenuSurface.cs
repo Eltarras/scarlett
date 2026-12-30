@@ -4907,15 +4907,26 @@ namespace Scarlett.Surfaces
                 {
                     var st0 = St();
                     bool scarlett = st0 == null || Bool(st0, "scarlett") == true;
+                    // Stop boosting; where it can't be used, greyed out with why as its description (shown when it's lit) and, in
+                    // the sidebar, which has no descriptions, as a note under it.
+                    void StopBoostingRow(StackPanel body)
+                    {
+                        if (PowerService.StopBoostingBlocked() is { } why)
+                        {
+                            Row(body, RowKind.Switch, L10n.Get("StopBoosting"), _ => L10n.Get("NotAvailable"), null, null, why, enabled: _ => false, on: _ => false);
+                            if (narrow) Note(body, why, noteColor);
+                            return;
+                        }
+                        Row(body, RowKind.Switch, L10n.Get("StopBoosting"), st => OnOff(MenuStopBoosting(st)), null, _ => MenuToggleStopBoosting(),
+                            L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware), on: MenuStopBoosting);
+                    }
                     // Armoury Crate's other performance controls, Scarlett's while it controls performance. Each is one
                     // choice for the device (CpuBoost, FanProfiles), kept per game with Game preset on (GamePresets). Full
                     // screen they have a card of their own.
                     // The frame rate limit is not one of them: it belongs to the game's preset (FrameLimitRow).
                     void DeviceRows(StackPanel body)
                     {
-                        if (PowerService.CanBoost)
-                            Row(body, RowKind.Switch, L10n.Get("StopBoosting"), st => OnOff(Bool(Obj(st, "sys"), "stopBoosting") == true), null, _ => MenuToggleStopBoosting(),
-                                L10n.Format("StopBoostingDescription0", PowerService.MakersSoftware), on: st => Bool(Obj(st, "sys"), "stopBoosting") == true);
+                        StopBoostingRow(body);
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
                             Row(body, RowKind.Switch, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", null, _ => MenuToggleCpuBoost(),
                                 L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);
@@ -4945,6 +4956,7 @@ namespace Scarlett.Surfaces
                         if (!scarlett)
                         {
                             Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
+                            if (PowerService.StopBoostingBlocked() != null) StopBoostingRow(body);
                             return;
                         }
                         // The firmware doesn't take the limit at all, or holds it at the edge of a range it narrowed by itself
