@@ -194,6 +194,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   bottom right for touch too, and the option you are on in white. The bar shows only when Windows or a launcher says how far
   it is, as with an update; before, it was a guess. From ten seconds on you see how long the start has taken. Themes with
   their own layout keep it. Not tried on a handheld yet.
+- **Experimental: the loading screen knows how long a game usually takes.** After three starts of a game it says "usually about
+  25 seconds", and "longer than usual" after twice that. A start with an update, a question or a sleep in it doesn't count.
+  **☰** opens **Details**: each step with its time, the power limit, the game's preset and its last starts. The times stay on
+  this device. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 

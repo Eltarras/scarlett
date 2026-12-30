@@ -42,9 +42,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The time since Play. Only this look has it.</summary>
-        private void ShowTime(OngoingStart? start)
+        private void ShowTime(OngoingStart? start, bool held = true)
         {
-            string text = Quiet && start != null ? LoadingTime.Line(start.Elapsed) : "";
+            string text = Quiet && start != null ? TimeLine(start, held) : "";
             if (GpTimeText.Text == text) return;
             GpTimeText.Text = text;
             GpTimeText.Visibility = _stageShown && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

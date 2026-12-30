@@ -1144,7 +1144,8 @@ Drawn inside the game page's `gamepage.launch`.
 
 Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
 Required (each depends on the launch, not the layout): `launch.cancel`, `launch.prompt.previous`, `launch.prompt.next`,
-`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; `launch.mouse-controls`, `launch.home` and `launch.launcher.show`. What its code needs: every part placed exactly
+`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; `launch.mouse-controls`, `launch.home`,
+`launch.launcher.show` and `launch.details` (Scarlett draws Details itself, at the top right). What its code needs: every part placed exactly
 once, and `"start"` naming the prompt's ID, `prompt`.
 
 ### Settings (`settings`, `layouts/settings.json`)

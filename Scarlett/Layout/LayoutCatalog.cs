@@ -806,10 +806,12 @@ namespace Scarlett.Layout
                     Optional("launch.mouse-controls"),
                     // B and Y while the loading screen's buttons are on (Experimental): Home, and the launcher at any moment.
                     Optional("launch.home"), Optional("launch.launcher.show"),
+                    // ☰ in the quieter look (Experimental): what the start went through.
+                    Optional("launch.details"),
                 },
                 Part("launch.stage"), Part("launch.progress"),
                 Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
-                    "launch.window.show", "launch.window.back", "launch.mouse-controls", "launch.home", "launch.launcher.show"),
+                    "launch.window.show", "launch.window.back", "launch.mouse-controls", "launch.home", "launch.launcher.show", "launch.details"),
                 Part("launch.hint")),
 
             // Settings' frame below its head: the categories in a column (the rail layout) or as tiles (the hub layout), each
