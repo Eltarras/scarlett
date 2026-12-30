@@ -41,8 +41,6 @@ namespace Scarlett.Surfaces
             var starting = _model.Note();
             _launching = true;
             _relayed = null;
-            _surfaced = IntPtr.Zero;
-            _leftSurfaced.Clear();
             _pendingWindow = null;
             _offer = null;
             _gamePage.ShowLoadingScreen();
@@ -53,7 +51,7 @@ namespace Scarlett.Surfaces
             GpStageBar.Value = _model.Progress;
             _model.Tell(starting);
             _gamePage.Refresh();
-            KeepLoadingWindowOnTop(App.MainHwnd);
+            _placement.Open();
             int launchId = ++_launchId;
             bool handedOver = false, opened = false;
             string? failure = null;
@@ -73,7 +71,7 @@ namespace Scarlett.Surfaces
                 {
                     await Task.WhenAny(step, Task.Delay(350));
                     if (!Still()) stop.Cancel();
-                    else KeepStreamLoadingOnTop();
+                    else _placement.Keep(Array.Empty<IntPtr>(), Array.Empty<IntPtr>(), IntPtr.Zero);
                 }
                 return await step;
             }
@@ -103,7 +101,7 @@ namespace Scarlett.Surfaces
                     StreamSession.Opened(game, window);
                     LaunchMonitor.LockForeground(false);
                     LaunchMonitor.BringToFront(window);
-                    ReleaseLoadingWindow();
+                    CloseLoadingScreen();
                     DebugLogger.Log($"[Stream] {title.Name} is up; handing over");
                     StreamRoutes.Remember(title, route);
                     ReturnHomeWhenStreamCloses(title.Name, launchId);
@@ -124,7 +122,7 @@ namespace Scarlett.Surfaces
                 if (launchId == _launchId)
                 {
                     var ending = _model.Note();
-                    ReleaseLoadingWindow();
+                    CloseLoadingScreen();
                     bool wasLaunching = _launching;
                     _launching = false;
                     _model.Tell(ending);
@@ -136,13 +134,6 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
-        }
-
-        private void KeepStreamLoadingOnTop()
-        {
-            if (_loadingSurface?.IsOnScreen != true) return;
-            LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
-            _host.KeepQuickMenuOnTop();
         }
 
         private static async Task<bool> DelayAsync(TimeSpan time, CancellationToken ct)
