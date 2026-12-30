@@ -323,6 +323,12 @@ namespace Scarlett.Services.Library
             {
                 say?.Invoke(L10n.Format("SigningInToSteamAs0", account.Shown));
                 await SteamAccountSwitch.SwitchAsync(account);
+                // The switch takes a while: the player may have cancelled meanwhile.
+                if (wanted?.Invoke() == false)
+                {
+                    DebugLogger.Log($"[Library] {game.Key}: cancelled while Steam was switched to its account; not starting it");
+                    return null;
+                }
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;

@@ -147,6 +147,12 @@ namespace Scarlett.Services
         private uint _gameWindowPid;
         private readonly HashSet<uint> _baseline = new();   // launcher processes already running before the launch
         private readonly DateTime _started = DateTime.UtcNow;
+        private readonly LaunchClock _clock;
+        /// <summary>What the last look found, for one that fails.</summary>
+        private LaunchStage? _lastStage;
+        private int _failedLooks;
+        /// <summary>How many looks in a row may fail: one that does says nothing about the game, which may be starting well.</summary>
+        private const int FailedLooks = 10;
         private DateTime? _windowSeenAt;
         private IntPtr _startingWindow;
         private readonly Dictionary<IntPtr, DateTime> _seenWindows = new();
@@ -200,6 +206,7 @@ namespace Scarlett.Services
         public LaunchMonitor(Game game, int? rootProcess = null, DateTime? launchedAt = null)
         {
             _game = game;
+            _clock = new LaunchClock(_started);
             _lastNewsAt = _started;
             _familyGrewAt = _started;
             _dir = GameIdentity.Folder(game);
@@ -221,7 +228,8 @@ namespace Scarlett.Services
                 if (p.Launcher != null && !(startsLauncher && p.Started >= _launchedAt)) _baseline.Add(p.Pid);
         }
 
-        public TimeSpan Elapsed => DateTime.UtcNow - _started;
+        /// <summary>How long the launch has been waited for (<see cref="LaunchClock"/>): without sleep, updates and questions.</summary>
+        public TimeSpan Elapsed => _clock.Elapsed(DateTime.UtcNow);
 
         /// <summary>Steam's log from before the launch on, for a game Steam starts.</summary>
         internal SteamLaunchLog? SteamLog { get; init; }
@@ -277,6 +285,30 @@ namespace Scarlett.Services
 
         public LaunchStage Poll()
         {
+            var away = _clock.Look(DateTime.UtcNow);
+            if (away > TimeSpan.Zero)
+            {
+                // The PC slept: nothing could happen meanwhile, so nothing has been quiet or gone for that long.
+                DebugLogger.Log($"[Launch] {_game.Name}: no look for {away.TotalSeconds:0} s (asleep); the clocks go on from here");
+                _lastNewsAt += away;
+                _gameGoneAt += away;
+                _xboxPlayPressedAt += away;
+            }
+            try
+            {
+                var stage = Look();
+                _failedLooks = 0;
+                return _lastStage = stage;
+            }
+            catch (Exception ex) when (++_failedLooks < FailedLooks)
+            {
+                if (_failedLooks == 1) DebugLogger.Log($"[Launch] {_game.Name}: a look failed, looking again: {ex}");
+                return _lastStage ?? new LaunchStage(L10n.Get("Starting"), 0, IntPtr.Zero, null);
+            }
+        }
+
+        private LaunchStage Look()
+        {
             var all = Snapshot();
             // An app is whatever it runs; the not-the-game list is for helpers in a game's folder.
             var gamePids = _gamePids;
@@ -289,6 +321,8 @@ namespace Scarlett.Services
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
+            // Steam's progress window isn't offered, and it says that Steam is at work.
+            if (_steamProgress) _lastNewsAt = DateTime.UtcNow;
             if (gameWindow != IntPtr.Zero)
             {
                 // Wait a beat once the window shows so we don't reveal a half-drawn splash.
@@ -315,6 +349,8 @@ namespace Scarlett.Services
                 return new LaunchStage(L10n.Get("UpdateFailed"), 0, IntPtr.Zero, null,
                     Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
             bool updating = update != null;
+            // An update or a question takes as long as it takes.
+            _clock.Hold(updating || _progressDialog != null || SteamAsks != SteamQuestion.None || prompt is { Native: true });
             // Battle.net is still coming up and hasn't been asked for the game yet: its minute starts after that.
             if (updating || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
 
@@ -905,7 +941,8 @@ namespace Scarlett.Services
                             new List<PromptButton>(), Alert: true, Heading: L10n.Format("0OpenedAWindow", launcherName!));
                     if (SteamAsks != SteamQuestion.None && launcherName == "Steam")
                         steamWindows.Add(new SteamWindow(hwnd, WindowText(hwnd), w, h, _seenWindows[hwnd], WindowsBefore?.Contains(hwnd) == false, Minimized: false));
-                    launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15)),
+                    launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15),
+                        LauncherQuestion.IsProgress(WindowText(hwnd).Trim())),
                         new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher)));
                 }
                 return true;

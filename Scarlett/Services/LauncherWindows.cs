@@ -5,7 +5,8 @@ using System.Linq;
 namespace Scarlett.Services
 {
     /// <summary>A launcher's own window while a game starts: its program, when it was first seen, and how long it must be up before it may be offered.</summary>
-    internal readonly record struct LauncherWindow(IntPtr Hwnd, uint Pid, DateTime Seen, TimeSpan Wait);
+    /// <param name="Progress">It only says that the launcher is at work (<see cref="LauncherQuestion.IsProgress"/>): nothing to do in it.</param>
+    internal readonly record struct LauncherWindow(IntPtr Hwnd, uint Pid, DateTime Seen, TimeSpan Wait, bool Progress = false);
 
     /// <summary>Which of the launchers' windows the loading screen offers to show (Y).</summary>
     internal static class LauncherWindows
@@ -17,14 +18,15 @@ namespace Scarlett.Services
         /// The window to offer, null for none yet. A program is offered once a window of its has been up long enough; what
         /// is shown is the newest window of those programs: a question one asks in a window of its own (Steam's "Play
         /// anyway" when it can't sync) opens after the main windows, and Y must not show a main window over it.
-        /// Of windows first seen together, those already open when the launch began, the topmost is taken.
+        /// Of windows first seen together, those already open when the launch began, the topmost is taken. A progress window
+        /// ("Launching...") is never offered.
         /// </summary>
         /// <param name="windows">In Windows' order, the topmost first.</param>
         public static IntPtr? ToOffer(IReadOnlyList<LauncherWindow> windows, DateTime now)
         {
-            var programs = windows.Where(w => now - w.Seen > w.Wait).Select(w => w.Pid).ToHashSet();
+            var programs = windows.Where(w => !w.Progress && now - w.Seen > w.Wait).Select(w => w.Pid).ToHashSet();
             if (programs.Count == 0) return null;
-            return windows.Where(w => programs.Contains(w.Pid) && now - w.Seen > Settled)
+            return windows.Where(w => !w.Progress && programs.Contains(w.Pid) && now - w.Seen > Settled)
                 .OrderByDescending(w => w.Seen).First().Hwnd;
         }
     }

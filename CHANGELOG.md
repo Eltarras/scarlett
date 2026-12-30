@@ -30,6 +30,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the reason in Settings, the menu's Performance tab, a game's preset and the widget: Scarlett doesn't boost on this device,
   another app such as Armoury Crate is in control, or a Legion Go's helper has to be updated first. Command Center gets no
   tile for it there. Not tried on a handheld yet.
+- **A game's start is given up less often for no reason.** The loading screen ended after ten minutes, also while an update was
+  still running or a question waited for your answer; that time no longer counts. The time the PC sleeps doesn't count
+  either, so a start isn't ended the moment you wake it. One failed look at what is running no longer ends the start.
+- **Cancel stops a game that waits for another Steam account.** Pressing B while Steam was signing in to the game's own account
+  brought the game's page back, but the game started all the same.
+- **Y on the loading screen no longer shows Steam's "Launching..." window.** It has nothing to press. Y shows the newest window
+  that isn't only progress. None of these has been tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
