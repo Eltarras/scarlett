@@ -199,6 +199,7 @@ namespace Scarlett.Surfaces
         private TextBlock GpDlPauseText => _ui.GpDlPauseText;
         private Border GpDlCancel => _ui.GpDlCancel;
         private Grid GpLaunch => _ui.GpLaunch;
+        private Microsoft.UI.Xaml.Shapes.Rectangle GpSideShade => _ui.GpSideShade;
         private Grid GpTimes => _ui.GpTimes;
         private StackPanel GpAbout => _ui.GpAbout;
         private StackPanel GpMediaBlock => _ui.GpMediaBlock;
