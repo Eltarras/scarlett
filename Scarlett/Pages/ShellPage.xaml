@@ -393,7 +393,7 @@
             <Grid x:Name="GpArtLayer">
                 <Grid x:Name="GpArtHost" VerticalAlignment="Top">
                     <Image x:Name="GpArt" Stretch="UniformToFill" VerticalAlignment="Top"/>
-                    <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
+                    <Rectangle x:Name="GpArtFade" Fill="{x:Bind s:BannerFit.Fade()}"/>
                 </Grid>
                 <Rectangle x:Name="GpSideShade">
                     <Rectangle.Fill>
