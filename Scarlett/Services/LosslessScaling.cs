@@ -1193,12 +1193,7 @@ namespace Scarlett.Services
 
         private static bool IsAlive(IntPtr hwnd) => hwnd != IntPtr.Zero && LaunchMonitor.IsAlive(hwnd);
 
-        private static int WindowProcess(IntPtr hwnd)
-        {
-            if (hwnd == IntPtr.Zero) return 0;
-            GetWindowThreadProcessId(hwnd, out uint pid);
-            return (int)pid;
-        }
+        private static int WindowProcess(IntPtr hwnd) => DesktopControlsService.WindowProcessId(hwnd);
 
         /// <summary>Where a process's program is (readable for elevated ones too), or null.</summary>
         private static string? ProcessPath(int pid)

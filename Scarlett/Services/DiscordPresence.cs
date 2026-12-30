@@ -212,8 +212,8 @@ namespace Scarlett.Services
                 return _found = null;
             }
             // The game's window belongs to the game, not to a launcher left beside it.
-            GetWindowThreadProcessId(GameSession.MainWindow(pids, includeHidden: true), out uint owner);
-            int main = pids.Contains((int)owner) ? (int)owner : _found is { } before && pids.Contains(before.Pid) ? before.Pid : pids.Min();
+            int owner = DesktopControlsService.WindowProcessId(GameSession.MainWindow(pids, includeHidden: true));
+            int main = pids.Contains(owner) ? owner : _found is { } before && pids.Contains(before.Pid) ? before.Pid : pids.Min();
             // The start stays what it was first said to be, so the time on the profile doesn't start over.
             long started = _found?.StartedUnix ?? (GameSession.StartedAt(game) is { } at ? new DateTimeOffset(at).ToUnixTimeSeconds() : 0);
             return _found = new(game.Name, from ?? "", main, started);
@@ -297,6 +297,5 @@ namespace Scarlett.Services
         [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder path, ref int length);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
     }
 }

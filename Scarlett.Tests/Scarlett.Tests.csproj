@@ -434,6 +434,7 @@
     <Compile Include="../Scarlett/Services/Library/SteamCommunity.Pages.cs" Link="Library/SteamCommunity.Pages.cs" />
     <Compile Include="../Scarlett/Services/Library/EpicManifest.cs" Link="Library/EpicManifest.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxPackageNames.cs" Link="Library/XboxPackageNames.cs" />
+    <Compile Include="../Scarlett/Services/Library/StoreAppKinds.cs" Link="Library/StoreAppKinds.cs" />
     <Compile Include="../Scarlett/Services/Library/GameLaunchOptions.Programs.cs" Link="Library/GameLaunchOptions.Programs.cs" />
     <Compile Include="../Scarlett/Services/UpdateCheck.Download.cs" Link="Services/UpdateCheck.Download.cs" />
     <Compile Include="../Scarlett/HostApi/HostEvent.cs" Link="HostApi/HostEvent.cs" />

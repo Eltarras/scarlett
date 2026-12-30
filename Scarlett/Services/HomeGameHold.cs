@@ -193,10 +193,10 @@ namespace Scarlett.Services
                 {
                     if (attempt != _attempt || _held != null) return;
                     _triedKey = game.Key;
-                    GetWindowThreadProcessId(window, out uint pid);
+                    int pid = DesktopControlsService.WindowProcessId(window);
                     var freeze = GameSession.TryFreezeWindow(window);
                     held = freeze != null;
-                    if (freeze != null) _held = new Held(game, window, (int)pid, freeze);
+                    if (freeze != null) _held = new Held(game, window, pid, freeze);
                 }
                 DebugLogger.Log(held ? $"[HomeHold] holding {game.Name} while Scarlett is in front" : $"[HomeHold] {game.Name} could not be held: it keeps running behind Scarlett");
             }
@@ -209,9 +209,9 @@ namespace Scarlett.Services
             if (QuickResume.Blocker(game) is { } blocker) return (IntPtr.Zero, blocker);
             var window = GameSession.MainWindow(game);
             if (window == IntPtr.Zero) return (IntPtr.Zero, "it has no window");
-            GetWindowThreadProcessId(window, out uint pid);
+            int pid = DesktopControlsService.WindowProcessId(window);
             lock (Lock)
-                if (!Seen.Contains((int)pid)) return (IntPtr.Zero, "it has not been in front, or was asked to close");
+                if (!Seen.Contains(pid)) return (IntPtr.Zero, "it has not been in front, or was asked to close");
             // A window kept always on top would stay over Scarlett once frozen: it drops that first, as for Quick Resume.
             if ((GetWindowLong(window, -20 /*GWL_EXSTYLE*/) & 0x8 /*WS_EX_TOPMOST*/) != 0)
             {
@@ -244,15 +244,15 @@ namespace Scarlett.Services
         /// </summary>
         internal static void BeforeBringingToFront(IntPtr window)
         {
-            GetWindowThreadProcessId(window, out uint pid);
-            if (pid == (uint)Environment.ProcessId) return;
+            int pid = DesktopControlsService.WindowProcessId(window);
+            if (pid == Environment.ProcessId) return;
             _focusCancelled = true;
             // A game not held yet: not frozen on its way to the front either. Scarlett can still read as in front for a moment.
             Interlocked.Exchange(ref _notBefore, Math.Max(Interlocked.Read(ref _notBefore), Environment.TickCount64 + HomeHoldRules.HandOverMs));
             lock (Lock)
             {
                 _attempt++;
-                if (_held == null || _held.Pid != (int)pid) return;
+                if (_held == null || _held.Pid != pid) return;
             }
             Release("back to it");
             _ = Task.Delay(400).ContinueWith(_ =>
@@ -365,7 +365,6 @@ namespace Scarlett.Services
             Look(); // a held game that kept the focus after all is let go
         }
 
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hwnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);

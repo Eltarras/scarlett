@@ -37,6 +37,8 @@ namespace Scarlett.Models
         public bool? FoundAsApp { get; set; }
         /// <summary>Microsoft Store product id (Xbox games), used to match Game Pass entries.</summary>
         public string? StoreId { get; set; }
+        /// <summary>An Xbox game in the Store's older form (UWP): Windows shows it in a frame of its own (see StoreAppKinds).</summary>
+        public bool OlderStoreGame { get; set; }
         public string? InstallDir { get; set; }
         /// <summary>An emulated game's system, e.g. "ps2" (see EmuPlatforms); null for everything else.</summary>
         public string? Platform { get; set; }

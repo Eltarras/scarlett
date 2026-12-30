@@ -507,7 +507,7 @@ namespace Scarlett.Services
             uint windowPid = 0;
             if (top != IntPtr.Zero)
             {
-                GetWindowThreadProcessId(top, out windowPid);
+                windowPid = (uint)DesktopControlsService.WindowProcessId(top);
                 if ((GetWindowLong(top, -20 /*GWL_EXSTYLE*/) & 0x8 /*WS_EX_TOPMOST*/) != 0)
                 {
                     SetWindowPos(top, (IntPtr)(-2) /*HWND_NOTOPMOST*/, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x4000 /*NOSIZE|NOMOVE|NOACTIVATE|ASYNCWINDOWPOS*/);
@@ -584,10 +584,8 @@ namespace Scarlett.Services
             var held = HeldPids(exceptKey: g.Key);
             var mine = pids.Where(pid => !held.Contains(pid)).Select(pid => (Pid: pid, Start: StartTicks(pid))).Where(p => p.Start != 0).ToArray();
             if (mine.Length == 0) return null;
-            uint window = 0;
-            var top = GameSession.MainWindow(mine.Select(p => p.Pid).ToHashSet());
-            if (top != IntPtr.Zero) GetWindowThreadProcessId(top, out window);
-            var owner = Array.Find(mine, p => p.Pid == (int)window);
+            int window = DesktopControlsService.WindowProcessId(GameSession.MainWindow(mine.Select(p => p.Pid).ToHashSet()));
+            var owner = Array.Find(mine, p => p.Pid == window);
             return new SleepTarget(g, inFront, mine.Select(p => p.Pid).ToArray(), mine.Select(p => p.Start).ToArray(),
                 mine.Select(p => PowerService.DescribeProcess(p.Pid).Path).ToArray(), owner.Pid, owner.Start);
         }
