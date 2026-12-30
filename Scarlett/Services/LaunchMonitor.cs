@@ -154,6 +154,9 @@ namespace Scarlett.Services
         private uint _gameWindowPid;
         private readonly HashSet<uint> _baseline = new();   // launcher processes already running before the launch
         private LaunchClock _clock;
+        private bool _heldBefore;
+        /// <summary>An update, a question or a sleep was part of this start so far.</summary>
+        internal bool Held => _heldBefore || _clock.Left > TimeSpan.Zero;
         /// <summary>What the last look found, for one that fails.</summary>
         private LaunchStage? _lastStage;
         private int _failedLooks;
@@ -236,6 +239,7 @@ namespace Scarlett.Services
         internal void Begin(int? rootProcess)
         {
             var now = DateTime.UtcNow;
+            _heldBefore = Held;
             _clock = new LaunchClock(now);
             _lastNewsAt = _familyGrewAt = now;
             (_gameSeen, _gameGoneAt, _gameCameAt, _failedLooks, Early) = (false, null, null, 0, false);

@@ -232,6 +232,7 @@ Actions:
 | `launch.mouse-controls` | | Take the offer of Mouse controls on the hint line, then go through their layouts and off. | |
 | `launch.home` | | Leave the loading screen for Home; the game keeps starting. On B instead of `launch.cancel` (Experimental channel). | |
 | `launch.launcher.show` | | Show the launcher, also when it doesn't need the player. On Y while nothing is offered (Experimental channel). | |
+| `launch.details` | | Open or close Details: the start's steps with their times, its power and the game's last starts. Scarlett draws it over the page, so no layout places it. On ☰ (Experimental channel). | |
 
 ## Settings (`settings`)
 

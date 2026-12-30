@@ -78,6 +78,8 @@ namespace Scarlett.Surfaces
             HideCard();
             LauncherAway();
             _launching = false;
+            _detailsOpen = false;
+            ShowDetails();
             _placement.Leave(home);
             FollowKeys();
             _gamePage.ShowPageAgain();
@@ -199,8 +201,9 @@ namespace Scarlett.Surfaces
         /// <summary>What B and Y do on the loading screen, for its hints.</summary>
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
+            if (Leaves && _launcherName is { } launcher) hints.Add(("Y", L10n.Format("Show0", launcher)));
+            if (HasDetails) hints.Add(("\u2261", L10n.Get("Details")));
             if (!Leaves) { hints.Add(("B", L10n.Get(_start is { Failed: true } ? "Back" : "Cancel"))); return; }
-            if (_launcherName is { } launcher) hints.Add(("Y", L10n.Format("Show0", launcher)));
             hints.Add(("B", L10n.Get("Home")));
         }
 
@@ -213,7 +216,7 @@ namespace Scarlett.Surfaces
             _keys ??= new LoadingKeys(App.MainHwnd, HandleInput);
             var front = LaunchMonitor.Foreground;
             bool arrive = LoadingKeyRules.Arrive(front, _windows.Surface, LaunchMonitor.SameProcess(front, App.MainHwnd));
-            _keys.Hold(LoadingKeyRules.For(_placement.Place, arrive, _model.Prompt != null));
+            _keys.Hold(LoadingKeyRules.For(_placement.Place, arrive, _model.Prompt != null, HasDetails));
         }
     }
 }

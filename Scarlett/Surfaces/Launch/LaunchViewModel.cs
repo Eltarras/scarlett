@@ -41,7 +41,8 @@ namespace Scarlett.Surfaces
         // Actions
         public const string PreviousButton = "launch.prompt.previous", NextButton = "launch.prompt.next",
             Answer = "launch.prompt.answer", ShowWindow = "launch.window.show", BackToLoading = "launch.window.back",
-            Cancel = "launch.cancel", MouseControls = "launch.mouse-controls", GoHome = "launch.home", ShowLauncher = "launch.launcher.show";
+            Cancel = "launch.cancel", MouseControls = "launch.mouse-controls", GoHome = "launch.home", ShowLauncher = "launch.launcher.show",
+            Details = "launch.details";
 
         // What WindowFeed says about a launcher's window.
         public const string WindowOffered = "offered", WindowShown = "shown";
@@ -55,6 +56,7 @@ namespace Scarlett.Surfaces
         private readonly Func<bool> _mouseControlsOffered;
         private readonly Func<string, bool> _press;
         private readonly Func<bool> _leaves;
+        private readonly Func<bool> _details;
 
         /// <param name="prompt">The prompt relayed on the loading screen, null for none.</param>
         /// <param name="windowShown">A launcher's window is shown above the loading screen (it has the controller, but for Y).</param>
@@ -65,9 +67,11 @@ namespace Scarlett.Surfaces
         /// B goes Home and the start goes on, and Y always shows the launcher (<see cref="ExperimentalFeature.LoadingScreenButtons"/>).
         /// Otherwise B cancels, and Y shows only a window that may need the player.
         /// </param>
+        /// <param name="details">☰ opens and closes Details (<see cref="ExperimentalFeature.LoadingScreenLook"/>).</param>
         public LaunchViewModel(Func<LaunchPromptInfo?> prompt, Func<bool> windowShown, Func<bool> windowOffered, Func<bool> mouseControlsOffered,
-            Func<string, bool> press, Func<bool>? leaves = null)
+            Func<string, bool> press, Func<bool>? leaves = null, Func<bool>? details = null)
         {
+            _details = details ?? (() => false);
             _leaves = leaves ?? (() => false);
             _prompt = prompt;
             _windowShown = windowShown;
@@ -100,6 +104,7 @@ namespace Scarlett.Surfaces
             Act(Cancel, _ => _press(Cancel));
             Act(GoHome, _ => _leaves() && _press(GoHome));
             Act(ShowLauncher, _ => _leaves() && !_windowShown() && _press(ShowLauncher));
+            Act(Details, _ => _details() && !_windowShown() && _press(Details));
         }
 
         /// <summary>The stage the launch is at ("Starting", "Waiting for Steam", …).</summary>
@@ -170,6 +175,7 @@ namespace Scarlett.Surfaces
                 PadButton.Y when _windowOffered() => ShowWindow,
                 PadButton.Y when _leaves() => ShowLauncher,
                 PadButton.X when _mouseControlsOffered() => MouseControls,
+                PadButton.Menu when _details() => Details,
                 PadButton.B when _leaves() => GoHome,
                 PadButton.B => Cancel,
                 _ => null,
