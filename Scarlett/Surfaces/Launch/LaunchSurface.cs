@@ -112,8 +112,8 @@ namespace Scarlett.Surfaces
         /// <summary>Play was pressed: the game page is the loading screen until the game's window is up (or B).</summary>
         public bool Launching => _launching;
 
-        /// <summary>A start goes on, also while the player is on Home or in another program.</summary>
-        public bool Starting => _start != null;
+        /// <summary>A start goes on, also while the player is on Home or in another program. One that failed is over, though its tile still says so.</summary>
+        public bool Starting => _start is { Failed: false };
 
         /// <summary>The loading screen is kept on top while a game starts.</summary>
         public bool GameStarting => _placement.Place is not (LaunchPlace.Gone or LaunchPlace.Away);
