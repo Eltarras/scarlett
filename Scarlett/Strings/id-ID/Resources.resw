@@ -13159,4 +13159,12 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Saat Armoury Crate memegang kendali performa, Scarlett menyerahkan M1 dan M2 kepadanya. Peta kontroler Scarlett, peta per game, dan tombol keyboard tidak berfungsi saat itu. Semuanya tetap tersimpan untuk saat Anda beralih kembali.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>Kontroler menekan tombolnya</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>Untuk saat kontroler tidak berfungsi di {0}. Scarlett menekan tombol keyboard aplikasi itu sebagai gantinya: D-pad berpindah, A memilih, dan B kembali. Di tampilan desktopnya, stik juga menggerakkan penunjuk dan menggulir, RT mengeklik, dan Menu membuka Big Picture. Biarkan nonaktif jika kontroler sudah berfungsi di sana: setiap tekanan akan terhitung dua kali.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>

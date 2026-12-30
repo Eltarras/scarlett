@@ -13609,4 +13609,12 @@ Menu · M    View · V</value>
     <value>Пока Armoury Crate управляет производительностью, M1 и M2 остаются за Armoury Crate. Раскладки Scarlett, раскладки для отдельных игр и назначенные клавиши не действуют. Они сохраняются на случай, если вы вернётесь.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>Геймпад нажимает его клавиши</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>На случай, если геймпад не работает в {0}. Вместо него Scarlett нажимает клавиши программы: крестовина перемещает, A выбирает, B возвращает назад. В её обычном окне стики также двигают курсор и прокручивают, RT щёлкает, а Menu открывает Big Picture. Не включайте, если геймпад там уже работает: каждое нажатие сработает дважды.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>

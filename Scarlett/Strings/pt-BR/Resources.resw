@@ -13265,4 +13265,12 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>Enquanto o Armoury Crate tem o controle de desempenho, o Scarlett deixa M1 e M2 com ele. Os mapas do controle do Scarlett, os mapas por jogo e as teclas não fazem nada nesse caso. Eles ficam guardados para quando você voltar.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>O controle pressiona as teclas dele</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>Para quando o controle não faz nada no {0}. O Scarlett pressiona as teclas dele no lugar: o direcional move, A escolhe e B volta. Na visualização de área de trabalho, os analógicos também apontam e rolam, RT clica e Menu abre o Big Picture. Deixe desativado se o controle já funciona lá: cada toque contaria duas vezes.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>

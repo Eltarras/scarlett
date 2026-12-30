@@ -171,6 +171,11 @@ namespace Scarlett.Services
         /// The other Allys' buttons are on both channels.
         /// </summary>
         X20BackButtons,
+        /// <summary>
+        /// Settings → Controller → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
+        /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
+        /// </summary>
+        ControllerAsAppKeys,
     }
 
     internal static partial class ExperimentalFeatures

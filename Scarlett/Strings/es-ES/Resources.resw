@@ -7414,4 +7414,12 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Mientras Armoury Crate tiene el control del rendimiento, Scarlett le deja M1 y M2. Los mapas del mando de Scarlett, los mapas por juego y las teclas no hacen nada entonces. Se conservan para cuando vuelvas a Scarlett.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
   </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>El mando pulsa sus teclas</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>Para cuando el mando no hace nada en {0}. Scarlett pulsa sus teclas en su lugar: la cruceta se mueve, A elige y B vuelve atrás. En su vista de escritorio, los sticks también apuntan y desplazan, RT hace clic y Menu abre Big Picture. Déjalo desactivado si el mando ya funciona ahí: cada pulsación contaría dos veces.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
 </root>
