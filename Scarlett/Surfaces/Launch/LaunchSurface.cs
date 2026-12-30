@@ -1036,6 +1036,7 @@ namespace Scarlett.Surfaces
         {
             _model.NewPrompt();
             GpPromptOwner.Text = card.Owner;
+            GpPromptOwner.Visibility = card.Owner.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptTitle.Text = card.Title;
             GpPromptText.Text = card.Text;
             GpPromptText.Visibility = card.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
