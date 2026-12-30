@@ -235,7 +235,7 @@ namespace Scarlett.Pages
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
-                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpTimes = GpTimes, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
+                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpSideShade = GpSideShade, GpArtFade = GpArtFade, GpPerformance = GpPerformance, GpTimes = GpTimes, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpFacts = GpFacts, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost, MediaStepHint = MediaStepHint, MediaCloseHint = MediaCloseHint,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
@@ -252,7 +252,7 @@ namespace Scarlett.Pages
                 });
             _launch = new LaunchSurface(this, _gamePage, _homeFeed, new LaunchParts
             {
-                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpCloudText = GpCloudText, GpStageBar = GpStageBar,
+                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpTimeText = GpTimeText, GpCloudText = GpCloudText, GpStageBar = GpStageBar,
                 GpPromptCard = GpPromptCard, GpPromptOwner = GpPromptOwner, GpPromptTitle = GpPromptTitle,
                 GpPromptText = GpPromptText, GpPromptScroll = GpPromptScroll, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });

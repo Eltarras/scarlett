@@ -28,7 +28,7 @@ namespace Scarlett.Surfaces
     internal sealed class LaunchParts
     {
         public required Grid Root, GamePageOverlay;
-        public required TextBlock GpStageText, GpCloudText;
+        public required TextBlock GpStageText, GpTimeText, GpCloudText;
         public required ProgressBar GpStageBar;
         public required Border GpPromptCard;
         public required TextBlock GpPromptOwner, GpPromptTitle, GpPromptText;
@@ -78,6 +78,7 @@ namespace Scarlett.Surfaces
 
         // ShellPage.xaml's elements, by their names there.
         private TextBlock GpStageText => _ui.GpStageText;
+        private TextBlock GpTimeText => _ui.GpTimeText;
         private TextBlock GpCloudText => _ui.GpCloudText;
         private ProgressBar GpStageBar => _ui.GpStageBar;
         private Border GpPromptCard => _ui.GpPromptCard;
@@ -185,13 +186,15 @@ namespace Scarlett.Surfaces
             _offer = null;
             _awayPrompt = null;
             _toldAbout.Clear();
-            _gamePage.ShowLoadingScreen(home: Leaves);
+            _gamePage.ShowLoadingScreen(home: Leaves, quiet: Quiet);
+            ShowTime(null);
+            ShowBar(null);
             HideCard();
             GpHint.Visibility = Visibility.Collapsed;
             ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
-            GpStageBar.Value = _model.Progress;
+            if (!Quiet) GpStageBar.Value = _model.Progress;
             _model.Tell(starting);
             _gamePage.Refresh();
             // Asked on the loading screen, before anything is started or suspended.
@@ -291,7 +294,8 @@ namespace Scarlett.Surfaces
                     }
                     _model.Advance(stage.Text, stage.Progress);
                     GpStageText.Text = start.Stage = _model.Stage;
-                    GpStageBar.Value = _model.Progress;
+                    ShowBar(stage.Done);
+                    ShowTime(start);
                     ShowCloudSaves(monitor.CloudSaves);
                     var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
                     if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
@@ -1055,11 +1059,18 @@ namespace Scarlett.Surfaces
                     label.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
                     label.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = lines[1], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Regular });
                 }
+                bool quiet = Quiet;
                 var line = new Grid { ColumnSpacing = 12 };
                 line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 line.ColumnDefinitions.Add(new ColumnDefinition());
                 Grid.SetColumn(label, 1);
                 line.Children.Add(label);
+                if (quiet && !tick)
+                {
+                    var a = PadPanel.Glyph("A", ink: PickedInk, dark: true);
+                    a.Visibility = Visibility.Collapsed;
+                    line.Children.Add(a);
+                }
                 if (tick) line.Children.Add(new FontIcon { Glyph = TickGlyph(card), FontSize = TypeRamp.BodyLarge });
                 var b = new Border
                 {
@@ -1087,7 +1098,7 @@ namespace Scarlett.Surfaces
             _gamePage.MakeRoomForCard(true);
             FollowKeys();
             // While a question waits for its answer, nothing else goes on. Beside a window that may need the player, it may.
-            GpStageText.Visibility = GpStageBar.Visibility = card.Native ? Visibility.Collapsed : Visibility.Visible;
+            ShowStage(!card.Native);
             GpPromptCard.Visibility = Visibility.Visible;
         }
 
@@ -1095,7 +1106,7 @@ namespace Scarlett.Surfaces
         {
             FollowKeys();
             GpPromptCard.Visibility = Visibility.Collapsed;
-            GpStageText.Visibility = GpStageBar.Visibility = Visibility.Visible;
+            ShowStage(true);
             _gamePage.MakeRoomForCard(false);
         }
 
@@ -1109,7 +1120,10 @@ namespace Scarlett.Surfaces
         private void UpdatePromptFocus()
         {
             for (int i = 0; i < _promptButtons.Count; i++)
+            {
                 _promptButtons[i].BorderBrush = i == _model.PromptIndex ? RingBrush : NoRing;
+                if (Quiet) PaintOption(_promptButtons[i], i == _model.PromptIndex);
+            }
             if (_model.PromptIndex >= 0 && _model.PromptIndex < _promptButtons.Count)
                 _promptButtons[_model.PromptIndex].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
         }

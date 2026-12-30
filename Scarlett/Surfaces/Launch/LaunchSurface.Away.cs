@@ -99,11 +99,12 @@ namespace Scarlett.Surfaces
             _awayPrompt = null;
             start.ComeBack();
             _launching = true;
-            _gamePage.ShowLoadingScreen(home: true);
+            _gamePage.ShowLoadingScreen(home: true, quiet: Quiet);
+            ShowTime(start);
             HideCard();
             GpHint.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
             GpStageText.Text = _model.Stage;
-            GpStageBar.Value = _model.Progress;
+            if (!Quiet) GpStageBar.Value = _model.Progress;
             _gamePage.Refresh();
             _placement.ComeBack();
             if (_asked != null) DrawAsked();
@@ -205,12 +206,14 @@ namespace Scarlett.Surfaces
 
         // ── The keyboard ────────────────────────────────────────────────
 
-        /// <summary>The keys that are the loading screen's now, while another program has the keyboard under it.</summary>
+        /// <summary>The keys that are the loading screen's now, while they don't reach Scarlett by themselves.</summary>
         private void FollowKeys()
         {
             if (!Leaves || !_launching) { _keys?.Hold(Array.Empty<LoadingKey>()); return; }
             _keys ??= new LoadingKeys(App.MainHwnd, HandleInput);
-            _keys.Hold(LoadingKeyRules.For(_placement.Place, LaunchMonitor.SameProcess(LaunchMonitor.Foreground, App.MainHwnd), _model.Prompt != null));
+            var front = LaunchMonitor.Foreground;
+            bool arrive = LoadingKeyRules.Arrive(front, _windows.Surface, LaunchMonitor.SameProcess(front, App.MainHwnd));
+            _keys.Hold(LoadingKeyRules.For(_placement.Place, arrive, _model.Prompt != null));
         }
     }
 }

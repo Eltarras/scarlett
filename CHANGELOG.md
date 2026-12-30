@@ -188,6 +188,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   already asked for. If the game comes up all the same, Scarlett says so and offers **Play** and **Close game**; until now you
   weren't told, and Scarlett didn't come back when you closed it. Pressing Play again while it is on its way no longer sends a
   second start. Neither has been tried on a handheld yet.
+- **The controller keeps working on the loading screen after a tap or click on it.** It could turn into a mouse there, with the
+  card of Desktop controls over the screen. On the Experimental channel the keyboard's keys keep working there too.
+- **Experimental: a quieter loading screen.** Only the art, the logo and what the start is at, with the screen's buttons at the
+  bottom right for touch too, and the option you are on in white. The bar shows only when Windows or a launcher says how far
+  it is, as with an update; before, it was a guess. From ten seconds on you see how long the start has taken. Themes with
+  their own layout keep it. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
