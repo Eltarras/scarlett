@@ -99,6 +99,30 @@ namespace Scarlett.Tests
             Assert.False(Went(LaunchFront.Switcher, LaunchFront.Other, LaunchFront.Launcher));
         }
 
+        private static bool WentElsewhere(params LaunchFront[] fronts)
+        {
+            var at = new LauncherSwitch();
+            foreach (var front in fronts) Assert.False(at.Went(front) && at.WentElsewhere); // never both
+            return at.WentElsewhere;
+        }
+
+        [Fact]
+        public void AnotherProgramPickedInASwitcherIsThePlayerLeaving()
+        {
+            Assert.True(WentElsewhere(LaunchFront.Other, LaunchFront.Switcher, LaunchFront.Program));
+            Assert.True(WentElsewhere(LaunchFront.Switcher, LaunchFront.Nothing, LaunchFront.Program)); // between two windows
+        }
+
+        [Fact]
+        public void AProgramThatComesUpByItselfIsNot()
+        {
+            Assert.False(WentElsewhere(LaunchFront.Program));
+            Assert.False(WentElsewhere(LaunchFront.Other, LaunchFront.Program));
+            Assert.False(WentElsewhere(LaunchFront.Switcher, LaunchFront.Other, LaunchFront.Program)); // back to Scarlett first
+            Assert.False(WentElsewhere(LaunchFront.Switcher, LaunchFront.Program, LaunchFront.Program)); // told once
+            Assert.False(WentElsewhere(LaunchFront.Switcher, LaunchFront.Launcher));
+        }
+
         [Fact]
         public void WindowsSwitchersAreKnownByTheirWindow()
         {

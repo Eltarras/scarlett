@@ -102,7 +102,9 @@ namespace Scarlett.Services
         Switcher,
         /// <summary>A launcher's window, or the window the loading screen offers.</summary>
         Launcher,
-        /// <summary>Anything else: Scarlett, the game, another program.</summary>
+        /// <summary>A program that has nothing to do with the start.</summary>
+        Program,
+        /// <summary>Anything else: Scarlett, the game, what Windows shows for a moment.</summary>
         Other,
     }
 
@@ -122,11 +124,15 @@ namespace Scarlett.Services
 
         private bool _fromSwitcher;
 
+        /// <summary>At the last look the player had just gone to a program that has nothing to do with the start, from a switcher.</summary>
+        public bool WentElsewhere { get; private set; }
+
         public static bool IsSwitcher(string windowClass) => Switchers.Contains(windowClass, StringComparer.Ordinal);
 
         /// <summary>One look, at every poll. True when the player has just gone to the launcher from a switcher.</summary>
         public bool Went(LaunchFront front)
         {
+            WentElsewhere = _fromSwitcher && front == LaunchFront.Program;
             if (front == LaunchFront.Nothing) return false;
             bool went = _fromSwitcher && front == LaunchFront.Launcher;
             _fromSwitcher = front == LaunchFront.Switcher;

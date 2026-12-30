@@ -720,6 +720,9 @@ namespace Scarlett.Models
         public bool HideHomeGameLogos { get; set; }
         /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
         public bool StartGamesWithA { get; set; }
+
+        /// <summary>How often Home has said that the game keeps starting and X cancels it: the first three times.</summary>
+        public int KeepsStartingTold { get; set; }
         /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>

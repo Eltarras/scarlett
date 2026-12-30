@@ -344,6 +344,10 @@ that is not tried on such a device yet. Their own setups are planned for a futur
 | Menu / View | M / V |
 | Search | Ctrl + F |
 
+While a game starts, **B** cancels, and **Y** shows a launcher's window that may need you; **Y** there brings the loading
+screen back. On the Experimental channel, **B** goes to Home and the game keeps starting: on its tile, **A** brings the
+loading screen back and **X** cancels the start. **Y** shows the launcher at any moment.
+
 In lists, **Page Up**, **Page Down**, **Home** and **End** move further at a time. On a handheld with a mouse or its trackpad, a first click
 chooses and a second one opens.
 

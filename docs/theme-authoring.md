@@ -1136,12 +1136,12 @@ Drawn inside the game page's `gamepage.launch`.
 | --- | --- | --- | --- |
 | `launch.stage` | the stage line, and under it at times a small one about the game's Steam Cloud saves | no | |
 | `launch.progress` | the bar | no | |
-| `launch.prompt` | the card with a question: a launcher's prompt relayed, what Steam asks, or which version to play. Its options stand below each other and scroll when there are many | yes | all seven actions below |
+| `launch.prompt` | the card with a question: a launcher's prompt relayed, what Steam asks, or which version to play. Its options stand below each other and scroll when there are many | yes | all actions below |
 | `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 
 Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
 Required (each depends on the launch, not the layout): `launch.cancel`, `launch.prompt.previous`, `launch.prompt.next`,
-`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; and `launch.mouse-controls`. What its code needs: every part placed exactly
+`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; `launch.mouse-controls`, `launch.home` and `launch.launcher.show`. What its code needs: every part placed exactly
 once, and `"start"` naming the prompt's ID, `prompt`.
 
 ### Settings (`settings`, `layouts/settings.json`)

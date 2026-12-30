@@ -76,6 +76,11 @@ namespace Scarlett.Services
         private bool _inMain;
         private bool _holdFront;
         private IntPtr _launcher, _coveredGame;
+        /// <summary>The player left the loading screen, and the start goes on (<see cref="LaunchPlace.Away"/>).</summary>
+        private bool _away;
+        /// <summary>Away, and Scarlett's own window is what the player has in front: Home.</summary>
+        private bool _onHome;
+        private readonly HashSet<IntPtr> _sentBack = new();
 
         private DateTime _launcherAt;
         /// <summary>The shown window's program has had the foreground since it was shown.</summary>
@@ -110,6 +115,8 @@ namespace Scarlett.Services
             if (_open) return;
             _holdFront = holdFront;
             (_open, _prompt, _inMain, _launcher, _coveredGame, _launcherOverGame) = (true, false, false, IntPtr.Zero, IntPtr.Zero, 0);
+            (_away, _onHome) = (false, false);
+            _sentBack.Clear();
             _beenBack.Clear();
             _coveredBy.Clear();
             Settle();
@@ -119,19 +126,49 @@ namespace Scarlett.Services
         public void Close()
         {
             if (!_open) return;
-            _open = false;
+            _open = _away = false;
             LetLauncherDown();
             Settle();
         }
 
-        /// <summary>The game's window is up and gets the screen.</summary>
-        public void HandOver(IntPtr game)
+        /// <summary>The game's window is up and gets the screen, unless the player is in another program by now.</summary>
+        /// <param name="ours">What is in front now belongs to the start: the game took the front itself, or its launcher has it.</param>
+        /// <returns>False when it stays where it is.</returns>
+        public bool HandOver(IntPtr game, bool ours = false)
         {
+            // Nothing in front is between two windows: where the player was is where they are.
+            bool front = LaunchTable.GameTakesTheScreen(Place, OnHome || ours || (_onHome && _windows.Foreground == IntPtr.Zero));
             LetLauncherDown(); // before the game comes to the front: a window let down lands above the others
             _windows.LockForeground(false);
-            _windows.BringToFront(game);
+            if (front) _windows.BringToFront(game);
             Close();
+            return front;
         }
+
+        private bool OnHome => _windows.Foreground == _windows.Main || _windows.SameProgram(_windows.Foreground, _windows.Main);
+
+        /// <summary>The player goes to Home, or went to another program: the loading screen goes, and the start goes on.</summary>
+        /// <param name="home">To Home: Scarlett takes the front, which another program can have under the loading screen.</param>
+        public void Leave(bool home)
+        {
+            if (!_open || _away) return;
+            LetLauncherDown();
+            _coveredGame = IntPtr.Zero;
+            _away = true;
+            _onHome = home;
+            Settle(takeFront: home);
+        }
+
+        /// <summary>The player wants to see the loading screen again.</summary>
+        public void ComeBack()
+        {
+            if (!_open || !_away) return;
+            _away = false;
+            Settle(takeFront: true);
+        }
+
+        /// <summary>The player went to a launcher's window themselves while away: it isn't sent back behind Home.</summary>
+        public void WentToLauncher() => _onHome = false;
 
         /// <summary>Windows asks for administrator permission: its prompt must be free to come to the front.</summary>
         public void PromptOpened()
@@ -154,7 +191,7 @@ namespace Scarlett.Services
             _prompt = false;
             _coveredGame = IntPtr.Zero; // a game that minimised itself does so again
             // Xbox mode hides what isn't in front, the loading screen too while the prompt had the screen.
-            if (_launcher == IntPtr.Zero && _windows.IsCloaked(_windows.Main))
+            if (_launcher == IntPtr.Zero && !_away && _windows.IsCloaked(_windows.Main))
             {
                 _windows.TakeFront();
                 Enter(LaunchPlace.Shown);
@@ -165,7 +202,7 @@ namespace Scarlett.Services
         /// <summary>A launcher's window gets the screen. True when it did.</summary>
         public bool Show(IntPtr window)
         {
-            if (!_open || !_windows.IsAlive(window)) return false;
+            if (!_open || _away || !_windows.IsAlive(window)) return false;
             if (_launcher != IntPtr.Zero && _launcher != window) LetLauncherDown();
             _launcher = window;
             _launcherAt = _windows.Now;
@@ -229,6 +266,11 @@ namespace Scarlett.Services
         public void Keep(IReadOnlyCollection<IntPtr> others, IReadOnlyCollection<IntPtr> launchers, IntPtr minimised)
         {
             var row = LaunchTable.Of(Place);
+            if (_away)
+            {
+                KeepBehindHome(row, others, minimised);
+                return;
+            }
             if (row.PushBack) _windows.PushBack(others);
             if (row.BringGameBack && minimised != IntPtr.Zero)
             {
@@ -283,6 +325,31 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>
+        /// On Home, what the start opens stays behind it. A window that took the front from Home is sent back once; the
+        /// front isn't locked for that, as the player may open a program from Home. In another program nothing is touched.
+        /// </summary>
+        private void KeepBehindHome(LaunchRow row, IReadOnlyCollection<IntPtr> others, IntPtr minimised)
+        {
+            var front = _windows.Foreground;
+            if (OnHome) _onHome = true;
+            else if (_onHome && front != IntPtr.Zero)
+            {
+                if (Contains(others, front) && _sentBack.Add(front))
+                {
+                    _log("a window of the start came over Home; Home is back in front");
+                    _windows.PushBack(others);
+                    _windows.TakeFront();
+                    return;
+                }
+                _onHome = false;
+            }
+            if (!_onHome) return;
+            if (row.PushBack) _windows.PushBack(others);
+            // A game that minimised itself would never count as up: brought back, it has the screen, as it is about to.
+            if (row.BringGameBack && minimised != IntPtr.Zero && _sentBack.Add(minimised)) _windows.BringToFront(minimised);
+        }
+
         private static bool Contains(IReadOnlyCollection<IntPtr> windows, IntPtr window)
         {
             foreach (var one in windows) if (one == window) return window != IntPtr.Zero;
@@ -290,6 +357,7 @@ namespace Scarlett.Services
         }
 
         private LaunchPlace Wanted => !_open ? LaunchPlace.Gone
+            : _away ? LaunchPlace.Away
             : _launcher != IntPtr.Zero ? LaunchPlace.Launcher
             : _prompt ? LaunchPlace.BehindPrompt
             : _coveredGame != IntPtr.Zero ? LaunchPlace.BehindGame
@@ -342,7 +410,7 @@ namespace Scarlett.Services
                     _windows.LockForeground(false);
                     _launcherInFront = _windows.PutUp(_launcher);
                     break;
-                default:
+                default: // away, or gone
                     _windows.CloseSurface();
                     _windows.LockForeground(false);
                     _windows.KeepMainOnTop(false);

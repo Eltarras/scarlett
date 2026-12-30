@@ -501,15 +501,17 @@
       <div class="scroll"><table class="keys">
         <thead><tr><th>Action</th><th>What it does</th><th>Required</th></tr></thead>
         <tbody>
-          <tr><td><code>launch.cancel</code></td><td>Stop the launch (<kbd>B</kbd>)</td><td>yes</td></tr>
+          <tr><td><code>launch.cancel</code></td><td>Stop the launch (<kbd>B</kbd>; on the Experimental channel <kbd>B</kbd> is <code>launch.home</code>)</td><td>yes</td></tr>
           <tr><td><code>launch.prompt.previous</code>, <code>launch.prompt.next</code></td><td>Move between the options (up and down)</td><td>yes</td></tr>
           <tr><td><code>launch.prompt.answer</code></td><td>Answer with the option picked</td><td>yes</td></tr>
           <tr><td><code>launch.window.show</code></td><td>Show the launcher's own window (<kbd>Y</kbd>)</td><td>yes</td></tr>
           <tr><td><code>launch.window.back</code></td><td>Come back to the loading screen from that window</td><td>yes</td></tr>
           <tr><td><code>launch.mouse-controls</code></td><td>Take the offer of Mouse controls on the hint line, then go through their layouts and off (Experimental channel)</td><td>no</td></tr>
+          <tr><td><code>launch.home</code></td><td>Go Home while the game keeps starting (<kbd>B</kbd>, Experimental channel)</td><td>no</td></tr>
+          <tr><td><code>launch.launcher.show</code></td><td>Show the launcher at any moment (<kbd>Y</kbd>, Experimental channel)</td><td>no</td></tr>
         </tbody>
       </table></div>
-      <p>All seven are carried by <code>launch.prompt</code>, the screen's one region.</p>
+      <p>All are carried by <code>launch.prompt</code>, the screen's one region.</p>
       <h4><code>when</code></h4>
       <p>A <code>when</code> on a node is refused when the loading screen is drawn.</p>
       <h4>Region ids and own needs</h4>

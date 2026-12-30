@@ -176,6 +176,12 @@ namespace Scarlett.Services
         /// failed after the game closed (Library.SteamCloudSaves). Off, Steam's cloud log isn't read.
         /// </summary>
         CloudSaveStatus,
+        /// <summary>
+        /// The loading screen's buttons: B goes Home and the game keeps starting (its tile says so, and X there cancels), Y
+        /// shows the launcher at any moment, going to another program counts as B, and a keyboard reaches the screen while it
+        /// covers another program (Surfaces.LaunchSurface). Off, B cancels and Y shows only a window that may need the player.
+        /// </summary>
+        LoadingScreenButtons,
     }
 
     internal static partial class ExperimentalFeatures

@@ -1330,6 +1330,7 @@ namespace Scarlett.Pages
             if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
             if (_panels.Count > 0) DebugLogger.Log($"[Shell] going to {where ?? "the front"}: closing {_panels.Count} open panels ({_panels[^1].Title})");
             CloseAllPanels();
+            _launch.StepAside(); // a game that is starting goes on, where its screen goes for this
             _gamePage.Close();
             if (where == ShellTabs.Library) { _librarySurface.LeaveDownloads(); ShowTab(_librarySurface); }
             else if (where == ShellTabs.Home) ShowTab(_homeSurface);

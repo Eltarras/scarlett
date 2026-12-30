@@ -95,6 +95,8 @@
     <Compile Include="../Scarlett/Services/Downloads/EpicStart.cs" Link="Downloads/EpicStart.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamQuestionText.cs" Link="Library/SteamQuestionText.cs" />
     <Compile Include="../Scarlett/Services/LaunchPlacement.cs" Link="Services/LaunchPlacement.cs" />
+    <Compile Include="../Scarlett/Services/LoadingKeyRules.cs" Link="Services/LoadingKeyRules.cs" />
+    <Compile Include="../Scarlett/Surfaces/Launch/OngoingStart.cs" Link="Surfaces/OngoingStart.cs" />
     <Compile Include="../Scarlett/Services/LaunchTiming.cs" Link="Services/LaunchTiming.cs" />
     <Compile Include="../Scarlett/Services/AdminPromptWatch.cs" Link="Services/AdminPromptWatch.cs" />
     <Compile Include="../Scarlett/Services/SidekickAdoption.cs" Link="Services/SidekickAdoption.cs" />
