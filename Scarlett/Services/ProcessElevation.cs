@@ -29,6 +29,20 @@ namespace Scarlett.Services
             finally { CloseHandle(token); }
         }
 
+        /// <summary>Whether a program runs in the sandbox of a Store (UWP) app, which keeps other programs' libraries out. False when it can't be read.</summary>
+        internal static bool Sandboxed(uint pid)
+        {
+            var process = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, pid);
+            if (process == IntPtr.Zero) return false;
+            try
+            {
+                if (!OpenProcessToken(process, 0x0008 /*TOKEN_QUERY*/, out var token)) return false;
+                try { return GetTokenInformation(token, 29 /*TokenIsAppContainer*/, out int sandboxed, sizeof(int), out _) && sandboxed != 0; }
+                finally { CloseHandle(token); }
+            }
+            finally { CloseHandle(process); }
+        }
+
         [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
         [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);

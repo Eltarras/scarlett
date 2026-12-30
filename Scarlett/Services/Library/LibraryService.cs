@@ -100,6 +100,8 @@ namespace Scarlett.Services.Library
                 // A launcher's game the player had added by hand already: theirs stays, and the found one waits behind it.
                 var byHand = LauncherGames.AddedByHand(scanned, ManualLibrary.Entries);
                 if (byHand.Count > 0) scanned = scanned.Except(byHand.Values).ToList();
+                var storeGamesByHand = StoreAppKinds.AddedByHand(scanned, ManualLibrary.Entries);
+                if (storeGamesByHand.Count > 0) scanned = scanned.Except(storeGamesByHand).ToList();
                 var all = scanned.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).ToList();
                 GameNames.Apply(all);
                 ApplyLearnedPrograms(all);
