@@ -4649,6 +4649,14 @@ Menu · M    View · V</value>
     <value>{0} rimane in esecuzione sul desktop, così non perdi nulla.</value>
   
     <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment></data>  
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>Scarlett resta in esecuzione in background. Per chiuderlo, apri Quick access sul desktop e scegli Sistema → Chiudi Scarlett.</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>I giochi sospesi restano sospesi finché non riapri Scarlett. Se prima riavvii o spegni il dispositivo, si chiudono senza salvare.</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
+  </data>
 <data name="CommandCenterEdit" xml:space="preserve">
     <value>Modifica</value>
   

@@ -58,6 +58,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   reconnect the controller for the resumed game while the lock screen was still in front. The game got nothing from it, and
   Scarlett didn't try again. It now leaves the controller to the lock screen and reconnects it once, when the game is in
   front. Games that ignore a controller that comes back still need a restart. Not tried on a handheld yet.
+- **It is easier to find how to close Scarlett.** Switch to desktop mode leaves Scarlett running in the background, but Quick
+  access never said so, nor where to close it. The question now does: open Quick access on the desktop and choose **System →
+  Close Scarlett**. In Quick access's **System** tab, the charge limit moved below **Power**, so that Close Scarlett is in view
+  without scrolling at the largest Interface size too. With games suspended, **Close Scarlett?** also says that they wait
+  until you open Scarlett again, and that they close without saving if you restart or shut down first. Not tried on a
+  handheld yet. Reported by Sami on Discord.
 
 ## 0.2.9.2 (2026-12-29)
 
