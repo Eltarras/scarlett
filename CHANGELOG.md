@@ -54,6 +54,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and that did nothing except replace the watts you had saved. **On battery** and **Plugged in** are now greyed out, name the
   app that sets the power and say how to use Scarlett's watts. The question about handing control back says the same; it used
   to promise that Scarlett switches that app's modes. Not tried on a handheld yet. Reported by J 0 X on Discord.
+- **After a sleep, the controller is reconnected once you have unlocked.** With Windows' lock screen on, Scarlett could
+  reconnect the controller for the resumed game while the lock screen was still in front. The game got nothing from it, and
+  Scarlett didn't try again. It now leaves the controller to the lock screen and reconnects it once, when the game is in
+  front. Games that ignore a controller that comes back still need a restart. Not tried on a handheld yet.
 
 ## 0.2.9.2 (2026-12-29)
 
