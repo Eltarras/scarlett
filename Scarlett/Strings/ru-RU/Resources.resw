@@ -36,6 +36,10 @@
     <value>Armoury Crate отключена, но Scarlett не настроена на управление производительностью. Если переключение не завершилось, устройство может остаться в таком состоянии. Пока вы не сделаете выбор, мощностью ничто не управляет, а кнопка Командного центра ничего не делает.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space отключена, но Scarlett не настроена на управление производительностью. Так бывает, если переключение не завершилось или Scarlett установили заново. Пока вы не сделаете выбор, мощностью ничто не управляет, а кнопки Legion L и Legion R ничего не делают.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Переключить страницу   ·   Настройки → Главная</value>
     <comment>OnboardingPage.xaml.cs</comment>

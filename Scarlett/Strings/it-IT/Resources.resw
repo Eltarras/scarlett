@@ -1499,6 +1499,10 @@
 <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
     <value>Armoury Crate è stato spento ma Scarlett non ha il controllo delle performance. Questo può accadere se uno switch non va a buon fine. Finché non scegli, i bottoni del Command Center non faranno nulla e nessuno controlla le performance.</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space è spento, ma Scarlett non ha il controllo delle performance. Può succedere se un passaggio non è stato completato o se Scarlett è stato installato di nuovo. Finché non scegli, nessuno gestisce i consumi e Legion L e Legion R non fanno nulla.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
   </data>  
 <data name="AddEmulatedGames" xml:space="preserve">
     <value>Aggiungi giochi emulati</value>

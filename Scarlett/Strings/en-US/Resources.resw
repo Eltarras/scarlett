@@ -36,6 +36,10 @@
     <value>Armoury Crate is switched off, but Scarlett isn't set to control performance. A switch that didn't finish can leave it this way. Until you choose, nothing manages power and the Command Center button does nothing.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space is switched off, but Scarlett isn't set to control performance. This can happen when a switch didn't finish, or when Scarlett was installed again. Until you choose, nothing manages power, and Legion L and Legion R do nothing.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Toggle page   ·   Settings → Home</value>
     <comment>OnboardingPage.xaml.cs</comment>

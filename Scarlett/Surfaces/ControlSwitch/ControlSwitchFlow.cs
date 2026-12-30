@@ -633,7 +633,8 @@ namespace Scarlett.Surfaces
             p.List.SetRows(new[]
             {
                 new PadRow { Label = L10n.Get("ASwitchDidNotFinish"), Enabled = false,
-                    Detail = PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
+                    Detail = PowerService.ControlOwner.Id == ControlSoftware.LegionSpace
+                        ? L10n.Get("LegionSpaceIsOffDescription") : PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
                 new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
                     Detail = PowerService.Oem(L10n.Get("LetScarlettControlPerformanceDescription")),
                     Invoke = () => { _host.ClosePanel(); FinishScarlettControl(); } },

@@ -36,6 +36,10 @@
     <value>تم إيقاف Armoury Crate، لكن Scarlett غير مضبوط للتحكم في الأداء. قد يحدث هذا إذا لم يكتمل التبديل. وإلى أن تختار، لن يدير أي شيء الطاقة، ولن يعمل زر مركز التحكم.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>تم إيقاف Legion Space، لكن Scarlett غير مضبوط للتحكم في الأداء. قد يحدث هذا إذا لم يكتمل التبديل أو إذا أُعيد تثبيت Scarlett. وإلى أن تختار، لن يدير أي شيء الطاقة، ولن يعمل الزران Legion L وLegion R.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  إظهار/إخفاء الصفحة   ·   الإعدادات ← الرئيسية</value>
     <comment>OnboardingPage.xaml.cs</comment>

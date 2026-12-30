@@ -36,6 +36,10 @@
     <value>Armoury Crate telah ditutup, tetapi Scarlett belum diatur untuk mengontrol performa. Hal ini dapat terjadi jika proses peralihan tidak selesai. Sebelum Anda menentukan pilihan, tidak ada program yang mengelola batas daya, dan tombol Command Center tidak akan merespons.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space dimatikan, tetapi Scarlett belum diatur untuk mengontrol performa. Ini dapat terjadi jika proses peralihan tidak selesai atau Scarlett dipasang ulang. Sebelum Anda memilih, tidak ada program yang mengelola daya, dan tombol Legion L serta Legion R tidak berfungsi.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Ganti Halaman   ·   Pengaturan → Beranda</value>
     <comment>OnboardingPage.xaml.cs</comment>

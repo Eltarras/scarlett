@@ -36,6 +36,10 @@
     <value>Armoury Crate 已关闭，但 Scarlett 没有设置为控制性能。切换没有完成时就可能出现这种情况。在您做出选择之前，没有任何程序管理功耗，控制中心按钮也不会有反应。</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space 已关闭，但 Scarlett 没有设置为控制性能。切换没有完成，或重新安装了 Scarlett 时，可能出现这种情况。在您做出选择之前，没有任何程序管理功耗，Legion L 和 Legion R 按键也不会有反应。</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  切换页面   ·   设置 → 主页</value>
     <comment>OnboardingPage.xaml.cs</comment>

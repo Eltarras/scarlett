@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System;
 using System.Collections.Generic;
 
 namespace Scarlett.Services.Power
@@ -25,6 +26,26 @@ namespace Scarlett.Services.Power
         /// <summary>Scarlett has the device from the maker's software, but an older version took it, without the task.</summary>
         internal static bool TaskMissing =>
             PowerService.Supported && MakerReturnScripts.Missing(PowerService.ScarlettControl, PowerService.ControlStatus.Owner, Registered);
+
+        /// <summary>
+        /// A script that is about to ask for admin rights for something else (a driver), carrying the task when it is missing
+        /// (<see cref="MakerReturnScripts.RideAlong"/>). Not on the UI thread.
+        /// </summary>
+        internal static string RideAlong(string script)
+        {
+            try
+            {
+                if (!TaskMissing) return script;
+                var maker = PowerService.ControlStatus.Owner;
+                DebugLogger.Log($"[Power] an older version took the device from {maker.Name}: this admin prompt also registers its return after an uninstall");
+                return MakerReturnScripts.RideAlong(AddScript(maker), script);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] the return after an uninstall can't ride along: {ex.Message}");
+                return script;
+            }
+        }
 
         /// <summary>The task is registered (or that can't be told). Read without admin rights, as LegionSpace.HelperInstalled.</summary>
         private static bool Registered

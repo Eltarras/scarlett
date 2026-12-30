@@ -123,6 +123,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AnotherPromptCarriesTheTaskOnlyWhenThereIsOne()
+        {
+            Assert.Equal("exit 0\n", MakerReturnScripts.RideAlong("", "exit 0\n"));
+            string script = MakerReturnScripts.RideAlong(Add(), "exit 0\n");
+            // In a scope of its own, before the script's work, which it can't fail or end.
+            Assert.StartsWith("& {\n", script);
+            Assert.EndsWith("} catch { }\n}\nexit 0\n", script.Replace("\r\n", "\n"));
+            Assert.DoesNotContain("exit", Add().Replace(Return().Replace("'", "''"), ""));
+        }
+
+        [Fact]
         public void LegionSpaceComesBackToo()
         {
             string script = MakerReturnScripts.ReturnScript(LegionScripts.Services, "Scarlett", Widget, makersWidget: null);
@@ -134,6 +145,7 @@ namespace Scarlett.Tests
         public void PowerShellAcceptsTheScripts()
         {
             foreach (string script in new[] { Add(), Return(), MakerReturnScripts.RemoveScript,
+                MakerReturnScripts.RideAlong(Add(), ElevatedScripts.DriverPutBack), MakerReturnScripts.RideAlong(Add(), ElevatedScripts.DriverInstall(@"C:\Drivers\a.exe", new string('A', 64))),
                 ArmouryCrateScripts.ChangeScript(false, "", Add()), ArmouryCrateScripts.ChangeScript(true, "", MakerReturnScripts.RemoveScript),
                 LegionScripts.ChangeScript(false, @"HANDHELD\player", @"C:\Program Files\Scarlett\legion-power.ps1", "", "", Add()) })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));

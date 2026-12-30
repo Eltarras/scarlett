@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion L and Legion R don't stay dead after Scarlett.** These two buttons only work while Legion Space or Scarlett answers
+  them, and Legion Space is switched off while Scarlett has control. Deleting Scarlett without giving control back could leave
+  them doing nothing. Since 0.2.9.2, Legion Space comes back by itself then, but not if an older version had taken control. Now
+  Scarlett catches up on that, for Armoury Crate too, the next time you approve a driver installation, without another
+  question. And if Legion Space is off but Scarlett isn't in control, for example after installing Scarlett again, Scarlett now
+  says so and offers to take control or turn Legion Space back on. The README has the repair for a Legion Go that Scarlett is
+  already gone from. Not tried on a Legion Go yet. Reported by nba_xrichyrnx on Discord.
 - **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** So far, only Armoury Crate could set the X20's back
   buttons. With the new switch on, each can be a controller button, a key or a key combination, everywhere or for one game,
   and in desktop controls too. It is off until you turn it on: **Settings → Controller → Back buttons and reset**, or on M1's

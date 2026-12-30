@@ -18,6 +18,10 @@
   <data name="AResume" xml:space="preserve"><value>Ⓐ  Reanudar</value></data>
   <data name="ASwitchDidNotFinish" xml:space="preserve"><value>Un cambio no se completó</value></data>
   <data name="ASwitchDidNotFinishDescription" xml:space="preserve"><value>Armoury Crate está desactivado, pero Scarlett no está configurado para controlar el rendimiento. Un cambio sin terminar puede dejarlo así. Hasta que elijas, nada gestiona la energía y el botón Command Center no hace nada.</value></data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space está desactivado, pero Scarlett no está configurado para controlar el rendimiento. Puede ocurrir si un cambio no terminó o si Scarlett se volvió a instalar. Hasta que elijas, nada gestiona la energía y los botones Legion L y Legion R no hacen nada.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve"><value>A  Cambiar de página   ·   Ajustes → Inicio</value></data>
   <data name="AZ" xml:space="preserve"><value>A–Z</value></data>
   <data name="About" xml:space="preserve"><value>Acerca de</value></data>

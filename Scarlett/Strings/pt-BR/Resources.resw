@@ -36,6 +36,10 @@
     <value>O Armoury Crate está desativado, mas o Scarlett não está configurado para controlar o desempenho. Uma troca não concluída pode deixar as coisas assim. Até você escolher, nada gerencia a energia e o botão Command Center não faz nada.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>O Legion Space está desativado, mas o Scarlett não está configurado para controlar o desempenho. Isso pode acontecer quando uma troca não foi concluída ou quando o Scarlett foi instalado de novo. Até você escolher, nada gerencia a energia, e Legion L e Legion R não fazem nada.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Ativar/desativar página   ·   Configurações → Início</value>
     <comment>OnboardingPage.xaml.cs</comment>
