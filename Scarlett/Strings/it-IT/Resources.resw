@@ -13535,4 +13535,13 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>La mia immagine</value>
     <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Raccolta della famiglia</value>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Mostra i giochi della famiglia di Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>I giochi che altri membri della tua famiglia di Steam condividono con te sono in Tutti i giochi prima di installarli. Quelli installati si vedono sempre. Serve l’accesso a Steam in Account.</value>
+  </data>
 </root>

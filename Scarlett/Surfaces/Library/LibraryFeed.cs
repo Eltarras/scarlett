@@ -60,10 +60,20 @@ namespace Scarlett.Surfaces
         {
             var hidden = LibraryCatalog.NotListedAsOwned(LibraryService.Hidden, LibraryService.Apps);
             var visible = LibraryService.Games.Where(g => !LibraryService.IsHidden(g));
-            return LibraryCatalog.Build(visible, hidden, _owned);
+            return LibraryCatalog.Build(visible, hidden, SettingsStore.Data.ShowSteamFamilyGames ? _owned : LibraryCatalog.WithoutFamily(_owned));
         }
 
         // ── Owned games ─────────────────────────────────────────────────
+
+        /// <summary>Someone in the Steam Family shares games with the account, listed or not.</summary>
+        public bool HasFamilyGames => _owned.Values.Any(items => items.Any(item => item.FamilyShared));
+
+        /// <summary>Show Steam Family games was turned on or off: they are read already, so they come and go at once.</summary>
+        public void FamilyGamesChanged()
+        {
+            _entries = null;
+            OwnedChanged?.Invoke();
+        }
 
         /// <summary>Only an explicit refresh bypasses the store caches; routine installation scans stay local.</summary>
         public Task RefreshLibraryAsync() => LibraryRefresh.ManualAsync(LibraryService.ForceRefreshAsync, LoadOwnedAsync);

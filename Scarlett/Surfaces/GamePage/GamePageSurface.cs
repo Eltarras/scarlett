@@ -620,7 +620,7 @@ namespace Scarlett.Surfaces
                 chips.Add(((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
-                    CopyState.Owned => L10n.Get("InYourLibrary"),
+                    CopyState.Owned => L10n.Get(copy.Item?.FamilyShared == true ? "FamilyLibrary" : "InYourLibrary"),
                     _ => L10n.Get("GamePass"),
                 }, StoreColor(copy.Source)));
             var cheapest = copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
@@ -663,6 +663,7 @@ namespace Scarlett.Surfaces
                         L10n.Format("NeedsAnUpdateToStart0", UpdateText.Status(c.Game!, needed)),
                     CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
+                    CopyState.Owned when c.Item?.FamilyShared == true => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                     CopyState.Owned => L10n.Get(_model.MainButton == GamePageButton.OpenEpic ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
@@ -1081,6 +1082,7 @@ namespace Scarlett.Surfaces
                 Detail = c.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
+                    CopyState.Owned when c.Item?.FamilyShared == true => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                     CopyState.Owned => L10n.Get(c.Item is { } own && EpicHandovers.EpicInstalls(own) ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
                     CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
                     _ => c == cheapest ? L10n.Get("LowestPrice") : null,

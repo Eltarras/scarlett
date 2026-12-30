@@ -13179,4 +13179,13 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Gambar saya</value>
     <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Pustaka keluarga</value>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Tampilkan game Keluarga Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Game yang dibagikan anggota lain di Keluarga Steam Anda ada di Semua Game sebelum dipasang. Game yang sudah terpasang selalu tampil. Perlu masuk ke Steam di Akun.</value>
+  </data>
 </root>

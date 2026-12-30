@@ -1085,6 +1085,12 @@ namespace Scarlett.Surfaces
                         Label = store is GameSource s ? StoreName(s) : L10n.Get("AllStores"), Glyph = _model.StoreFilter == store ? "" : "",
                         Invoke = () => { int at = panel.List.Index; _model.Run(LibraryViewModel.FilterStore, store); Build(); _host.UpdateFooter(); Fill(at); },
                     });
+                // Last, so that the rows above keep their places. Without a Steam Family there is nothing to choose.
+                if (_model.Section == LibraryViewModel.AllGames && _feed.HasFamilyGames)
+                {
+                    rows.Add(PadRow.Section("Steam"));
+                    rows.Add(LibrarySettingsRows.FamilyGamesRow(_feed, indent: false));
+                }
                 panel.List.SetRows(rows, focus);
             }
             Fill(1 + Array.IndexOf(LibraryViewModel.Sorts, _model.Sort));

@@ -7437,4 +7437,13 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Mi imagen</value>
     <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
   </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Biblioteca familiar</value>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Mostrar juegos de la familia de Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Los juegos que otras personas de tu familia de Steam comparten contigo aparecen en Todos los juegos antes de instalarlos. Los instalados se muestran siempre. Requiere iniciar sesión en Steam en Cuentas.</value>
+  </data>
 </root>

@@ -86,7 +86,7 @@ namespace Scarlett.Tests
             ["OverlayStyle"] = "off", ["OverlayPos"] = "top-right", ["OverlaySize"] = "M", ["OverlayOnlyInGames"] = true,
             ["InGameMenu"] = true, ["InGameMenuPause"] = true, ["GameMenuLayout"] = "top", ["QuickAccessReplacesGameBar"] = false, ["QuickAccessOpensLastTab"] = false,
             ["XboxButtonMenu"] = false, ["HomeQuickResume"] = "row", ["HomeTileStyle"] = "square", ["HideHomeGameLogos"] = false,
-            ["StartGamesWithA"] = false, ["HideEmulatedCartridges"] = false, ["MinimalHomeUi"] = false,
+            ["StartGamesWithA"] = false, ["HideEmulatedCartridges"] = false, ["ShowSteamFamilyGames"] = false, ["MinimalHomeUi"] = false,
             ["QuickResumeClips"] = true, ["QuickResumeClipsWhere"] = "both", ["QuickResumeClipOffset"] = 10, ["QuickResumeFrameHero"] = false,
         };
 
