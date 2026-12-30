@@ -992,6 +992,9 @@ yet.
 Smart primitives: `rail`, `searchBar`, `coverGrid` (the Library's own). Feeds: `library.sections`, `library.section`,
 `library.counts`, `library.tiles` (a list of items: games, one per tile the grid shows), `library.sort`,
 `library.store`, `library.stores`. The Library has no place feed for its grid's pick, which the grid keeps itself.
+A player can have Emulated open with its systems (Settings → Library): `library.tiles` then lists those until
+`library.open` opens one, with the system's name as `title`, its number of games as `subtitle` and one drawing for
+`art.cover`, `art.wide` and `art.square`, always shown whole.
 
 | Action | Argument | Required |
 | --- | --- | --- |

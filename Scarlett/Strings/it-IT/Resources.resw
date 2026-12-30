@@ -5677,6 +5677,36 @@ Menu · M    View · V</value>
     <value>Mostra i giochi emulati come la cartuccia o la custodia del disco della loro piattaforma. Con l'opzione disattivata mostra la copertina, come qualsiasi altro gioco.</value>
   
     <comment></comment></data>  
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Giochi emulati per sistema</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Raccolta → Emulati si apre con un riquadro per ogni sistema. Con l'opzione disattivata mostra tutti i giochi emulati in un unico elenco.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>Tutti gli emulati</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Altri sistemi</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>Tutti i sistemi</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} sistemi</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Cerca nei giochi emulati</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Cerca in {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>Un unico elenco</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>Per sistema</value>
+  </data>
 <data name="PerformanceMode" xml:space="preserve">
     <value>Modalità prestazioni</value>
     <comment>ShellPage.Panels.cs</comment>

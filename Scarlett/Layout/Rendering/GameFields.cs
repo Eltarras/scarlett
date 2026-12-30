@@ -42,7 +42,7 @@ namespace Scarlett.Layout.Rendering
             LibraryViewModel.AddAppTag => L10n.Get("AddAnApp"),
             LibraryViewModel.AddEmulatedTag => L10n.Get("AddEmulatedGames"),
             _ => L10n.Get("AddAGame"),
-        });
+        }, count => L10n.Format(count == 1 ? "OneGame" : "GameCount", count));
 
         private static string LastPlayed(Game g) =>
             g.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(g.LastPlayed) : L10n.Get("NotPlayedYet");

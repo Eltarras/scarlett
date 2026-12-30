@@ -194,6 +194,15 @@ namespace Scarlett.Services.Library
             return game;
         }
 
+        /// <summary>Give an emulated game another system: its cartridge, its place in Emulated by system and where its art is looked for follow.</summary>
+        internal static void SetEmulatedPlatform(Game g, EmuPlatform platform)
+        {
+            if (!EmulatedLibrary.SetPlatform(g.Key, platform)) return;
+            g.Platform = platform.Id; // the game on screen can be a copy of the saved entry
+            ArtworkService.ForgetMisses(g);
+            Notify();
+        }
+
         /// <summary>Add emulated games found on this device. Returns how many were new.</summary>
         internal static int AddEmulated(IEnumerable<FoundRom> roms)
         {
