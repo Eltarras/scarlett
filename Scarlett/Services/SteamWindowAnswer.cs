@@ -43,18 +43,18 @@ namespace Scarlett.Services
             FoundDialog? found = null;
             try
             {
-                AccessibleReading.Wake(window);
                 var texts = Texts();
                 // More than once: the page needs a moment to wake, and the question may only just be coming up.
                 while (texts != null && found == null && DateTime.UtcNow < until)
                 {
+                    // Each time: a page that is still being loaded, or drawn anew, starts asleep.
+                    AccessibleReading.Wake(window);
                     reading?.Dispose();
                     reading = AccessibleReading.Of(window, until);
                     elements = reading.Elements.Count;
                     // Cut off, there could be a second place like it further on.
                     found = reading.CutOff ? null : asks.Find(reading.Elements, texts);
-                    // All options can be pressed or none is shown. Asking this makes the page work it out for the next look.
-                    if (found != null && found.Options.Count(o => reading.CanPress(o.At)) < found.Options.Count) found = null;
+                    if (found != null && !await CanAnswer(reading, found)) found = null;
                     if (found == null) await Task.Delay(300);
                 }
                 if (texts == null) DebugLogger.Log($"[Launch] {_game}: Steam's texts weren't found, so its question is answered in Steam");
@@ -64,6 +64,17 @@ namespace Scarlett.Services
             bool taken = _answer.Read(turn, found);
             if (!taken) reading?.Dispose();
             DebugLogger.Log($"[Launch] {_game}: Steam's question {(taken ? $"read, {found!.Options.Count} options" : "not read")}, {elements} elements in {clock.ElapsedMilliseconds} ms");
+        }
+
+        /// <summary>All options can be pressed, or none is shown. The page works that out once it is asked, within a tenth of a second.</summary>
+        private static async Task<bool> CanAnswer(AccessibleReading reading, FoundDialog dialog)
+        {
+            for (int looks = 0; looks < 10; looks++)
+            {
+                if (dialog.Options.Count(o => reading.CanPress(o.At)) == dialog.Options.Count) return true;
+                await Task.Delay(50);
+            }
+            return false;
         }
 
         /// <summary>The player picked an option: Steam's button is pressed, once. False when the question can't be answered (any more).</summary>

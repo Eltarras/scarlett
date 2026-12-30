@@ -28,13 +28,16 @@ namespace Scarlett.Services
         public bool CutOff { get; private set; }
 
         /// <summary>
-        /// Asks the browser windows around the pages, and the pages, what they are, as a screen reader does first: Chromium
-        /// describes what is in a page only from then on (tried: asking only the page doesn't do it). It keeps doing so for
-        /// as long as it likes, which costs the program memory.
+        /// Says hello to the browser windows and the pages in them and asks what they are, as a screen reader does first:
+        /// Chromium describes what is in a page only from then on. Both are needed, tried on Steam's window (asking alone
+        /// left it asleep) and on Edge's (the hello alone, or asking only the page, did). It keeps doing so for as long as it
+        /// likes, which costs the program memory.
         /// </summary>
         public static void Wake(IntPtr window)
         {
             foreach (var part in Parts(window, BrowserClass).Concat(Parts(window, PageClass)))
+            {
+                SendMessageTimeout(part, 0x003D /* WM_GETOBJECT */, IntPtr.Zero, 1 /* Chromium's own ID, for this */, 0x2 /* SMTO_ABORTIFHUNG */, 300, out _);
                 if (Root(part) is { } root)
                 {
                     Role(root);
@@ -42,6 +45,7 @@ namespace Scarlett.Services
                     root.get_accChildCount(out _);
                     Release(root);
                 }
+            }
         }
 
         private static IAccessible? Root(IntPtr page)
@@ -126,6 +130,7 @@ namespace Scarlett.Services
 
         private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc cb, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint milliseconds, out IntPtr result);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, [Out] char[] name, int max);
         [DllImport("oleacc.dll")] private static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint objectId, ref Guid id, [MarshalAs(UnmanagedType.Interface)] out IAccessible? found);
