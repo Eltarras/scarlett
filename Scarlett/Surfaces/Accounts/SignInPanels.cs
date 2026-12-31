@@ -262,6 +262,7 @@ namespace Scarlett.Surfaces
         {
             if (GogGalaxy.ClientPath() is not string client) { _host.OpenUri("https://www.gog.com/galaxy"); return; }
             if (ThemePreview.Holds(PreviewGate.LeaveScarlett)) return; // a theme preview keeps Scarlett in front
+            PreloadLaunchers.PlayerOpens();
             if (!GogGalaxy.Open(client)) _host.OpenUri("https://www.gog.com/galaxy");
         }
 

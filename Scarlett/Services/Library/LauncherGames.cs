@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Scarlett.Services.Library
 {
-    /// <summary>A launcher whose installed games the library lists (Experimental channel).</summary>
+    /// <summary>A launcher whose installed games the library lists.</summary>
     /// <param name="Name">Its own name, the same in every language; also how its switch is saved (DisabledSources).</param>
     /// <param name="Link">The kind of link it registers with Windows, which starts its games.</param>
     /// <param name="SameStart">Whether a title added by hand starts this game through the launcher.</param>
@@ -37,16 +37,15 @@ namespace Scarlett.Services.Library
 
         internal static LauncherSource? Of(GameSource source) => All.FirstOrDefault(launcher => launcher.Source == source);
 
-        /// <summary>Whether its games are listed: on the Experimental channel, unless its switch in Settings → Library is off.</summary>
-        internal static bool IsOn(LauncherSource launcher, UpdateChannel channel, ICollection<string> disabled) =>
-            ExperimentalFeatures.IsOn(ExperimentalFeature.LauncherGames, channel) && !disabled.Contains(launcher.Name);
+        /// <summary>Whether its games are listed: unless its switch in Settings → Library is off.</summary>
+        internal static bool IsOn(LauncherSource launcher, ICollection<string> disabled) => !disabled.Contains(launcher.Name);
 
         /// <summary>
         /// The games kept from a list made earlier (the library's cache): none of a launcher that is off now, so a change
-        /// of channel or of a switch counts from the start, before the first scan.
+        /// of a switch counts from the start, before the first scan.
         /// </summary>
-        internal static List<Game> Allowed(IEnumerable<Game> games, UpdateChannel channel, ICollection<string> disabled) =>
-            games.Where(game => Of(game.Source) is not { } launcher || IsOn(launcher, channel, disabled)).ToList();
+        internal static List<Game> Allowed(IEnumerable<Game> games, ICollection<string> disabled) =>
+            games.Where(game => Of(game.Source) is not { } launcher || IsOn(launcher, disabled)).ToList();
 
         // ── Two records of one install ──────────────────────────────────────
 

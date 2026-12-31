@@ -12,7 +12,7 @@ using Windows.Storage;
 namespace Scarlett.Services.Streaming
 {
     /// <summary>
-    /// The player's consoles in the Library (Experimental: ExperimentalFeature.Streaming; the rules are <see cref="ConsoleGames"/>):
+    /// The player's consoles in the Library (Experimental: ExperimentalFeature.ConsoleLibrary; the rules are <see cref="ConsoleGames"/>):
     /// the tile that opens remote play, and the games on them. What was last read is kept on disk, so they are there at once
     /// and stay while a console is off. The consoles are asked for only once the Library shows (<see cref="LookSoon"/>), and
     /// everything here runs in the background: the Library takes <see cref="Current"/> as it is.
@@ -42,7 +42,7 @@ namespace Scarlett.Services.Streaming
         /// <summary><see cref="Current"/> is another one (any thread).</summary>
         public static event Action? Changed;
 
-        private static bool On => StreamRoutes.On && StreamRoutes.Settings.XboxConsoles;
+        private static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.ConsoleLibrary) && StreamRoutes.Settings.XboxConsoles;
 
         /// <summary>As Scarlett starts, with the stores' own lists: what was kept is shown again. Asks the network nothing.</summary>
         public static void LoadSoon()
