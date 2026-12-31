@@ -18,19 +18,20 @@ namespace Scarlett.Services
 
         /// <summary>
         /// What a report shows. The buttons go by their letters, as Scarlett's prompts name them: A is A, though it sits
-        /// where an Xbox pad has B. ZL and ZR are only on or off. Nothing for the simple report, which Windows reads.
+        /// where an Xbox pad has B. With <paramref name="xboxLayout"/> they go by where they sit instead: the lower one is A,
+        /// though it says B. ZL and ZR are only on or off. Nothing for the simple report, which Windows reads.
         /// </summary>
-        internal static PadReading Read(ReadOnlySpan<byte> report)
+        internal static PadReading Read(ReadOnlySpan<byte> report, bool xboxLayout = false)
         {
             // 21 (a reply) and 31 start with the same buttons and sticks as 30.
             if (report.Length < 12 || report[0] is not (0x21 or 0x30 or 0x31)) return default;
             byte right = report[3], shared = report[4], left = report[5];
             GamepadButtons buttons = 0;
             void Add(byte bits, int bit, GamepadButtons button) { if ((bits & bit) != 0) buttons |= button; }
-            Add(right, 0x01, GamepadButtons.Y);
-            Add(right, 0x02, GamepadButtons.X);
-            Add(right, 0x04, GamepadButtons.B);
-            Add(right, 0x08, GamepadButtons.A);
+            Add(right, 0x01, xboxLayout ? GamepadButtons.X : GamepadButtons.Y);
+            Add(right, 0x02, xboxLayout ? GamepadButtons.Y : GamepadButtons.X);
+            Add(right, 0x04, xboxLayout ? GamepadButtons.A : GamepadButtons.B);
+            Add(right, 0x08, xboxLayout ? GamepadButtons.B : GamepadButtons.A);
             Add(right, 0x40, GamepadButtons.RightShoulder);
             Add(shared, 0x01, GamepadButtons.View); // -
             Add(shared, 0x02, GamepadButtons.Menu); // +
@@ -45,6 +46,13 @@ namespace Scarlett.Services
             var (rx, ry) = Stick(report.Slice(9, 3));
             return new PadReading(buttons, x, y, (left & 0x80) != 0 ? 1 : 0, (right & 0x80) != 0 ? 1 : 0, rx, ry);
         }
+
+        /// <summary>
+        /// The layout to read a report with: the one the player wants, but not while A, B, X or Y is down. The press that
+        /// changes the setting would turn into another button under the finger, and that one would count as a new press.
+        /// </summary>
+        internal static bool XboxLayoutFor(ReadOnlySpan<byte> report, bool current, bool wanted) =>
+            report.Length > 3 && (report[3] & 0x0F) != 0 ? current : wanted;
 
         // Two 12-bit values in three bytes, about 2048 at rest, up and right growing. A stick stops well short of the
         // ends of that range on many of these controllers, so a push counts as full before them. The controller's own

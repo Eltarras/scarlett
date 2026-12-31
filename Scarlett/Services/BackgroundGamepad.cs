@@ -312,6 +312,7 @@ namespace Scarlett.Services
             private readonly Dictionary<(ushort Page, ushort Usage), (ushort Link, int Min, int Max)> _values = new();
             private readonly ushort[] _usages = new ushort[32];
             private bool _switchPro;
+            private bool _xboxLayout; // the layout a Switch Pro Controller is read with now
 
             private Device(IntPtr preparsed)
             {
@@ -357,7 +358,7 @@ namespace Scarlett.Services
                 var preparsed = Marshal.AllocHGlobal((int)size);
                 if (GetRawInputDeviceInfo(handle, RidiPreparsedData, preparsed, ref size) != size) { Marshal.FreeHGlobal(preparsed); return null; }
 
-                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase), _switchPro = switchPro };
+                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase), _switchPro = switchPro, _xboxLayout = switchPro && SettingsStore.Data.SwitchProXboxLayout };
                 var caps = new byte[64];
                 if (HidP_GetCaps(preparsed, caps) == HidpStatusSuccess)
                 {
@@ -395,7 +396,8 @@ namespace Scarlett.Services
             {
                 if (_switchPro)
                 {
-                    var pro = SwitchPro.Read(report);
+                    _xboxLayout = SwitchPro.XboxLayoutFor(report, _xboxLayout, SettingsStore.Data.SwitchProXboxLayout);
+                    var pro = SwitchPro.Read(report, _xboxLayout);
                     const GamepadButtons dpad = GamepadButtons.DPadUp | GamepadButtons.DPadDown | GamepadButtons.DPadLeft | GamepadButtons.DPadRight;
                     return full ? pro : new PadReading(pro.Buttons & ~dpad, 0, 0, 0, 0); // as below
                 }

@@ -9123,6 +9123,18 @@ Menu · M    Exibir · V</value>
     <value>Outros controles</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
+  <data name="SwitchProXboxLayout" xml:space="preserve">
+    <value>Layout de botões do Xbox em um controle Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
+    <value>A, B, X e Y seguem a posição deles, como em um controle Xbox: o botão de baixo escolhe e o da direita volta. Desligado, eles seguem as letras.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+    <value>Para as telas e os controles do Scarlett. Os jogos e o Steam usam o próprio layout.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Desligar os controles integrados enquanto outro controle estiver conectado</value>
     <comment>ControllerPages.OtherControllers.cs — switch label</comment>

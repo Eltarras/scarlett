@@ -9192,6 +9192,18 @@ X / Y · X / Y
     <value>其他手柄</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
+  <data name="SwitchProXboxLayout" xml:space="preserve">
+    <value>在 Switch Pro 手柄上使用 Xbox 按键布局</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
+    <value>A、B、X、Y 按所在位置起作用，与 Xbox 手柄相同：下方按键用于选择，右侧按键用于返回。关闭时，按键按字母起作用。</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+    <value>用于 Scarlett 的界面和控制。游戏和 Steam 使用各自的布局。</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>连接其他手柄时关闭内置控制器</value>
     <comment>ControllerPages.OtherControllers.cs — switch label</comment>

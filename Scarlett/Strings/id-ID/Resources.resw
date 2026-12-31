@@ -9017,6 +9017,18 @@
     <value>Kontroler lain</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
+  <data name="SwitchProXboxLayout" xml:space="preserve">
+    <value>Tata letak tombol Xbox di Switch Pro Controller</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
+    <value>A, B, X, dan Y mengikuti posisinya, seperti di kontroler Xbox: tombol bawah untuk memilih dan tombol kanan untuk kembali. Jika mati, tombol mengikuti hurufnya.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+    <value>Untuk layar dan kontrol Scarlett. Game dan Steam memakai tata letaknya sendiri.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Matikan kontrol bawaan saat kontroler lain terhubung</value>
     <comment>ControllerPages.OtherControllers.cs — switch label</comment>

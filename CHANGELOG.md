@@ -20,6 +20,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **Xbox button layout on a Switch Pro Controller.** Its A, B, X and Y go by their letters in Scarlett. Turn this on under
+  Settings → Controller → Adjust → Other controllers and they go by where they sit, as on an Xbox controller: the lower button
+  chooses and the right one goes back. For Scarlett only; games and Steam use their own layout.
 
 ## 0.2.9.3 (2026-12-31)
 

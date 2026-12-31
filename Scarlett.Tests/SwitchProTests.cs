@@ -35,6 +35,30 @@ namespace Scarlett.Tests
         public void EachButtonIsTheOneWithItsLetter(string report, string button) =>
             Assert.Equal(button, Read(report).Buttons.ToString());
 
+        [Theory]
+        [InlineData("30-73-40-08-00-00-00-F8-7F-00-F8-7F-00", "B")] // says A, on the right
+        [InlineData("30-E2-40-04-00-00-00-F8-7F-00-F8-7F-00", "A")] // says B, at the bottom
+        [InlineData("30-39-40-02-00-00-00-F8-7F-00-F8-7F-00", "Y")] // says X, at the top
+        [InlineData("30-0B-40-01-00-00-00-F8-7F-00-F8-7F-00", "X")] // says Y, on the left
+        [InlineData("30-74-40-40-00-00-00-F8-7F-00-F8-7F-00", "RightShoulder")]
+        [InlineData("30-80-40-00-01-00-00-F8-7F-00-F8-7F-00", "View")]
+        [InlineData("30-E6-40-00-02-00-00-F8-7F-00-F8-7F-00", "Menu")]
+        [InlineData("30-2A-40-00-00-01-00-F8-7F-00-F8-7F-00", "DPadDown")]
+        public void WithTheXboxLayoutAButtonGoesByWhereItSits(string report, string button) =>
+            Assert.Equal(button, SwitchPro.Read(Convert.FromHexString(report.Replace("-", "")), xboxLayout: true).Buttons.ToString());
+
+        [Theory]
+        [InlineData("30-73-40-08-00-00-00-F8-7F-00-F8-7F-00", false)] // A still down: it doesn't become B
+        [InlineData("30-0B-40-01-00-00-00-F8-7F-00-F8-7F-00", false)]
+        [InlineData("30-95-40-00-00-00-00-F8-7F-00-F8-7F-00", true)]  // let go
+        [InlineData("30-2A-40-00-00-01-00-F8-7F-00-F8-7F-00", true)]  // the D-pad is the same in both
+        public void TheLayoutChangesOnceTheButtonsAreLetGo(string report, bool changes)
+        {
+            var bytes = Convert.FromHexString(report.Replace("-", ""));
+            Assert.Equal(changes, SwitchPro.XboxLayoutFor(bytes, current: false, wanted: true));
+            Assert.Equal(!changes, SwitchPro.XboxLayoutFor(bytes, current: true, wanted: false));
+        }
+
         [Fact]
         public void ZlAndZrAreTheTriggers()
         {
