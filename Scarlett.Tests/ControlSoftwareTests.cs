@@ -533,5 +533,27 @@ namespace Scarlett.Tests
             Assert.False(Unsticks(setupDone, setupAnswered: true, switching: true));
             Assert.False(Unsticks(setupDone, setupAnswered: true, inFront: false));
         }
+
+        private static ControlAppState CloseApp(bool installed = true, bool running = false, bool scripted = true) =>
+            new(ControlSoftware.ArmouryCrate, "Armoury Crate", installed, running, scripted, Maker: true, Off: !running);
+
+        [Fact]
+        public void ClosingOffersTheSwitchedOffAppBack()
+        {
+            var apps = new[] { CloseApp() };
+            Assert.Equal(ControlSoftware.ArmouryCrate, ControlSoftware.BackOnClose(true, true, apps, ControlSoftware.ArmouryCrate)?.Id);
+        }
+
+        [Fact]
+        public void ClosingOffersNothingWhereThereIsNothingToGiveBack()
+        {
+            string id = ControlSoftware.ArmouryCrate;
+            Assert.Null(ControlSoftware.BackOnClose(scarlettControl: false, supported: true, new[] { CloseApp() }, id));
+            Assert.Null(ControlSoftware.BackOnClose(scarlettControl: true, supported: false, new[] { CloseApp() }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp(installed: false) }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp(running: true) }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp(scripted: false) }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp() }, ControlSoftware.GHelper));
+        }
     }
 }

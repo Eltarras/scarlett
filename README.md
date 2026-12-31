@@ -141,7 +141,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Desktop controls.** Outside games the controller works the mouse and keyboard, and a game or app can use them
   too, so a browser added to the Library can be frozen and resumed like any game.
 - **Mouse controls** (Experimental channel). For games made for a mouse: the controller works as mouse and keyboard in
-  that game, with a layout for city builders and one for top-down games to start from. Off until you choose them for a
+  that game, with a layout for city builders and one for top-down games to start from. A button can also click a
+  fixed spot, such as Skip in a visual novel. Off until you choose them for a
   game, and never in games with anti-cheat.
 - **Controllers.** Xbox-compatible controllers, and initial support for the DualSense and DualSense Edge over USB
   or Bluetooth with their own button prompts (button remapping and desktop controls still read Xbox-compatible
