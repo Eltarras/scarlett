@@ -14205,4 +14205,12 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>{0} closed to make room</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Your device seems to have got stuck while hibernating, so Windows started fresh. Games that were suspended were closed.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Last time your device seems to have got stuck while hibernating. If that happens again, your open games close without saving and the battery can run empty.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
 </root>

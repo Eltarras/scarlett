@@ -14267,4 +14267,12 @@ Menu · M    View · V</value>
     <value>{0}: игра закрыта, чтобы освободить память</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Похоже, устройство зависло при переходе в гибернацию, поэтому Windows загрузилась заново. Приостановленные игры были закрыты.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Похоже, в прошлый раз устройство зависло при переходе в гибернацию. Если это повторится, открытые игры закроются без сохранения, а батарея может полностью разрядиться.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
 </root>

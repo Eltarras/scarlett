@@ -14099,4 +14099,12 @@ X / Y · X / Y
     <value>أُغلقت {0} لتوفير الذاكرة</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>يبدو أن جهازك علِق أثناء الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>يبدو أن جهازك علِق أثناء الإسبات في المرة الماضية. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ وقد تنفد البطارية.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
 </root>

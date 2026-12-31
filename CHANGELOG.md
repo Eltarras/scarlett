@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Hibernate goes off after your device got stuck hibernating.** When the device never finished hibernating, Scarlett now
+  says so at the next start and turns Hibernate off, so the same thing doesn't empty the battery again. You can turn it on
+  again right there. Until now it only did this when the device couldn't come back from hibernate. An empty battery after
+  ordinary sleep, a restart of Windows or a power button held down don't count. This doesn't fix a device that gets stuck,
+  and it hasn't been tried on one. It follows a report by KingMonke90, whose device's cause isn't known yet.
 - **Scarlett leaves the built-in controller alone while the screen is off.** If the controller seemed to be missing after a
   sleep, Scarlett could switch it off and on just as Windows was about to hibernate the device, which can hold Windows up.
   It now waits until the screen is on. This is a precaution and hasn't been tried on a handheld. It didn't happen in the log

@@ -13817,4 +13817,12 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>{0} ditutup untuk memberi ruang memori</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Perangkat Anda tampaknya macet saat hibernasi, jadi Windows memulai dari awal. Game yang ditangguhkan telah ditutup.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Terakhir kali perangkat Anda tampaknya macet saat hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan dan baterai bisa habis.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
 </root>

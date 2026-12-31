@@ -14115,4 +14115,12 @@ X / Y · X / Y
     <value>已关闭 {0} 以腾出内存</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>您的设备似乎在进入休眠时卡住了，因此 Windows 重新启动了。已挂起的游戏已关闭。</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>上次您的设备似乎在进入休眠时卡住了。如果再次发生，打开的游戏会在未保存的情况下关闭，电池也可能耗尽。</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
 </root>

@@ -60,6 +60,10 @@ namespace Scarlett.Services.Sleep
         private static HibernateTimes? _appliedAtOff;
         // The beat's only.
         private static readonly HibernateOverdue Overdue = new();
+        /// <summary>The watch file says that the device is overdue to hibernate. Set under Gate.</summary>
+        private static volatile bool _overdueNoted;
+        /// <summary>Windows' number for this run of Windows; null when it can't be read. Read once, in Init.</summary>
+        private static long? _boot;
 
         private sealed record Battery(bool OnBattery, double? Percent);
 
@@ -97,35 +101,43 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// Whether the player still has to be told that the device couldn't come back from hibernate and that Hibernate
-        /// is off now. Waits for the check at start.
+        /// Whether the player still has to be told that hibernating failed (the device couldn't come back, or got stuck) and
+        /// that Hibernate is off now. Waits for the check at start.
         /// </summary>
-        public static async Task<bool> FailedResumeToTellAsync()
+        public static async Task<bool> FailureToTellAsync()
         {
             if (_stateFolder == null) return false;
             await StartCheck.Task;
             return _watch?.FailureToTell == true;
         }
 
-        /// <summary>The player has seen it. Returns the setting it happened with, to offer turning it on again.</summary>
-        public static string FailedResumeTold()
+        /// <summary>
+        /// The player has seen it. Returns the setting it happened with, to offer turning it on again, and whether the device
+        /// got stuck hibernating rather than coming back from it.
+        /// </summary>
+        public static (string Mode, bool Stuck) FailureTold()
         {
-            string mode = HibernatePlanner.ModeFor(_watch?.FailedMode);
+            var told = (HibernatePlanner.ModeFor(_watch?.FailedMode), _watch?.FailedStuck == true);
             _watch?.Told();
-            return mode;
+            return told;
         }
 
         /// <summary>
-        /// The last run ended in a hibernate the device didn't come back from: Hibernate goes off, since the next one is
-        /// likely to end the same way. Before the first plan, so nothing of the old setting reaches the power plans again.
+        /// The last run ended in a hibernate the device got stuck in or didn't come back from: Hibernate goes off, since the
+        /// next one is likely to end the same way. Before the first plan, so nothing of the old setting reaches the power plans again.
         /// </summary>
         private static void CheckLastResume()
         {
             try
             {
-                if (_watch?.FoundFailedResume(QueryEventLog, Mode) != true) return;
-                DebugLogger.Log($"[Sleep] hibernate: Windows couldn't resume from the last hibernate (Kernel-Boot 16); setting {Mode} → off");
+                if (_watch is not { } watch) return;
+                bool failed = watch.FoundFailure(QueryEventLog, Mode, _boot);
+                if (watch.StuckVerdict is { } verdict)
+                    DebugLogger.Log($"[Sleep] hibernate: the device was overdue to hibernate as the last run ended; {(failed ? "it got stuck" : "not called stuck")}: {verdict}");
+                if (!failed) return;
+                DebugLogger.Log($"[Sleep] hibernate: {(watch.FailedStuck ? "the device got stuck in the last hibernate" : "Windows couldn't resume from the last hibernate (Kernel-Boot 16)")}; setting {Mode} → off");
                 SettingsStore.Data.HibernateAskFirst = true;
+                SettingsStore.Data.HibernateGotStuck = watch.FailedStuck;
                 SettingsStore.Data.Hibernate = HibernatePlanner.Off;
                 SettingsStore.Save();
             }
@@ -147,6 +159,7 @@ namespace Scarlett.Services.Sleep
                 new PlanMarkerFile(Path.Combine(_stateFolder, HibernateTimeoutPlans.MarkerFileName)));
             _historyFile = new SleepHistoryFile(Path.Combine(_stateFolder, SleepHistoryFile.FileName));
             _watch = new HibernateWatch(Path.Combine(_stateFolder, HibernateWatch.FileName));
+            _boot = ReadBootNumber();
             Available = PowerActions.CanHibernate;
             SettingsStore.Changed += Apply;
             UserActivity.Input += CheckHeld;
@@ -252,6 +265,7 @@ namespace Scarlett.Services.Sleep
             int beats = Interlocked.Exchange(ref _beatsSinceOff, 0);
             var before = _batteryAtOff;
             var applied = _appliedAtOff;
+            if (_overdueNoted) Task.Run(() => ForgetOverdue("the screen is on"));
             Task.Run(() => Remember(offUtc, wokeUtc, beats, before, applied));
         }
 
@@ -298,20 +312,74 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// Whether Windows should have hibernated the device by now and it runs on (<see cref="HibernateOverdue"/>). Only
-        /// logged, onto the drive, and nothing is started for it: Windows may be in the middle of hibernating.
+        /// logged and noted for the next start (<see cref="StuckHibernate"/>), onto the drive, and nothing is started for it:
+        /// Windows may be in the middle of hibernating.
         /// </summary>
         private static void LookForOverdue()
         {
             long offTicks = Interlocked.Read(ref _offUtcTicks);
-            if (offTicks == 0) return;
+            if (offTicks == 0)
+            {
+                ForgetOverdue("the screen is on");
+                return;
+            }
             var battery = _battery;
             int? timeout = _appliedAtOff is { } applied ? battery?.OnBattery == true ? applied.Dc : applied.Ac : null;
-            if (Overdue.Look(new DateTime(offTicks, DateTimeKind.Utc), DateTime.UtcNow, timeout, Own.InForce) is not var (due, running)) return;
-            string asks = IdleSleep.ExecutionState() is not uint state ? "whether anything asks Windows to stay awake can't be read"
+            var look = Overdue.Look(new DateTime(offTicks, DateTimeKind.Utc), DateTime.UtcNow, timeout, Own.InForce);
+            if (_overdueNoted)
+            {
+                // Someone using it: the notice that the screen is on may have been missed.
+                if (!Overdue.RunsOn) ForgetOverdue("the device slept after all");
+                else if (UserActivity.InputSince(Stopwatch.GetTimestamp() - (long)(Beat.TotalSeconds * 2 * Stopwatch.Frequency))) ForgetOverdue("the device is in use");
+            }
+            if (look is not var (due, running)) return;
+            uint? asked = IdleSleep.ExecutionState();
+            string asks = asked is not uint state ? "whether anything asks Windows to stay awake can't be read"
                 : (state & 0x3) == 0 ? "nothing asks Windows to stay awake"
                 : $"something asks Windows to keep the {((state & 0x2) != 0 ? "screen" : "device")} on";
             DebugLogger.LogToDisk($"[Sleep] hibernate: Windows should have hibernated the device at {due:yyyy-MM-dd HH:mm:ss}Z, and it has been running on for "
                 + $"{running.TotalMinutes:0} min; {asks}; {(battery?.OnBattery == true ? "on battery" : "plugged in")}, {Percent(battery?.Percent)}");
+
+            // Noted only when nothing else explains it: nothing keeps the device awake, the charger didn't come or go (which
+            // may start Windows' time afresh), and nobody has used it since.
+            if (_overdueNoted || running < StuckHibernate.NotedAfter || asked is not uint keeps || (keeps & 0x3) != 0
+                || battery == null || battery.OnBattery != _batteryAtOff?.OnBattery
+                || UserActivity.InputSince(Stopwatch.GetTimestamp() - (long)(running.TotalSeconds * Stopwatch.Frequency))) return;
+            lock (Gate)
+            {
+                // The screen came on meanwhile, or Scarlett is closing.
+                if (_shutDown || Interlocked.Read(ref _offUtcTicks) != offTicks) return;
+                _watch?.NoteOverdue(new OverdueNote(_boot, battery.Percent));
+                _overdueNoted = true;
+            }
+            DebugLogger.LogToDisk("[Sleep] hibernate: noted for the next start, in case the device doesn't get further");
+        }
+
+        /// <summary>An overdue hibernate came to a good end: the next start has nothing to look for.</summary>
+        private static void ForgetOverdue(string why)
+        {
+            lock (Gate)
+            {
+                if (!_overdueNoted) return;
+                _overdueNoted = false;
+                if (_watch?.ForgetOverdue() != true) return;
+            }
+            DebugLogger.Log($"[Sleep] hibernate: {why}; no longer noted as overdue");
+        }
+
+        /// <summary>Windows counts its starts here; it is the number its own record of a start calls the last one by (Kernel-Boot 20).</summary>
+        private static long? ReadBootNumber()
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters");
+                return key?.GetValue("BootId") is int boot ? (uint)boot : null;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Sleep] hibernate: Windows' number for this start can't be read: {ex.Message}");
+                return null;
+            }
         }
 
         /// <summary>
@@ -404,7 +472,7 @@ namespace Scarlett.Services.Sleep
             }
         }
 
-        /// <summary>Windows is about to be asked to hibernate directly: a failed resume is noticed at the next start.</summary>
+        /// <summary>Windows is about to be asked to hibernate directly: a failure is noticed at the next start.</summary>
         public static void DirectBegins()
         {
             lock (Gate) { if (!_shutDown && StartCheck.Task.IsCompleted) _watch?.Begin(); }
@@ -421,7 +489,7 @@ namespace Scarlett.Services.Sleep
         private static void HibernateWorked()
         {
             if (!SettingsStore.Data.HibernateAskFirst) return;
-            SettingsStore.Data.HibernateAskFirst = false;
+            SettingsStore.Data.HibernateAskFirst = SettingsStore.Data.HibernateGotStuck = false;
             SettingsStore.Save();
         }
 

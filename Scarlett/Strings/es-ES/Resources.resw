@@ -8075,4 +8075,12 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>{0} se cerró para liberar memoria</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Parece que tu dispositivo se quedó bloqueado al hibernar, así que Windows se inició desde cero. Los juegos suspendidos se cerraron.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Parece que la última vez tu dispositivo se quedó bloqueado al hibernar. Si vuelve a pasar, los juegos abiertos se cerrarán sin guardar y la batería puede agotarse.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
 </root>
