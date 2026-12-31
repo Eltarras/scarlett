@@ -20,6 +20,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **Fixed: a launcher started ahead could stay in front of Scarlett.** With **Preload game launchers** on (Experimental),
+  Ubisoft Connect opened its window over Home on a Legion Go 2, was put behind once, came back a moment later and stayed for
+  11 minutes, with no button reaching Scarlett. Now a launcher that comes to the front by itself goes behind Scarlett each
+  time, and is minimised if it keeps coming back. Once you go to it yourself, from Task View, from Scarlett or for a game, it
+  is left alone. Tried on a Windows test PC with a stand-in for Ubisoft Connect, not on a handheld yet.
 
 ## 0.2.9.3 (2026-12-31)
 

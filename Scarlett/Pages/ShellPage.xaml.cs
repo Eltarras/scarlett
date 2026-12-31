@@ -1364,6 +1364,7 @@ namespace Scarlett.Pages
 
         private static async Task OpenUriAsync(string uri)
         {
+            if (!uri.StartsWith("http", StringComparison.OrdinalIgnoreCase)) PreloadLaunchers.PlayerOpens();
             try { await Launcher.LaunchUriAsync(new Uri(uri)); }
             catch (Exception ex) { DebugLogger.Log($"[Shell] open {uri} failed: {ex.Message}"); }
         }
