@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A problem report about power says what Windows does at a nearly empty battery.** Windows has its own setting to sleep,
+  hibernate or shut down then, also on the charger, and every handheld can come with other values. The log now has them, and
+  what Windows did when the battery last got that low. Scarlett only reads this and changes nothing. For the reports that a
+  handheld sleeps at 5%, by SpaceAgeSanta, King26 and C on Discord and jagogardiner on GitHub.
 - **The log is easier to read on ROG Allys.** Lines that repeat every few seconds and mean nothing new are written once and
   then only when something changes, so a log you send shows what happened. Thanks to J 0 X and the other players who sent
   theirs.
