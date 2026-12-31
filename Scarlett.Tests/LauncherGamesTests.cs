@@ -56,6 +56,16 @@ namespace Scarlett.Tests
             Assert.Empty(Tiles(UpdateChannel.Stable, Array.Empty<string>(), all));
         }
 
+        /// <summary>A launcher Scarlett started ahead is put behind Home again unless the player asked for it.</summary>
+        [Fact]
+        public void PressingATileCountsAsThePlayerOpeningTheLauncher()
+        {
+            string library = System.IO.File.ReadAllText(System.IO.Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Surfaces", "Library", "LibrarySurface.cs"));
+            string open = library[library.IndexOf("void OpenLauncher(GameSource source)", StringComparison.Ordinal)..];
+            int says = open.IndexOf("PreloadLaunchers.PlayerOpens();", StringComparison.Ordinal);
+            Assert.InRange(says, 0, open.IndexOf("LauncherGames.OpenAsync(launcher)", StringComparison.Ordinal));
+        }
+
         [Fact]
         public void EveryLauncherHasANameThatIsItsLabel()
         {

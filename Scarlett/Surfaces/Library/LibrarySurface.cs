@@ -444,6 +444,8 @@ namespace Scarlett.Surfaces
         {
             if (ThemePreview.Holds(PreviewGate.LeaveScarlett) || LauncherGames.Of(source) is not { } launcher) return;
             _host.ShowToast(L10n.Format("Opening0", launcher.Name));
+            // One started ahead (Preload game launchers) stays behind Scarlett until it is asked for, as here.
+            PreloadLaunchers.PlayerOpens();
             try { await LauncherGames.OpenAsync(launcher); }
             catch (Exception ex)
             {
