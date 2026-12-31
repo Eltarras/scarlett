@@ -22,7 +22,13 @@ namespace Scarlett.Controls
         private const string Place = "RelativeOffsetAdjustment.X";
         /// <summary>The line's part of the bar, and how long it takes from one end to the other.</summary>
         private const float LineLength = 0.22f;
-        private const double LineMs = 2400;
+        private const double LineMs = 3000;
+        /// <summary>
+        /// The moves are taken in steps, so many a second: between two of them the compositor has nothing to draw while the
+        /// game loads. At the display's own rate the line took about a tenth of a core (measured in a virtual machine at
+        /// 60 Hz), in steps a fifth of that. The filling bar is slow enough for few of them.
+        /// </summary>
+        private const int LineSteps = 30, FillSteps = 10;
 
         private readonly ProgressBar _bar;
         private ContainerVisual? _frame;
@@ -30,7 +36,7 @@ namespace Scarlett.Controls
         private CompositionColorBrush? _colour;
         private RectangleClip? _clip;
         private ScalarKeyFrameAnimation? _ahead, _across;
-        private LinearEasingFunction? _even;
+        private CompositionEasingFunction? _aheadSteps;
         private LoadingBarShows? _moving;
         /// <summary>Where the filling bar is on its way to.</summary>
         private double? _target;
@@ -100,7 +106,7 @@ namespace Scarlett.Controls
             if (_target == look.Next) return;
             _target = look.Next;
             var ahead = _ahead ??= fill.Compositor.CreateScalarKeyFrameAnimation();
-            ahead.InsertKeyFrame(1, (float)look.Next - 1, _even ??= fill.Compositor.CreateLinearEasingFunction());
+            ahead.InsertKeyFrame(1, (float)look.Next - 1, _aheadSteps ??= Steps(fill.Compositor, LoadingBar.Ahead, FillSteps));
             ahead.Duration = LoadingBar.Ahead; // the time itself, so no theme's motionScale changes it
             fill.StartAnimation(Place, ahead);
         }
@@ -118,13 +124,16 @@ namespace Scarlett.Controls
             {
                 _across = fill.Compositor.CreateScalarKeyFrameAnimation();
                 _across.InsertKeyFrame(0, -LineLength);
-                _across.InsertKeyFrame(1, 1, fill.Compositor.CreateCubicBezierEasingFunction(new(0.45f, 0.1f), new(0.55f, 0.9f)));
+                _across.Duration = Motion.Scaled(LineMs);
+                _across.InsertKeyFrame(1, 1, Steps(fill.Compositor, _across.Duration, LineSteps));
                 _across.IterationBehavior = AnimationIterationBehavior.Forever;
             }
-            _across.Duration = Motion.Scaled(LineMs);
             fill.StartAnimation(Place, _across);
             fill.IsVisible = true;
         }
+
+        private static CompositionEasingFunction Steps(Compositor compositor, TimeSpan time, int perSecond) =>
+            compositor.CreateStepEasingFunction(Math.Max(1, (int)Math.Round(time.TotalSeconds * perSecond)));
 
         private void At(float x) => _fill!.RelativeOffsetAdjustment = new Vector3(x, 0, 0);
 
