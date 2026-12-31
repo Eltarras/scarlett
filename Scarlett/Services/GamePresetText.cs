@@ -130,7 +130,7 @@ namespace Scarlett.Services
         /// </summary>
         public static string RowValue(Game g)
         {
-            if (!GamePresets.InForceHere) return PowerService.OemSoftware;
+            if (!GamePresets.InForceHere) return PowerService.OemSoftwareShown;
             return GamePresets.IsOn(g) ? L10n.Format("GamePresetOn0", Summary(g)) : L10n.Get("Off");
         }
 

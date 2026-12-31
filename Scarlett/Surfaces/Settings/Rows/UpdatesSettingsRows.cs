@@ -49,6 +49,7 @@ namespace Scarlett.Surfaces
                     Invoke = Shell.CheckForUpdate },
                 ChannelRow(),
                 .. DriverRows(),
+                .. WindowsUpdateRows(),
                 new() { Label = L10n.Get("InstallUpdatesAutomatically"), Glyph = "",
                     Detail = L10n.Get("InstallUpdatesAutomaticallyDescription"),
                     IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; Saved(nameof(d.AutoUpdate)); } },

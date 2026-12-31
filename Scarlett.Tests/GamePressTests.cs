@@ -32,6 +32,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(GameRunState.Running, "ReturnToGame")]
         [InlineData(GameRunState.Suspended, "Resume")]
+        [InlineData(GameRunState.Starting, "Show")]
         public void ARunningOrSuspendedGameStaysAsItIs(object state, string label)
         {
             var run = (GameRunState)state;

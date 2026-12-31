@@ -298,6 +298,22 @@ namespace Scarlett.Surfaces
             if (onGames.Count > 0 && mouseControls) rows.Add(PadRow.Section(L10n.Get("MouseControlsGames")));
             foreach (var key in onGames) rows.Add(GameRow(key));
 
+            // Not desktop controls, but the other way the controller can act as a keyboard in an app (AppKeys).
+            const string recomp = RecompLauncherInstalls.Program;
+            if (ExperimentalFeatures.IsOn(ExperimentalFeature.ControllerAsAppKeys) && (Desktop().KeysIn?.Contains(recomp) == true || GameSources.HasRecompLauncher))
+            {
+                rows.Add(PadRow.Section(RecompLauncherInstalls.Name));
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("ControllerPressesItsKeys"),
+                    Detail = L10n.Format("ControllerPressesItsKeys0Detail", RecompLauncherInstalls.Name),
+                    IsOn = () => Desktop().KeysIn?.Contains(recomp) == true,
+                    Adjust = _ => ControllerMap.ChangeDesktop(s => AppKeys.With(s, recomp, on: s.KeysIn?.Contains(recomp) != true)),
+                    // Armoury Crate's hold doesn't end it, another app's does.
+                    Note = () => GyroAimService.ChosenGameHolder is { } holder ? L10n.Format("GyroOffWhile0HasController", holder) : null,
+                });
+            }
+
             rows.Add(PadRow.Section(L10n.Get("Reset")));
             rows.Add(ClearDesktopMapRow());
             // In Settings: the way to the Desktop map's picture, just before View and Menu (the rest of the map).

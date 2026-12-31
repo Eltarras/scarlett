@@ -11,7 +11,7 @@ namespace Scarlett.Services.Power
     /// (Armoury Crate, Legion Space), which the device's <see cref="IPowerBackend"/> switches. <paramref name="Scripted"/>:
     /// Scarlett can switch the app off and back on itself; an app that isn't has to be closed by the player.
     /// <paramref name="Off"/>: installed but switched off (its services are disabled), so it won't start by itself. Only
-    /// looked at for Armoury Crate.
+    /// looked at for the maker's own.
     /// </summary>
     internal readonly record struct ControlAppState(string Id, string Name, bool Installed, bool Running, bool Scripted, bool Maker = false, bool Off = false);
 
@@ -39,7 +39,7 @@ namespace Scarlett.Services.Power
         public string Describe()
         {
             var text = new System.Text.StringBuilder(Scarlett ? $"Scarlett in control (hands back to {Owner.Name})" : $"{Owner.Name} in control");
-            if (!Scarlett && !Owner.Running) text.Append(" (not running)");
+            if (!Scarlett && !Owner.Running) text.Append(Owner.Off ? " (switched off)" : " (not running)");
             if (AlsoRunning.Count > 0) text.Append("; also running: ").Append(string.Join(", ", AlsoRunning.Select(app => app.Name)));
             if (Kept.Count > 0) text.Append("; kept: ").Append(string.Join(", ", Kept.Select(app => app.Name)));
             foreach (var conflict in Conflicts) text.Append("; ").Append(conflict.Resource).Append(": ").Append(string.Join(" + ", conflict.Apps));
@@ -83,6 +83,14 @@ namespace Scarlett.Services.Power
             foreach (var app in apps) if (app.Maker) return app;
             return apps[0];
         }
+
+        /// <summary>
+        /// Nothing controls the device: Scarlett doesn't, and the maker's software, which would, is switched off. Deleting
+        /// Scarlett while it had the device leaves it so, and Scarlett installed again knows nothing of it. Said instead of
+        /// "in control"; only choosing the maker's software turns it on, since the player may have turned it off on purpose.
+        /// </summary>
+        public static bool NothingInControl(ControlStatus status) =>
+            !status.Scarlett && status.Owner is { Maker: true, Off: true, Running: false };
 
         /// <summary>The maker's own software can't be kept beside something else: it is what is in control or off.</summary>
         public static bool CanKeep(ControlAppState app) => !app.Maker;

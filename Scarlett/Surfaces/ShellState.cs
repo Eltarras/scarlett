@@ -55,8 +55,8 @@ namespace Scarlett.Surfaces
     /// <summary>The cursor: on the header (<paramref name="InFrame"/>) or in a region of the tab, at a place in it, on an item by its focus ID.</summary>
     internal sealed record CursorState(bool InFrame, string Region, int Place = 0, string? Item = null);
 
-    /// <summary>The Library's own pick: its rail's section by ID, the sort and store filter by name, and the search text.</summary>
-    internal sealed record LibraryState(string? Section, string? Sort, string? StoreFilter, string Query = "");
+    /// <summary>The Library's own pick: its rail's section by ID, the sort and store filter by name, the search text, and the system opened in Emulated.</summary>
+    internal sealed record LibraryState(string? Section, string? Sort, string? StoreFilter, string Query = "", string? System = null);
 
     /// <summary>
     /// An overlay by its screen's ID (<see cref="Overlays.GamePage"/>, <see cref="Overlays.HomeMenu"/>), with what it shows:

@@ -51,19 +51,59 @@ namespace Scarlett.Tests
         [Fact]
         public void OwnedGamesAreReadWithTheirNames()
         {
-            Assert.Equal(new[] { ("440", "Team Fortress 2"), ("3000000001", "原神") }, SteamCommunity.ParseOwnedGames("""
+            Assert.Equal(new[] { ("440", "Team Fortress 2"), ("3000000001", "原神"), ("5", ""), ("6", "") }, SteamCommunity.ParseOwnedGames("""
                 {"response":{"game_count":4,"games":[{"appid":440,"name":"Team Fortress 2","playtime_forever":12},{"appid":3000000001,"name":"原神"},
                   {"appid":5,"name":""},{"appid":6}]}}
-                """));
+                """, out bool whole));
+            Assert.True(whole);
+        }
+
+        [Theory]
+        [InlineData("""{"response":{"game_count":2,"games":[{"appid":440,"name":"Team Fortress 2"}]}}""")] // cut short
+        [InlineData("""{"response":{"games":[{"appid":440,"name":"Team Fortress 2"}]}}""")]                // doesn't say how many
+        public void AListWithGamesMissingIsUsedButIsNotWhole(string json)
+        {
+            Assert.Single(SteamCommunity.ParseOwnedGames(json, out bool whole)!);
+            Assert.False(whole);
         }
 
         [Fact]
         public void AnAnswerWithoutAListIsNotAnEmptyLibrary()
         {
             // What Steam gives for a private profile or a token of another account: not "owns nothing", which would clear the Library.
-            Assert.Null(SteamCommunity.ParseOwnedGames("""{"response":{}}"""));
-            Assert.Null(SteamCommunity.ParseOwnedGames("""{}"""));
-            Assert.Empty(SteamCommunity.ParseOwnedGames("""{"response":{"game_count":0,"games":[]}}""")!);
+            Assert.Null(SteamCommunity.ParseOwnedGames("""{"response":{}}""", out _));
+            Assert.Null(SteamCommunity.ParseOwnedGames("""{}""", out _));
+            Assert.Empty(SteamCommunity.ParseOwnedGames("""{"response":{"game_count":0,"games":[]}}""", out _)!);
+        }
+
+        [Fact]
+        public void TheSteamFamilyIsReadOrKnownToBeNone()
+        {
+            Assert.Equal("1234567890123", SteamCommunity.ParseFamilyGroup("""{"response":{"family_groupid":"1234567890123","role":1}}"""));
+            Assert.Equal("", SteamCommunity.ParseFamilyGroup("""{"response":{"is_not_member_of_any_group":true}}"""));
+            // Neither: not "in no family", which would take the shared games away.
+            Assert.Null(SteamCommunity.ParseFamilyGroup("""{"response":{}}"""));
+            Assert.Null(SteamCommunity.ParseFamilyGroup("""{"response":{"family_groupid":"0"}}"""));
+            Assert.Null(SteamCommunity.ParseFamilyGroup("{}"));
+        }
+
+        [Fact]
+        public void SharedGamesLeaveOutWhatSteamDoesNotShareWhatIsYoursAndWhatIsNoGame()
+        {
+            Assert.Equal(new[] { ("1145360", "Hades"), ("620", "Portal 2") }, SteamCommunity.ParseFamilyGames("""
+                {"response":{"owner_steamid":"76561198000000000","apps":[
+                  {"appid":1145360,"owner_steamids":["76561198000000001"],"name":"Hades","exclude_reason":0,"app_type":1},
+                  {"appid":620,"name":"Portal 2"},
+                  {"appid":730,"name":"Free","exclude_reason":3,"app_type":1},
+                  {"appid":400,"owner_steamids":["76561198000000001"],"name":"Private","exclude_reason":4,"app_type":1},
+                  {"appid":220,"owner_steamids":["76561198000000001","76561198000000000"],"name":"Yours too","exclude_reason":0,"app_type":1},
+                  {"appid":431960,"name":"Software","exclude_reason":0,"app_type":2},
+                  {"appid":5,"name":""},{"name":"No id"}]}}
+                """, "76561198000000000"));
+            Assert.Empty(SteamCommunity.ParseFamilyGames("""{"response":{"apps":[]}}""", "1")!);
+            // A family that shares nothing: Steam leaves the empty list out.
+            Assert.Empty(SteamCommunity.ParseFamilyGames("""{"response":{"owner_steamid":"1"}}""", "1")!);
+            Assert.Null(SteamCommunity.ParseFamilyGames("""{"response":{}}""", "1"));
         }
 
         private static string Users(params (string Id, string MostRecent)[] users) =>

@@ -140,7 +140,7 @@ namespace Scarlett.Services.Drivers
             // The title and version are made plain here; the name keeps its colon, as a single install's did.
             string? restoreName = Quoted(items.Count == 1 ? $"Scarlett: before {Plain(first.Title)} {Plain(first.Version)}" : "Scarlett: before driver updates");
             if (restoreName == null) return null;
-            var script = new StringBuilder(Folders(run)).Append(BatchFunctions(hold, restoreName));
+            var script = new StringBuilder(Folders(run)).Append(RunItems(hold)).Append(BatchFunctions(restoreName));
             for (int i = 0; i < items.Count; i++)
             {
                 if (ItemScript(items[i]) is not { } body) return null;
@@ -270,7 +270,7 @@ namespace Scarlett.Services.Drivers
         }
 
         /// <summary>The folders, the result file and the restore point, shared by every script.</summary>
-        private static string Folders(Guid run) => $$"""
+        internal static string Folders(Guid run) => $$"""
             $ErrorActionPreference = 'Stop'
             # Windows' own modules only: the list otherwise starts in the player's Documents.
             $env:PSModulePath = Join-Path $PSHOME 'Modules'
@@ -369,21 +369,43 @@ namespace Scarlett.Services.Drivers
             """;
 
         /// <summary>
-        /// What a batch adds to <see cref="Folders"/>: Fail ends one driver (not the script), Result writes that driver's
-        /// lines ("0.signer=…"), Prepare makes the restore point (once a batch) and keeps the device's driver, Settle reads
-        /// the device after its installer and puts the kept driver back at once when the new one doesn't work, and RunItem
-        /// runs one driver's block unless the app has asked to hold the rest.
+        /// What a run of several items adds to <see cref="Folders"/>, the drivers' and the Windows updates' (WindowsUpdateScripts):
+        /// Fail ends one item (not the script), Result writes that item's lines ("0.signer=…"), and RunItem runs one item's
+        /// block unless the app has asked to hold the rest.
         /// </summary>
-        private static string BatchFunctions(string hold, string restoreName) => $$"""
+        internal static string RunItems(string hold) => $$"""
             $hold = {{hold}}
-            $restoreName = {{restoreName}}
             $script:item = 0
-            $script:restored = $false
-            $script:before = $null
-            $script:kept = $null
             function Mark([string]$line) { Note $line }
             function Result([string]$line) { Mark "$($script:item).$line" }
             function Fail([int]$code, [string]$why) { Result "failed=$why"; throw "scarlett-fail:$code" }
+            function RunItem([int]$n, [scriptblock]$body) {
+                $script:item = $n
+                if ($hold -and (Test-Path -LiteralPath $hold)) { Mark "$n=held"; return }
+                Mark "$n=start"
+                $code = 1
+                try {
+                    $out = @(& $body)
+                    if ($out.Count -gt 0) { $code = [int]$out[-1] }
+                } catch {
+                    if ("$($_.Exception.Message)" -match '^scarlett-fail:(\d+)$') { $code = [int]$Matches[1] }
+                    else { Result "error=$($_.Exception.Message)" }
+                }
+                Mark "$n=$code"
+            }
+
+            """;
+
+        /// <summary>
+        /// What a batch of drivers adds to <see cref="RunItems"/>: Prepare makes the restore point (once a batch) and keeps the
+        /// device's driver, and Settle reads the device after its installer and puts the kept driver back at once when the new
+        /// one doesn't work.
+        /// </summary>
+        private static string BatchFunctions(string restoreName) => $$"""
+            $restoreName = {{restoreName}}
+            $script:restored = $false
+            $script:before = $null
+            $script:kept = $null
             function Prepare {
                 $script:kept = $null
                 $script:before = Look $device
@@ -439,20 +461,6 @@ namespace Scarlett.Services.Drivers
                 if ($back -eq 3010) { return 23 }
                 if (Broken (Settled)) { return 22 }
                 return 21
-            }
-            function RunItem([int]$n, [scriptblock]$body) {
-                $script:item = $n
-                if ($hold -and (Test-Path -LiteralPath $hold)) { Mark "$n=held"; return }
-                Mark "$n=start"
-                $code = 1
-                try {
-                    $out = @(& $body)
-                    if ($out.Count -gt 0) { $code = [int]$out[-1] }
-                } catch {
-                    if ("$($_.Exception.Message)" -match '^scarlett-fail:(\d+)$') { $code = [int]$Matches[1] }
-                    else { Result "error=$($_.Exception.Message)" }
-                }
-                Mark "$n=$code"
             }
 
             """;

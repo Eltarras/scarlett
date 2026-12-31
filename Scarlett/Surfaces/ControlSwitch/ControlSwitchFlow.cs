@@ -143,8 +143,11 @@ namespace Scarlett.Surfaces
         internal static ControlAppState? BackOnClose =>
             ControlSoftware.BackOnClose(PowerService.ScarlettControl, PowerService.Supported, PowerService.ControlChoices, PowerService.HandBackTarget);
 
-        /// <summary>The close question's text with that app off: Scarlett closing doesn't turn it back on.</summary>
-        internal static string StaysOffText(ControlAppState app) => PowerService.Oem(L10n.Get("ArmouryCrateStaysOffWhenClosed"), app.Name);
+        /// <summary>What stands under "Close Scarlett?", in the menu and in Settings (<see cref="DesktopQuestions.Close"/>).</summary>
+        /// <param name="app"><see cref="BackOnClose"/>: it stays off when Scarlett closes, which the text then says.</param>
+        internal static string CloseText(ControlAppState? app) =>
+            string.Join(" ", DesktopQuestions.Close(QuickResume.HasSuspendedGames, appStaysOff: app != null)
+                .Select(key => app is { } off ? PowerService.Oem(L10n.Get(key), off.Name) : L10n.Get(key)));
 
         /// <summary>"Close and turn Armoury Crate back on".</summary>
         internal static string CloseAndTurnOnText(ControlAppState app) => PowerService.Oem(L10n.Get("CloseAndTurnArmouryCrateBackOn"), app.Name);
@@ -324,7 +327,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The control apps on offer, by id (choices and keep rows): the Performance control rows compare it to tell when they changed.</summary>
         internal static string ControlChoicesKey() => string.Join("|", PowerService.ControlChoices.Select(app => app.Id))
-            + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id));
+            + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id)) + (PowerService.NothingInControl ? "#off" : "");
 
         /// <summary>
         /// "Also running: G-Helper. Both act on power limits and the controller (mode and button mapping)." for the
@@ -416,7 +419,7 @@ namespace Scarlett.Surfaces
                 || !SettingsStore.Data.OnboardingCompleted) return;
             string? reason = await Task.Run(() => PowerService.TakenBackReason());
             if (reason == null || _armouryCrateAsked || _switchingControl || !PowerService.ScarlettControl
-                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _host.Launching) return;
             _armouryCrateAsked = true;
             var status = PowerService.ControlStatus;
             // Kept apps run beside Scarlett on purpose: never named, turned off or asked about here.
@@ -646,7 +649,7 @@ namespace Scarlett.Surfaces
                 return PowerService.ControlOwner is { Id: ControlSoftware.GHelper, Running: true } && ControlApps.GHelperControllerModeAuto();
             });
             if (!auto || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _host.Launching) return;
             _armouryCrateAsked = true;
             DebugLogger.Log("[Power] G-Helper is in control with its controller mode on Auto: the controls become a mouse outside games");
 
@@ -679,7 +682,7 @@ namespace Scarlett.Surfaces
                 || !SettingsStore.Data.OnboardingCompleted) return;
             bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
             if (!unfinished || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+                || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _host.Launching) return;
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
 
@@ -687,7 +690,8 @@ namespace Scarlett.Surfaces
             p.List.SetRows(new[]
             {
                 new PadRow { Label = L10n.Get("ASwitchDidNotFinish"), Enabled = false,
-                    Detail = PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
+                    Detail = PowerService.ControlOwner.Id == ControlSoftware.LegionSpace
+                        ? L10n.Get("LegionSpaceIsOffDescription") : PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
                 new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
                     Detail = PowerService.Oem(L10n.Get("LetScarlettControlPerformanceDescription")),
                     Invoke = () => { _host.ClosePanel(); FinishScarlettControl(); } },
@@ -711,7 +715,8 @@ namespace Scarlett.Surfaces
                 && PowerService.Supported && !PowerService.ScarlettControl && SettingsStore.Data.OnboardingCompleted;
             if (!Wanted()) return;
             bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
-            if (unfinished || !Wanted() || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+            // Switched off by hand since: nothing is in control then, though no switch of Scarlett's is unfinished.
+            if (unfinished || PowerService.NothingInControl || !Wanted() || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             string name = PowerService.ControlOwner.Name;
             DebugLogger.Log($"[Power] {name} got the device back when Scarlett closed: offering to take it again");

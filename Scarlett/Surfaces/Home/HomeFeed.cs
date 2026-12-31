@@ -46,7 +46,9 @@ namespace Scarlett.Surfaces
         }
 
         public static GameRunState RunState(Game g) =>
-            QuickResume.IsSuspended(g.Key) ? GameRunState.Suspended
+            // First: a game whose program runs already has no window to return to while it starts.
+            OngoingStart.GoesOn(g.Key) ? GameRunState.Starting
+            : QuickResume.IsSuspended(g.Key) ? GameRunState.Suspended
             : PowerService.ForegroundGame?.Key == g.Key ? GameRunState.Running
             : GameRunState.Closed;
 
@@ -54,11 +56,29 @@ namespace Scarlett.Surfaces
         public static List<Game> QuickResumeGames()
         {
             var list = new List<Game>();
-            if (PowerService.ForegroundGame is Game running && !running.IsApp) list.Add(running);
+            if (PowerService.ForegroundGame is Game running && !running.IsApp && !OngoingStart.GoesOn(running.Key)) list.Add(running);
             foreach (var s in QuickResume.Games.OrderByDescending(x => x.At))
                 if (LibraryService.Games.FirstOrDefault(x => x.Key == s.Key) is Game g && list.All(x => x.Key != g.Key)) list.Add(g);
             return list;
         }
+
+        /// <summary>The games played last, the latest first; one that is starting leads them, as it is about to be the latest.</summary>
+        public static IEnumerable<Game> Recent()
+        {
+            if (OngoingStart.Current is not { } start) return LibraryService.Recent;
+            var game = LibraryService.Games.FirstOrDefault(g => g.Key == start.Game.Key) ?? start.Game;
+            return LibraryService.Recent.Where(g => g.Key != game.Key).Prepend(game);
+        }
+
+        /// <summary>"Starting · 0:34", or that it needs the player: the badge on a starting game's tile.</summary>
+        public static string StartBadge(OngoingStart start) =>
+            start.Failed ? L10n.Get("DidntStart") : start.NeededBy != null ? L10n.Get("NeedsYou") : L10n.Format("StartingFor0", OngoingStart.Time(start.Elapsed));
+
+        /// <summary>The line under the title of a game that is starting.</summary>
+        public static string StartLine(OngoingStart start) =>
+            start.Failed ? start.Stage
+            : start.NeededBy is { } who ? L10n.Format("0NeedsYouBeforeItStarts", who)
+            : start.Stage.Length == 0 ? StartBadge(start) : StartBadge(start) + "  ·  " + start.Stage;
 
         public void ReturnToRunning(Game g)
         {

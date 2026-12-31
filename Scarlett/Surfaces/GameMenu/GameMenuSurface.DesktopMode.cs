@@ -47,7 +47,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Close Scarlett, after the menu's question: in desktop mode it closes for good (<paramref name="desktopMode"/>),
-        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it.
+        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it. With games in Quick
+        /// Resume the question says what becomes of them (<see cref="DesktopQuestions.Close"/>).
         /// </summary>
         private void MenuAskCloseScarlett(bool desktopMode)
         {
@@ -58,12 +59,10 @@ namespace Scarlett.Surfaces
                 else ResumeFromMenu(unpause: false);
                 then();
             }
-            string text = L10n.Get("CloseScarlettDescription");
             // Scarlett has the device from Armoury Crate, which stays off when Scarlett closes: say so, and offer it back.
-            if (ControlSwitchFlow.BackOnClose is { } app)
-                AskInMenu(L10n.Get("CloseScarlettQuestion"), text + " " + ControlSwitchFlow.StaysOffText(app), L10n.Get("CloseScarlett"), () => Leave(close),
-                    other: (ControlSwitchFlow.CloseAndTurnOnText(app), () => Leave(() => _host.GiveBackAndClose(close))));
-            else AskInMenu(L10n.Get("CloseScarlettQuestion"), text, L10n.Get("CloseScarlett"), () => Leave(close));
+            var app = ControlSwitchFlow.BackOnClose;
+            AskInMenu(L10n.Get("CloseScarlettQuestion"), ControlSwitchFlow.CloseText(app), L10n.Get("CloseScarlett"), () => Leave(close),
+                other: app is { } back ? (ControlSwitchFlow.CloseAndTurnOnText(back), () => Leave(() => _host.GiveBackAndClose(close))) : null);
         }
 
         /// <summary>

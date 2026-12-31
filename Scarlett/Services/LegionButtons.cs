@@ -146,6 +146,24 @@ namespace Scarlett.Services
             return ((report[1] & 0x01) != 0 ? Buttons.LegionL : 0) | ((report[1] & 0x02) != 0 ? Buttons.LegionR : 0);
         }
 
+        /// <summary>
+        /// The headers of reports from a Legion controller that <see cref="Decode"/> can't read, for the log: each once, a few in
+        /// all (answers to settings commands count too). With no button report beside them, the controller speaks a layout
+        /// Scarlett doesn't know.
+        /// </summary>
+        internal sealed class UnreadHeaders
+        {
+            internal const int Most = 6;
+            private readonly System.Collections.Generic.HashSet<int> _seen = new();
+
+            /// <summary>The report's first three bytes the first time they turn up, else null.</summary>
+            internal string? First(ReadOnlySpan<byte> report)
+            {
+                if (_seen.Count >= Most || report.Length < 3) return null;
+                return _seen.Add(report[0] << 16 | report[1] << 8 | report[2]) ? $"{report[0]:X2} {report[1]:X2} {report[2]:X2}" : null;
+            }
+        }
+
         /// <summary>The face-button byte's bits for the triggers pulled: A 0x80, B 0x40, X 0x20, Y 0x10, LB 0x08, LT 0x04, RB 0x02, RT 0x01.</summary>
         internal const byte LeftTriggerBit = 0x04, RightTriggerBit = 0x01;
 

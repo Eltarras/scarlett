@@ -1415,6 +1415,9 @@ namespace ScarlettWidget
             return string.IsNullOrEmpty(owner) ? "Armoury Crate" : owner; // an older Scarlett doesn't say
         }
 
+        /// <summary>That app is switched off, so nothing controls performance; an older Scarlett doesn't say.</summary>
+        private static bool OwnerOff(JsonObject s) => s?.Bool("scarlett") != true && s?.Bool("ownerOff") == true;
+
         private double Fraction(int watts) => (watts - MinWatts) / (double)(MaxWatts - MinWatts);
 
         /// <summary>
@@ -1552,7 +1555,8 @@ namespace ScarlettWidget
                 marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
                 note.Text = ours
                     ? (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
-                    : Loc.T("In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
+                    : Loc.T(OwnerOff(st) ? "Switched off, so nothing controls performance. A shows what you can do."
+                        : "In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
                 note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 string lit = ours && way == null ? EditMode(st) : null;
                 for (int i = 0; i < QuickModes.Length; i++) markEls[i].Background = QuickModes[i] == lit ? Accent : Mark;
@@ -1914,7 +1918,9 @@ namespace ScarlettWidget
                     if (CanSetModes(st)) { Sheet.Children.Add(Note("Scarlett controls performance.")); break; }
                     string owner = Owner(st);
                     var others = AlsoRunning(st);
-                    Sheet.Children.Add(Note(Loc.F("{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it.", owner)
+                    bool off = OwnerOff(st);
+                    Sheet.Children.Add(Note(off ? Loc.F("{0} is switched off, so nothing controls performance. Turn it back on, or let Scarlett take over. Windows asks for admin permission.", owner)
+                        : Loc.F("{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it.", owner)
                         + (others.Count > 0 ? " " + Loc.F("Also running: {0}.", string.Join(", ", others)) : "")));
                     var take = Wide(TakeControlName, () =>
                     {
@@ -1923,6 +1929,17 @@ namespace ScarlettWidget
                     });
                     AutomationProperties.SetName(take, Loc.T(TakeControlName));
                     Sheet.Children.Add(take);
+                    if (off)
+                    {
+                        string back = Loc.F("Turn {0} back on", owner);
+                        var turnOn = Wide(back, () =>
+                        {
+                            Bridge.Send(Bridge.Cmd("scarlettControl").With("on", false));
+                            CloseSheet(all: true);
+                        });
+                        AutomationProperties.SetName(turnOn, back);
+                        Sheet.Children.Add(turnOn);
+                    }
                     break;
                 }
                 case "overlay":
@@ -2396,6 +2413,9 @@ namespace ScarlettWidget
             ["Battery"] = "Batería",
             ["Fan"] = "Ventilador",
             ["Time"] = "Hora",
+            ["Switched off, so nothing controls performance. A shows what you can do."] = "Desactivado: nada controla el rendimiento. A muestra qué puedes hacer.",
+            ["{0} is switched off, so nothing controls performance. Turn it back on, or let Scarlett take over. Windows asks for admin permission."] = "{0} está desactivado, así que nada controla el rendimiento. Actívalo de nuevo o deja que lo controle Scarlett. Windows pide permiso de administrador.",
+            ["Turn {0} back on"] = "Volver a activar {0}",
             ["Scarlett controls performance."] = "Scarlett controla el rendimiento.",
             ["{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it."] = "{0} tiene el control, así que aquí no se pueden cambiar los modos ni los preajustes de juego. Scarlett puede tomar de ahí el control de los modos de energía y los preajustes.",
             ["Performance overlay"] = "Superpos. rendimiento",

@@ -341,6 +341,16 @@ namespace Scarlett.Models
         public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
         /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
         public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>When Settings → Updates and about → Windows updates last asked Windows Update (UTC); once a day by itself.</summary>
+        public System.DateTime? WindowsUpdatesCheckedAt { get; set; }
+        /// <summary>Windows updates already announced with a toast (their IDs), so each is mentioned once; the latest 50.</summary>
+        public List<string> WindowsUpdatesAnnounced { get; set; } = new();
+        /// <summary>Windows updates installed from Scarlett that a restart finishes: looked at again after it.</summary>
+        public List<WindowsUpdateRecord> WindowsUpdatesAwaitingRestart { get; set; } = new();
+        /// <summary>How often a Windows update failed, by its ID: from the second time on it is left to Windows Settings.</summary>
+        public Dictionary<string, int> WindowsUpdateFailures { get; set; } = new();
+        /// <summary>When Scarlett last asked about the restart Windows' updates wait for (UTC); null once none is waiting.</summary>
+        public System.DateTime? WindowsRestartAskedAt { get; set; }
         /// <summary>A repair of the graphics driver that was started: taken up by the next Scarlett when this one closes meanwhile.</summary>
         public DriverRepairRecord? DriverRepair { get; set; }
         /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
@@ -725,10 +735,22 @@ namespace Scarlett.Models
         public bool HideHomeGameLogos { get; set; }
         /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
         public bool StartGamesWithA { get; set; }
-        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
+
+        /// <summary>How often Home has said that the game keeps starting and X cancels it: the first three times.</summary>
+        public int KeepsStartingTold { get; set; }
+        /// <summary>How long a game's last starts took from Play to its window, in seconds, the newest last: up to three, by game key (LoadingTime).</summary>
+        public Dictionary<string, List<int>> LastStarts { get; set; } = new();
+        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed", "DateAdded").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
+        /// <summary>Library → Emulated opens with a tile for each system instead of one list of every game.</summary>
+        public bool EmulatedBySystem { get; set; }
+        /// <summary>
+        /// List games someone in your Steam Family shares before they are installed (<see cref="StoreItem.FamilyShared"/>).
+        /// What it is until the player chooses is this line's.
+        /// </summary>
+        public bool ShowSteamFamilyGames { get; set; } = false;
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>
         public List<CustomEmulator>? CustomEmulators { get; set; }
         public bool MinimalHomeUi { get; set; }

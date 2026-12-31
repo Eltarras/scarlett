@@ -320,7 +320,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The ways you can have this game, again. If you own it anywhere, only owned copies are offered (play / install from
-        /// each store). If you don't, every store that sells it, cheapest first, plus Game Pass. The copy picked stays:
+        /// each store). If you don't, every store that sells it, cheapest first, plus Game Pass. A copy your Steam Family
+        /// shares comes first, but isn't yours: the game can still be bought, on Steam too. The copy picked stays:
         /// <paramref name="preferred"/>, else the game Play would start, else the same store and state.
         /// </summary>
         public void Rebuild(Game? preferred)
@@ -340,10 +341,10 @@ namespace Scarlett.Surfaces
             }
             if (Product != null)
             {
-                bool ownsAny = copies.Count > 0;
+                bool ownsAny = copies.Any(c => c.Item?.FamilyShared != true);
                 foreach (var o in Product.Offers)
                 {
-                    if (copies.Any(c => c.Source == o.Source)) continue;
+                    if (copies.Any(c => c.Source == o.Source && c.Item?.FamilyShared != true)) continue;
                     if (o.GamePass && o.Item != null)
                     {
                         if (!ownsAny || copies.All(c => c.State != CopyState.Installed)) copies.Add(new GameCopy(o.Source, CopyState.GamePass, null, o.Item, o));

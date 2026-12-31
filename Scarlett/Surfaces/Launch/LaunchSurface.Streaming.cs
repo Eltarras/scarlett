@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -38,22 +39,24 @@ namespace Scarlett.Surfaces
             if (cant != null) { _host.ShowToast(L10n.Get(cant), NoticeKind.Error); return; }
 
             _homeFeed.SuspendRunningOtherThan(game); // a game in the background is suspended first, as for another game
+            if (_start != null) DropStart(null); // a game the player left while it was starting ends for the stream
             var starting = _model.Note();
             _launching = true;
             _relayed = null;
-            _surfaced = IntPtr.Zero;
-            _leftSurfaced.Clear();
             _pendingWindow = null;
             _offer = null;
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
+            GpStageText.Visibility = GpStageBar.Visibility = Visibility.Visible; // a game's start may have hidden them
+            ShowTime(null);
             GpHint.Visibility = Visibility.Collapsed;
+            ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
             GpStageBar.Value = _model.Progress;
             _model.Tell(starting);
             _gamePage.Refresh();
-            KeepLoadingWindowOnTop(App.MainHwnd);
+            _placement.Open();
             int launchId = ++_launchId;
             bool handedOver = false, opened = false;
             string? failure = null;
@@ -73,7 +76,7 @@ namespace Scarlett.Surfaces
                 {
                     await Task.WhenAny(step, Task.Delay(350));
                     if (!Still()) stop.Cancel();
-                    else KeepStreamLoadingOnTop();
+                    else _placement.Keep(Array.Empty<IntPtr>(), Array.Empty<IntPtr>(), IntPtr.Zero);
                 }
                 return await step;
             }
@@ -103,7 +106,7 @@ namespace Scarlett.Surfaces
                     StreamSession.Opened(game, window);
                     LaunchMonitor.LockForeground(false);
                     LaunchMonitor.BringToFront(window);
-                    ReleaseLoadingWindow();
+                    CloseLoadingScreen();
                     DebugLogger.Log($"[Stream] {title.Name} is up; handing over");
                     StreamRoutes.Remember(title, route);
                     ReturnHomeWhenStreamCloses(title.Name, launchId);
@@ -124,7 +127,7 @@ namespace Scarlett.Surfaces
                 if (launchId == _launchId)
                 {
                     var ending = _model.Note();
-                    ReleaseLoadingWindow();
+                    CloseLoadingScreen();
                     bool wasLaunching = _launching;
                     _launching = false;
                     _model.Tell(ending);
@@ -136,13 +139,6 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
-        }
-
-        private void KeepStreamLoadingOnTop()
-        {
-            if (_loadingSurface?.IsOnScreen != true) return;
-            LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
-            _host.KeepQuickMenuOnTop();
         }
 
         private static async Task<bool> DelayAsync(TimeSpan time, CancellationToken ct)
