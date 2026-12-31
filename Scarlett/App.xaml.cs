@@ -138,6 +138,7 @@ namespace Scarlett
             var window = CreateWindow();
             window.ShowShell();
             if (toFront) TakeForeground(window);
+            window.WatchStart(); // Windows doesn't always hand the front over, or takes it back
             if (StartGame is { } key) { StartGame = null; PlayFromLink(key); }
             SignalSetupShown();
         }
