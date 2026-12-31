@@ -759,7 +759,10 @@ namespace Scarlett
             }
             else if ((message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) != 0 /* not WA_INACTIVE */)
                 || (message == 0x001C /* WM_ACTIVATEAPP */ && wParam != IntPtr.Zero))
+            {
                 OnWindowActivated();
+                if (message == 0x001C) OpenIfFromTaskbar(unchecked((uint)lParam.ToInt64()));
+            }
             return DefSubclassProc(hwnd, message, wParam, lParam);
         }
 

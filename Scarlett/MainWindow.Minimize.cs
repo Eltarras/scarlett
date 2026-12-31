@@ -17,6 +17,9 @@ namespace Scarlett
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string name, string? title);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr processId);
+
         private bool _minimizeBox;
         /// <summary>The window is on the taskbar, as its last size message said. Not during its frame pace reset (MainWindow.FramePace).</summary>
         private bool _minimized;
@@ -46,6 +49,31 @@ namespace Scarlett
             if (_paceResetting || minimized == _minimized) return;
             _minimized = minimized;
             DispatcherQueue.TryEnqueue(() => { if (!_shuttingDown) DesktopMode.WindowMoved(); });
+        }
+
+        /// <summary>How long the taskbar gets to open the window it just gave the focus to, as it does on the second click.</summary>
+        private static readonly TimeSpan TaskbarOpens = TimeSpan.FromMilliseconds(100);
+
+        /// <summary>
+        /// Scarlett got the focus from a window of thread <paramref name="from"/> (WM_ACTIVATEAPP). From the taskbar while
+        /// minimized, the window is opened shortly if Windows doesn't (<see cref="DesktopMode.OpensFromTaskbar"/>).
+        /// </summary>
+        private async void OpenIfFromTaskbar(uint from)
+        {
+            if (!DesktopMode.Active || !IsIconic(_hwnd) || !IsTaskbarThread(from)) return;
+            await System.Threading.Tasks.Task.Delay(TaskbarOpens);
+            if (_shuttingDown || !DesktopMode.OpensFromTaskbar(IsIconic(_hwnd), GameSession.IsForeground(_hwnd))) return;
+            ShowWindow(_hwnd, SwRestore);
+        }
+
+        /// <summary>The thread has a taskbar, the main one or another display's.</summary>
+        private static bool IsTaskbarThread(uint thread)
+        {
+            if (thread == 0) return false;
+            foreach (var name in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
+                for (var bar = FindWindowEx(IntPtr.Zero, IntPtr.Zero, name, null); bar != IntPtr.Zero; bar = FindWindowEx(IntPtr.Zero, bar, name, null))
+                    if (GetWindowThreadProcessId(bar, IntPtr.Zero) == thread) return true;
+            return false;
         }
 
         // ── Desktop mode's window (DesktopMode decides) ──

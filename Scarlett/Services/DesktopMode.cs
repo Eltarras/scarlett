@@ -226,6 +226,17 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>
+        /// The taskbar gave Scarlett's window the focus a moment ago: whether it is to be opened now
+        /// (<see cref="DesktopModeRules.OpensFromTaskbar"/>). <see cref="WindowMoved"/> follows once it is. UI thread.
+        /// </summary>
+        public static bool OpensFromTaskbar(bool minimized, bool inFront)
+        {
+            if (!DesktopModeRules.OpensFromTaskbar(minimized, inFront, fromTaskbar: true, _active, _switching || _returning)) return false;
+            DebugLogger.Log("[DesktopMode] clicked on the taskbar, but Windows left the window minimized: opening it");
+            return true;
+        }
+
         // ── Xbox mode changed, by any route ─────────────────────────────
 
         // Raised on a thread of Windows'. Reads the state there, and acts on it on the UI thread.

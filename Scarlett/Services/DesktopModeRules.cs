@@ -218,6 +218,16 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// A click on the taskbar gave the window the focus but left it minimized: Windows does that to a full-screen window
+        /// (the second click opens it), so Scarlett opens it itself. Only after the taskbar (<paramref name="fromTaskbar"/>):
+        /// a minimized window that gets the focus any other way, as another one closes, stays where the player put it.
+        /// </summary>
+        /// <param name="active">Scarlett is in the background, on the taskbar.</param>
+        /// <param name="switching">Scarlett is leaving or entering Xbox mode, or coming back, which moves the window itself.</param>
+        public static bool OpensFromTaskbar(bool minimized, bool inFront, bool fromTaskbar, bool active, bool switching) =>
+            minimized && inFront && fromTaskbar && active && !switching;
+
+        /// <summary>
         /// Scarlett's window is being closed. Where it can, it asks first: closed, the controller buttons, the overlay and
         /// Quick access stop, and it can keep running on the desktop instead. In Xbox mode Windows also starts its home app
         /// again once it is gone, so there Scarlett leaves Xbox mode before it closes. Closing at once: while Windows signs

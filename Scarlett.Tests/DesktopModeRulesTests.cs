@@ -393,6 +393,20 @@ namespace Scarlett.Tests
             Assert.Equal(bare, DesktopModeRules.IsBareDesktop(windowClass));
 
         [Fact]
+        public void AClickOnTheTaskbarOpensAScarlettWindowsLeftMinimized()
+        {
+            Assert.True(DesktopModeRules.OpensFromTaskbar(minimized: true, inFront: true, fromTaskbar: true, active: true, switching: false));
+            // Windows opened it itself, or something else took the focus meanwhile.
+            Assert.False(DesktopModeRules.OpensFromTaskbar(minimized: false, inFront: true, fromTaskbar: true, active: true, switching: false));
+            Assert.False(DesktopModeRules.OpensFromTaskbar(minimized: true, inFront: false, fromTaskbar: true, active: true, switching: false));
+            // The focus came another way, as another window closed: it stays on the taskbar.
+            Assert.False(DesktopModeRules.OpensFromTaskbar(minimized: true, inFront: true, fromTaskbar: false, active: true, switching: false));
+            // Not in the background (its frame pace reset), or a switch that moves the window itself is under way.
+            Assert.False(DesktopModeRules.OpensFromTaskbar(minimized: true, inFront: true, fromTaskbar: true, active: false, switching: false));
+            Assert.False(DesktopModeRules.OpensFromTaskbar(minimized: true, inFront: true, fromTaskbar: true, active: true, switching: true));
+        }
+
+        [Fact]
         public void TheHeaderSaysDesktopOverTheBareDesktop()
         {
             Assert.True(DesktopModeRules.HeaderIsDesktop(libraryItem: false, bareDesktopWindow: true, active: true, hasProgramName: true));
