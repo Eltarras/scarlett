@@ -9,6 +9,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
@@ -126,6 +127,7 @@ namespace Scarlett.Pages
             StartStore();
             StartFriends();
             Fill();
+            XboxConsoleShelf.LookSoon(); // as when the Library shows in full screen
         }
 
         private void OnSearchSoon(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => SearchGames();
@@ -256,7 +258,7 @@ namespace Scarlett.Pages
                 button.Content = L10n.Get(text) + (which == column ? descending ? "  ▾" : "  ▴" : "");
         }
 
-        /// <summary>A tile of a collection as a line; null for its Add tile, which full screen has.</summary>
+        /// <summary>A tile of a collection as a line; null for its Add and remote play tiles, which full screen has.</summary>
         private static WindowGame? Game(object tag)
         {
             var entry = tag as LibraryEntry;
@@ -271,6 +273,16 @@ namespace Scarlett.Pages
                     Played = stats ? PlayStats.Describe(game) ?? "" : "", Last = game.LastPlayed > 0 ? RelativeTime.Ago(game.LastPlayed) : "",
                     Art = () => LibraryFeed.TileArtAsync(game),
                     Line = new WindowLine(entry?.Name ?? game.Name, store, stats ? PlayStats.SecondsPlayed(game) ?? 0 : 0, game.LastPlayed, true),
+                };
+            }
+            if (entry is { OnConsoleOnly: true, OnConsole: { } console })
+            {
+                string xbox = UnifiedStore.StoreName(GameSource.Xbox), id = console.Item.Id.Length > 0 ? console.Item.Id : UnifiedStore.Key(console.Item.Title);
+                return new WindowGame
+                {
+                    Key = entry.Key, Name = entry.Name, Store = xbox, Played = "", Last = L10n.Format("OnConsole0", console.Where), Opacity = 1, Tag = entry,
+                    Art = () => ArtworkService.StoreArtAsync(console.Item.CoverUrl, entry.MatchName, ArtKind.Cover, $"store_{console.Item.Source}_{id}_cover"),
+                    Line = new WindowLine(entry.Name, xbox, 0, 0, false),
                 };
             }
             if (entry?.Owned.FirstOrDefault() is not { } owned) return null;
@@ -330,6 +342,7 @@ namespace Scarlett.Pages
             if (_filling || Sections.SelectedItem is not WindowSection { IsHeading: false } section) return;
             _section = section.Id;
             FillGames();
+            XboxConsoleShelf.LookSoon();
         }
 
         /// <summary>A heading can't be picked, by the mouse or the arrow keys. Lines are used again for others, so both ways.</summary>

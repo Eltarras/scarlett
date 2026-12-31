@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Pages
 {
     // Windows' updates: the daily check and its message, how an install went, and the restart that finishes them, which is
-    // only ever offered (WindowsUpdateService, WindowsRestart). Nothing here runs on the Stable channel.
+    // only ever offered (WindowsUpdateService, WindowsRestart).
     public sealed partial class ShellPage
     {
         private Microsoft.UI.Dispatching.DispatcherQueueTimer? _windowsRestartTimer;

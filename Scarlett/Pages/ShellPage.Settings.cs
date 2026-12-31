@@ -189,8 +189,6 @@ namespace Scarlett.Pages
                 case nameof(ScarlettSettingsData.UpdateChannel):
                     _ = UpdateChannelChangedAsync();
                     Services.Updates.GameUpdates.FollowChannel();
-                    GamePresets.FollowChannel();
-                    _ = LibraryService.ForceRefreshAsync(); // games of launchers that are only listed on Experimental
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;
