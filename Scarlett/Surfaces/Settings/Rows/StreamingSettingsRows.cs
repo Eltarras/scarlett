@@ -59,7 +59,7 @@ namespace Scarlett.Surfaces
                     Note = () => S.XboxConsoles ? ConsolesNote() : null,
                 },
                 .. PcHostStreams.On ? PcRows() : [],
-                .. PlayStationRemote.On ? [PlayStationRow()] : Array.Empty<PadRow>(),
+                .. PlayStationRemote.On ? new[] { PlayStationRow() } : [],
             ];
         }
 

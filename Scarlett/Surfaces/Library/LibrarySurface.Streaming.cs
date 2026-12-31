@@ -11,7 +11,7 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The player's consoles in the Library (Experimental: Streaming). The Xbox: the games that are only on it, among the others,
+    /// The player's consoles in the Library (Experimental: ConsoleLibrary, PlayStationTile). The Xbox: the games that are only on it, among the others,
     /// and at the end of All games the tile that opens remote play without a game, as <see cref="XboxConsoleShelf"/> has them. The
     /// PlayStation: only a tile, which opens the player's own remote play app (<see cref="PlayStationRemote"/>).
     /// </summary>

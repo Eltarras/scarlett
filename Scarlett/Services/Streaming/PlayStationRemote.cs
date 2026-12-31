@@ -21,7 +21,7 @@ namespace Scarlett.Services.Streaming
         /// <summary>One came or went (any thread).</summary>
         public static event Action? Changed;
 
-        /// <summary>Whether it is there at all: on the Experimental channel.</summary>
+        /// <summary>The tile and its settings are there (the Experimental channel).</summary>
         public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PlayStationTile);
 
         /// <summary>All games has the tile: on, and there is an app to open.</summary>

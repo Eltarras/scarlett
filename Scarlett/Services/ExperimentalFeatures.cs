@@ -170,9 +170,9 @@ namespace Scarlett.Services
         /// </summary>
         LauncherTiles,
         /// <summary>
-        /// Library → All games ends with a tile that opens the player's own PlayStation remote play app
-        /// (Streaming.PlayStationRemote), with its row in Settings → Library → Streaming. Off, neither is there, and no such app
-        /// is looked for.
+        /// The PlayStation's tile in Library → All games, which opens the player's own PS Remote Play or chiaki-ng
+        /// (Streaming.PlayStationRemote), and its row in Settings → Library → Streaming. Off, neither is there and the apps
+        /// aren't looked for; the switch and the app picked are kept.
         /// </summary>
         PlayStationTile,
     }

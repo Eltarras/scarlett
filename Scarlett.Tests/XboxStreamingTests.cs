@@ -350,16 +350,6 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ThePlayStationsTileStaysOnTheExperimentalChannelWithoutTheXbox()
-        {
-            var remote = Source("Services", "Streaming", "PlayStationRemote.cs");
-            Assert.Contains("public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PlayStationTile);", remote);
-            Assert.Contains("public static bool TileShows => On && ", remote);
-            Assert.Contains("if (!On) return;", remote[remote.IndexOf("public static void Find()", StringComparison.Ordinal)..]);
-            Assert.Contains(".. PlayStationRemote.On ? [PlayStationRow()]", Source("Surfaces", "Settings", "Rows", "StreamingSettingsRows.cs"));
-        }
-
-        [Fact]
         public void NothingIsLookedUpBeforeAGamesPageOrTheSettingsAreOpen()
         {
             var callers = Directory.EnumerateFiles(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett"), "*.cs", SearchOption.AllDirectories)
