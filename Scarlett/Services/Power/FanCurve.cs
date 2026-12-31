@@ -80,6 +80,19 @@ namespace Scarlett.Services.Power
             && curve.AsSpan().SequenceEqual(Bytes(curve.Skip(Temperatures.Count).Select(speed => (int)speed).ToArray()));
 
         /// <summary>
+        /// The number the firmware keeps a mode's own curves under, for the value that sets the mode (<see cref="FanProfiles.PolicyForMode"/>):
+        /// Silent and Turbo are the other way round there, as the Linux asus-wmi driver notes (fan_curve_get_factory_default).
+        /// </summary>
+        public static int CurvesOf(int policy) => policy switch { 1 => 2, 2 => 1, _ => 0 };
+
+        /// <summary>
+        /// A mode's own curve to write back exactly as the firmware gave it (<paramref name="answer"/>), or null when that isn't a
+        /// curve, or one that leaves the fans standing at its hottest point.
+        /// </summary>
+        public static byte[]? OwnBytes(byte[]? answer) =>
+            Read(answer) is { } own && own.Speeds[^1] > 0 ? answer!.Take(Length).ToArray() : null;
+
+        /// <summary>
         /// The curve the firmware answered with, or null when it isn't one: a firmware without curves answers with a
         /// number or with zeros.
         /// </summary>

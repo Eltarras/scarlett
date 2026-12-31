@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Xbox Ally (the white one): Scarlett checks whether the watts are followed, and says so if they aren't.** This model
+  seems to take Scarlett's watts and then run at its own. In normal play, Scarlett now measures what the chip really uses. If
+  that stays over the limit, it sends the fans' own curve along with the watts, as Armoury Crate does. If that doesn't help
+  either, it uses the closest of Armoury Crate's three modes and shows it: "10 W, runs at 6 W". Dynamic then runs games in
+  Performance, and Battery life in the mode closest to the time you set. Your limits and presets stay as you saved them, and
+  a new BIOS or Scarlett version checks again. Other ROG Allys work as before. Whether the fan curve helps isn't known:
+  nobody has tried this on the device yet. Reported by J 0 X on Discord.
 - **Experimental: get Scarlett Host from Scarlett.** If Scarlett is also on your gaming PC, **Settings → Library →
   Streaming → Set up this PC for streaming** downloads Scarlett Host there and opens it. Scarlett opens the file only when it
   is exactly the released one and has Scarlett's signature. You set it up in its own window, where Windows asks for your

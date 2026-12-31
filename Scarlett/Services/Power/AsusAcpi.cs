@@ -160,6 +160,25 @@ namespace Scarlett.Services.Power
                 DebugLogger.Log($"[ACPI] fan curve 0x{fan:X8} = {Convert.ToHexString(curve)} refused: not a curve Scarlett writes");
                 return null;
             }
+            return WriteCurve(fan, curve);
+        }
+
+        /// <summary>
+        /// Write a fan's own curve in one of the modes back to it, unchanged (<see cref="FanCurve.OwnBytes"/>). Returns the firmware's
+        /// answer (1 = accepted), or null when it couldn't be read or the call failed.
+        /// </summary>
+        /// <param name="policy">The mode in force, by the value that sets it.</param>
+        public static int? WriteOwnFanCurve(uint fan, int policy)
+        {
+            if (fan is not (FanCurve.CpuFan or FanCurve.GpuFan)) return null;
+            var answer = ReadFanCurve(fan, FanCurve.CurvesOf(policy));
+            if (FanCurve.OwnBytes(answer) is { } own) return WriteCurve(fan, own);
+            DebugLogger.Log($"[ACPI] fan 0x{fan:X8} has no curve of its own to send in mode {policy}: {(answer == null ? "no answer" : Convert.ToHexString(answer))}");
+            return null;
+        }
+
+        private static int? WriteCurve(uint fan, byte[] curve)
+        {
             var args = new byte[4 + curve.Length];
             BitConverter.GetBytes(fan).CopyTo(args, 0);
             curve.CopyTo(args, 4);

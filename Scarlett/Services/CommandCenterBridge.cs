@@ -945,6 +945,8 @@ namespace Scarlett.Services
                         ["desk"] = DesktopState(),
                         ["err"] = _lastError,
                     };
+                    // Where the chip follows only the maker's modes, what this limit runs as, in words. Not there otherwise.
+                    if (PowerService.RunsAtNow(home: game == null) is { } runsAt) state["runsAt"] = runsAt;
                     // A theme's values, already resolved against the player's choices. Older widgets don't read it and
                     // keep following "accent" and "highlight" above.
                     if (_theme is { } theme) state["theme"] = theme.ToJson();

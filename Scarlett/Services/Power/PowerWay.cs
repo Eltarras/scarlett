@@ -38,6 +38,8 @@ namespace Scarlett.Services.Power
         /// way): frame rates and draw read meanwhile say nothing about that limit.
         /// </summary>
         LimitNotApplied,
+        /// <summary>The chip follows only the maker's modes (<see cref="WattsRoute.ModesOnly"/>): there is no limit to move.</summary>
+        ModesOnly,
         /// <summary>The way's part of the tick failed: off until Scarlett is started again.</summary>
         Fault,
     }
@@ -155,6 +157,7 @@ namespace Scarlett.Services.Power
                 WayReason.ScarlettInFront => "Scarlett in front",
                 WayReason.OtherInFront => "another program in front",
                 WayReason.LimitNotApplied => "the limit is not applied",
+                WayReason.ModesOnly => "the chip doesn't follow exact watts here",
                 WayReason.Fault => "it failed; off until Scarlett is started again",
                 _ => "",
             };

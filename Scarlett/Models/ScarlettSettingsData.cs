@@ -429,6 +429,13 @@ namespace Scarlett.Models
         /// is this device, so a settings file copied from another one writes nothing.
         /// </summary>
         public string? PowerButtonLightSetOn { get; set; }
+        /// <summary>
+        /// What was found out about the watts on a ROG Xbox Ally (Services.Power.WattsFollow): "curve", they are followed only
+        /// with a fan curve sent along, or "modes", they aren't at all. Null: written as on every other device.
+        /// </summary>
+        public string? WattsRoute { get; set; }
+        /// <summary>The BIOS and Scarlett version <see cref="WattsRoute"/> was found with: with any other it is looked at again.</summary>
+        public string? WattsRouteFor { get; set; }
         /// <summary>Per-game power limits (W) by game key. 0 = Armoury Crate; missing = use DefaultWatts.</summary>
         public Dictionary<string, int> GameWatts { get; set; } = new();
         /// <summary>
