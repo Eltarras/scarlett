@@ -55,6 +55,8 @@ namespace Scarlett.Pages
 
         // Kept from one time to the next while Scarlett runs.
         private static string? _lastSection;
+        /// <summary>The list of games is what shows, not one of the window's other pages. Set by <see cref="FillGames"/>.</summary>
+        private bool _listShows;
         private static (WindowColumn Column, bool Descending)? _sort;
 
         private readonly ShellSession _session;
@@ -91,12 +93,11 @@ namespace Scarlett.Pages
             PlayStats.Changed += LibraryChanged;
             _session.LibraryFeed.OwnedChanged += LibraryChanged;
             _session.Plugins.CollectionsChanged += LibraryChanged;
-            Loaded += (_, _) => GamesView.Focus(FocusState.Programmatic);
+            Loaded += (_, _) => { GamesView.Focus(FocusState.Programmatic); LookAtConsoles(); };
             SizeChanged += (_, _) => LayOutTitleBar();
             _section = _lastSection;
             ShowCovers(SettingsStore.Data.WindowCovers);
             Fill();
-            XboxConsoleShelf.LookSoon(); // as when the Library shows in full screen
         }
 
         private void OnSearchSoon(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => FillGames();
@@ -175,9 +176,11 @@ namespace Scarlett.Pages
         private void FillGames()
         {
             if (_closed) return;
+            _listShows = false;
             var collection = Collections().FirstOrDefault(c => c.Id == _section);
             if (collection == null) return;
             _lastSection = _section;
+            _listShows = true;
             var (column, descending) = _sort!.Value;
             string search = SearchBox.Text.Trim();
             var listing = Safely(collection, () => collection.Value.List(new LibraryQuery(search, LibrarySort.Alphabetical, collection.Value.Sorted ? _store : null)), null);
@@ -267,7 +270,16 @@ namespace Scarlett.Pages
             if (_filling || Sections.SelectedItem is not WindowSection section) return;
             _section = section.Id;
             FillGames();
-            XboxConsoleShelf.LookSoon();
+            LookAtConsoles();
+        }
+
+        /// <summary>
+        /// The list of games shows, as full screen's Library does: the player's consoles are asked for what they have when that was a
+        /// while ago. Not for the window's other pages.
+        /// </summary>
+        private void LookAtConsoles()
+        {
+            if (_listShows) XboxConsoleShelf.LookSoon();
         }
 
         private void OnStore(object sender, SelectionChangedEventArgs e)
