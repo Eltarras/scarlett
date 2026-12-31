@@ -20,6 +20,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **PS Remote Play keeps running while Scarlett is open.** If you add Sony's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the console. **When Scarlett is open** in its **≡ Options** still changes that, and a choice
+  you made there stays. Not tried with the real app or a console yet.
 
 ## 0.2.9.3 (2026-12-31)
 

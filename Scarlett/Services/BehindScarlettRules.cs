@@ -30,11 +30,12 @@ namespace Scarlett.Services
         /// <summary>
         /// Programs that show a game running somewhere else: frozen, they lose the connection. They keep running unless
         /// told otherwise. File names only, each taken from the app's own source or documentation: Moonlight
-        /// (moonlight-qt's installer), chiaki-ng (its installer), PXPlay (its launcher integration guide).
+        /// (moonlight-qt's installer), chiaki-ng (its installer), PXPlay (its launcher integration guide). Sony's PS Remote
+        /// Play has neither in public: its name is from the Scoop package, which unpacks Sony's own installer.
         /// </summary>
         private static readonly HashSet<string> Streaming = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Moonlight.exe", "chiaki.exe", "PXPlay.exe",
+            "Moonlight.exe", "chiaki.exe", "PXPlay.exe", "RemotePlay.exe",
         };
 
         /// <summary>One of the programs the title runs as is a streaming app's, by its exact file name.</summary>
