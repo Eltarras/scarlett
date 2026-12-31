@@ -198,6 +198,7 @@ namespace Scarlett.Services
         private static readonly System.Collections.Generic.Dictionary<IntPtr, Power.LegionControllerKind?> _legionDevices = new();
         // With the raw log on: a Legion controller's other collections on the same usage, logged but never decoded.
         private static readonly System.Collections.Generic.HashSet<IntPtr> _legionRawOnly = new();
+        private static readonly LegionButtons.UnreadHeaders _legionUnread = new();
 
         private static void RunLegion()
         {
@@ -278,10 +279,15 @@ namespace Scarlett.Services
                                     // Each trigger on its own, for gyro aiming (the gamepad's shared axis can't tell both from neither).
                                     if (LegionButtons.DecodeTriggers(controller, report) is var (lt, rt))
                                         SeparateTriggers.Current.Report(lt, rt, Environment.TickCount64);
+                                    // The controllers' own motion, only while gyro aiming follows it.
+                                    if (Devices.LegionMotionReader.Current.Active)
+                                        Devices.LegionMotionReader.Current.Report(controller, report, GyroAimService.Now());
                                     LegionReported(device, controller, newDevice);
                                     newDevice = false;
                                     LegionChanged(held);
                                 }
+                                else if (kind is { } other && _legionUnread.First(report) is { } start)
+                                    DebugLogger.Log($"[AllyButtons] Legion: a report of {report.Length} bytes that starts {start} has no buttons Scarlett can read ({other})");
                             }
                         }
                     }
@@ -336,8 +342,11 @@ namespace Scarlett.Services
             _legionLastReport = now;
             if (!back) return;
             DebugLogger.Log($"[AllyButtons] Legion: the controller reports{(newDevice ? "" : " again")}");
-            if (newDevice && Devices.LegionControllerReports.ParsePath(DeviceName(device)) is { } ids && Devices.LegionSleepFacts.Gamepad(kind).Matches(ids.Vid, ids.Pid))
-                QuickResume.OnBuiltInControllerBack();
+            if (newDevice && Devices.LegionControllerReports.ParsePath(DeviceName(device)) is { } ids)
+            {
+                Devices.LegionMotionReader.Current.ControllerFound(ids.Vid, ids.Pid);
+                if (Devices.LegionSleepFacts.Gamepad(kind).Matches(ids.Vid, ids.Pid)) QuickResume.OnBuiltInControllerBack();
+            }
             try { LegionControllerSeen?.Invoke(); }
             catch (Exception ex) { DebugLogger.Log($"[AllyButtons] Legion: controller seen handler failed: {ex.Message}"); }
         }
@@ -349,6 +358,7 @@ namespace Scarlett.Services
         private static void LegionLetGo()
         {
             SeparateTriggers.Current.Forget();
+            Devices.LegionMotionReader.Current.Forget();
             _legionGestures.Cancel();
             LegionChanged(LegionButtons.Buttons.None);
         }

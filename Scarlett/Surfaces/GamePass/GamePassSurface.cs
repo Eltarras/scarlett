@@ -387,7 +387,7 @@ namespace Scarlett.Surfaces
         public IItemProjection Items => _items ??= new StoreProjection(
             price: item => (item as StoreItem)?.Price ?? "",
             badge: item => item is StoreItem s ? Badge(s) : null,
-            installed: item => item is StoreItem s && LibraryService.Games.Any(g => string.Equals(g.StoreId, s.Id, StringComparison.OrdinalIgnoreCase)));
+            installed: item => item is StoreItem s && GamePassFeed.InstalledIds().Contains(s.Id));
 
         private string? Badge(StoreItem s, HashSet<string> installed)
         {

@@ -390,7 +390,8 @@ namespace Scarlett.Pages
             var entry = _session.LibraryFeed.EntryForTitle(game.Title);
             if (entry?.Installed == true) { cover.Say("", "", L10n.Get("Installed")); return; }
             if (JobOf(game) is { } job) { cover.Say("", "", job.Badge); return; }
-            if (entry?.Owned.Count > 0) { cover.Say("", "", L10n.Get("Owned")); return; }
+            if (entry?.Owned.Any(EpicHandovers.EpicInstalls) == true) { cover.Say("", "", L10n.Get("DownloadBadgeInstalling")); return; }
+            if (entry?.Owned.Count > 0) { cover.Say("", "", L10n.Get(entry.FamilyOnly ? "FamilyLibrary" : "Owned")); return; }
             var price = WindowStoreRules.PriceOf(game);
             cover.Say(price.Percent is int percent ? $"−{percent}%" : "", UnifiedStore.PriceLabel(price.Regular), price.GamePass ? L10n.Get("GamePass") : UnifiedStore.PriceLabel(price.Price));
         }
@@ -496,6 +497,8 @@ namespace Scarlett.Pages
             StoreStatus.Text = job != null ? job.StatusLine : picked switch
             {
                 { State: CopyState.Installed } => L10n.Get("Installed"),
+                { State: CopyState.Owned, Item: { } own } when EpicHandovers.EpicInstalls(own) => L10n.Get("EpicIsInstalling"),
+                { State: CopyState.Owned, Item.FamilyShared: true } => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                 { State: CopyState.Owned } => L10n.Get("InYourLibraryNotInstalled"),
                 { State: CopyState.GamePass } => L10n.Get("IncludedWithYourGamePassMembership"),
                 { State: CopyState.NotOwned } when copies.FirstOrDefault(copy => copy.State == CopyState.NotOwned && copy.Offer?.Price != null)?.Offer is { PriceText: { } lowest } offer =>
@@ -522,6 +525,7 @@ namespace Scarlett.Pages
             StoreNote.Text = job != null || picked == null ? "" : picked.State switch
             {
                 CopyState.NotOwned when picked.Offer?.Price != 0 => L10n.Get("WindowBuyNote"),
+                CopyState.Owned when picked.Item is { } own && EpicHandovers.EpicInstalls(own) => "",
                 CopyState.Owned or CopyState.GamePass => L10n.Get("WindowInstallNote"),
                 _ => "",
             };
@@ -532,7 +536,7 @@ namespace Scarlett.Pages
         private static string PriceOf(GameCopy copy) => copy.State switch
         {
             CopyState.Installed => L10n.Get("Installed"),
-            CopyState.Owned => L10n.Get("Owned"),
+            CopyState.Owned => L10n.Get(copy.Item?.FamilyShared == true ? "FamilyLibrary" : "Owned"),
             CopyState.GamePass => L10n.Get("Included"),
             _ => UnifiedStore.PriceLabel(copy.Offer?.PriceText),
         };
@@ -541,6 +545,7 @@ namespace Scarlett.Pages
         private static string? GetLabel(GameCopy? copy, DownloadJob? job) => job != null ? L10n.Get("Downloads") : copy switch
         {
             { State: CopyState.Installed, Game: { } game } => L10n.Get(HomeFeed.RunState(game) switch { GameRunState.Running => "ReturnToGame", GameRunState.Suspended => "Resume", _ => "Play" }),
+            { State: CopyState.Owned, Item: { } own } when EpicHandovers.EpicInstalls(own) => L10n.Get("OpenEpicLauncher"),
             { State: CopyState.Owned or CopyState.GamePass, Item: not null } => L10n.Get("Install"),
             // Announced, but not to be had yet.
             { State: CopyState.NotOwned, Offer: { Price: null, PriceText: "Free soon" } } => null,
@@ -608,6 +613,12 @@ namespace Scarlett.Pages
         {
             if (DownloadManager.Find(item) is { Active: true } || ThemePreview.Holds(PreviewGate.Install)) return;
             // One that only Epic's launcher can start is installed by it too: full screen has the page that says so.
+            // Once Epic's launcher is at it, the launcher is where to look.
+            if (EpicHandovers.EpicInstalls(item) && EpicHandovers.LauncherInstalled)
+            {
+                if (!await Launcher.LaunchUriAsync(new Uri(EpicHandovers.LauncherLink))) Say(L10n.Format("CouldnTOpen0", L10n.Get("EpicGamesLauncher")), NoticeKind.Error);
+                return;
+            }
             if (EpicHandovers.InstallsThroughEpic(item)) { _openThere(shell => _ = ((IShellHost)shell).GetStoreItemAsync(item)); return; }
             if (item.Source == GameSource.Epic)
             {

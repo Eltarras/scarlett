@@ -68,24 +68,28 @@ namespace Scarlett.Services.Library
         public static List<InstalledGame> InstalledGames(string dataDir, Func<string, string?>? installedAppName = null) =>
             InstalledGames(dataDir, installedAppName, out _);
 
-        /// <summary>As above; <paramref name="unfinished"/> counts the installs left out because the launcher isn't done with them.</summary>
+        /// <summary>As above; <paramref name="unfinished"/> are the games (app names) left out because the launcher isn't done with them.</summary>
         /// <param name="known">Whether the game (its app name) was installed the last time: an unfinished one stays then, as it is being updated.</param>
-        public static List<InstalledGame> InstalledGames(string dataDir, Func<string, string?>? installedAppName, out int unfinished,
+        public static List<InstalledGame> InstalledGames(string dataDir, Func<string, string?>? installedAppName, out IReadOnlySet<string> unfinished,
             Func<string, bool>? known = null)
         {
-            unfinished = 0;
+            var waiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            unfinished = waiting;
             var games = new List<InstalledGame>();
             var log = Path.Combine(dataDir, InstallLog);
             if (!File.Exists(log)) return games;
 
             Dictionary<string, CatalogItem>? catalog = null;
+            var finished = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             // A finished install before an unfinished record of the same game: the first one is kept.
             foreach (var install in Installs(dataDir).OrderByDescending(i => i.Complete))
             {
                 if (install.AddOn || install.Dir.Length == 0 || install.AppName.Length == 0) continue;
-                if (!install.Complete && known?.Invoke(install.AppName) != true)
+                if (install.Complete) finished.Add(install.AppName);
+                else if (finished.Contains(install.AppName)) continue;
+                else if (known?.Invoke(install.AppName) != true)
                 {
-                    unfinished++;
+                    waiting.Add(install.AppName);
                     continue;
                 }
 

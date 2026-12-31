@@ -148,7 +148,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The library's copy of a store game, when it is installed.</summary>
-        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
+        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g =>
             (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
             (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
 
@@ -258,6 +258,15 @@ namespace Scarlett.Surfaces
                 Glyph = "",
                 Invoke = () => OpenRename(g),
             });
+            // An emulated game's system: where it was found can say the wrong one, or none.
+            AddGameAction("platform", 520, g => g.Source == GameSource.Emulated, g => new PadRow
+            {
+                Label = L10n.Get("Platform"),
+                Detail = L10n.Get("PlatformForArtDescription"),
+                Glyph = "\uE7FC",
+                Value = () => PlatformName(EmuPlatforms.Get(g.Platform)),
+                Invoke = () => OpenPlatform(g),
+            });
             // One added by hand starts whatever was picked for it; picking again keeps the entry (name, art, play time).
             AddGameAction("changeProgram", 550, g => g.Source == GameSource.Manual, g => new PadRow
             {
@@ -280,6 +289,14 @@ namespace Scarlett.Surfaces
                 Detail = L10n.Get(EpicHandovers.Waits(g.SourceId) ? "HandOverToEpicWaiting" : "OnlyEpicStartsIt"),
                 Glyph = "\uE8AB",
                 Invoke = () => { _host.CloseAllPanels(); EpicHandoverPanel.Open(_host, g); },
+            });
+            // Steam's own word, or how you added it, decides at first; this is for the titles that end up in the wrong list.
+            AddGameAction("moveKind", 590, TitleKinds.CanMove, g => new PadRow
+            {
+                Label = L10n.Get(g.IsApp ? "MoveToGames" : "MoveToApps"),
+                Detail = L10n.Get(TitleKinds.IsMoved(g) ? "MovedByYouDetail" : g.IsApp ? "MoveToGamesDetail" : "MoveToAppsDetail"),
+                Glyph = "\uE8DE",
+                Invoke = () => MoveKind(g),
             });
             AddGameAction("hide", 600, null, g =>
             {
@@ -328,7 +345,9 @@ namespace Scarlett.Surfaces
                 };
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
-            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            // Epic's launcher is installing it: said here, and the launcher is where to look at it.
+            AddStoreAction("epicInstalling", 350, t => t.Installed == null && EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("OpenEpicLauncher"), Detail = L10n.Get("EpicIsInstalling"), Glyph = "\uE8A7", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true } && !EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
         }
 
         /// <summary>
@@ -369,10 +388,7 @@ namespace Scarlett.Surfaces
             {
                 yield return new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true };
                 if (g.Source == GameSource.Emulated)
-                {
-                    yield return new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name };
                     yield return new PadRow { Label = L10n.Get("Emulator"), Value = () => EmulatedLibrary.Describe(g), Detail = g.SourceId, PreviewDetail = g.SourceId };
-                }
                 yield return new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? RelativeTime.Ago(g.LastPlayed) : L10n.Get("Never") };
                 if (!g.IsApp) yield return new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") };
             }

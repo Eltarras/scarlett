@@ -10,7 +10,7 @@ namespace Scarlett.Services.Downloads
     internal static class DownloadActions
     {
         /// <param name="inLine">It waits its turn in the queue (<see cref="DownloadQueue.Waiting"/>).</param>
-        /// <param name="canPause">Its store lets Scarlett pause it (Steam doesn't).</param>
+        /// <param name="canPause">Its store lets Scarlett pause it (Steam doesn't, nor does the Store's tool).</param>
         /// <param name="needsSignIn">It would start now if the player signed in to Steam in Scarlett.</param>
         public static DownloadAction Main(DownloadState state, bool inLine, bool canPause, bool needsSignIn) =>
             needsSignIn ? DownloadAction.SignIn

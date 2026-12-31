@@ -441,20 +441,21 @@ namespace Scarlett.Pages
         private readonly SemaphoreSlim _dialogs = new(1, 1);
         private ContentDialog? _dialog;
 
-        private async Task<bool> ShowDialog(ContentDialog dialog)
+        private async Task<ContentDialogResult> ShowDialog(ContentDialog dialog)
         {
             await _dialogs.WaitAsync();
             try
             {
-                if (_closed || XamlRoot == null) return false;
+                if (_closed || XamlRoot == null) return ContentDialogResult.None;
                 dialog.XamlRoot = XamlRoot;
                 _dialog = dialog;
-                return await dialog.ShowAsync() == ContentDialogResult.Primary && !_closed;
+                var answer = await dialog.ShowAsync();
+                return _closed ? ContentDialogResult.None : answer;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Window] a question of Settings couldn't be asked: {ex.Message}");
-                return false;
+                return ContentDialogResult.None;
             }
             finally
             {
@@ -463,16 +464,18 @@ namespace Scarlett.Pages
             }
         }
 
-        async void ISettingsWindow.Ask(string title, string question, string yes, string no, Action then)
+        async void ISettingsWindow.Ask(string title, string question, string yes, string no, Action then, (string Label, Action Run)? other)
         {
             _pressed = null; // what the answer opens, no row did
             var dialog = new ContentDialog
             {
                 RequestedTheme = ElementTheme.Dark, Title = title, Content = new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap },
-                PrimaryButtonText = yes, CloseButtonText = no, DefaultButton = ContentDialogButton.Close,
+                PrimaryButtonText = yes, SecondaryButtonText = other?.Label ?? "", CloseButtonText = no, DefaultButton = ContentDialogButton.Close,
             };
-            if (!await ShowDialog(dialog)) return;
-            then();
+            var answer = await ShowDialog(dialog);
+            if (answer == ContentDialogResult.None) return;
+            if (answer == ContentDialogResult.Secondary) other?.Run();
+            else then();
             Refresh();
         }
 
@@ -515,7 +518,7 @@ namespace Scarlett.Pages
                     wait.Complete();
                 }
             };
-            if (!await ShowDialog(dialog)) return;
+            if (await ShowDialog(dialog) != ContentDialogResult.Primary) return;
             ((ISettingsWindow)this).Say(L10n.Get("Saved"), NoticeKind.Info);
             Refresh();
         }

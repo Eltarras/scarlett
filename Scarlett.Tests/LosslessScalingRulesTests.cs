@@ -738,10 +738,251 @@ namespace Scarlett.Tests
             Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(Generating("LSFG5"), HadesExe, "Hades", 3, 4));
 
         [Fact]
+        public void LosslessScalingStaysOpenAtTheStartWhenItsSettingsHoldTheChoice()
+        {
+            Assert.True(LosslessScalingRules.HeldAtStart(WithOwn("LSFG4", "FIXED", 2), HadesExe, "Hades", 2, 4));
+            Assert.True(LosslessScalingRules.HeldAtStart(WithOwn("LSFG3", "FIXED", 3, drawFps: "true"), HadesExe, "Hades", 3, 3));
+            Assert.True(LosslessScalingRules.HeldAtStart(WithOwn("Off", "FIXED", 2), @"C:\G\other.exe", "Other", 2, 4)); // Default has it
+        }
+
+        [Theory]
+        [InlineData(3, 4)] // another multiplier or version than Default's LSFG 4 2x: only a restart brings it
+        [InlineData(2, 3)]
+        public void LosslessScalingIsStillRestartedAtTheStartForSettingsItDoesNotHave(int multiplier, int lsfg) =>
+            Assert.False(LosslessScalingRules.HeldAtStart(WithOwn("Off", "FIXED", 2), @"C:\G\other.exe", "Other", multiplier, lsfg));
+
+        [Fact]
+        public void SettingsThatAreNotTheChoiceDoNotCountAsHeld()
+        {
+            Assert.False(LosslessScalingRules.HeldAtStart(WithOwn("LSFG4", "ADAPTIVE", 2), HadesExe, "Hades", 2, 4)); // the player's own, left alone elsewhere
+            Assert.False(LosslessScalingRules.HeldAtStart(WithOwn("LSFG4", "FIXED", 2), HadesExe, "Hades", 0, 4)); // nothing chosen
+            Assert.False(LosslessScalingRules.HeldAtStart(null, HadesExe, "Hades", 2, 4));
+            Assert.False(LosslessScalingRules.HeldAtStart("<Settings>", HadesExe, "Hades", 2, 4));
+        }
+
+        [Fact]
         public void AProfileNamedByWindowTitleIsTheGamesOwnToo()
         {
             string byTitle = WithOwn("LSFG4", "ADAPTIVE", 2).Replace("<Path>hades.exe</Path>", "<Filter>Hades II;Hades</Filter>");
             Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(byTitle, @"C:\G\game.exe", "Hades", 2, 4));
+        }
+
+        // ── Scaling that goes off again right after the start ───────────
+
+        [Fact]
+        public void APressMeantToScaleIsNotMadeWhereItWouldStopIt()
+        {
+            Assert.Equal(LosslessPress.Press, LosslessScalingRules.BeforePress(toScale: true, looksScaled: false, autoScales: false));
+            Assert.Equal(LosslessPress.AlreadyOn, LosslessScalingRules.BeforePress(toScale: true, looksScaled: true, autoScales: false));
+            Assert.Equal(LosslessPress.AlreadyOn, LosslessScalingRules.BeforePress(toScale: true, looksScaled: true, autoScales: true));
+            // Not up yet, but Auto Scale brings it in a moment: the press would cross with it.
+            Assert.Equal(LosslessPress.LeaveToAutoScale, LosslessScalingRules.BeforePress(toScale: true, looksScaled: false, autoScales: true));
+            // "Scale this game" chosen while it runs is the player's own on and off.
+            Assert.Equal(LosslessPress.Press, LosslessScalingRules.BeforePress(toScale: false, looksScaled: true, autoScales: false));
+        }
+
+        private static string Auto(string defaultAuto, string ownAuto, string delay = "5") => $"""
+            <Settings><GameProfiles>
+              <Profile><Title>Default</Title><AutoScale>{defaultAuto}</AutoScale><AutoScaleDelay>0</AutoScaleDelay></Profile>
+              <Profile><Title>Hades</Title><Path>hades.exe</Path><AutoScale>{ownAuto}</AutoScale><AutoScaleDelay>{delay}</AutoScaleDelay></Profile>
+            </GameProfiles></Settings>
+            """;
+
+        [Fact]
+        public void ReadsAutoScaleFromTheProfileUsedForTheGame()
+        {
+            Assert.Equal(new LosslessAutoScale(true, true, TimeSpan.FromSeconds(5)), LosslessScalingRules.AutoScaleFor(Auto("false", "true"), HadesExe, "Hades"));
+            Assert.False(LosslessScalingRules.AutoScaleFor(Auto("true", "false"), HadesExe, "Hades").On);
+            Assert.Equal(new LosslessAutoScale(true, false, TimeSpan.Zero), LosslessScalingRules.AutoScaleFor(Auto("true", "true"), @"C:\G\other.exe", "Other"));
+            Assert.Equal(TimeSpan.FromSeconds(10), LosslessScalingRules.AutoScaleFor(Auto("false", "true", "600"), HadesExe, "Hades").Delay);
+            Assert.Equal(TimeSpan.Zero, LosslessScalingRules.AutoScaleFor(Auto("false", "true", "?"), HadesExe, "Hades").Delay);
+            Assert.False(LosslessScalingRules.AutoScaleFor(null, HadesExe, "Hades").On);
+            Assert.False(LosslessScalingRules.AutoScaleFor("<Settings>", HadesExe, "Hades").On);
+            Assert.False(LosslessScalingRules.AutoScaleFor(RealText, HadesExe, "Hades").On);
+        }
+
+        private static readonly ScreenBox Full = new(0, 0, 1920, 1200), Small = new(100, 100, 1280, 800);
+
+        /// <summary>
+        /// A start played through, a look every 0.2 s: scaling is on from 0.4 s, a press switches it, and <paramref name="stops"/>
+        /// says when Lossless Scaling stops by itself. Returns when Scarlett pressed again, and whether scaling is on at the end.
+        /// </summary>
+        private static (List<double> Again, bool Scaling) Play(Func<double, bool> stops, Func<double, (bool InFront, long Window, ScreenBox Box)>? game = null,
+            Func<double, bool>? player = null, bool visible = true, double until = 70)
+        {
+            var rule = new LosslessKeepOn();
+            var again = new List<double>();
+            bool on = false;
+            double onAt = 0.4;
+            for (int i = 1; i <= until * 5; i++)
+            {
+                double t = i / 5.0;
+                if (onAt > 0 && t >= onAt) { on = true; onAt = 0; }
+                bool acted = player?.Invoke(t) == true;
+                if (acted) on = !on;
+                if (stops(t)) on = false;
+                var (inFront, window, box) = game?.Invoke(t) ?? (true, 1, Full);
+                if (rule.Next(new LosslessLook(TimeSpan.FromSeconds(t), on && visible, inFront, window, box, acted)) != LosslessNext.PressAgain) continue;
+                again.Add(t);
+                if (on) on = false; else onAt = t + 0.4; // the shortcut switches it
+            }
+            return (again, on);
+        }
+
+        private static bool At(double t, double when) => Math.Abs(t - when) < 0.05;
+
+        [Fact]
+        public void ScalingThatStaysOnIsLeftAlone()
+        {
+            var (again, scaling) = Play(_ => false);
+            Assert.Empty(again);
+            Assert.True(scaling);
+        }
+
+        [Fact]
+        public void PressesAgainOnceTheGameIsBackInFront()
+        {
+            var (again, scaling) = Play(t => At(t, 6), t => t is >= 6 and < 9 ? (false, 77, Small) : (true, 1, Full));
+            Assert.InRange(Assert.Single(again), 12, 12.3); // back at 9 s, steady for 3 s
+            Assert.True(scaling);
+        }
+
+        [Theory] // chosen by the maintainer: a trip to the desktop counts, while the first minute lasts
+        [InlineData(6.0, 26.0)]
+        [InlineData(6.0, 50.0)]
+        [InlineData(30.0, 56.0)]
+        public void PressesAgainAfterATripToTheDesktop(double left, double back)
+        {
+            var (again, scaling) = Play(t => At(t, left), t => t >= left && t < back ? (false, 77, Small) : (true, 1, Full));
+            Assert.InRange(Assert.Single(again), back + 3, back + 3.3);
+            Assert.True(scaling);
+        }
+
+        [Theory]
+        [InlineData(58.0)] // back in time, but not for long enough
+        [InlineData(65.0)]
+        public void ATripToTheDesktopThatOutlastsTheMinuteIsLeftAlone(double back)
+        {
+            var (again, scaling) = Play(t => At(t, 6), t => t >= 6 && t < back ? (false, 77, Small) : (true, 1, Full), until: 80);
+            Assert.Empty(again);
+            Assert.False(scaling);
+        }
+
+        [Fact]
+        public void AGameWithAutoScaleInItsOwnProfileIsLeftToLosslessScaling()
+        {
+            LosslessPress Before(string settings, bool looksScaled) =>
+                LosslessScalingRules.BeforePress(toScale: true, looksScaled, LosslessScalingRules.AutoScaleFor(settings, HadesExe, "Hades") is { On: true, Own: true });
+            Assert.Equal(LosslessPress.LeaveToAutoScale, Before(Auto("false", "true"), looksScaled: false));
+            Assert.Equal(LosslessPress.AlreadyOn, Before(Auto("false", "true"), looksScaled: true));
+            Assert.Equal(LosslessPress.Press, Before(Auto("true", "false"), looksScaled: false)); // its own profile says no
+        }
+
+        [Theory]
+        [InlineData(6.0)]
+        [InlineData(6.4)] // the change is seen a little before scaling ends
+        [InlineData(5.6)] // or a little after
+        public void PressesAgainWhenTheGamesWindowChanged(double stopsAt)
+        {
+            var (again, scaling) = Play(t => At(t, stopsAt), t => t < 6 ? (true, 1, Small) : (true, 1, Full));
+            Assert.Single(again);
+            Assert.True(scaling);
+        }
+
+        [Fact]
+        public void PressesAgainOnceWhenItStoppedAtOnce()
+        {
+            var (again, scaling) = Play(t => At(t, 1.2));
+            Assert.Single(again);
+            Assert.True(scaling);
+        }
+
+        [Fact]
+        public void DoesNotFightAGameItCannotScale()
+        {
+            // Goes off at once after every press (exclusive full screen, say): one more try, then no more.
+            Assert.Single(Play(t => t * 5 % 4 < 0.5).Again);
+            // Loses the front every few seconds: never more than the limit.
+            Assert.Equal(LosslessKeepOn.MostAgain, Play(t => t >= 8 && t % 8 < 1, t => t >= 8 && t % 8 < 1 ? (false, 77, Small) : (true, 1, Full)).Again.Count);
+        }
+
+        [Fact]
+        public void ScalingThatComesBackByItselfIsNotStopped()
+        {
+            var rule = new LosslessKeepOn();
+            for (int i = 1; i < 350; i++)
+            {
+                double t = i / 5.0;
+                bool away = t is >= 6 and < 9, scaling = t >= 0.4 && !(t is >= 6 and < 11);
+                Assert.NotEqual(LosslessNext.PressAgain, rule.Next(new LosslessLook(TimeSpan.FromSeconds(t), scaling, !away, away ? 77 : 1, Full, false)));
+            }
+        }
+
+        [Theory]
+        [InlineData(1.0)] // even when it goes off at once
+        [InlineData(6.0)]
+        [InlineData(30.0)]
+        public void NeverPressesAfterThePlayerSwitchedItOff(double when)
+        {
+            // With the front lost and a changed window afterwards too.
+            var (again, scaling) = Play(_ => false, t => t > when + 2 && t < when + 4 ? (false, 77, Small) : (true, 1, t > when + 4 ? Small : Full), t => At(t, when));
+            Assert.Empty(again);
+            Assert.False(scaling);
+        }
+
+        [Fact]
+        public void ScalingThatStoppedForNoReasonSeenIsLeftOff() // the player's press may have been missed
+        {
+            var (again, scaling) = Play(t => At(t, 6), t => t > 9 ? (true, 1, Small) : (true, 1, Full));
+            Assert.Empty(again);
+            Assert.False(scaling);
+        }
+
+        [Fact]
+        public void NeverPressesAgainWhereTheOutputWasNotSeen() // it may be scaling unseen, and the press would stop it
+        {
+            var (again, scaling) = Play(_ => false, t => t is >= 6 and < 9 ? (false, 77, Small) : (true, 1, Full), visible: false);
+            Assert.Empty(again);
+            Assert.True(scaling);
+        }
+
+        [Fact]
+        public void StopsLookingAfterAMinute()
+        {
+            var (again, scaling) = Play(t => At(t, 61), t => t is >= 61 and < 63 ? (false, 77, Small) : (true, 1, Full), until: 80);
+            Assert.Empty(again);
+            Assert.False(scaling);
+        }
+
+        // ── The game stays in view while Lossless Scaling starts ────────
+
+        [Fact]
+        public void OnlyAWindowOverTheGameIsMinimized()
+        {
+            Assert.True(LosslessScalingRules.InTheWay(visible: true, minimized: false, topmost: false));
+            Assert.False(LosslessScalingRules.InTheWay(visible: true, minimized: false, topmost: true)); // the scaled output
+            Assert.False(LosslessScalingRules.InTheWay(visible: true, minimized: true, topmost: false));
+            Assert.False(LosslessScalingRules.InTheWay(visible: false, minimized: false, topmost: false));
+        }
+
+        [Fact]
+        public void KnowsLosslessScalingIsUpWithoutItsWindowInView()
+        {
+            var main = new ScreenBox(100, 100, 1150, 650);
+            Assert.True(LosslessScalingRules.IsUp(visible: true, hasTitle: true, main, toTray: false)); // minimized counts as visible
+            Assert.False(LosslessScalingRules.IsUp(visible: false, hasTitle: true, main, toTray: false)); // made, but not shown yet
+            Assert.True(LosslessScalingRules.IsUp(visible: false, hasTitle: true, main, toTray: true));
+            Assert.False(LosslessScalingRules.IsUp(visible: false, hasTitle: false, main, toTray: true));
+            Assert.False(LosslessScalingRules.IsUp(visible: false, hasTitle: true, new ScreenBox(0, 0, 0, 0), toTray: true)); // a helper window
+        }
+
+        [Fact]
+        public void ReadsMinimizeToTray()
+        {
+            Assert.False(LosslessScalingRules.MinimizesToTray(RealText));
+            Assert.True(LosslessScalingRules.MinimizesToTray(RealText.Replace("<MinimizeToTray>false<", "<MinimizeToTray>true<")));
+            Assert.False(LosslessScalingRules.MinimizesToTray(null));
+            Assert.False(LosslessScalingRules.MinimizesToTray("<Settings>"));
         }
     }
 }

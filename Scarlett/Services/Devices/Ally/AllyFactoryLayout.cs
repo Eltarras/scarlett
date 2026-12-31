@@ -44,8 +44,11 @@ namespace Scarlett.Services.Devices
             Pair(0x04, Button(0x05), None, Button(0x06), None),                                        // bumpers
             Pair(0x05, Button(0x01), Function(Screenshot), Button(0x02), Keys(Win, N)),                // A, B
             Pair(0x06, Button(0x03), Keys(Win, P), Button(0x04), Function(Record)),                    // X, Y
-            Pair(0x08, OneKey(LeftPaddle), OneKey(LeftPaddle), OneKey(RightPaddle), OneKey(RightPaddle)), // back paddles
+            BackButtons(),
         };
+
+        /// <summary>The back paddles' report alone: on an X20 the only pair Scarlett writes (<see cref="X20BackButtonWriter"/>).</summary>
+        public static byte[] BackButtons() => Pair(0x08, OneKey(LeftPaddle), OneKey(LeftPaddle), OneKey(RightPaddle), OneKey(RightPaddle));
 
         private static byte[] Button(byte code) => new byte[] { Pad, code };
         private static byte[] OneKey(byte code) => new byte[] { Key, 0, code };

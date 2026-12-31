@@ -347,7 +347,8 @@ namespace Scarlett.Surfaces
         private static string AdjustTitle() =>
             FeelAdjustable ? L10n.Get(TriggersAdjustable ? "TriggersSticksAndVibration" : "SticksAndVibration")
             : L10n.Get(TriggersAdjustable ? "TriggersAndReset"
-                : VibrationAdjustable ? (Touchpad != null ? "AdjustVibrationAndTouchpad" : "AdjustVibration") : "Reset");
+                : VibrationAdjustable ? (Touchpad != null ? "AdjustVibrationAndTouchpad" : "AdjustVibration")
+                : GameControllerMapping.X20BackButtonsOffered ? "BackButtonsAndReset" : "Reset");
 
         /// <summary>The entry's second line: both actuation points, then the vibration strength and the touchpad, where the controller takes them.</summary>
         private static string AdjustSummary()

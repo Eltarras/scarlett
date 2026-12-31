@@ -340,35 +340,176 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void NothingWhileAMouseButtonIsDown()
+        public void NothingOnceAButtonGoesDownDuringTheTouch()
         {
-            var pad = new Pad(Never) { Held = true };
-            pad.Stroke(2, 14, 24, 0, 72);
+            var pad = new Pad(Never);
+            pad.Send(new PadFinger(1, true, true, 2, 14));
+            pad.Held = true; // the pad itself was pressed
+            for (int i = 1; i <= 18; i++) { pad.Now += 4; pad.Send(new PadFinger(1, true, true, 2 + i, 14)); }
+            pad.Held = false; // and let go: the touch stays Windows'
+            for (int i = 19; i <= 24; i++) { pad.Now += 4; pad.Send(new PadFinger(1, true, true, 2 + i, 14)); }
+            pad.Send();
             Assert.Equal(0, pad.SentX);
         }
 
         [Fact]
-        public void AStrokeRightAfterATapStaysWindows()
+        public void ADragWithAButtonHeldBeforeIsFilledIn()
         {
-            var pad = new Pad(Never);
-            pad.Stroke(10, 14, 0, 0, 48);
-            pad.Now += 150;
-            pad.Stroke(2, 14, 24, 0, 72); // a tap and a drag: the button isn't down yet
-            Assert.Equal(0, pad.SentX);
-            pad.Now += 600;
+            var pad = new Pad(Go2) { Held = true };
             pad.Stroke(2, 14, 24, 0, 72);
             Assert.InRange(pad.SentX, 318, 320);
         }
 
-        [Fact]
-        public void PiecesOfAStrokeRightAfterATapStayWindowsToo()
+        /// <summary>A tap, then a stroke; the tap's button is down until <paramref name="up"/> ms after the tap, as Windows has it.</summary>
+        private static int AfterATap(double gap, double up, int pieces = 1)
         {
             var pad = new Pad(Never);
             pad.Stroke(10, 14, 0, 0, 48);
-            pad.Now += 150;
-            pad.Stroke(2, 14, 12, 0, 36);
+            double lifted = pad.Now;
+            pad.Now += gap;
+            for (int piece = 0; piece < pieces; piece++)
+            {
+                pad.Id = 2 + piece;
+                for (int i = 0; i <= 18 / pieces; i++)
+                {
+                    // Windows' button is down a moment after the tap.
+                    pad.Held = pad.Now - lifted is >= 4 and var since && since < up;
+                    pad.Send(new PadFinger(pad.Id, true, true, 2 + 24.0 * (piece * 18 / pieces + i) / 18, 14));
+                    pad.Now += 4;
+                }
+                pad.Send();
+            }
+            return pad.SentX;
+        }
+
+        [Theory]
+        [InlineData(0, 1)]   // before the tap's button is down
+        [InlineData(8, 1)]
+        [InlineData(60, 1)]
+        [InlineData(200, 1)]
+        [InlineData(150, 2)] // in pieces
+        public void ATapAndADragStaysWindows(double gap, int pieces) => Assert.Equal(0, AfterATap(gap, up: 1000, pieces));
+
+        [Theory]
+        [InlineData(230)]
+        [InlineData(300)]
+        [InlineData(450)]
+        public void AStrokeAfterATapIsFilledInOnceTheTapsButtonIsUp(double gap) => Assert.InRange(AfterATap(gap, up: 228), 318, 320);
+
+        [Fact]
+        public void AStrokeWindowsMakesNoDragOfGoesOnFromWhereTheButtonWentUp()
+        {
+            // Landed far from the tap: Windows lets the button go at once.
+            Assert.InRange(AfterATap(gap: 100, up: 106), 250, 319);
+            // What the finger did with the button down isn't made up for later.
+            Assert.InRange(AfterATap(gap: 180, up: 220), 60, 200);
+        }
+
+        [Fact]
+        public void APressAfterTheTapsButtonWentUpLeavesTheTouchToWindows()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(10, 14, 0, 0, 48);
+            pad.Now += 100;
+            pad.Held = true;
+            pad.Send(new PadFinger(2, true, true, 2, 14));
+            pad.Now += 4;
+            pad.Held = false;
+            pad.Send(new PadFinger(2, true, true, 2, 14));
+            pad.Held = true; // the pad itself is pressed now
+            for (int i = 1; i <= 24; i++) { pad.Now += 4; pad.Send(new PadFinger(2, true, true, 2 + i, 14)); }
+            pad.Send();
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void APieceOfATouchLeftToWindowsIsLeftToo()
+        {
+            var pad = new Pad(Never);
+            pad.Send(new PadFinger(1, true, true, 8, 14), new PadFinger(2, true, true, 20, 14)); // two fingers scroll
+            pad.Now += 40;
+            pad.Send();
+            pad.Now += 8;
+            pad.Id = 3;
+            pad.Stroke(2, 14, 24, 0, 72);
+            Assert.Equal(0, pad.SentX);
+        }
+
+        /// <summary>A tap on another window brings it to the front, and listening starts again while the tap's button is down.</summary>
+        [Fact]
+        public void ATapThatChangesTheWindowIsStillATap()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(10, 14, 0, 0, 48);
+            pad.Held = true;
+            pad.Now += 20;
+            pad.Rules.Reset(pad.Now);
+            pad.Now += 60;
             pad.Id = 2;
-            pad.Stroke(14, 14, 12, 0, 36);
+            pad.Stroke(2, 14, 24, 0, 72);
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void APressThatChangesTheWindowLeavesTheTouchToWindows()
+        {
+            var pad = new Pad(Never) { Held = true };
+            pad.Rules.Reset(pad.Now);
+            pad.Now += 4;
+            pad.Stroke(2, 14, 24, 0, 72);
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void TheButtonOfADragPressedAgainLeavesTheTouchToWindows()
+        {
+            var pad = new Pad(Never) { Held = true };
+            pad.Send(new PadFinger(1, true, true, 2, 14));
+            pad.Now += 4;
+            pad.Held = false;
+            pad.Send(new PadFinger(1, true, true, 2, 14));
+            pad.Held = true;
+            for (int i = 1; i <= 24; i++) { pad.Now += 4; pad.Send(new PadFinger(1, true, true, 2 + i, 14)); }
+            pad.Send();
+            Assert.Equal(0, pad.SentX);
+        }
+
+        [Fact]
+        public void APressBetweenTwoPiecesOfAFlickIsNoDrag()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(2, 14, 8, 0, 32);
+            int before = pad.SentX;
+            pad.Now += 8;
+            pad.Id = 2;
+            pad.Held = true;
+            pad.Stroke(11, 14, 12, 0, 48);
+            Assert.True(before > 0);
+            Assert.Equal(before, pad.SentX);
+        }
+
+        [Fact]
+        public void ADragBrokenIntoPiecesIsFilledInAllTheWay()
+        {
+            var pad = new Pad(Never) { Held = true };
+            pad.Stroke(2, 14, 8, 0, 32);
+            int before = pad.SentX;
+            pad.Now += 8;
+            pad.Id = 2;
+            pad.Stroke(11, 14, 12, 0, 48);
+            Assert.True(pad.SentX > before + 100);
+        }
+
+        [Fact]
+        public void ASecondTapIsATapToo()
+        {
+            var pad = new Pad(Never);
+            pad.Stroke(10, 14, 0, 0, 48);
+            pad.Now += 60;
+            pad.Held = true;
+            pad.Stroke(10, 14, 0, 0, 48);
+            pad.Now += 60;
+            pad.Stroke(2, 14, 24, 0, 72); // a drag of the double tap
             Assert.Equal(0, pad.SentX);
         }
 
@@ -402,9 +543,51 @@ namespace Scarlett.Tests
         {
             var pad = new Pad(Never);
             pad.Stroke(2, 14, 2.5, 0, 20, lift: false);
-            pad.Rules.Reset();
+            pad.Rules.Reset(pad.Now);
             pad.Stroke(4.5, 14, 2.5, 0, 20);
             Assert.Equal(0, pad.SentX);
+        }
+
+        // ── Handed over to Windows ──
+
+        [Fact]
+        public void ATouchHandedOverStaysWithWindowsUntilThePadIsEmpty()
+        {
+            var rules = new TrackpadStartRules();
+            int Stroke(double from, int start, bool handOver)
+            {
+                int steps = 0;
+                for (int i = 0; i <= 10; i++)
+                {
+                    if (handOver && i == 5) rules.HandOver();
+                    int more = rules.Report([new PadFinger(1, true, true, from + 2 * i, 14)], start + 4 * i, held: false).X;
+                    if (!handOver || i >= 5) steps += more;
+                }
+                return steps + rules.Report([], start + 44, held: false).X;
+            }
+            Assert.Equal(0, Stroke(2, 1000, handOver: true));
+            Assert.InRange(Stroke(2, 2000, handOver: false), 250, 270); // the next one is as ever
+        }
+
+        [Fact]
+        public void HandingOverSaysNothingAboutTheNextTouch()
+        {
+            var rules = new TrackpadStartRules();
+            rules.HandOver();
+            Assert.True(rules.AsksForButtons);
+        }
+
+        [Theory]
+        [InlineData(@"\\?\HID#VID_17EF&PID_61EB&MI_02#8&1a2b&0&0000#{378de44c-56ef-11d1-bc8c-00a0c91405dd}", 0x17EFu, 0x61EBu)]
+        [InlineData(@"\\?\HID#vid_046d&pid_c52b#1", 0x046Du, 0xC52Bu)]
+        [InlineData(@"\\?\HID#{00001812-0000-1000-8000-00805f9b34fb}_Dev_VID&0217ef_PID&61eb#1", null, null)]
+        [InlineData("VID_17EF&PID_61", null, null)]
+        [InlineData(null, null, null)]
+        public void ADevicesNumbersAreReadFromItsName(string? name, uint? vendor, uint? product)
+        {
+            var numbers = TrackpadStartRules.UsbNumbers(name);
+            Assert.Equal(vendor, numbers?.Vendor);
+            Assert.Equal(product, numbers?.Product);
         }
     }
 }

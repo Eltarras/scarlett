@@ -233,18 +233,20 @@ namespace Scarlett.Services
 
         private static bool Run(string task)
         {
+            ScreenLights.ScreenLightsService.ControllerSwitched();
             int code = Schtasks.Run(out string output, TaskLimit, "/run", "/tn", task);
             if (code != 0) DebugLogger.Log($"[Controller] task {task} didn't start: exit {code}{(output.Length > 0 ? " (" + output + ")" : "")}");
             return code == 0;
         }
 
-        private static bool WaitFor(bool present, TimeSpan limit)
+        /// <summary>Wait until Windows has the gamepad (or no longer has it), up to <paramref name="limit"/> or until <paramref name="giveUp"/>.</summary>
+        internal static bool WaitFor(bool present, TimeSpan limit, Func<bool>? giveUp = null)
         {
             var sw = Stopwatch.StartNew();
             while (true)
             {
                 if ((Pad?.GamepadPresent() ?? false) == present) return true;
-                if (sw.Elapsed >= limit) return false;
+                if (sw.Elapsed >= limit || giveUp?.Invoke() == true) return false;
                 Thread.Sleep(100);
             }
         }

@@ -15,9 +15,13 @@ namespace Scarlett.Services
 
         public static bool ScarlettRan => GlobalFindAtom(RanAtom) != 0;
 
+        /// <summary>This run is Scarlett's first since the player signed in (<see cref="MarkRan"/> found out).</summary>
+        public static bool FirstRun { get; private set; }
+
         /// <summary>Scarlett is running now. If Windows refuses, a late sign-in start opens Scarlett as it used to.</summary>
         public static void MarkRan()
         {
+            FirstRun = !ScarlettRan;
             if (!ScarlettRan && GlobalAddAtom(RanAtom) == 0)
                 DebugLogger.Log($"[Startup] couldn't note that Scarlett ran: error {Marshal.GetLastPInvokeError()}");
         }

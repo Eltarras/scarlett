@@ -22,10 +22,20 @@ namespace Scarlett.Services.Library
         /// The list to show: what Steam gave now (kept for the next time), or else the last one kept for this account. An
         /// empty answer doesn't replace a list: Steam also gives none when it doesn't show the account's games.
         /// </summary>
-        public static Answer Settle(string folder, string userId, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now)
+        public static Answer Settle(string folder, string userId, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now) =>
+            SettleFile(folder, userId, given is { Count: > 0 } ? given : null, now);
+
+        /// <summary>
+        /// The same for the games the account's Steam Family shares, kept in a file of their own. Here an empty answer does
+        /// count: the account left its family, and the games are no longer there to play.
+        /// </summary>
+        public static Answer SettleFamily(string folder, string userId, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now) =>
+            SettleFile(folder, userId + "-family", given, now);
+
+        private static Answer SettleFile(string folder, string file, IReadOnlyList<(string AppId, string Name)>? given, DateTimeOffset now)
         {
-            if (given is not { Count: > 0 }) return Load(folder, userId) ?? new(Array.Empty<(string, string)>(), null, true);
-            Save(folder, userId, given, now);
+            if (given == null) return Load(folder, file) ?? new(Array.Empty<(string, string)>(), null, true);
+            Save(folder, file, given, now);
             return new(given, now, false);
         }
 
@@ -40,7 +50,7 @@ namespace Scarlett.Services.Library
                 using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
                 var games = new List<(string, string)>();
                 foreach (var game in doc.RootElement.GetProperty("games").EnumerateObject())
-                    if (game.Value.GetString() is { Length: > 0 } name) games.Add((game.Name, name));
+                    games.Add((game.Name, game.Value.GetString() ?? "")); // Steam names not every game it lists
                 return new(games, doc.RootElement.GetProperty("readAt").GetDateTimeOffset(), true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException

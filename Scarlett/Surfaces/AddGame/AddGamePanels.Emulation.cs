@@ -298,7 +298,7 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get("Platform"), Glyph = "\uE7FC", Value = () => platform.Name, OpensPage = inSettings,
                     Detail = L10n.Get("PlatformForArtDescription"),
                     Invoke = () => PickFromList(L10n.Get("Platform"),
-                        EmuPlatforms.All.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).Append(EmuPlatforms.Other).ToList(),
+                        EmuPlatforms.ByName(),
                         x => x.Name, x => x == platform, picked => { platform = picked; platformChosen = true; p.List.RefreshValues(); }),
                 },
             };
@@ -324,7 +324,7 @@ namespace Scarlett.Surfaces
                     if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
-                    _librarySurface.ShowNext(LibraryViewModel.Emulated);
+                    _librarySurface.ShowNext(LibraryViewModel.Emulated, platform.Id);
                     // Back to the emulator's page, past the file browser, ready for the next game.
                     p.Back?.Invoke();
                     browser.Back?.Invoke();
@@ -424,8 +424,8 @@ namespace Scarlett.Surfaces
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
-            // Show them where they landed the next time the Library is in view.
-            _librarySurface.ShowNext(LibraryViewModel.Emulated);
+            // Show them where they landed the next time the Library is in view: one game among its system's, more among the systems.
+            _librarySurface.ShowNext(LibraryViewModel.Emulated, added == 1 && games.Count == 1 ? games.First().Platform.Id : null);
             _host.ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
         }
     }

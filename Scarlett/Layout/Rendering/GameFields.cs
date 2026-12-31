@@ -20,6 +20,9 @@ namespace Scarlett.Layout.Rendering
             subtitle: g => HomeFeed.RunState(g) switch
             {
                 GameRunState.Suspended => L10n.Get("SuspendedResumesRightWhereYouLeftOff"),
+                // Without the time: these fields are read when something changes, not every second.
+                GameRunState.Starting when OngoingStart.Current is { Failed: true } failed => failed.Stage,
+                GameRunState.Starting => OngoingStart.Current is { NeededBy: { } who } ? L10n.Format("0NeedsYouBeforeItStarts", who) : L10n.Get("Starting"),
                 GameRunState.Running => L10n.Get("RunningInTheBackground") + (pausedKey() == g.Key ? L10n.Get("Paused2") : ""),
                 _ => LastPlayed(g),
             },
@@ -29,6 +32,7 @@ namespace Scarlett.Layout.Rendering
             {
                 GameRunState.Running => L10n.Get("Running"),
                 GameRunState.Suspended => L10n.Get("Suspended"),
+                GameRunState.Starting => L10n.Get(OngoingStart.Current is { Failed: true } ? "DidntStart" : OngoingStart.Current?.NeededBy != null ? "NeedsYou" : "Starting"),
                 _ => null,
             });
 
@@ -42,7 +46,7 @@ namespace Scarlett.Layout.Rendering
             LibraryViewModel.AddAppTag => L10n.Get("AddAnApp"),
             LibraryViewModel.AddEmulatedTag => L10n.Get("AddEmulatedGames"),
             _ => L10n.Get("AddAGame"),
-        });
+        }, count => L10n.Format(count == 1 ? "OneGame" : "GameCount", count));
 
         private static string LastPlayed(Game g) =>
             g.LastPlayed > 0 ? L10n.Get("LastPlayed2") + RelativeTime.Ago(g.LastPlayed) : L10n.Get("NotPlayedYet");

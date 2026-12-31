@@ -65,6 +65,7 @@ namespace Scarlett.Services.FrameLimiter
             }
             finally { CloseHandle(limited); }
             if (bits != Bits.X64) return new(true, bits, started, null, null);
+            if (ProcessElevation.Sandboxed((uint)pid)) return new(false, bits, started, null, "it runs in a Store app's sandbox: left alone");
 
             IntPtr read = OpenProcess(QueryInformation | VmRead, false, (uint)pid);
             if (read == IntPtr.Zero) return new(false, bits, started, null, $"open to list its libraries refused ({Marshal.GetLastWin32Error()})");

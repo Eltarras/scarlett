@@ -6,6 +6,7 @@ using System.Drawing.Text;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Scarlett.Services.MouseControls;
 using Scarlett.Theming;
 
 namespace Scarlett.Services
@@ -29,6 +30,8 @@ namespace Scarlett.Services
         private const uint WmTimer = 0x0113, WmUpdate = 0x8001;
         /// <summary>The pill shows this long at full strength, then fades over <see cref="PillFadeMs"/>.</summary>
         private const long PillShowMs = 2000, PillFadeMs = 300;
+        /// <summary>For a pill with more to read.</summary>
+        internal const long LongPillMs = 6000;
 
         private static readonly object Gate = new();
         private static Thread? _thread;
@@ -37,7 +40,7 @@ namespace Scarlett.Services
         private static int _failures;
 
         // Written under Gate by any thread, read by the window's thread.
-        private static (string Title, string Text, long At, Place Where)? _pill;
+        private static (string Title, string Text, long At, long ShowMs, Place Where, IReadOnlyList<SpotHint>? Hints)? _pill;
         private static (DesktopCard Card, Place Where)? _card;
         private static int _version;
 
@@ -50,11 +53,25 @@ namespace Scarlett.Services
         private readonly record struct Place(int Left, int Top, int Right, int Bottom, int WorkBottom, float Scale);
 
         /// <summary>Show the pill: "Desktop controls" in a heavier weight, then the message.</summary>
-        internal static void ShowPill(string title, string message)
+        internal static void ShowPill(string title, string message, long showMs = PillShowMs)
         {
             lock (Gate)
             {
-                _pill = (title, message, Environment.TickCount64, PlaceInFront());
+                _pill = (title, message, Environment.TickCount64, showMs, PlaceInFront(), null);
+                _version++;
+            }
+            Update();
+        }
+
+        /// <summary>
+        /// In the pill's place, a message about a click spot with the buttons that do something now. At the top of the screen
+        /// rather than the bottom, where visual novels have their buttons.
+        /// </summary>
+        internal static void ShowSpotMessage(string message, IReadOnlyList<SpotHint> hints, long showMs)
+        {
+            lock (Gate)
+            {
+                _pill = ("", message, Environment.TickCount64, showMs, PlaceInFront(), hints);
                 _version++;
             }
             Update();
@@ -78,6 +95,18 @@ namespace Scarlett.Services
             {
                 if (_card == null) return;
                 _card = null;
+                _version++;
+            }
+            Update();
+        }
+
+        /// <summary>Take the pill off before its time; the card stays.</summary>
+        internal static void HidePill()
+        {
+            lock (Gate)
+            {
+                if (_pill == null) return;
+                _pill = null;
                 _version++;
             }
             Update();
@@ -153,7 +182,7 @@ namespace Scarlett.Services
         {
             try
             {
-                (string Title, string Text, long At, Place Where)? pill;
+                (string Title, string Text, long At, long ShowMs, Place Where, IReadOnlyList<SpotHint>? Hints)? pill;
                 (DesktopCard Card, Place Where)? card;
                 int version;
                 lock (Gate) { pill = _pill; card = _card; version = _version; }
@@ -172,17 +201,20 @@ namespace Scarlett.Services
                 if (pill is { } p)
                 {
                     long age = Environment.TickCount64 - p.At;
-                    if (age >= PillShowMs + PillFadeMs)
+                    if (age >= p.ShowMs + PillFadeMs)
                     {
                         lock (Gate) if (_version == version) _pill = null;
                         Hide();
                         return;
                     }
                     Timer(true);
-                    if (version != _drawnVersion) Replace(RenderPill(p.Title, p.Text, p.Where.Scale), version);
-                    byte alpha = age <= PillShowMs ? (byte)255 : (byte)Math.Clamp(255 * (1 - (age - PillShowMs) / (double)PillFadeMs), 0, 255);
+                    if (version != _drawnVersion)
+                        Replace(p.Hints == null ? RenderPill(p.Title, p.Text, p.Where.Scale)
+                            : SpotMessageDrawing.Render(p.Text, p.Hints, p.Where.Scale, (p.Where.Right - p.Where.Left) * 0.92f, TypeRamp.GdiFamily,
+                                new SpotMessageColors(Back, GdiPalette.From(Palette.Text), Dim, Accent, GdiPalette.From(Palette.TextOnAccent))), version);
+                    byte alpha = age <= p.ShowMs ? (byte)255 : (byte)Math.Clamp(255 * (1 - (age - p.ShowMs) / (double)PillFadeMs), 0, 255);
                     int margin = (int)(56 * p.Where.Scale);
-                    Present(p.Where.Left + (p.Where.Right - p.Where.Left - _drawn!.Width) / 2, p.Where.WorkBottom - _drawn.Height - margin, alpha);
+                    Present(p.Where.Left + (p.Where.Right - p.Where.Left - _drawn!.Width) / 2, p.Hints != null ? p.Where.Top + margin : p.Where.WorkBottom - _drawn.Height - margin, alpha);
                     return;
                 }
                 Hide();

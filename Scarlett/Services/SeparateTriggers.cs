@@ -29,8 +29,16 @@ namespace Scarlett.Services
         private long _state;
 
         /// <summary>The device's latest report: whether each trigger is pulled, at <paramref name="now"/> (Environment.TickCount64).</summary>
-        public void Report(bool left, bool right, long now) =>
-            Volatile.Write(ref _state, (Math.Max(now, 1) << 2) | (left ? 1L : 0) | (right ? 2L : 0));
+        public void Report(bool left, bool right, long now)
+        {
+            long before = Volatile.Read(ref _state);
+            long state = (Math.Max(now, 1) << 2) | (left ? 1L : 0) | (right ? 2L : 0);
+            Volatile.Write(ref _state, state);
+            if (((before ^ state) & 3) != 0) Changed?.Invoke();
+        }
+
+        /// <summary>A trigger was pulled or let go. Raised on the reporting thread, so gyro aiming needn't wait for its next look.</summary>
+        public event Action? Changed;
 
         /// <summary>The controller went away or was let go: nothing is pulled until it reports again.</summary>
         public void Forget() => Volatile.Write(ref _state, 0);

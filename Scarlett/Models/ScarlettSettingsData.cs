@@ -81,6 +81,11 @@ namespace Scarlett.Models
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
+        /// The device couldn't come back from its last hibernate: the Hibernate tile asks before it does it again, until one
+        /// has worked.
+        /// </summary>
+        public bool HibernateAskFirst { get; set; }
+        /// <summary>
         /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
@@ -160,6 +165,12 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool ArmouryCrateHasButtons { get; set; }
+        /// <summary>ROG Xbox Ally X20: M1 and M2 are set in Scarlett (Devices.AllyRemapping; Experimental channel). Off until the player turns it on.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20BackButtons { get; set; }
+        /// <summary>The X20's controller has Scarlett's M1 and M2, also over a restart: they are to be given back once the option is off.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20BackButtonsWritten { get; set; }
         /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StickLighting? StickLighting { get; set; }
@@ -191,6 +202,12 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool StickLightsAwakeOnly { get; set; }
+        /// <summary>
+        /// Match the screen in games switched itself off, because the controller had trouble while the lights changed
+        /// (ScreenLights.LightsGuard). Settings says so until the player switches it on again.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool StickLightsScreenTrouble { get; set; }
         /// <summary>
         /// On an Ally whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them, an id from
         /// StickLightingLamps (ModeController, ModeWindows). Null: the default, on the controller.
@@ -295,6 +312,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameBehindScarlett { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
+        /// <summary>Titles you moved between Games and Apps (by game key): true, to Apps. Replaced, never changed in place (TitleKinds).</summary>
+        public Dictionary<string, bool> TitlesMoved { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
@@ -334,6 +353,16 @@ namespace Scarlett.Models
         public List<DriverInstallRecord> DriversAwaitingRestart { get; set; } = new();
         /// <summary>Drivers whose installer finished and left the earlier driver running (DriverPackage.Key): not downloaded again by themselves; the latest 20.</summary>
         public List<string> DriversWithoutEffect { get; set; } = new();
+        /// <summary>When Settings → Updates and about → Windows updates last asked Windows Update (UTC); once a day by itself.</summary>
+        public System.DateTime? WindowsUpdatesCheckedAt { get; set; }
+        /// <summary>Windows updates already announced with a toast (their IDs), so each is mentioned once; the latest 50.</summary>
+        public List<string> WindowsUpdatesAnnounced { get; set; } = new();
+        /// <summary>Windows updates installed from Scarlett that a restart finishes: looked at again after it.</summary>
+        public List<WindowsUpdateRecord> WindowsUpdatesAwaitingRestart { get; set; } = new();
+        /// <summary>How often a Windows update failed, by its ID: from the second time on it is left to Windows Settings.</summary>
+        public Dictionary<string, int> WindowsUpdateFailures { get; set; } = new();
+        /// <summary>When Scarlett last asked about the restart Windows' updates wait for (UTC); null once none is waiting.</summary>
+        public System.DateTime? WindowsRestartAskedAt { get; set; }
         /// <summary>A repair of the graphics driver that was started: taken up by the next Scarlett when this one closes meanwhile.</summary>
         public DriverRepairRecord? DriverRepair { get; set; }
         /// <summary>The catalog's SHA-256 of installers that came with another hash or signer: not downloaded ahead again.</summary>
@@ -367,6 +396,12 @@ namespace Scarlett.Models
         /// Galaxy installed; without it games start directly either way (GogGalaxy).
         /// </summary>
         public bool LaunchGogViaGalaxy { get; set; }
+        /// <summary>
+        /// Xbox games are installed and updated by Microsoft's Store tool, and Scarlett doesn't use Windows' install service
+        /// itself (Settings → Library, under Xbox; XboxStoreTool). Off by default. Does nothing on Stable
+        /// (ExperimentalFeature.XboxStoreTool).
+        /// </summary>
+        public bool XboxStoreTool { get; set; }
         /// <summary>Preload game launchers: start them quietly a while after Scarlett (PreloadLaunchers). Every installed one, less <see cref="PreloadLeftOut"/>.</summary>
         public bool PreloadLaunchers { get; set; }
         /// <summary>The launchers the player took out of preloading, by id ("steam", "ubisoft", "ea", "epic", "gog", "battlenet").</summary>
@@ -400,6 +435,11 @@ namespace Scarlett.Models
         /// handing back goes. Null = the maker's own. An app that is running counts over this.
         /// </summary>
         public string? DeviceControlApp { get; set; }
+        /// <summary>
+        /// The device was given back to that app as Scarlett closed: the next start offers to take it again. Any switch of
+        /// control since, or the player choosing to keep the app, ends it.
+        /// </summary>
+        public bool ControlGivenBackOnClose { get; set; }
         /// <summary>
         /// Ids of the control apps (ControlSoftware) the user keeps running beside whatever is in control, G-Helper for
         /// fans or lighting say: switches leave them alone. Never the maker's own. Replaced, never changed in place.
@@ -461,6 +501,13 @@ namespace Scarlett.Models
         /// <summary>Each game's own settings (Game preset), by game key: on or off, kept either way.</summary>
         public Dictionary<string, GamePreset> GamePresets { get; set; } = new();
         /// <summary>
+        /// The Stop boosting saved in <see cref="GamePresets"/> is the player's own choice for the game. Not in settings from
+        /// 0.2.9 to 0.2.9.2, whose presets held a copy of the normal one: sorted once as Scarlett starts
+        /// (Services.GamePresets.SortCopiedStopBoosting).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool GamePresetStopBoostingSorted { get; set; }
+        /// <summary>
         /// The game whose preset is in force now, by key, and the normal settings it replaced: put back when the game
         /// leaves, also after Scarlett closed while the preset was in force. Null while none is.
         /// </summary>
@@ -476,6 +523,11 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool GamePresetUnfinished { get; set; }
+        /// <summary>
+        /// FreeSync as it was on a screen before a game's preset changed it, by the screen's name, until it is put back
+        /// (Services.FreeSyncKept). A change makes a new dictionary: another thread may be saving this one.
+        /// </summary>
+        public Dictionary<string, bool> FreeSyncBefore { get; set; } = new();
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>
@@ -539,15 +591,35 @@ namespace Scarlett.Models
         /// </summary>
         public bool RestWhilePlaying { get; set; }
         /// <summary>
-        /// Settings → Controller → Quicker trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
-        /// Windows leaves out (TrackpadStart). On by default. Does nothing on Stable (ExperimentalFeature.QuickerTrackpad).
+        /// Settings → Controller → Enhanced trackpad (experimental, Legion Go 2): Scarlett sends the start of a stroke that
+        /// Windows leaves out (TrackpadStart). Off by default. It replaces QuickerTrackpad, which was on by default: a saved
+        /// "on" doesn't say the player chose it, so it isn't carried over. Does nothing on Stable
+        /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
-        public bool QuickerTrackpad { get; set; } = true;
+        public bool EnhancedTrackpad { get; set; }
         /// <summary>
-        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while Scarlett runs, and
-        /// Scarlett's own counting (PalmWatch). On by default. Does nothing on Stable (ExperimentalFeature.TrackpadPalmRejection).
+        /// Settings → Controller → Trackpad speed, while Enhanced trackpad is on: 1 to 10, each two of Windows' 20. Null: as
+        /// in Windows. Windows' own setting, changed only while Scarlett runs (WindowsTouchpad).
         /// </summary>
-        public bool TrackpadPalmRejection { get; set; } = true;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? TrackpadSpeed { get; set; }
+        /// <summary>Settings → Controller → Pointer acceleration, while Enhanced trackpad is on: a faster finger moves the pointer further, as in Windows. Off, WindowsTouchpad changes that.</summary>
+        public bool TrackpadAcceleration { get; set; } = true;
+        /// <summary>
+        /// Settings → Controller → Trackball: how far the pointer glides on after a flick on Scarlett's screens and in Windows,
+        /// "off", "short", "medium" or "long" (TrackpadGlideRules). Unknown = off. Only while <see cref="EnhancedTrackpad"/> is
+        /// on; each game has its own (<see cref="GameTrackpad.Trackball"/>).
+        /// </summary>
+        public string TrackpadTrackball { get; set; } = "off";
+        /// <summary>What was chosen for Enhanced trackpad per game (by Game.Key). Entries are replaced, never changed in place.</summary>
+        public Dictionary<string, GameTrackpad> GameTrackpads { get; set; } = new();
+        /// <summary>
+        /// Settings → Controller → Palm rejection (experimental, Legion Go 2): Windows' own off while desktop controls are on,
+        /// and Scarlett's own counting (PalmWatch), which holds nothing back. Off until the player turns it on: it was on by
+        /// itself before under another name ("TrackpadPalmRejection"), so that isn't carried over. Does nothing on Stable
+        /// (ExperimentalFeature.TrackpadPalmRejection).
+        /// </summary>
+        public bool TrackpadPalmTrial { get; set; }
         /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
@@ -675,10 +747,22 @@ namespace Scarlett.Models
         public bool HideHomeGameLogos { get; set; }
         /// <summary>A on a closed game, on Home and in the Library, starts it; off, it opens the game's page (GamePress).</summary>
         public bool StartGamesWithA { get; set; }
-        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed").</summary>
+
+        /// <summary>How often Home has said that the game keeps starting and X cancels it: the first three times.</summary>
+        public int KeepsStartingTold { get; set; }
+        /// <summary>How long a game's last starts took from Play to its window, in seconds, the newest last: up to three, by game key (LoadingTime).</summary>
+        public Dictionary<string, List<int>> LastStarts { get; set; } = new();
+        /// <summary>How the Library sorts its games (a LibrarySort by name: "Recent", "Alphabetical", "MostPlayed", "DateAdded").</summary>
         public string LibrarySort { get; set; } = "Recent";
         /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
         public bool HideEmulatedCartridges { get; set; }
+        /// <summary>Library → Emulated opens with a tile for each system instead of one list of every game.</summary>
+        public bool EmulatedBySystem { get; set; }
+        /// <summary>
+        /// List games someone in your Steam Family shares before they are installed (<see cref="StoreItem.FamilyShared"/>).
+        /// What it is until the player chooses is this line's.
+        /// </summary>
+        public bool ShowSteamFamilyGames { get; set; } = false;
         /// <summary>Emulators you added yourself (Add emulated games → Add another emulator).</summary>
         public List<CustomEmulator>? CustomEmulators { get; set; }
         public bool MinimalHomeUi { get; set; }

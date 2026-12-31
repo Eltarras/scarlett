@@ -12,10 +12,11 @@ namespace Scarlett.Layout
     /// <summary>
     /// Where the picture for one item's art field comes from, for the renderer to load through ArtworkService and its
     /// cache: a library game's art by shape (<see cref="Game"/>), or a picture a store or a service gives by its address
-    /// (<see cref="Url"/>), kept in the cache under <see cref="CacheKey"/>. A layout never sees either.
+    /// (<see cref="Url"/>), kept in the cache under <see cref="CacheKey"/>, or Scarlett's own drawing of an emulated
+    /// system (<see cref="System"/>), which the app brings along. A layout never sees any of them.
     /// </summary>
     /// <param name="Title">For a store's picture: the game's name, which ArtworkService looks art up by when the address gives none.</param>
-    internal sealed record ArtSource(ItemArt Kind, Game? Game = null, string? Url = null, string? CacheKey = null, string? Title = null);
+    internal sealed record ArtSource(ItemArt Kind, Game? Game = null, string? Url = null, string? CacheKey = null, string? Title = null, string? System = null);
 
     /// <summary>
     /// The focus ID of an item a list draws: the ID the screens already keep a pick by (a game's key, a Library tile's
@@ -119,18 +120,22 @@ namespace Scarlett.Layout
     /// <summary>
     /// A tile of the Library's grid (<c>library.tiles</c>) as a game: a game's or app's tile, a title's (its copy played
     /// last), an achievements tile's game. A title with no copy installed has its name and its owned copy's art from the
-    /// store; Recent unlocks and the Add tiles have a title and nothing else. The game fields are a game's
+    /// store; a system of Emulated's has its name, its number of games and its drawing; Recent unlocks and the Add tiles
+    /// have a title and nothing else. The game fields are a game's
     /// (<see cref="GameProjection"/>).
     /// </summary>
     internal sealed class LibraryTileProjection : IItemProjection
     {
         private readonly GameProjection _games;
         private readonly Func<string, string> _extra;
+        private readonly Func<int, string>? _count;
 
         /// <param name="games">A game's fields, in Home's words.</param>
         /// <param name="extra">An extra tile's title by its tag (Recent unlocks, Add a game, Add an app, Add emulated games), as the grid names it.</param>
-        public LibraryTileProjection(GameProjection games, Func<string, string> extra)
+        /// <param name="count">A system's number of games in words, as the grid's tile has it.</param>
+        public LibraryTileProjection(GameProjection games, Func<string, string> extra, Func<int, string>? count = null)
         {
+            _count = count;
             _games = games;
             _extra = extra;
         }
@@ -152,6 +157,8 @@ namespace Scarlett.Layout
             {
                 ("title", LibraryEntry entry) => entry.Name,
                 ("title", string extra) => _extra(extra),
+                ("title", EmulatedSystem system) => system.Name,
+                ("subtitle", EmulatedSystem system) => _count?.Invoke(system.Count) ?? "",
                 _ => "",
             };
         }
@@ -159,6 +166,7 @@ namespace Scarlett.Layout
         public bool Flag(object? item, string field)
         {
             if (item is not LibraryTile tile || field != "installed") return false;
+            if (tile.Tag is EmulatedSystem) return true; // its games are all here
             return tile.Tag is LibraryEntry entry ? entry.Installed : GameOf(tile) is Game game && _games.Flag(game, field);
         }
 
@@ -166,6 +174,15 @@ namespace Scarlett.Layout
         {
             if (item is not LibraryTile tile) return null;
             if (GameOf(tile) is Game game) return _games.Art(game, field);
+            // A system has one drawing, which any art field shows whole.
+            if (tile.Tag is EmulatedSystem system)
+                return field switch
+                {
+                    "art.cover" => new ArtSource(ItemArt.Cover, System: system.Id),
+                    "art.wide" => new ArtSource(ItemArt.Wide, System: system.Id),
+                    "art.square" => new ArtSource(ItemArt.Square, System: system.Id),
+                    _ => null,
+                };
             // A title owned in a store but not installed: its cover and wide art from that store, as the grid finds its cover.
             if (tile.Tag is not LibraryEntry { Owned.Count: > 0 } entry) return null;
             var owned = entry.Owned[0];

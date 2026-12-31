@@ -114,6 +114,31 @@ namespace Scarlett.Services
         /// </summary>
         public static bool LeftToMaker => PowerService.MakerHasButtons;
 
+        /// <summary>
+        /// The back paddles can be set here: where <see cref="ChipRemapping"/> is, and on a ROG Xbox Ally X20 while its
+        /// option is on, which is for the paddles alone.
+        /// </summary>
+        public static bool PaddlesMappable => GameControllerMapping.BackButtonsMappable;
+
+        /// <summary>
+        /// Why the X20's back buttons aren't doing what the map says, though the option is on (a resource key); null when
+        /// they should be, or nothing was tried yet.
+        /// </summary>
+        public static string? X20BackButtonsTroubleKey => !GameControllerMapping.X20BackButtonsOn || LeftToMaker ? null : AllyController.X20BackButtons switch
+        {
+            X20BackButtonState.NotFound => "X20BackButtonsNotFound",
+            X20BackButtonState.NotReady => "X20BackButtonsNotReady",
+            X20BackButtonState.Refused => "X20BackButtonsRefused",
+            _ => null,
+        };
+
+        /// <summary>What a back button does once the X20's option is on, by the Global map as it is saved: "D-pad left".</summary>
+        public static string X20BackButtonStartsAs(GamepadInputId id) => FunctionName(id, MapSlot.Primary, ButtonMaps.Read(id,
+            SettingsStore.Data.DefaultPadRemap.TryGetValue(id, out var output) ? output : GamepadInputId.Nothing, GameControllerMapping.KeyOf(null, id)).Function);
+
+        /// <summary>Something shown changed without a save: the controller answered. UI thread.</summary>
+        internal static void ShowAgain() => Changed?.Invoke();
+
         /// <summary>The 16 buttons in panel order (face, bumpers and triggers, stick clicks, D-pad, back paddles), with what the device has.</summary>
         public static IReadOnlyList<MapButton> Buttons() =>
             GameControllerMapping.Buttons.Select(b => new MapButton(b.Id, ButtonName(b.Id), ButtonLabel(b.Id), GroupOf(b.Id),
@@ -121,11 +146,11 @@ namespace Scarlett.Services
 
         /// <summary>Back paddles exist when the chosen profile is an Ally or the hardware is remappable (as the old page shows them).</summary>
         public static bool Exists(GamepadInputId id) =>
-            !SecondaryLayer.IsPaddle(id) || DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally != null || ChipRemapping;
+            !SecondaryLayer.IsPaddle(id) || DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally != null || PaddlesMappable;
 
-        /// <summary>Its primary can be changed: every front button; back paddles only with chip remapping.</summary>
+        /// <summary>Its primary can be changed: every front button; back paddles only where they can be set (<see cref="PaddlesMappable"/>).</summary>
         public static bool Changeable(GamepadInputId id) =>
-            Exists(id) && (!SecondaryLayer.IsPaddle(id) || ChipRemapping);
+            Exists(id) && (!SecondaryLayer.IsPaddle(id) || PaddlesMappable);
 
         public static ButtonGroup GroupOf(GamepadInputId id) => id switch
         {
@@ -170,7 +195,7 @@ namespace Scarlett.Services
                 case FunctionKind.ControllerButton when !options.Outputs.Contains(function.Button):
                     return false;
                 default:
-                    if (!Primaries(data).Set(map?.Key, id, function, StoredPrimary(null, id).IsDefault, ChipRemapping)) return false;
+                    if (!Primaries(data).Set(map?.Key, id, function, StoredPrimary(null, id).IsDefault, GameControllerMapping.Remaps(id))) return false;
                     break;
             }
             if (paddle && function.Kind != FunctionKind.SecondaryFunction)
@@ -389,7 +414,7 @@ namespace Scarlett.Services
         /// <summary>What a slot of a button may hold in a map on this device, with reasons for what it can't.</summary>
         public static SlotOptions Options(Game? map, GamepadInputId id, MapSlot slot)
         {
-            bool paddle = SecondaryLayer.IsPaddle(id), chip = ChipRemapping;
+            bool paddle = SecondaryLayer.IsPaddle(id), chip = GameControllerMapping.Remaps(id);
             var no = Availability.No("ButtonNotOnThisDevice");
             if (!Exists(id) || id == GamepadInputId.Nothing)
                 return new SlotOptions(no, null, no, no, no, no, no, no, no, Array.Empty<GamepadInputId>(), null);
@@ -433,10 +458,12 @@ namespace Scarlett.Services
                 ControllerButton: output,
                 Keyboard: Availability.Yes,
                 WindowsAction: Availability.No("WindowsActionsAreSecondaryOnly"),
-                SecondaryFunction: paddle ? Availability.Yes : Availability.No("SecondaryFunctionIsForPaddles"),
+                SecondaryFunction: !paddle ? Availability.No("SecondaryFunctionIsForPaddles")
+                    // The other buttons are written blank for it on the other Allys, and stay untouched on an X20.
+                    : ChipRemapping ? Availability.Yes : Availability.No("SecondaryNotOnX20"),
                 UseDefault: map != null ? Availability.Yes : Availability.No("UseDefaultIsForGameMaps"),
                 Outputs: output.Available ? AllyController.Outputs : Array.Empty<GamepadInputId>(),
-                NoteKey: paddle ? (map != null ? "PaddleKeyNoteEveryGameRole" : "PaddleKeyNote") : "ButtonKeyNote");
+                NoteKey: paddle ? (map != null && ChipRemapping ? "PaddleKeyNoteEveryGameRole" : "PaddleKeyNote") : "ButtonKeyNote");
         }
 
         // ------------------------------------------------------------------ names
@@ -696,7 +723,7 @@ namespace Scarlett.Services
         /// software decides what they send).
         /// </summary>
         public static bool DesktopChangeable(GamepadInputId id) =>
-            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || (ChipRemapping && !LeftToMaker));
+            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || (PaddlesMappable && !LeftToMaker));
 
         /// <summary>A button's function in the Desktop map: its own, or the default layout's.</summary>
         public static DesktopFunction GetDesktop(GamepadInputId id) => _mouseGame != null ? MouseLayouts.Get(MouseGame, Desktop, id) : DesktopMap.Get(Desktop, id);

@@ -64,7 +64,7 @@ namespace Scarlett.Services
         private static long _keptLoggedAt = long.MinValue;
         private static bool _stopped;
         /// <summary>Desktop controls are driving the pointer for an app in front (<see cref="DesktopControlsDriving"/>).</summary>
-        private static bool _desktopDriving;
+        private static volatile bool _desktopDriving;
         /// <summary>
         /// Where the last re-hide left the pointer parked, with this thread's ShowCursor count below 0: nothing more for a
         /// controller press to do while the pointer is still there and not drawn. Set by <see cref="Apply"/> only (cleared
@@ -81,7 +81,7 @@ namespace Scarlett.Services
         private static readonly int CursorInfoSize = Marshal.SizeOf<CursorInfo>();
 
         /// <summary>The pointer is hidden and parked in a corner: whoever would move it leaves that to <see cref="BringBack"/>. Any thread.</summary>
-        internal static bool Parked => _hidden;
+        internal static bool Parked => _hidden && !_desktopDriving;
 
         /// <summary>The pointer is put away while the controller is used. UI thread.</summary>
         internal static bool Hidden => Rules.Hidden;
@@ -106,6 +106,7 @@ namespace Scarlett.Services
         /// <summary>A controller press reached Scarlett: which one, for the log. UI thread.</summary>
         internal static void ControllerUsed(PadButton? button = null)
         {
+            TrackpadStartInput.EndGlide(GlideEnd.Controller);
             if (_dispatcher is { HasThreadAccess: false } dispatcher) { dispatcher.TryEnqueue(() => ControllerUsed(button)); return; }
             long now = Environment.TickCount64;
             if (Rules.InStroke(now))
@@ -354,6 +355,7 @@ namespace Scarlett.Services
             }
 
             _hidden = true;
+            TrackpadStartInput.EndGlide(GlideEnd.Hidden); // before it is parked, or a last step takes it out of the corner
             bool visibleBefore = PointerVisible();
             int callsBefore = _hideCalls;
             int count = LowerCount();
