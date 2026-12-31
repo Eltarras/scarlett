@@ -83,8 +83,16 @@ namespace Scarlett.Services
         /// <summary>Windows may minimize Scarlett's window (the taskbar, Win + M): on the desktop, where that keeps it running. UI thread.</summary>
         public static bool MayMinimize => !_xboxModeOn && MayRunInBackground;
 
-        /// <summary>Coming back from the background turns Xbox mode on again (<see cref="DesktopModeRules.ReturnsToXboxMode"/>).</summary>
-        public static bool ReturnsToXboxMode => DesktopModeRules.ReturnsToXboxMode(_leftXboxMode, SettingsStore.Data.OpensOnDesktop);
+        /// <summary>
+        /// Coming back from the background turns Xbox mode on again (<see cref="DesktopModeRules.ReturnsToXboxMode"/>); never on
+        /// a living-room PC (<see cref="DesktopModeRules.ReturnEntersXboxMode"/>).
+        /// </summary>
+        public static bool ReturnsToXboxMode => DesktopModeRules.ReturnEntersXboxMode(DeviceProfile.IsLivingRoom)
+            && DesktopModeRules.ReturnsToXboxMode(_leftXboxMode, SettingsStore.Data.OpensOnDesktop);
+
+        // Whether the window goes away when Xbox mode is left outside Scarlett (DesktopModeRules.MayHideForDesktop). UI thread.
+        private static bool MayHideForDesktop => _host is { } host && DesktopModeRules.MayHideForDesktop(SettingsStore.Data.OnboardingCompleted,
+            host.UpdateShowing, host.SetupShowing, App.SkippedXboxMode || DevPreview.Active);
 
         /// <summary>What the menu's Power card offers for desktop mode (<see cref="DesktopModeRules.PowerRow"/>). UI thread.</summary>
         public static DesktopPowerRow PowerRow => DesktopModeRules.PowerRow(_active, MayRunInBackground, _xboxModeOn);
@@ -231,7 +239,7 @@ namespace Scarlett.Services
         {
             bool was = _xboxModeOn;
             NoteXboxMode(on);
-            var step = DesktopModeRules.ForXboxModeChange(was, on, _active, _switching, MayRunInBackground);
+            var step = DesktopModeRules.ForXboxModeChange(was, on, _active, _switching, MayHideForDesktop);
             if (step == DesktopChange.Nothing && was == on) return; // a repeat: nothing to say
             DebugLogger.Log($"[DesktopMode] Xbox mode changed: {(was ? "on" : "off")} → {(on ? "on" : "off")} (in desktop mode={_active}, Scarlett switching={_switching}): {step}");
             switch (step)
@@ -254,9 +262,9 @@ namespace Scarlett.Services
         /// Back to Scarlett. Where it left Xbox mode (<see cref="ReturnsToXboxMode"/>), Windows is asked to enter it (it may
         /// ask the user; off the UI thread, since the call can wait for the answer). Once it is on, Scarlett's window shows
         /// on <paramref name="tab"/> and <paramref name="then"/> runs; if the user stays on the desktop nothing happens.
-        /// Minimized on the desktop, the window opens there again as it was left, unless an action needs Home. Not in
-        /// desktop mode: the window shows and <paramref name="then"/> runs at once. A second call while one is under way
-        /// does nothing. UI thread.
+        /// Minimized on the desktop, the window opens there again as it was left, unless an action needs Home; on a
+        /// living-room PC it opens there on <paramref name="tab"/>. Not in desktop mode: the window shows and
+        /// <paramref name="then"/> runs at once. A second call while one is under way does nothing. UI thread.
         /// </summary>
         public static async Task ReturnAsync(string? tab, Action? then = null)
         {
@@ -274,7 +282,7 @@ namespace Scarlett.Services
             }
             if (!ReturnsToXboxMode)
             {
-                if (tab == Surfaces.ShellTabs.Home && then == null) tab = null;
+                if (tab == Surfaces.ShellTabs.Home && then == null && !DeviceProfile.IsLivingRoom) tab = null;
                 DebugLogger.Log($"[DesktopMode] Back to Scarlett ({tab ?? "same tab"}{(then != null ? ", then an action" : "")}): on the desktop, full screen");
                 _active = false;
                 host.ShowShellOn(tab);
@@ -351,7 +359,13 @@ namespace Scarlett.Services
         /// closes. If the user stays in Xbox mode, Scarlett stays open and says so. Where Windows couldn't leave it for any
         /// other reason Scarlett closes all the same, as it always did: a close must never do nothing. UI thread.
         /// </summary>
-        public static async Task LeaveXboxModeAndQuitAsync()
+        /// <param name="giveBack">
+        /// Turns Armoury Crate back on before Scarlett closes ("Close and turn Armoury Crate back on"), and is given how to
+        /// close once that is done. Only after Xbox mode is left, from the taskbar: a player who stays in Xbox mode keeps
+        /// Scarlett in control, and one who declines the admin prompt has Scarlett on the desktop, still in control
+        /// (<see cref="DesktopModeRules.OnceXboxModeWasAsked"/>).
+        /// </param>
+        public static async Task LeaveXboxModeAndQuitAsync(Action<Action>? giveBack = null)
         {
             if (_host is not { } host || _switching) return;
             _switching = true;
@@ -361,7 +375,8 @@ namespace Scarlett.Services
                 bool stayed = false;
                 bool confirmed = await Task.Run(() => XboxMode.Leave(out stayed));
                 bool off = confirmed ? await WaitForXboxModeAsync(on: false) : !XboxMode.IsOn;
-                if (!off && stayed)
+                var next = DesktopModeRules.OnceXboxModeWasAsked(off, stayed, givesBack: giveBack != null);
+                if (next == DesktopCloseNext.StayOpen)
                 {
                     DebugLogger.Log("[DesktopMode] closing Scarlett: the user stayed in Xbox mode, so Scarlett stays open");
                     host.Say(L10n.Get("DesktopModeStayed"));
@@ -369,6 +384,12 @@ namespace Scarlett.Services
                 }
                 if (!off) DebugLogger.Log("[DesktopMode] closing Scarlett: Xbox mode didn't go off; closing all the same (Windows may start Scarlett again)");
                 else NoteXboxMode(false);
+                if (next is DesktopCloseNext.GiveBackFromTheTaskbar or DesktopCloseNext.GiveBackHere)
+                {
+                    if (next == DesktopCloseNext.GiveBackFromTheTaskbar) EnterBackground("closing once the device is given back", leftXboxMode: true);
+                    giveBack!(Quit);
+                    return;
+                }
                 try
                 {
                     host.HideForClosing(); // gone from the desktop at once: the clean-up takes about a second

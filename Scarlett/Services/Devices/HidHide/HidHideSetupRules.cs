@@ -143,7 +143,8 @@ namespace Scarlett.Services.Devices
     /// HidHide has one global cloak flag, one global inverse flag, one device list and one program list, shared by every
     /// app that uses it. Turning inverse mode on flips the meaning of every entry another app put there, so Scarlett only
     /// ever works where it can't change anyone else's meaning: it refuses when anything but its own entries is there
-    /// (inverse on), or when anything at all is there in normal mode. It never calls --app-clean (which takes out other
+    /// (inverse on), or when anything at all is there in normal mode. HidHide's own programs, which list themselves, are
+    /// neither (<see cref="HidHideState.OwnApps"/>). It never calls --app-clean (which takes out other
     /// apps' entries too) and never lists dwm.exe (hiding the controller from it took controller input from every program).
     /// </para>
     /// </summary>
@@ -450,6 +451,9 @@ namespace Scarlett.Services.Devices
             return state is { } s ? (s, words.Contains("bus"), words.Contains("repaired"), words.Contains("repairfailed")) : null;
         }
 
+        /// <summary>What the dev preview's refusal names: a program, a controller, and a program on a drive that isn't there.</summary>
+        public static readonly IReadOnlyList<string> PreviewInTheWay = new[] { "DS4Windows.exe", @"HID\VID_054C&PID_0CE6&MI_03", "" };
+
         /// <summary>
         /// Where the dev preview moves on to after a removal: a set-up in effect waits for the restart, one still pending
         /// (never in effect) is simply gone.
@@ -477,21 +481,50 @@ namespace Scarlett.Services.Devices
             return state.HidesFrom(hid.Length > 0 ? hid : padPaths.ToArray(), programs) == SystemButtonBlock.None;
         }
 
-        /// <summary>
-        /// Any entry that isn't Scarlett's: a device that isn't the pad (or a path of it Scarlett recorded earlier, before
-        /// the pad was found under a new path), or a program that isn't one of the two.
-        /// </summary>
+        /// <summary>Whether any entry isn't Scarlett's (<see cref="ForeignEntries"/>).</summary>
         private static bool Foreign(HidHideState state, IReadOnlyCollection<string> padPaths, IReadOnlyCollection<string> programs, HidHideRecord? record)
         {
-            var recorded = record is { Change: HidHideChange.SetUp } ? record.AddedDevices : Array.Empty<string>();
-            return state.Devices.Any(d => !padPaths.Contains(d, Paths) && !recorded.Contains(d, Paths))
-                || state.Apps.Any(a => !programs.Contains(a, Paths));
+            var (devices, apps) = ForeignEntries(state, padPaths, programs, record);
+            return devices.Count > 0 || apps.Count > 0;
         }
 
-        private static bool IsDwm(string program)
+        /// <summary>
+        /// The entries that aren't Scarlett's: a device that isn't the pad (or a path of it Scarlett recorded earlier, before
+        /// the pad was found under a new path), or a program that isn't one of the two.
+        /// </summary>
+        private static (IReadOnlyList<string> Devices, IReadOnlyList<string> Apps) ForeignEntries(HidHideState state, IReadOnlyCollection<string> padPaths,
+            IReadOnlyCollection<string> programs, HidHideRecord? record)
         {
-            int slash = program.LastIndexOfAny(new[] { '\\', '/' });
-            return program[(slash + 1)..].Equals("dwm.exe", StringComparison.OrdinalIgnoreCase);
+            var recorded = record is { Change: HidHideChange.SetUp } ? record.AddedDevices : Array.Empty<string>();
+            return (state.Devices.Where(d => !padPaths.Contains(d, Paths) && !recorded.Contains(d, Paths)).ToArray(),
+                state.Apps.Where(a => !programs.Contains(a, Paths)).ToArray());
         }
+
+        /// <summary>
+        /// What a refusal (<see cref="SystemButtonSetupState.InUseByAnotherApp"/>) names, programs first: each program's file
+        /// name and each device's kind without its serial number, so neither the screen nor the log shows a personal path.
+        /// Empty text for a program on a drive that isn't there. The entries that aren't Scarlett's, or every one when they
+        /// only look like Scarlett's (the same controller and programs in normal mode, without a record).
+        /// </summary>
+        public static IReadOnlyList<string> InTheWay(HidHideState state, IReadOnlyCollection<string> padPaths, string windowsFolder, HidHideRecord? record)
+        {
+            var (devices, apps) = ForeignEntries(state, padPaths, Programs(windowsFolder), record);
+            if (devices.Count == 0 && apps.Count == 0) (devices, apps) = (state.Devices, state.Apps);
+            return apps.Select(FileName).Concat(devices.Select(DeviceKind)).Distinct(Paths).ToArray();
+        }
+
+        /// <summary>Programs for the log: their file names only, since a path can hold the user's name.</summary>
+        public static string FileNames(IEnumerable<string> programs) => ForLog(programs.Select(FileName));
+
+        /// <summary>Names (<see cref="InTheWay"/>) for the log, with words for a program on a drive that isn't there.</summary>
+        public static string ForLog(IEnumerable<string> names) =>
+            string.Join(", ", names.Select(name => name.Length > 0 ? name : "(a program on a drive that isn't there)"));
+
+        private static string FileName(string program) => program[(program.LastIndexOfAny(new[] { '\\', '/' }) + 1)..];
+
+        /// <summary>HID\VID_054C&amp;PID_0CE6\9&amp;1&amp;0&amp;0000 → HID\VID_054C&amp;PID_0CE6.</summary>
+        private static string DeviceKind(string device) => string.Join('\\', device.Split('\\').Take(2));
+
+        private static bool IsDwm(string program) => FileName(program).Equals("dwm.exe", StringComparison.OrdinalIgnoreCase);
     }
 }

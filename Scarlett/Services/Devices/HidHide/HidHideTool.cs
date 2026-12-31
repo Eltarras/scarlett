@@ -69,7 +69,7 @@ namespace Scarlett.Services.Devices
                 if (Run(tool, argument) is not { } text) return null;
                 output.AppendLine(text);
             }
-            var state = HidHideState.Parse(output.ToString());
+            var state = HidHideState.Parse(output.ToString(), tool);
             return state.Cloak == null || state.Inverse == null ? null : state;
         }
 
@@ -100,7 +100,9 @@ namespace Scarlett.Services.Devices
                 // A failed listing would read as an empty list (another app's entries unseen), a failed change as done.
                 if (process.ExitCode != 0)
                 {
-                    DebugLogger.Log($"[SystemButton] HidHideCLI {string.Join(' ', arguments)} gave code {process.ExitCode}: {read.Result.Trim().ReplaceLineEndings(" ")}");
+                    DebugLogger.Log($"[SystemButton] HidHideCLI {string.Join(' ', arguments)} gave code {process.ExitCode}"
+                        // What came of the program list would have other apps' full paths in it.
+                        + (arguments is ["--app-list"] ? "" : ": " + read.Result.Trim().ReplaceLineEndings(" ")));
                     return null;
                 }
                 return read.Result;

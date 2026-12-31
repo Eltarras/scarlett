@@ -365,7 +365,7 @@ namespace Scarlett.Layout.Rendering
             if (_closed) return;
             _request++;
             Clear();
-            _art = art is { Game: not null } or { Url: not null } ? art : null;
+            _art = art is { Game: not null } or { Url: not null } or { System: not null } ? art : null;
             if (_art == null) return;
             if (DecodeSize() == null)
             {
@@ -408,9 +408,10 @@ namespace Scarlett.Layout.Rendering
             _ => ArtKind.Logo,
         };
 
-        /// <summary>Finds the file: a library game's art by shape, a friend's picture by its address, a store's art by its address or its name.</summary>
+        /// <summary>Finds the file: a system's drawing in the app's folder, a library game's art by shape, a friend's picture by its address, a store's art by its address or its name.</summary>
         private static Task<string?> Find(ArtSource art) => art switch
         {
+            { System: string system } => Task.FromResult<string?>(CartridgeArt.SystemPicture(system)),
             { Game: Game game } => ArtworkService.GetAsync(game, KindOf(art.Kind)),
             { Kind: ItemArt.Avatar, Url: string url } => ArtworkService.GetUrlAsync(url, art.CacheKey ?? url),
             { Url: string url } => ArtworkService.StoreArtAsync(url, art.Title ?? "", KindOf(art.Kind), art.CacheKey ?? url),
@@ -442,7 +443,7 @@ namespace Scarlett.Layout.Rendering
                     if (size.Width >= size.Height) bitmap.DecodePixelWidth = size.Width;
                     else bitmap.DecodePixelHeight = size.Height;
                     bitmap.UriSource = new Uri(path);
-                    _picture.Background = new ImageBrush { ImageSource = bitmap, Stretch = _stretch };
+                    _picture.Background = new ImageBrush { ImageSource = bitmap, Stretch = art.System != null ? Stretch.Uniform : _stretch };
                 }
                 catch (Exception ex)
                 {

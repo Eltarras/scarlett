@@ -57,7 +57,7 @@ namespace Scarlett.Services.Library
         {
             if (entry?.Primary is Game { IsApp: true } || product is { IsGame: false }) return null;
             var emulated = entry?.Primary is Game { Source: GameSource.Emulated } primary ? primary : null;
-            return _store.Value.Find(new GameTimesQuery(emulated?.MatchName ?? product?.Title ?? entry?.Name ?? "",
+            return _store.Value.Find(new GameTimesQuery(emulated?.MatchName ?? entry?.Primary?.OriginalName ?? product?.Title ?? entry?.Name ?? "",
                 entry == null ? null : GameMetadataService.Choices.Match(entry.Games.Select(g => g.Key)),
                 emulated == null ? null : emulated.Platform ?? EmuPlatforms.Other.Id,
                 entry?.Games.FirstOrDefault(g => g.Source == GameSource.Steam)?.SourceId ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Steam)?.Id,

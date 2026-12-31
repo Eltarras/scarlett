@@ -11,8 +11,40 @@ namespace Scarlett.Services
     /// </summary>
     internal static class OverlayItemRules
     {
+        /// <summary>
+        /// Everything an overlay can show, in the order it is shown, with each name's resource key. "temp" adds temperatures
+        /// to CPU and GPU, "clock" the CPU's clock speed; "frametime" is a graph (FrameTimeGraph), drawn by Compact and Full
+        /// only (OverlayService.ItemOffered); "time" is the time of day (OverlayTime).
+        /// </summary>
+        public static readonly (string Id, string Key)[] Catalog =
+        {
+            ("fps", "Fps"), (FrameTimeGraph.ItemId, "FrameTimeGraph"), ("framelimit", "FrameRateLimit"), ("preset", "GamePreset"),
+            ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("clock", "OverlayClockSpeed"),
+            ("power", "OverlayPowerLimit"), ("apu", "ApuPower"), ("draw", "TotalDraw"),
+            ("ram", "Ram"), ("vram", "VideoMemory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "OverlayFrozenGames"),
+            (OverlayTime.ItemId, "OverlayTime"),
+        };
+
         /// <summary>Items added to the catalogue after the Full style's list was first saved: added to that list once (<see cref="WithAdded"/>).</summary>
         public static readonly string[] AddedToFull = { "framelimit", "preset", "clock", "power", "vram", "frozen" };
+
+        /// <summary>
+        /// Items that are off in every style until the player turns them on: neither in a new player's lists
+        /// (<see cref="AtFirst"/>) nor put in a saved one (<see cref="AddedToFull"/>).
+        /// </summary>
+        public static readonly string[] OffUntilChosen = { FrameTimeGraph.ItemId, OverlayTime.ItemId };
+
+        /// <summary>
+        /// What each style shows before the player has chosen: Row and Compact the older single list
+        /// (<paramref name="rowAndCompact"/>, ScarlettSettingsData.OverlayItems), Full everything but <see cref="OffUntilChosen"/>.
+        /// </summary>
+        public static Dictionary<string, List<string>> AtFirst(IReadOnlyCollection<string> rowAndCompact) => new()
+        {
+            ["minimal"] = new() { "fps" },
+            ["row"] = new(rowAndCompact),
+            ["compact"] = new(rowAndCompact),
+            ["full"] = Catalog.Select(item => item.Id).Except(OffUntilChosen).ToList(),
+        };
 
         /// <summary>
         /// <paramref name="items"/> with <paramref name="added"/> put in, all in <paramref name="order"/>'s order (the

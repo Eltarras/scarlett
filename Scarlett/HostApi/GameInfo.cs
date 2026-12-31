@@ -13,7 +13,7 @@ namespace Scarlett.HostApi
     /// </summary>
     /// <param name="Id">Opaque and stable (see <see cref="IdFor"/>): the same game has the same ID across restarts.</param>
     /// <param name="Title">The name Scarlett shows, the player's own name for it if they renamed it.</param>
-    /// <param name="Source">Where it comes from: steam, xbox, epic, gog, manual, emulated, or unknown.</param>
+    /// <param name="Source">Where it comes from: steam, xbox, epic, gog, manual, emulated, ubisoft, ea, battlenet, or unknown.</param>
     /// <param name="LastPlayed">Null when it has never been played (as far as Scarlett or its store knows).</param>
     /// <param name="Playtime">Total time played, null when nothing has been recorded anywhere.</param>
     /// <param name="Artwork">Public artwork URLs, where the store publishes them at a known address.</param>
@@ -69,6 +69,10 @@ namespace Scarlett.HostApi
             GameSource.Gog => "gog",
             GameSource.Manual => "manual",
             GameSource.Emulated => "emulated",
+            GameSource.Ubisoft => "ubisoft",
+            GameSource.Ea => "ea",
+            GameSource.BattleNet => "battlenet",
+            GameSource.RecompLauncher => "recomplauncher",
             _ => UnknownSource,
         };
 

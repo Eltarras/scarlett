@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -190,6 +191,9 @@ namespace Scarlett.Surfaces
         /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
         void Confirm(PanelSide side, string question, string yes, Action action);
 
+        /// <summary>Says something and offers what to do about it, the first one picked. B leaves it at that.</summary>
+        void Offer(string title, string text, params (string Label, Action Do)[] choices);
+
         /// <summary>
         /// A notification at the top of the screen, over a game or Scarlett (<see cref="ShellNotice"/>). How long it stays
         /// follows its kind (<see cref="NoticeRules"/>): <see cref="NoticeKind.Working"/> stays until the next notification
@@ -208,6 +212,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>Steam's sign-in page, over Settings → Accounts, for a download that waits for it.</summary>
         void OpenSteamAccount();
+
+        /// <summary>Epic's sign-in, with what to do once it is done.</summary>
+        void OpenEpicSignIn(Action after);
 
         /// <summary>Shows the Library tab.</summary>
         void OpenLibrary();
@@ -249,11 +256,14 @@ namespace Scarlett.Surfaces
         /// </summary>
         void PageClosed(bool back);
 
-        /// <summary>Play was pressed on the game page: it's the loading screen until the game's window is up (or B).</summary>
+        /// <summary>A game is on its way: Play was pressed and its window isn't up yet, also while the player is on Home meanwhile.</summary>
         bool Launching { get; }
 
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
         void Launch();
+
+        /// <summary>Streams the game page's title on a route: the page is the loading screen until the player window is up (or B).</summary>
+        void Stream(StreamRoute route, StreamTitle title);
 
         /// <summary>
         /// Starts a library game or app at once, as Play on its page does (<see cref="Launch"/>): its page opens and is
@@ -263,6 +273,21 @@ namespace Scarlett.Surfaces
 
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
+
+        /// <summary>The loading screen's own hints: what B and Y do on it now.</summary>
+        void AddLoadingHints(List<(string Glyph, string Label)> hints);
+
+        /// <summary>A click or a tap on one of the loading screen's buttons.</summary>
+        void PressOnLoadingScreen(PadButton button);
+
+        /// <summary>The game page's hints are written again (the loading screen's changed).</summary>
+        void RefreshPageHints();
+
+        /// <summary>Home, with the cursor on this game's tile.</summary>
+        void ShowOnHome(Game game);
+
+        /// <summary>X on the tile of a game that is starting: the start is cancelled.</summary>
+        void CancelStart();
 
         /// <summary>
         /// Quick access open over the loading screen stays above it each time the launch raises the loading screen again
@@ -341,6 +366,18 @@ namespace Scarlett.Surfaces
 
         /// <summary>Scarlett closes (MainWindow.ShutDown, then the process exits).</summary>
         void CloseScarlett();
+
+        /// <summary>
+        /// Turns the app the device came from back on (one admin prompt), then runs <paramref name="close"/>. When that isn't
+        /// done Scarlett stays open and says so (<see cref="ControlSwitchFlow.GiveBackAndClose"/>).
+        /// </summary>
+        void GiveBackAndClose(Action close);
+
+        /// <summary>
+        /// Settings' "Close Scarlett?", with the choice to turn Armoury Crate back on where Scarlett has the device from it.
+        /// <paramref name="close"/> is how it closes here: <see cref="CloseScarlett"/> on the desktop, <see cref="ExitToDesktop"/> elsewhere.
+        /// </summary>
+        void AskCloseScarlett(Action close);
 
         void OpenSettings();
 

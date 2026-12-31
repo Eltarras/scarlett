@@ -24,7 +24,9 @@ namespace Scarlett.Services.Library
 
         internal static bool Supports(Game game)
         {
-            if (game.Source == GameSource.Epic) return Legendary.IsInstalled;
+            if (game.Source == GameSource.Epic) return Legendary.IsInstalled && !EpicHandovers.ThroughEpic(game);
+            if (game.Source == GameSource.BattleNet) return false; // its program is Battle.net, which can't pass anything on
+            if (game.Source == GameSource.RecompLauncher) return false; // it keeps each game's options itself
             return game.LaunchKind switch
             {
                 LaunchKind.Exe => Path.GetExtension(game.LaunchTarget).ToUpperInvariant() is ".EXE" or ".LNK" or ".BAT" or ".CMD",
@@ -34,12 +36,12 @@ namespace Scarlett.Services.Library
             };
         }
 
-        internal static string LegendaryCommand(Game game, string options, bool skipVersionCheck = false)
+        internal static string LegendaryCommand(Game game, string options, bool skipVersionCheck = false, bool offline = false)
         {
             // AppName comes from the Epic manifest. Keep it a single argument and put game options after the separator.
             if (game.SourceId.Length == 0 || !game.SourceId.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
-            return $"launch{(skipVersionCheck ? " --skip-version-check" : "")} -- {game.SourceId} {options}";
+            return $"launch{(skipVersionCheck ? " --skip-version-check" : "")}{(offline ? " --offline" : "")} -- {game.SourceId} {options}";
         }
 
         // ACTIVATEOPTIONS: no error dialog, no splash screen, not brought to the foreground.

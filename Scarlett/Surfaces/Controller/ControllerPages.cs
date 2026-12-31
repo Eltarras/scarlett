@@ -79,7 +79,9 @@ namespace Scarlett.Surfaces
             // Gyro aiming: its own entry beside the triggers, where the device has a gyroscope (ControllerPages.Gyro.cs).
             if (GyroAimService.SensorPresent) editor.ShowGyro(L10n.Get("GyroAimingExperimental"), GyroSummary, OpenGyroAim);
             // Who controls the buttons: an entry of its own, where Armoury Crate is on this Ally (ControllerPages.Owner.cs).
-            if (PowerService.ButtonsOwnerShown) editor.ShowOwner(L10n.Get("ButtonControl"), ButtonOwnerName, OpenButtonOwner);
+            // On an X20 it comes and goes with the option for M1 and M2.
+            if (PowerService.ButtonsOwnerShown || GameControllerMapping.X20BackButtonsOffered)
+                editor.ShowOwner(L10n.Get("ButtonControl"), ButtonOwnerName, OpenButtonOwner, () => PowerService.ButtonsOwnerShown);
             editor.Refresh();
             panel.SetBody(editor);
             panel.ExtraInput = editor.Handle;
@@ -229,11 +231,13 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get("PrimaryFunction"), OpensPage = true,
                     Value = () => ControllerMap.LeftToMaker ? L10n.Get("SetInArmouryCrate") : ControllerMap.PrimaryText(map, id),
                     Blocked = () => ControllerMap.Options(map, id, MapSlot.Primary).Slot is { Available: false } slot ? L10n.Get(slot.ReasonKey ?? "ButtonNotOnThisDevice") : null,
-                    Note = () => ControllerMap.LeftToMaker ? null : PausedNote(map, id),
+                    Note = () => ControllerMap.LeftToMaker ? null : PausedNote(map, id) ?? (paddle ? X20Trouble() : null),
                     Preview = preview,
                     Invoke = () => OpenAssignPage(id, MapSlot.Primary),
                 },
             };
+            // An X20's back buttons are Scarlett's to set only by an option, which is here where it is missed.
+            if (paddle) rows.AddRange(X20BackButtonRows(preview));
             // A trigger's own menu also holds its actuation point (the same row as on the Adjust triggers page).
             if (TriggersAdjustable && id is GamepadInputId.LT or GamepadInputId.RT)
             {
@@ -485,7 +489,7 @@ namespace Scarlett.Surfaces
             {
                 // Mouse input can count as cheating where a game has anti-cheat, so the wheel stays still there (SecondaryWheel.Allowed).
                 string? AntiCheat() => map is { } played && GameControlsService.Known(played.Key)?.Allowed == MouseControlsAllowed.AntiCheat
-                    ? L10n.Get("MouseControlsAntiCheat") : null;
+                    ? GameControlsService.OffReason(played) : null;
                 rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
                 foreach (var way in new[] { MouseLayouts.WheelUp, MouseLayouts.WheelDown })
                     rows.Add(new PadRow
@@ -976,6 +980,7 @@ namespace Scarlett.Surfaces
                 // The touchpad is one switch for the device, the same in every map; so is turning the built-in controls off
                 // while another controller is connected.
                 rows.AddRange(TouchpadRows());
+                rows.AddRange(X20BackButtonRows());
                 rows.AddRange(OtherControllerRows());
                 // A game's map: Mouse controls may stand in for it (the same row as in the game's options).
                 if (map != null)
@@ -1001,16 +1006,19 @@ namespace Scarlett.Surfaces
 
         // ── Helpers ─────────────────────────────────────────────────────
 
-        /// <summary>A yes / cancel page in the mapping pages' stack (Settings or the in-game menu).</summary>
-        private void ConfirmMapping(string question, string yes, Action action)
+        /// <summary>
+        /// A yes / cancel page in the mapping pages' stack (Settings or the in-game menu). <paramref name="detail"/>: what to
+        /// know first, beside Cancel (which has the focus) and under the yes.
+        /// </summary>
+        private void ConfirmMapping(string question, string yes, Action action, string? detail = null)
         {
             var panel = NewMappingPage(question);
             panel.List.SetRows(new[]
             {
-                new PadRow { Label = yes, Glyph = "", Invoke = () => { panel.Back?.Invoke(); action(); } },
+                new PadRow { Label = yes, Detail = detail, Glyph = "", Invoke = () => { panel.Back?.Invoke(); action(); } },
                 new PadRow { Label = L10n.Get("Cancel"), Glyph = "", Invoke = () => panel.Back?.Invoke() },
             }, 1);
-            PushMappingPage(panel, L10n.Get("Confirm"), question);
+            PushMappingPage(panel, L10n.Get("Confirm"), detail == null ? question : question + " " + detail);
         }
 
         /// <summary>

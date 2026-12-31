@@ -298,7 +298,7 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get("Platform"), Glyph = "\uE7FC", Value = () => platform.Name, OpensPage = inSettings,
                     Detail = L10n.Get("PlatformForArtDescription"),
                     Invoke = () => PickFromList(L10n.Get("Platform"),
-                        EmuPlatforms.All.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).Append(EmuPlatforms.Other).ToList(),
+                        EmuPlatforms.ByName(),
                         x => x.Name, x => x == platform, picked => { platform = picked; platformChosen = true; p.List.RefreshValues(); }),
                 },
             };
@@ -324,7 +324,7 @@ namespace Scarlett.Surfaces
                     if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
-                    _librarySurface.ShowNext(LibraryViewModel.Emulated);
+                    _librarySurface.ShowNext(LibraryViewModel.Emulated, platform.Id);
                     // Back to the emulator's page, past the file browser, ready for the next game.
                     p.Back?.Invoke();
                     browser.Back?.Invoke();
@@ -357,10 +357,12 @@ namespace Scarlett.Surfaces
         /// lets through. A on a folder opens it in place, "Up" goes back out, and A on a file hands it to
         /// <paramref name="picked"/> with this page, which the caller closes when it is done with it. It opens in
         /// <paramref name="startIn"/> when that folder exists (Settings → Appearance's theme import opens in Downloads),
-        /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file.
+        /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file. <paramref name="folderRow"/> adds
+        /// a row to every folder for picking the folder itself (Scan a folder for games); it gets this page too.
+        /// With <paramref name="pictures"/> the files are pictures, and each row shows its own.
         /// </summary>
         internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,
-            string? startIn = null, string? pickHint = null)
+            string? startIn = null, string? pickHint = null, Func<string, PadPanel, PadRow>? folderRow = null, bool pictures = false)
         {
             bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, subtitle, settingsRows: inSettings);
@@ -381,6 +383,8 @@ namespace Scarlett.Surfaces
                 {
                     string? parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder));
                     rows.Add(new PadRow { Label = L10n.Get("Up"), Glyph = "\uE74A", Invoke = () => Show(parent, folder) });
+                    if (folderRow != null) rows.Add(folderRow(folder, p));
+                    int own = rows.Count;
                     try
                     {
                         foreach (var dir in Directory.EnumerateDirectories(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -389,23 +393,26 @@ namespace Scarlett.Surfaces
                             string path = dir;
                             rows.Add(new PadRow { Label = Path.GetFileName(dir), Glyph = "\uE8B7", Invoke = () => Show(path) });
                         }
-                        foreach (var file in Directory.EnumerateFiles(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                        var files = Directory.EnumerateFiles(folder).Where(accepts).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+                        foreach (var file in files)
                         {
-                            if (!accepts(file) || (File.GetAttributes(file) & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                            var attributes = File.GetAttributes(file);
+                            if ((attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
                             string path = file;
-                            rows.Add(new PadRow { Label = Path.GetFileName(file), Glyph = "\uE7C3", Invoke = () => picked(path, p) });
+                            rows.Add(new PadRow { Label = Path.GetFileName(file), Glyph = pictures ? "\uE8B9" : "\uE7C3",
+                                ImageUrl = pictures && OwnArt.Shows(attributes, files.Count) ? path : null, Invoke = () => picked(path, p) });
                         }
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
                         rows.Add(new PadRow { Label = L10n.Get("CanTOpenThisFolder"), Detail = ex.Message, Enabled = false });
                     }
-                    if (rows.Count == 2) rows.Add(new PadRow { Label = L10n.Get("NothingToAddHere"), Enabled = false });
+                    if (rows.Count == own && folderRow == null) rows.Add(new PadRow { Label = L10n.Get("NothingToAddHere"), Enabled = false });
                 }
                 // Coming back up, land on the folder you were in.
                 int focus = focusOn == null ? -1 : rows.FindIndex(r => !r.Header && r.Label.Equals(
                     Path.GetFileName(Path.TrimEndingDirectorySeparator(focusOn)) is { Length: > 0 } leaf ? leaf : focusOn.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
-                p.List.SetRows(rows, focus >= 0 ? focus : Math.Min(1, rows.Count - 1));
+                p.List.SetRows(rows, focus >= 0 ? focus : Math.Min(folder != null && folderRow != null ? 2 : 1, rows.Count - 1));
             }
 
             Show(startIn != null && Directory.Exists(startIn) ? startIn : null);
@@ -417,8 +424,8 @@ namespace Scarlett.Surfaces
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
-            // Show them where they landed the next time the Library is in view.
-            _librarySurface.ShowNext(LibraryViewModel.Emulated);
+            // Show them where they landed the next time the Library is in view: one game among its system's, more among the systems.
+            _librarySurface.ShowNext(LibraryViewModel.Emulated, added == 1 && games.Count == 1 ? games.First().Platform.Id : null);
             _host.ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
         }
     }

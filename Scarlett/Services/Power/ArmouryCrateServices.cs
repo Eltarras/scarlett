@@ -86,13 +86,7 @@ namespace Scarlett.Services.Power
         {
             try
             {
-                var states = Services.Select(name =>
-                {
-                    using var sc = new ServiceController(name);
-                    try { return new OemServiceState(name, true, sc.StartType == ServiceStartMode.Disabled, sc.Status == ServiceControllerStatus.Stopped); }
-                    catch (InvalidOperationException) { return new OemServiceState(name, false, false, false); } // not installed
-                }).ToArray();
-                return UnfinishedSwitch.OemSwitchedOff(states);
+                return UnfinishedSwitch.OemSwitchedOff(StatesOf(Services));
             }
             catch (Exception ex)
             {
@@ -100,6 +94,14 @@ namespace Scarlett.Services.Power
                 return false;
             }
         }
+
+        /// <summary>Services as they are now, read without admin rights.</summary>
+        internal static OemServiceState[] StatesOf(string[] services) => services.Select(name =>
+        {
+            using var sc = new ServiceController(name);
+            try { return new OemServiceState(name, true, sc.StartType == ServiceStartMode.Disabled, sc.Status == ServiceControllerStatus.Stopped); }
+            catch (InvalidOperationException) { return new OemServiceState(name, false, false, false); } // not installed
+        }).ToArray();
 
         private const string AppModelRepository = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository";
 
@@ -166,6 +168,36 @@ namespace Scarlett.Services.Power
             {
                 try { return "ScarlettWidget_" + Windows.ApplicationModel.Package.Current.Id.PublisherId; }
                 catch { return "ScarlettWidget_33vtajdqryaqa"; }
+            }
+        }
+
+        /// <summary>
+        /// Uninstalls Scarlett's Game Bar widget for this user, and nothing else: a package of its own, which Windows leaves
+        /// behind when Scarlett is uninstalled. An add-on of Scarlett (uap3:MainPackageDependency) would go with it, but
+        /// Windows refuses to turn the widget people have into one (0x80073CF3, tried with signed packages on 2026-12-28).
+        /// The installer puts it back with every update. False when Windows couldn't remove it.
+        /// </summary>
+        internal static async Task<bool> RemoveWidgetAsync()
+        {
+            try
+            {
+                var packages = new Windows.Management.Deployment.PackageManager();
+                foreach (var package in packages.FindPackagesForUser(string.Empty, WidgetFamily).ToList())
+                {
+                    var result = await packages.RemovePackageAsync(package.Id.FullName);
+                    if (result.ExtendedErrorCode is { } error)
+                    {
+                        DebugLogger.Log($"[Widget] {package.Id.FullName} wasn't removed: {error.Message} {result.ErrorText}");
+                        return false;
+                    }
+                    DebugLogger.Log($"[Widget] removed {package.Id.FullName}");
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Widget] removing it failed: {ex.Message}");
+                return false;
             }
         }
 

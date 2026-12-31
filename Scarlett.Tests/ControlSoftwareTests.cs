@@ -490,5 +490,70 @@ namespace Scarlett.Tests
         [InlineData(null, null)]
         public void ControllerModeIsReadFromGHelpersSettings(string? config, int? mode) =>
             Assert.Equal(mode, GHelperScripts.ControllerMode(config));
+
+        [Theory]
+        [InlineData(true, false, false, true)]   // Scarlett takes the device from Armoury Crate or G-Helper
+        [InlineData(false, true, false, true)]   // to Armoury Crate, the buttons stay Scarlett's
+        [InlineData(false, true, true, false)]   // Armoury Crate gets the buttons too: nothing is written after it
+        [InlineData(false, false, false, false)] // G-Helper or Handheld Companion sets the mode itself
+        public void ASwitchEndsWithTheControlsAsAGamepad(bool toScarlett, bool toMaker, bool givesButtons, bool sets) =>
+            Assert.Equal(sets, ControlSoftware.SwitchSetsGamepad(toScarlett, toMaker, givesButtons));
+
+        /// <summary>Whether controls stuck as a mouse may be put back in gamepad mode.</summary>
+        private static bool Unsticks(bool setupDone = true, bool setupAnswered = false, bool setupMakerButtons = false, bool writesMapping = false,
+            bool appHasMapping = false, bool safeStart = false, bool switching = false, bool inFront = true) =>
+            ControlSoftware.MouseModeLeftAlone(setupDone, setupAnswered, setupMakerButtons, writesMapping, appHasMapping, safeStart, switching, inFront) == null;
+
+        [Theory]
+        [InlineData(true)]  // the Allys whose mapping Scarlett writes once setup is finished
+        [InlineData(false)] // the X20
+        public void InSetupStuckControlsAreFreedOnceTheDeviceQuestionIsAnswered(bool writesMapping)
+        {
+            Assert.True(Unsticks(setupDone: false, setupAnswered: true, writesMapping: writesMapping));
+            Assert.False(Unsticks(setupDone: false, setupAnswered: false, writesMapping: writesMapping));
+            // Armoury Crate gets the buttons too: Scarlett stays out.
+            Assert.False(Unsticks(setupDone: false, setupAnswered: true, setupMakerButtons: true, writesMapping: writesMapping));
+        }
+
+        [Fact]
+        public void AfterSetupOnlyWhereScarlettWritesNoMapping()
+        {
+            Assert.True(Unsticks());
+            Assert.False(Unsticks(writesMapping: true));
+            Assert.True(Unsticks(setupMakerButtons: true)); // setup's answers count only during setup
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void StuckControlsAreLeftToWhoeverHasThem(bool setupDone)
+        {
+            Assert.False(Unsticks(setupDone, setupAnswered: true, appHasMapping: true));
+            Assert.False(Unsticks(setupDone, setupAnswered: true, safeStart: true));
+            Assert.False(Unsticks(setupDone, setupAnswered: true, switching: true));
+            Assert.False(Unsticks(setupDone, setupAnswered: true, inFront: false));
+        }
+
+        private static ControlAppState CloseApp(bool installed = true, bool running = false, bool scripted = true) =>
+            new(ControlSoftware.ArmouryCrate, "Armoury Crate", installed, running, scripted, Maker: true, Off: !running);
+
+        [Fact]
+        public void ClosingOffersTheSwitchedOffAppBack()
+        {
+            var apps = new[] { CloseApp() };
+            Assert.Equal(ControlSoftware.ArmouryCrate, ControlSoftware.BackOnClose(true, true, apps, ControlSoftware.ArmouryCrate)?.Id);
+        }
+
+        [Fact]
+        public void ClosingOffersNothingWhereThereIsNothingToGiveBack()
+        {
+            string id = ControlSoftware.ArmouryCrate;
+            Assert.Null(ControlSoftware.BackOnClose(scarlettControl: false, supported: true, new[] { CloseApp() }, id));
+            Assert.Null(ControlSoftware.BackOnClose(scarlettControl: true, supported: false, new[] { CloseApp() }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp(installed: false) }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp(running: true) }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp(scripted: false) }, id));
+            Assert.Null(ControlSoftware.BackOnClose(true, true, new[] { CloseApp() }, ControlSoftware.GHelper));
+        }
     }
 }

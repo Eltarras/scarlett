@@ -50,6 +50,7 @@ namespace Scarlett
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
         private readonly GyroAimService _gyroAim;
+        private readonly Services.ScreenLights.ScreenLightsService _screenLights;
         private readonly DesktopControlsService _desktopControls;
         private readonly Controls.AchievementPopup _achievementPopup;
         private readonly DispatcherQueueTimer _menuShortcut;
@@ -122,7 +123,7 @@ namespace Scarlett
 
             _hwnd = WindowNative.GetWindowHandle(this);
             _keyboardShortcuts = new LivingRoomHotkeys(_hwnd,
-                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: !DeviceProfile.IsLivingRoom, keyboard: true)),
+                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(QuickMenuOutside, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
             if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
@@ -172,7 +173,8 @@ namespace Scarlett
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
-            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown);
+            _screenLights = new Services.ScreenLights.ScreenLightsService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown, window => ShellPageControl.SteamAsksIn(window));
             DesktopControlsService.ActionRequested += OnDesktopAction;
             TrackpadStart.Start(DispatcherQueue);
             ClipRecorder.Start();
@@ -191,10 +193,14 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
+            // A game preset's refresh rate: the normal one while Scarlett is over the game.
+            GamePresets.WatchCover(() => ShellPageControl.GameMenuOverGame, () => HomeGameHold.GameTakesScreen); // a launch or a resume
             // Where the graphics driver needs it (the Legion Go 2), AMD Software's background is up before it's asked for.
             AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay);
             StartPreloading();
             DiscordPresence.Start(DispatcherQueue);
+            Services.Library.SteamCloudSaves.Start((text, kind) => DispatcherQueue.TryEnqueue(() => ShellPageControl.ShowShellToast(text, kind)));
+            Services.SaveBackups.SaveBackupService.Start(DispatcherQueue, (text, kind) => ShellPageControl.ShowShellToast(text, kind));
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, args) =>
@@ -225,6 +231,7 @@ namespace Scarlett
             // Before the listener: the controller's first report is what reads (and, once chosen, sends) the touchpad.
             Handheld.Current.ControllerConfig?.Touchpad?.Start();
             Handheld.Current.ControllerConfig?.GyroStick?.Start();
+            Handheld.Current.ControllerConfig?.Motion?.Start();
             // The power button light is read once the firmware can be asked, and set again only where the user switched it.
             Handheld.Current.PowerLight?.Start();
             // The back buttons the controller sends as controller buttons follow the same map context as their presses.
@@ -274,6 +281,7 @@ namespace Scarlett
             Run("the controller's mapping", GameControllerMapping.WriteAfterSafeStart);
             // Writes the rings and the Xbox button light ("start") once it has looked for the control apps.
             Run("the lighting", AllyLighting.Start);
+            Run("the lights that match the screen", Services.ScreenLights.ScreenLightsService.MenuContextChanged);
             Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
             Run("the external controller switch", ExternalControllerSwitch.StartHeld);
             Run("AMD Software's service", () => AmdSoftwareStart.Start(() => ShellPageControl.LaunchUnderWay));
@@ -369,6 +377,22 @@ namespace Scarlett
             if (!_behindRecheck.IsRunning) _behindRecheck.Start();
         }
 
+        /// <summary>The first minute after Scarlett's start: the front, the keyboard focus and what the log says about them (AfterStart).</summary>
+        internal void WatchStart() => AfterStart.Watch(DispatcherQueue, FrontTaken, () => ShellPageControl.GiveMissingKeyboardFocus());
+
+        /// <summary>Why Scarlett doesn't ask for the front just now, whatever is in it; null when nothing speaks against it.</summary>
+        private string? FrontTaken()
+        {
+            if (_shuttingDown) return "Scarlett is closing";
+            if (_paceResetting || ForegroundMonitor.Holding) return "Scarlett's window is being restored";
+            if (DesktopMode.Active) return "desktop mode";
+            if (Services.Sleep.SleepCoordinator.Active) return "the device is going to sleep";
+            if (ShellPageControl.LaunchUnderWay) return "a game is starting";
+            if (PowerService.Playing) return "a game is running";
+            if (ShellPageControl.GameMenuOpen || ShellPageControl.QuickMenuOpen) return "Scarlett's menu is open";
+            return DesktopControlsService.WindowProcessId(LaunchMonitor.Foreground) == Environment.ProcessId ? "another of Scarlett's windows" : null;
+        }
+
         /// <summary>
         /// The window was activated (WM_ACTIVATE, WM_ACTIVATEAPP): look at who is in front, in case WinUI's Activated
         /// and the foreground event both stay quiet. Only while Scarlett reads itself as behind; queued, so the look
@@ -400,7 +424,11 @@ namespace Scarlett
                     CheckFullScreenSoon("Scarlett came to the front", FrontCheckDelay);
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check on coming to the front failed: {ex.Message}"); }
-            if (inFront) ResetFramePaceSoon();
+            if (inFront)
+            {
+                ResetFramePaceSoon();
+                ScreenRateCheck.InFront();
+            }
         }
 
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
@@ -532,7 +560,7 @@ namespace Scarlett
             if (psTapFired) DebugLogger.Log("[Shortcut] PS button tap fired");
             if (!xboxPressed && !psTapFired) return;
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
-            HandleMenuRequest(quickMenuOutside: false);
+            HandleMenuRequest(QuickMenuOutside);
         }
 
         private void FinishOnboarding()
@@ -929,6 +957,7 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
+            AfterStart.Stop();
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
             GamePresets.Changed -= OnPresetSwitched;
@@ -953,6 +982,7 @@ namespace Scarlett
             // The built-in controls back on if they were off for another controller: before the controller mapping's exit
             // write, which then goes to the controller as it is left.
             ExternalControllerSwitch.ShutDown();
+            _screenLights.Dispose(); // the chosen lights back, before the controller's last write
             _controllerMapping.Dispose();
             _gyroAim.Dispose();
             // After the controller mapping: its exit write already puts the paddles back from desktop controls' stand-in keys.
@@ -1040,7 +1070,9 @@ namespace Scarlett
             switch (step)
             {
                 case DesktopClose.Ask:
-                    ShellPageControl.AskToClose(xboxMode, close: xboxMode ? () => _ = DesktopMode.LeaveXboxModeAndQuitAsync() : DesktopMode.Quit, toDesktop: LeaveToDesktop);
+                    ShellPageControl.AskToClose(xboxMode, close: xboxMode ? () => _ = DesktopMode.LeaveXboxModeAndQuitAsync() : DesktopMode.Quit,
+                        giveBackAndClose: xboxMode ? giveBack => _ = DesktopMode.LeaveXboxModeAndQuitAsync(giveBack) : giveBack => giveBack(DesktopMode.Quit),
+                        toDesktop: LeaveToDesktop);
                     // Closed from Task View or the taskbar, Scarlett may be behind it or a game: the question has to be
                     // seen. Once Windows has its answer to this close.
                     DispatcherQueue.TryEnqueue(() =>
@@ -1326,6 +1358,7 @@ namespace Scarlett
             // A back button with nothing set is pressed all the time by the hand that holds the device: not worth a line.
             if (function is not { } run) return;
             DebugLogger.Log($"[Input] {button} press{(layer ? " (layer held)" : "")} (map: {context ?? "global"}): {(run.IsKey ? "keys" : run.Action)}");
+            if (run.IsKey && KeyCouldAnswerSteam()) return;
             if (run.IsKey && DeviceButtons.HoldsKeys(button)) DeviceButtonKeys.Press(button, run, context, layer);
             else RunDeviceFunction(run);
         }
@@ -1396,7 +1429,7 @@ namespace Scarlett
         {
             if (function.IsKey)
             {
-                TapKeys(function.Key);
+                if (!KeyCouldAnswerSteam()) TapKeys(function.Key);
                 return;
             }
             switch (function.Action)
@@ -1424,6 +1457,17 @@ namespace Scarlett
                     RunHoldAction(action);
                     break;
             }
+        }
+
+        /// <summary>
+        /// Steam asks the player something in front (DesktopControlsService.SteamAsksIn): a button's key is not typed there, as
+        /// it (Enter) could answer it. A license is only ever accepted by pointing at it and pressing.
+        /// </summary>
+        private static bool KeyCouldAnswerSteam()
+        {
+            if (!DesktopControlsService.SteamAsksIn(GameSession.ActualForegroundWindow)) return false;
+            DebugLogger.Log("[Keys] a device button's key isn't typed: Steam asks something");
+            return true;
         }
 
         /// <summary>
@@ -1898,15 +1942,23 @@ namespace Scarlett
         /// </summary>
         private static bool InGameMenuNow => SettingsStore.Data.InGameMenu && DesktopModeRules.FullMenuAllowed(DesktopMode.Active);
 
+        /// <summary>A menu press over anything but a library game opens Quick access here and now (DesktopModeRules.QuickMenuOutside).</summary>
+        private static bool QuickMenuOutside => DesktopModeRules.QuickMenuOutside(DeviceProfile.IsLivingRoom, DesktopMode.Active);
+
         private void OnWidgetMenuRequested()
         {
-            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(quickMenuOutside: false);
+            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(QuickMenuOutside);
             else OnAllyButton(AllyButtons.CommandCenterPress);
         }
 
         private void ReturnLivingRoomHome()
         {
             if (_shuttingDown || !DeviceProfile.IsLivingRoom) return;
+            if (DesktopMode.Active)
+            {
+                _ = DesktopMode.ReturnAsync("home"); // hidden on the desktop: its window only shows once that ends
+                return;
+            }
             ShowShell("home");
             App.ForceForeground();
             HomeGameHold.WatchFocus();

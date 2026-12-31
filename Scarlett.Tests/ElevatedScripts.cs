@@ -3,6 +3,7 @@ using Scarlett.Services.Devices;
 using Scarlett.Services.Drivers;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
+using Scarlett.Services.WindowsUpdates;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -44,6 +45,13 @@ namespace Scarlett.Tests
                     yield return new("ArmouryCrateScripts.cs", $"Armoury Crate {(on ? "on" : "off")}, {name}", ArmouryCrateScripts.ChangeScript(on, slot));
                     yield return new("LegionScripts.cs", $"Legion Space {(on ? "on" : "off")}, {name}", LegionScripts.ChangeScript(on, User, LegionHelper, "", slot, fullFanOff: on));
                 }
+            foreach (var (name, services, widget) in new[] { ("Armoury Crate", ArmouryCrateScripts.Services, ArmouryCrateScripts.ArmouryCrateWidget), ("Legion Space", LegionScripts.Services, (string?)null) })
+            {
+                string giveBack = MakerReturnScripts.ReturnScript(services, "Scarlett", Widget, widget);
+                yield return new("MakerReturnScripts.cs", $"{name}'s return, set up", Without(MakerReturnScripts.AddScript(services, "Scarlett", Widget, widget), giveBack));
+                yield return new("MakerReturnScripts.cs", $"{name}'s return, after an uninstall", giveBack);
+            }
+            yield return new("MakerReturnScripts.cs", "the return taken away", MakerReturnScripts.RemoveScript);
             foreach (var model in LegionModel.Models)
                 yield return new("LegionScripts.cs", $"the helper on the {model.Name}", LegionScripts.HelperScript(new LegionScripts.HelperSettings(
                     LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, model.MaxWatts, model.FanCurveFloor)));
@@ -70,6 +78,8 @@ namespace Scarlett.Tests
                 Offer(DriverSource.WindowsUpdate, null) with { Package = Offer(DriverSource.WindowsUpdate, null).Package with { UpdateId = Run.ToString() } }, null) }, Run, null)!);
             yield return new("DriverScripts.cs", "a driver put back", DriverPutBack);
             yield return new("DriverScripts.Repair.cs", "a graphics driver repaired", DriverRepair(@"C:\Drivers\a.exe", new string('A', 64), @"C:\Drivers\hold.txt"));
+
+            yield return new("WindowsUpdateScripts.cs", "two Windows updates", WindowsUpdateScripts.Install(new[] { Run.ToString(), Guid.Empty.ToString() }, Run, @"C:\Drivers\hold.txt", 4321)!);
 
             const string assets = @"C:\Program Files\WindowsApps\Scarlett_1.0.0.0_x64__abc\Assets\VirtualDisplay";
             string body = PanelOffSetupScript.SetupBody(assets, User, 1920, 1080)!;

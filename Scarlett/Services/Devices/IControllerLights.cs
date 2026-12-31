@@ -26,10 +26,15 @@ namespace Scarlett.Services.Devices
         void Forget();
         /// <summary>
         /// Where the controller keeps apart whether the lights are lit while asleep, at boot and shut down (the Ally's
-        /// power-state mask), sends that for this lighting: lit then too unless it is off. Sent before the look, on
+        /// power-state mask), sends that for this lighting (null: Scarlett leaves the look alone): lit then too unless it is
+        /// off or the user wants the lights dark asleep (StickLightsDarkAsleep). Sent before the look, on
         /// every write and whichever way the look goes (the controller or Windows Dynamic Lighting); the download-mode
         /// dark doesn't change it. Nothing where the controller has no such setting. Blocks and logs as <see cref="Send"/>.
         /// </summary>
-        void SendLitStates(StickLighting lighting, string why) { }
+        void SendLitStates(StickLighting? lighting, string why) { }
+        /// <summary>The controller has that setting (Settings offers Lights while asleep).</summary>
+        bool HasLitStates => false;
+        /// <summary>The same lights for Match the screen in games, or null where they can't change that often.</summary>
+        IScreenLights? ForScreen => null;
     }
 }

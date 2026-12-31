@@ -48,6 +48,8 @@ namespace Scarlett.Services
             if (!Enum.IsDefined(s.TurnAxis)) s.TurnAxis = GyroTurnAxis.Yaw;
             if (!Enum.IsDefined(s.WithStick)) s.WithStick = GyroStickMode.Pause;
             if (!Enum.IsDefined(s.Target)) s.Target = GyroTarget.RightStick;
+            if (!Enum.IsDefined(s.Source)) s.Source = GyroSource.Automatic;
+            if (!Enum.IsDefined(s.StickController)) s.StickController = GyroStickController.Right;
             return s;
         }
 
@@ -81,9 +83,16 @@ namespace Scarlett.Services
         /// <summary>Whether these settings go to the right stick on this device (else mouse, as on a device whose controller can't).</summary>
         public static bool UsesStick(GyroSettings settings, bool controllerCan) => controllerCan && settings.Target == GyroTarget.RightStick;
 
-        /// <summary>What the controller is asked for, from gyro aiming's settings.</summary>
-        public static Devices.GyroStickWanted StickWanted(GyroSettings settings) =>
-            new(settings.HoldButton, settings.Sensitivity, settings.InvertHorizontal);
+        /// <summary>
+        /// What the controller is asked for, from gyro aiming's settings. The right controller's motion unless the choice
+        /// between the two is offered (<paramref name="sourceChoice"/>: ExperimentalFeature.GyroSource) and says left.
+        /// </summary>
+        public static Devices.GyroStickWanted StickWanted(GyroSettings settings, bool sourceChoice = false) =>
+            new(settings.HoldButton, settings.Sensitivity, settings.InvertHorizontal,
+                sourceChoice && settings.StickController == GyroStickController.Left);
+
+        /// <summary>Whose motion gyro as mouse follows: the tablet's wherever the choice isn't offered.</summary>
+        public static GyroSource SourceFor(GyroSettings settings, bool sourceChoice) => sourceChoice ? settings.Source : GyroSource.Tablet;
 
         /// <summary>Whether "When" needs to know which buttons are held (anything but Always).</summary>
         public static bool NeedsButtons(GyroSettings settings) => settings.HoldButton != GamepadInputId.Nothing;
@@ -167,6 +176,18 @@ namespace Scarlett.Services
         /// <summary>Seconds without a new reading after which the view stops (five missed readings at 100 a second).</summary>
         public const double StaleAfter = 0.05;
 
+        /// <summary>
+        /// The same with <see cref="Quicker"/>: a Legion Go 2's tablet reports every 21 ms with gaps of up to 47 ms seen, so
+        /// 50 ms is close to stopping the view in the middle of a turn.
+        /// </summary>
+        public const double QuickerStaleAfter = 0.08;
+
+        /// <summary>
+        /// ExperimentalFeature.QuickerGyro: fast turns aren't smoothed (<see cref="GyroSmoother.TimeConstantAt"/>) and a late
+        /// reading is bridged for longer.
+        /// </summary>
+        public bool Quicker { get; set; }
+
         private readonly GyroSmoother _smoother = new();
         private readonly GyroMotion _motion = new();
         private double _last = double.NaN;
@@ -199,7 +220,7 @@ namespace Scarlett.Services
             double seconds = now - _last;
             _last = now;
 
-            if (sample is not { } v || now - v.At > StaleAfter)
+            if (sample is not { } v || now - v.At > (Quicker ? QuickerStaleAfter : StaleAfter))
             {
                 Stale = true;
                 _smoother.Reset();
@@ -209,7 +230,7 @@ namespace Scarlett.Services
             Stale = false;
             if (!double.IsFinite(v.X) || !double.IsFinite(v.Y) || !double.IsFinite(v.Z)) return (0, 0);
 
-            var (x, y, z) = _smoother.Next(v.X, v.Y, v.Z, seconds);
+            var (x, y, z) = _smoother.Next(v.X, v.Y, v.Z, seconds, Quicker);
             if (!(strength > 0))
             {
                 // Paused: what would have moved is dropped, not saved up for later.
@@ -230,12 +251,22 @@ namespace Scarlett.Services
         /// <summary>Seconds.</summary>
         public const double TimeConstant = 0.003;
 
+        /// <summary>Degrees a second: up to the first the smoothing is whole, from the second on there is none.</summary>
+        public const double FineUpTo = 30, FastFrom = 90;
+
+        /// <summary>
+        /// The time constant for a turning speed, less the faster it is: noise and steps show while aiming finely, and in
+        /// a fast turn only the delay does.
+        /// </summary>
+        public static double TimeConstantAt(double degreesPerSecond) =>
+            TimeConstant * (1 - Math.Clamp((degreesPerSecond - FineUpTo) / (FastFrom - FineUpTo), 0, 1));
+
         private double _x, _y, _z;
         private bool _primed;
 
         public void Reset() => _primed = false;
 
-        public (double X, double Y, double Z) Next(double x, double y, double z, double seconds)
+        public (double X, double Y, double Z) Next(double x, double y, double z, double seconds, bool lessWhenFast = false)
         {
             if (!_primed)
             {
@@ -245,7 +276,9 @@ namespace Scarlett.Services
             }
             if (seconds > 0)
             {
-                double a = 1 - Math.Exp(-seconds / TimeConstant);
+                // The faster of before and now, so a fast turn stops as promptly as it starts.
+                double constant = lessWhenFast ? TimeConstantAt(Math.Sqrt(Math.Max(x * x + y * y + z * z, _x * _x + _y * _y + _z * _z))) : TimeConstant;
+                double a = constant > 0 ? 1 - Math.Exp(-seconds / constant) : 1;
                 _x += (x - _x) * a;
                 _y += (y - _y) * a;
                 _z += (z - _z) * a;

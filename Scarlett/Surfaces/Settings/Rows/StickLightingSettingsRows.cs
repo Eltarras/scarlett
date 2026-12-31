@@ -1,10 +1,12 @@
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.ScreenLights;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -29,8 +31,13 @@ namespace Scarlett.Surfaces
         /// <summary>The stick lighting rows show (and with them the Lights heading): the device's lights are ones Scarlett can set.</summary>
         internal static bool HasLights => Services.Devices.Handheld.Current.Lighting?.Supported == true;
 
+        // Different lights on battery: whose lights the rows change (null: the power source's now, until one is picked).
+        private bool? _batteryRows;
+        private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
+
         /// <summary>
-        /// On, brightness, colour and effect. Every change saves and is written at once; nothing is written before the
+        /// On, brightness, colour and effect. With different lights on battery the same rows change either set, picked in
+        /// a row above them. Every change saves and is written at once; nothing is written before the
         /// first change. Blocked, with who has them, while another app sets the lights. On a controller that is a
         /// Windows Dynamic Lighting device, also the way to the lights and the state of Windows Dynamic Lighting.
         /// </summary>
@@ -38,13 +45,14 @@ namespace Scarlett.Surfaces
         {
             if (!HasLights) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
+            bool battery = d.SeparateBatteryLights && (_batteryRows ?? AllyLighting.OnBattery);
             // What the rows show before the first change: the defaults, which are what the first change starts from.
-            StickLighting Shown() => d.StickLighting ?? new StickLighting();
+            StickLighting Shown() => LightsBySource.Rings(d, battery) ?? new StickLighting();
             void Change(Action<StickLighting> change)
             {
                 var next = Shown().Copy();
                 change(next);
-                d.StickLighting = next;
+                LightsBySource.SetRings(d, battery, next);
                 SettingsStore.Save();
                 AllyLighting.Changed();
             }
@@ -107,20 +115,88 @@ namespace Scarlett.Surfaces
                 xboxButton.Add(new PadRow { Label = L10n.Get("XboxButtonLight"), Glyph = "\uE7FC",
                     Detail = L10n.Get("XboxButtonLightDescription"),
                     Blocked = StickLightingBlocked,
-                    IsOn = () => XboxButtonLight.On,
+                    IsOn = () => LightsBySource.XboxButton(d, battery),
                     Adjust = _ =>
                     {
-                        d.XboxButtonLight = !XboxButtonLight.On;
+                        LightsBySource.SetXboxButton(d, battery, !LightsBySource.XboxButton(d, battery));
                         SettingsStore.Save();
                         XboxButtonLight.Changed();
+                    } });
+            var asleep = new List<PadRow>();
+            if (AllyLighting.AsleepSupported)
+                // One for battery and plugged in: the controller keeps it by itself while the device sleeps.
+                asleep.Add(new PadRow { Label = L10n.Get("LightsWhileAsleep"), Glyph = "\uE708",
+                    Detail = L10n.Get("LightsWhileAsleepDescription"),
+                    Blocked = StickLightingBlocked,
+                    Note = () => d.StickLightsDarkAsleep || Shown().On ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("StickLighting")),
+                    IsOn = () => !d.StickLightsDarkAsleep,
+                    Adjust = _ =>
+                    {
+                        d.StickLightsDarkAsleep = !d.StickLightsDarkAsleep;
+                        SettingsStore.Save();
+                        AllyLighting.Changed();
+                    } });
+            var screen = new List<PadRow>();
+            if (AllyLighting.ForScreen is { } forScreen && ExperimentalFeatures.IsOn(ExperimentalFeature.StickLightsMatchScreen))
+            {
+                // Only on the controller: Windows Dynamic Lighting hands the lights to one app at a time, and in a game that isn't Scarlett.
+                string? ScreenBlocked() => StickLightingBlocked()
+                    ?? (AllyLighting.WritePath == StickLightingPath.LampArray ? L10n.Format("StickLightsScreenNeeds0", L10n.Get("StickLightingWay"), L10n.Get("StickLightingWayController")) : null);
+                screen.Add(new PadRow { Label = L10n.Get("StickLightsScreen"), Glyph = "\uE7F4", Indent = true,
+                    Detail = L10n.Get("StickLightsScreenDescription"),
+                    Blocked = ScreenBlocked,
+                    Note = () => OffNote() ?? (d.StickLightsScreenTrouble && !Shown().MatchScreen ? L10n.Get("StickLightsScreenTrouble") : null),
+                    IsOn = () => Shown().MatchScreen,
+                    Adjust = _ =>
+                    {
+                        d.StickLightsScreenTrouble = false;
+                        Change(lighting => lighting.MatchScreen = !lighting.MatchScreen);
+                        if (forScreen.SidesApart) Settings.Rebuild(); // the row below comes and goes with it
+                    } });
+                if (forScreen.SidesApart && Shown().MatchScreen)
+                    screen.Add(new PadRow { Label = L10n.Get("StickLightsSides"), Glyph = "\uE8AB", Indent = true,
+                        Detail = L10n.Get("StickLightsSidesDescription"),
+                        Blocked = ScreenBlocked, Note = OffNote,
+                        Options = new[] { L10n.Get("StickLightsSidesApart"), L10n.Get("StickLightsSidesOne") },
+                        Selected = () => Shown().ScreenOneColour ? 1 : 0,
+                        Choose = i => Change(lighting => lighting.ScreenOneColour = i == 1) });
+            }
+            List<PadRow> bySource =
+            [
+                new() { Label = L10n.Get("DifferentLightsOnBattery"), Glyph = "\uE83F",
+                    Detail = L10n.Get("DifferentLightsOnBatteryDescription"),
+                    Blocked = StickLightingBlocked,
+                    IsOn = () => d.SeparateBatteryLights,
+                    Adjust = _ =>
+                    {
+                        LightsBySource.Separate(d, !d.SeparateBatteryLights);
+                        _batteryRows = null;
+                        SettingsStore.Save();
+                        // Off again on battery: the lights go back to the one set.
+                        if (XboxButtonLight.Supported) XboxButtonLight.Changed();
+                        else if (d.StickLighting != null) AllyLighting.Changed();
+                        Settings.Rebuild(); // the row below comes and goes with it
+                    } },
+            ];
+            if (d.SeparateBatteryLights)
+                bySource.Add(new() { Label = L10n.Get("LightsFor"), Glyph = "\uE945", Indent = true,
+                    Detail = L10n.Get("LightsForDescription"),
+                    Blocked = StickLightingBlocked,
+                    Options = new[] { L10n.Get("PluggedIn"), L10n.Get("OnBattery") },
+                    Selected = () => battery ? 1 : 0,
+                    Choose = i =>
+                    {
+                        _batteryRows = i == 1;
+                        Settings.Rebuild(); // the rows below are the other set's
                     } });
             return
             [
                 PadRow.Section(L10n.Get("Lights")),
+                .. bySource,
                 new() { Label = L10n.Get("StickLighting"), Glyph = "\uEA80",
                     Detail = L10n.Get("StickLightingDescription"),
                     Blocked = StickLightingBlocked,
-                    Note = () => d.StickLighting == null ? L10n.Get("StickLightingNotSetYet")
+                    Note = () => LightsBySource.Rings(d, battery) == null ? L10n.Get("StickLightingNotSetYet")
                         : Services.Devices.Handheld.Current.Lighting?.NoteKey is string note ? L10n.Get(note) : null,
                     IsOn = () => Shown().On,
                     Adjust = _ => Change(lighting => lighting.On = !lighting.On),
@@ -168,10 +244,36 @@ namespace Scarlett.Surfaces
                     Choose = i => Change(lighting => lighting.Effect = effects[i].Id),
                     Preview = () => StickLightingPicture(Shown()),
                     PreviewOption = i => { var lighting = Shown().Copy(); lighting.Effect = effects[i].Id; return StickLightingPicture(lighting); } },
+                .. screen,
+                .. asleep,
                 .. dynamicLighting,
                 .. xboxButton,
+                .. StickLightsTests.Offered && ExperimentalFeatures.IsOn(ExperimentalFeature.StickLightsMatchScreen) ? TestRows() : [],
             ];
         }
+
+        /// <summary>
+        /// The two tests of Match the screen in games (StickLightsTests), for whoever put the file there that shows them.
+        /// Not for players, so not translated.
+        /// </summary>
+        private PadRow[] TestRows() =>
+        [
+            new() { Label = "Test 1: lights and buttons (1 minute)", Glyph = "\uE9D9",
+                Detail = "Press A, then hold the right trigger down and turn the right stick in circles until the lights are back to normal. "
+                    + "After 10 seconds the lights glide between red and blue, after 30 between green and blue, after 40 between red and blue again. Note any of these that doesn't happen.",
+                Note = () => StickLightsButtonsTest.Running ? "Running: hold the right trigger and turn the right stick" : StickLightsButtonsTest.Result,
+                Invoke = () =>
+                {
+                    StickLightsButtonsTest.Run(() => _dispatcher.TryEnqueue(Settings.Refresh));
+                    Settings.Refresh();
+                } },
+            new() { Label = "Test 2: cost in a game (10 minutes)", Glyph = "\uE9D9",
+                Detail = "Switch on Match the screen in games, unplug the charger and set the power limit to 7 W. Switch this on, go into a game, "
+                    + "stand still where something moves, and touch nothing for 10 minutes. Then come back here for the result.",
+                Note = () => ScreenLightsService.CostTest is not { } test ? null : test.Armed ? "Go into a game now" : test.Result,
+                IsOn = () => ScreenLightsService.CostTest?.Armed == true,
+                Adjust = _ => ScreenLightsService.CostTest?.Arm(ScreenLightsService.CostTest?.Armed != true) },
+        ];
 
         /// <summary>
         /// Settings → System → Lights → Colour → Custom: three channel steppers for an exact colour, with the

@@ -1,5 +1,6 @@
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
+using Scarlett.Services.ScreenLights;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +20,8 @@ namespace Scarlett.Services
     /// and no other control app running. Otherwise they are left to that app.</item>
     /// <item>Written again when Scarlett gets the lights back, at start, after the chip resets (with the mapping) and after
     /// the device wakes, in case something changed them meanwhile; dark while download mode has the screen off.</item>
+    /// <item>With Different lights on battery on, written when the charger goes in or out too; every write takes the
+    /// look for the power source at that moment (<see cref="LightsBySource"/>).</item>
     /// </list>
     /// <para>The Xbox button's light on the X20 (<see cref="XboxButtonLight"/>) is sent at those same moments, from
     /// here. It doesn't wait for a lighting row to be changed: without Armoury Crate the button is dark until it is sent.</para>
@@ -52,6 +55,11 @@ namespace Scarlett.Services
         /// <summary>Windows' Dynamic Lighting switch as last read (for Settings; never read on the UI thread).</summary>
         private static volatile DynamicLightingValues? _switchSeen;
         private static Task? _detect;
+        /// <summary>The power source as last heard of: Windows also tells of a charger that got weaker or stronger.</summary>
+        private static volatile bool _onBattery;
+
+        /// <summary>On battery now: whose lights count (<see cref="LightsBySource"/>). Any thread.</summary>
+        public static bool OnBattery => PowerService.Source == PowerSource.Battery;
 
         /// <summary>This device's way to set the lights on its controller, or null where Scarlett can't set them.</summary>
         private static IControllerLights? Writer => Handheld.Current.Lighting?.Controller;
@@ -66,6 +74,52 @@ namespace Scarlett.Services
         public static bool BrightnessDims(string? effect) =>
             WritePath == StickLightingPath.LampArray ? StickLightingLamps.BrightnessDims(StickLightingPath.LampArray, effect)
             : Writer?.BrightnessDims(effect) ?? StickLightingLamps.BrightnessDims(StickLightingPath.Aura, effect);
+
+        /// <summary>The controller lights the sticks by itself while asleep, and can be told not to (Lights while asleep).</summary>
+        public static bool AsleepSupported => Writer is { Supported: true, HasLitStates: true };
+
+        /// <summary>This controller's lights for Match the screen in games, or null where they can't change that often.</summary>
+        internal static IScreenLights? ForScreen => Supported ? Writer?.ForScreen : null;
+
+        /// <summary>The lights show the screen's colours in a game (ScreenLights.ScreenLightsService): what the player chose isn't written then.</summary>
+        private static volatile bool _screenShows;
+
+        /// <summary>Download mode has the screen and the lights off.</summary>
+        internal static bool Dark => _dark;
+
+        /// <summary>What the player chose was asked for while the screen's colours show (a wake, a controller reset): they are due again instead. Any thread.</summary>
+        internal static event Action? ScreenColoursDue;
+
+        /// <summary>
+        /// From now until <see cref="ScreenEnds"/> the lights are the screen's. Everything it writes goes through
+        /// <see cref="WriteScreen"/>.
+        /// </summary>
+        internal static void ScreenBegins()
+        {
+            lock (_gate) _screenShows = true;
+        }
+
+        /// <summary>
+        /// A change of the lights to the screen's colours, never in the middle of another write and never after the lights
+        /// went dark or to another app. Left out (Busy) rather than waiting its turn.
+        /// </summary>
+        internal static LightWrite WriteScreen(Func<LightWrite> write)
+        {
+            if (!Monitor.TryEnter(_gate)) return LightWrite.Busy;
+            try { return _screenShows && !_dark && _mayWrite ? write() : LightWrite.Busy; }
+            finally { Monitor.Exit(_gate); }
+        }
+
+        /// <summary>The lights go back to what the player chose. Blocks for a few milliseconds.</summary>
+        internal static void ScreenEnds(string why)
+        {
+            lock (_gate) _screenShows = false;
+            // As a change of the player's: written also when the same look went out a moment ago.
+            WriteNow(why, user: true, verify: false);
+        }
+
+        /// <summary>Something for the rings to write: a look the user set, or when they are lit (also to undo that).</summary>
+        private static bool RingsWanted => SettingsStore.Data is var d && (d.StickLighting != null || d.StickLightsDarkAsleep || d.StickLightsAwakeOnly);
 
         /// <summary>
         /// Who has the lights instead of Scarlett, or null when Scarlett may set them. InControl: that app has the device
@@ -111,6 +165,8 @@ namespace Scarlett.Services
             _started = true;
             _mayWrite = HeldBy() == null;
             PowerService.ControlStatusChanged += OnControlStatusChanged;
+            _onBattery = OnBattery;
+            Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) => OnPowerSourceChanged();
             AllyLampArray.Regained += () => Reapply("Windows gave Scarlett the lamps again");
             // Only looks for the device (and reads Windows' switch): nothing is asked of Windows before the user set the lights.
             _ = DetectPath();
@@ -141,7 +197,7 @@ namespace Scarlett.Services
         public static void Reapply(string why, int delayMs = 0, bool lookFirst = false)
         {
             // The Xbox button's light is written at the same moments, whether or not the rings were ever set.
-            if (!Supported || (SettingsStore.Data.StickLighting == null && !XboxButtonLight.Supported)) return;
+            if (!Supported || (!RingsWanted && !XboxButtonLight.Supported)) return;
             _ = Task.Run(async () =>
             {
                 if (delayMs > 0) await Task.Delay(delayMs);
@@ -168,6 +224,15 @@ namespace Scarlett.Services
             XboxButtonLight.SetDark(dark);
             // No look at Windows afterwards: the controller is about to be switched off, or has just come back.
             WriteNow(dark ? "dark with the screen" : "back on with the screen", user: false, verify: false);
+        }
+
+        /// <summary>The charger went in or out: the lights for that source, when it has its own.</summary>
+        private static void OnPowerSourceChanged()
+        {
+            bool battery = OnBattery;
+            if (battery == _onBattery) return;
+            _onBattery = battery;
+            if (SettingsStore.Data.SeparateBatteryLights) Reapply(battery ? "now on battery" : "now plugged in");
         }
 
         private static void OnControlStatusChanged()
@@ -225,7 +290,7 @@ namespace Scarlett.Services
             try
             {
                 // Every write of the rings comes here, from a wake or a controller reset too: none on a safe start (SafeStart).
-                if (!Supported || SettingsStore.Data.StickLighting == null || SafeStart.Active) return;
+                if (!Supported || !RingsWanted || SafeStart.Active) return;
                 if (_path == StickLightingPath.Unknown) DetectPath().GetAwaiter().GetResult();
                 var holder = HeldBy();
                 // Windows' switch first: whatever Scarlett turned off goes back once it no longer sets the lights directly.
@@ -238,7 +303,7 @@ namespace Scarlett.Services
                 }
                 var path = WritePath;
                 // On the controller, on a Dynamic Lighting device: Windows lets go first, so the chip takes Aura.
-                bool direct = Mode == StickLightingMode.Controller && path == StickLightingPath.Aura && DynamicLightingDevice;
+                bool direct = SettingsStore.Data.StickLighting != null && Mode == StickLightingMode.Controller && path == StickLightingPath.Aura && DynamicLightingDevice;
                 bool switched = false;
                 if (direct)
                 {
@@ -248,11 +313,17 @@ namespace Scarlett.Services
                 lock (_gate)
                 {
                     // Read under the lock: of two quick changes, the one written last is always the latest setting.
-                    if (SettingsStore.Data.StickLighting?.Copy() is not { } lighting) return;
+                    var wanted = LightsBySource.Rings(SettingsStore.Data, OnBattery)?.Copy();
                     // When the lights are lit besides while awake (the Ally's sleep lighting), before the look as Armoury
                     // Crate sends it. Whichever way the look goes: the chip lights the rings asleep by its own setting,
                     // even while Windows Dynamic Lighting has them awake, so "off" there needs it too.
-                    Writer?.SendLitStates(lighting, why);
+                    Writer?.SendLitStates(wanted, why);
+                    if (wanted is not { } lighting) return; // only when they are lit was set: the look stays as it is
+                    if (_screenShows && !_dark)
+                    {
+                        ScreenColoursDue?.Invoke();
+                        return;
+                    }
                     if (path == StickLightingPath.LampArray)
                     {
                         if (AllyLampArray.Show(StickLightingLamps.LookFor(lighting, _dark), why)) return;

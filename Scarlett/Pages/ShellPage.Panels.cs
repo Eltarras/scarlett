@@ -6,6 +6,7 @@ using Scarlett.Surfaces;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Pages
 {
@@ -35,7 +36,7 @@ namespace Scarlett.Pages
         private void OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open)
         {
             var grid = new CoverGrid { WidensWithScreen = true }; // a full-screen panel
-            grid.SetColumns(6, 150, 232);
+            grid.SetCoverColumns(6);
             grid.SetItems(items, L10n.Get("NothingHere"));
             var panel = new PadPanel(PanelSide.Full, eyebrow, title);
             // Give the scroll viewer the space between the header and the footer.
@@ -78,25 +79,38 @@ namespace Scarlett.Pages
 
         private void CloseAllPanels() => _panels.CloseAll();
 
-        private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null)
+        /// <param name="other">A second way to say yes, between the two.</param>
+        private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null, (string Label, Action Run)? other = null)
         {
             // Every question here comes before something that can't be undone (closing, removing, uninstalling, leaving
             // Scarlett): a theme preview doesn't ask it (docs/theme-packages.md, section 4).
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(side, title ?? L10n.Get("AreYouSure"), question, 360, settingsRows: inSettings);
-            p.List.SetRows(new[]
+            PadRow Yes(string label, Action run) => new()
             {
-                new PadRow { Label = yes, Glyph = "", Invoke = () =>
-                    {
-                        if (inSettings) p.Back?.Invoke();
-                        else CloseAllPanels();
-                        action();
-                    } },
-                new PadRow { Label = no ?? L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() },
-            }, inSettings ? 1 : 0);
+                Label = label, Glyph = "", Invoke = () =>
+                {
+                    if (inSettings) p.Back?.Invoke();
+                    else CloseAllPanels();
+                    run();
+                },
+            };
+            var rows = new List<PadRow> { Yes(yes, action) };
+            if (other is { } second) rows.Add(Yes(second.Label, second.Run));
+            rows.Add(new PadRow { Label = no ?? L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() });
+            p.List.SetRows(rows, inSettings ? rows.Count - 1 : 0);
             p.List.HoldTaps();
             PushSettingsPage(p, L10n.Get("Confirm"), question);
+        }
+
+        /// <summary>Says something and offers what to do about it, the first one picked. B leaves it at that.</summary>
+        private void Offer(string title, string text, params (string Label, Action Do)[] choices)
+        {
+            var p = new PadPanel(PanelSide.Full, title, text, 360);
+            p.List.SetRows(choices.Select(c => new PadRow { Label = c.Label, Glyph = "", Invoke = () => { CloseAllPanels(); c.Do(); } }).ToArray());
+            p.List.HoldTaps();
+            _panels.Push(p);
         }
     }
 }

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using Scarlett.Services.ScreenLights;
 
 namespace Scarlett.Services
 {
@@ -17,8 +19,17 @@ namespace Scarlett.Services
         public string Colour { get; set; } = StickLightingReports.DefaultColour;
         /// <summary>An id from <see cref="StickLightingReports.Effects"/>.</summary>
         public string Effect { get; set; } = StickLightingReports.Static;
+        /// <summary>Match the screen in games: in them the lights take their colours from the picture (ScreenLights.ScreenLightsService).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool MatchScreen { get; set; }
+        /// <summary>With <see cref="MatchScreen"/>: both sticks in one colour, instead of each in that of its half of the picture.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ScreenOneColour { get; set; }
 
-        public StickLighting Copy() => new() { On = On, Brightness = Brightness, Colour = Colour, Effect = Effect };
+        public StickLighting Copy() => new()
+        {
+            On = On, Brightness = Brightness, Colour = Colour, Effect = Effect, MatchScreen = MatchScreen, ScreenOneColour = ScreenOneColour,
+        };
     }
 
     /// <summary>One colour of the short palette Settings offers.</summary>
@@ -56,7 +67,8 @@ namespace Scarlett.Services
     /// Crate's sleep lighting was switched off). So while the rings are off it is sent before their reports with them
     /// lit only while awake (the awake bit stays set: the look alone makes them dark then). Once they are on again it is
     /// sent once with them lit in every state (ASUS's default), to undo that, and otherwise left as the user or Armoury
-    /// Crate set it (<see cref="LitStatesNeedSending"/>). On the ROG Xbox Ally X20 its fifth bit is the
+    /// Crate set it (<see cref="LitStatesNeedSending"/>). Lights while asleep switched off in Settings asks for the same
+    /// with the rings on (<see cref="AwakeOnly"/>). On the ROG Xbox Ally X20 its fifth bit is the
     /// Xbox button's light, which the chip forgets when it restarts (it comes back from sleep dark) and Armoury Crate
     /// sends again each time: with Scarlett in control that is <see cref="XboxButtonLight"/>'s to send. Bits as G-Helper
     /// (ApplyAllyPower) and Handheld Daemon (rog_ally) send them on every Ally.</para>
@@ -221,22 +233,28 @@ namespace Scarlett.Services
         public const byte PowerBoot = 0x01, PowerAwake = 0x02, PowerSleep = 0x04, PowerShutdown = 0x08, PowerXboxButton = 0x10;
         /// <summary>The rings lit in every state: the low bits Armoury Crate was seen to send, with and without the Xbox button's.</summary>
         public const byte PowerRingsAlways = PowerBoot | PowerAwake | PowerSleep | PowerShutdown;
-        /// <summary>The rings lit only while awake: what is sent while they are set to off.</summary>
+        /// <summary>The rings lit only while awake: what is sent while they are set to off, or are to be dark asleep.</summary>
         public const byte PowerRingsAwakeOnly = PowerAwake;
 
         /// <summary>
+        /// Whether the rings are to be lit only while awake: set to off, or Lights while asleep switched off
+        /// (<paramref name="darkAsleep"/>), also before Scarlett ever set their look (<paramref name="lighting"/> null).
+        /// </summary>
+        public static bool AwakeOnly(StickLighting? lighting, bool darkAsleep) => darkAsleep || (lighting != null && IsOff(lighting));
+
+        /// <summary>
         /// Whether a write of the rings sends the power-state mask, whose rings' bits are then "only while awake" exactly
-        /// when <paramref name="ringsOff"/>. <paramref name="sentAwakeOnly"/>: Scarlett's last mask had them awake-only
+        /// when <paramref name="awakeOnly"/> (<see cref="AwakeOnly"/>). <paramref name="sentAwakeOnly"/>: Scarlett's last mask had them awake-only
         /// (saved: the chip can't be read). <paramref name="sentWithButton"/>: the mask was just sent with the X20's Xbox
         /// button bit, with the rings' bits as <paramref name="sentAwakeOnly"/> says.
         /// <list type="bullet">
-        /// <item>Off: sent each time, so a chip that forgot it (a restart, Armoury Crate) is dark asleep again; on the X20
+        /// <item>Awake-only: sent each time, so a chip that forgot it (a restart, Armoury Crate) is dark asleep again; on the X20
         /// only when it changes, as the button's mask already carried it.</item>
-        /// <item>On: sent only to undo Scarlett's own awake-only. Otherwise the user's or Armoury Crate's setting stays.</item>
+        /// <item>Otherwise: sent only to undo Scarlett's own awake-only. If there is none, the user's or Armoury Crate's setting stays.</item>
         /// </list>
         /// </summary>
-        public static bool LitStatesNeedSending(bool ringsOff, bool sentAwakeOnly, bool sentWithButton) =>
-            ringsOff != sentAwakeOnly || (ringsOff && !sentWithButton);
+        public static bool LitStatesNeedSending(bool awakeOnly, bool sentAwakeOnly, bool sentWithButton) =>
+            awakeOnly != sentAwakeOnly || (awakeOnly && !sentWithButton);
 
         /// <summary>
         /// The power-state mask. With the rings lit in every state and the Xbox button's light on or off it is
@@ -259,6 +277,53 @@ namespace Scarlett.Services
 
         public static byte[] Effect(Look look) =>
             Report(ReportId, CmdEffect, ZoneAll, look.Effect, look.R, look.G, look.B, look.Effect == 0x00 ? (byte)0 : SpeedNormal, 0x00);
+
+        // ── Match the screen in games (ScreenLights.ScreenLightsService) ──────────
+
+        /// <summary>
+        /// The rings' halves as the chip numbers them (Handheld Daemon's zones): 1 and 2 are the left ring's, 3 and 4 the
+        /// right one's. 0 is all of them.
+        /// </summary>
+        private static readonly byte[] LeftZones = { 1, 2 }, RightZones = { 3, 4 };
+
+        /// <summary>A steady colour for one zone. Never followed by "apply" here: nothing of a game's colours goes to the chip's memory.</summary>
+        public static byte[] ZoneColour(byte zone, LightBytes c) => Report(ReportId, CmdEffect, zone, 0x00, c.R, c.G, c.B, 0x00, 0x00);
+
+        /// <summary>Show what was sent. Whether the chip needs it after every colour isn't known; Handheld Daemon only sends it as it starts.</summary>
+        public static byte[] Set() => Report(ReportId, CmdSet);
+
+        /// <summary>
+        /// The reports that take the rings from the colours they show to others, as few as there are: none for a side that
+        /// stays, one when both become the same.
+        /// </summary>
+        public static IReadOnlyList<byte[]> ScreenChange((LightBytes Left, LightBytes Right)? shown, LightBytes left, LightBytes right)
+        {
+            var reports = new List<byte[]>(4);
+            bool leftChanges = shown?.Left != left, rightChanges = shown?.Right != right;
+            if (left == right && (leftChanges || rightChanges))
+            {
+                reports.Add(ZoneColour(ZoneAll, left));
+                return reports;
+            }
+            if (leftChanges) foreach (byte zone in LeftZones) reports.Add(ZoneColour(zone, left));
+            if (rightChanges) foreach (byte zone in RightZones) reports.Add(ZoneColour(zone, right));
+            return reports;
+        }
+
+        /// <summary>
+        /// The first colours of a game: like <see cref="Reports"/>, without "apply". The chip's own level goes to its maximum
+        /// after the colour, as the colours are dimmed already and a rainbow the player has set may have left it lower.
+        /// </summary>
+        public static IReadOnlyList<byte[]> ScreenStart(LightBytes left, LightBytes right)
+        {
+            var reports = new List<byte[]> { Greeting() };
+            reports.AddRange(ScreenChange(null, left, right));
+            reports.Add(Set());
+            reports.Add(Brightness(MaxLevel));
+            reports.Add(Greeting(AuraReportId));
+            reports.Add(Brightness(MaxLevel, AuraReportId));
+            return reports;
+        }
 
         private static byte[] Report(byte reportId, params byte[] body)
         {

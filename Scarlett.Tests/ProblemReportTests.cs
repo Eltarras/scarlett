@@ -152,6 +152,59 @@ namespace Scarlett.Tests
             Assert.EndsWith(" 3000\n", report.Text);
         }
 
+        [Fact]
+        public void The_whole_text_goes_in_the_report_and_its_start_in_the_post()
+        {
+            string said = "Pressing the library button in a game, " + string.Join(' ', Enumerable.Range(1, 100).Select(i => $"then step {i}")) + ", and it doesn't come back.";
+            var report = ProblemReport.Build(ProblemCategory.Other, said, Facts, ["[Test] a line"], Plain, DateTime.UtcNow);
+            Assert.Contains("In the player's words: " + said + "\n", report.Text);
+            Assert.Equal(said[..ProblemReport.MaxLineLength], report.Line);
+            using var sent = JsonDocument.Parse(report.ToJson("00112233445566778899aabbccddeeff"));
+            Assert.Equal(report.Line, sent.RootElement.GetProperty("line").GetString());
+            Assert.Equal(report.Text, sent.RootElement.GetProperty("report").GetString());
+        }
+
+        [Theory]
+        [InlineData(150)]  // in the post
+        [InlineData(190)]  // across the post's end
+        [InlineData(1500)] // only in the file
+        [InlineData(3990)] // across the end of what is kept
+        public void Personal_details_go_wherever_they_are_in_the_text(int at)
+        {
+            string filler = string.Concat(Enumerable.Repeat("so ", at / 3 + 1))[..at];
+            string said = filler + @" samwise@example.com, Samwise Gamgee on SAM-ALLY, C:\Users\samwise\x, token=abc123def, 76561198012345678 " + new string('n', 3000);
+            var report = ProblemReport.Build(ProblemCategory.Other, said, Facts, [], Plain, DateTime.UtcNow);
+            foreach (var secret in new[] { "samwise", "gamgee", "sam-ally", "example", "abc123", "7656119" })
+            {
+                Assert.DoesNotContain(secret, report.Text, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(secret, report.Line, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        [Fact]
+        public void A_long_text_is_cut_and_takes_its_room_from_the_log()
+        {
+            var log = Enumerable.Range(1, 3000).Select(i => $"[10:00:00.000] [Test] {new string('z', 400)} {i}").ToList();
+            var with = ProblemReport.Build(ProblemCategory.Other, new string('界', 200_000), Facts, log, Plain, DateTime.UtcNow);
+            var without = ProblemReport.Build(ProblemCategory.Other, null, Facts, log, Plain, DateTime.UtcNow);
+            string kept = new('界', ProblemReport.MaxSaidLength);
+            Assert.Contains("In the player's words: " + kept + "\n", with.Text);
+            Assert.DoesNotContain(kept + "界", with.Text);
+            Assert.Equal(ProblemReport.MaxLineLength, with.Line.Length);
+            Assert.True(Encoding.UTF8.GetByteCount(with.Text) <= Encoding.UTF8.GetByteCount(without.Text) + 500);
+            Assert.EndsWith(" 3000\n", with.Text);
+        }
+
+        [Fact]
+        public void The_post_never_gets_a_longer_line_than_the_service_takes()
+        {
+            // The marks are longer than a short name: scrubbed, a line cut to its length first grew past it, and the service refused it.
+            var scrubber = Scrubber(("bob", "<user>"));
+            var report = ProblemReport.Build(ProblemCategory.Other, string.Concat(Enumerable.Repeat("bob ", 60)), Facts, [], scrubber, DateTime.UtcNow);
+            Assert.True(report.Line.Length <= ProblemReport.MaxLineLength);
+            Assert.StartsWith("<user> <user>", report.Line);
+        }
+
         // ── The report ───────────────────────────────────────────────
 
         [Fact]
@@ -182,10 +235,11 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void The_line_is_cut_to_its_length_and_nothing_added_says_so()
+        public void The_post_gets_the_start_of_the_text_and_nothing_added_says_so()
         {
             var report = ProblemReport.Build(ProblemCategory.Other, new string('a', 500), Facts, [], Plain, DateTime.UtcNow);
             Assert.Equal(ProblemReport.MaxLineLength, report.Line.Length);
+            Assert.Contains("In the player's words: " + new string('a', 500) + "\n", report.Text);
             var empty = ProblemReport.Build(ProblemCategory.Other, "   ", Facts, [], Plain, DateTime.UtcNow);
             Assert.Equal("", empty.Line);
             Assert.Contains("In the player's words: (nothing added)\n", empty.Text);

@@ -14,7 +14,8 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// The performance overlay: a click-through, always-on-top layered window drawn over games.
-    /// Styles: minimal, row, compact, full (set from the Command Center widget). Hidden while Scarlett itself is in front.
+    /// Styles: minimal, row, compact, full (set from the Command Center widget). Hidden while Scarlett itself is in front,
+    /// and outside games unless the player wants it everywhere (<see cref="OverlayGameRules"/>).
     /// Runs on its own thread with a Win32 message loop; checks four times a second, and repaints only when what the
     /// pill shows has changed — a layered window keeps its surface, so an unchanged tick costs nothing on screen.
     /// </summary>
@@ -44,18 +45,8 @@ namespace Scarlett.Services
         public static readonly (string Id, string Key)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         public static readonly (string Id, string Key)[] Positions = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
         public static readonly (string Id, string Key)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
-        /// <summary>
-        /// Everything an overlay can show. "temp" adds temperatures to CPU and GPU, "clock" the CPU's clock speed;
-        /// "frametime" is a graph (FrameTimeGraph), drawn by Compact and Full only (<see cref="ItemOffered"/>). Items
-        /// added after a player's Full list was first saved are put in it once (OverlayItemRules.AddedToFull).
-        /// </summary>
-        public static readonly (string Id, string Key)[] Catalog =
-        {
-            ("fps", "Fps"), (FrameTimeGraph.ItemId, "FrameTimeGraph"), ("framelimit", "FrameRateLimit"), ("preset", "GamePreset"),
-            ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("clock", "OverlayClockSpeed"),
-            ("power", "OverlayPowerLimit"), ("apu", "ApuPower"), ("draw", "TotalDraw"),
-            ("ram", "Ram"), ("vram", "VideoMemory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "OverlayFrozenGames"),
-        };
+        /// <summary>Everything an overlay can show (OverlayItemRules.Catalog).</summary>
+        public static readonly (string Id, string Key)[] Catalog = OverlayItemRules.Catalog;
 
         public static string Label(this (string Id, string Key)[] list, string id)
         {
@@ -69,13 +60,7 @@ namespace Scarlett.Services
         {
             var d = SettingsStore.Data;
             if (d.OverlayStyleItems.Count == 0)
-            {
-                d.OverlayStyleItems["minimal"] = new() { "fps" };
-                d.OverlayStyleItems["row"] = new(d.OverlayItems);
-                d.OverlayStyleItems["compact"] = new(d.OverlayItems);
-                // Everything but the frame time graph, which is off until chosen.
-                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).Where(id => id != FrameTimeGraph.ItemId).ToList();
-            }
+                foreach (var (each, shows) in OverlayItemRules.AtFirst(d.OverlayItems)) d.OverlayStyleItems[each] = shows;
             if (!d.OverlayStyleItems.TryGetValue(style, out var items)) d.OverlayStyleItems[style] = items = new() { "fps" };
             return items;
         }
@@ -96,7 +81,7 @@ namespace Scarlett.Services
             if (!items.Remove(item)) items.Add(item);
             SettingsStore.Data.OverlayStyleItems[style] = Catalog.Select(c => c.Id).Where(items.Contains).ToList();
             SettingsStore.Save();
-            Changed();
+            Chosen();
         }
 
         public static void Start()
@@ -108,8 +93,8 @@ namespace Scarlett.Services
                 SettingsStore.Data.OverlayFpsAdded = true;
                 SettingsStore.Save();
             }
-            // Full shows everything: the items added since a player's Full list was saved are put in it, once (taken
-            // out again later, they stay out). A list not saved yet is seeded with the whole catalogue anyway.
+            // Full shows everything but what is off until chosen: the items added since a player's Full list was saved are
+            // put in it, once (taken out again later, they stay out). A list not saved yet is seeded with them anyway.
             if (!SettingsStore.Data.OverlayFullItemsAdded)
             {
                 var d = SettingsStore.Data;
@@ -171,6 +156,20 @@ namespace Scarlett.Services
             Changed();
         }
 
+        // Until when the overlay shows outside a game too (Environment.TickCount64), after a change made there.
+        private static long _previewUntil;
+
+        /// <summary>
+        /// The overlay's style, position, size or items were changed in Quick access or the widget: redraw now, and show it for a
+        /// moment even outside a game, where the change could not be seen otherwise. Not from Scarlett's own screens, which
+        /// it never shows over.
+        /// </summary>
+        public static void Chosen()
+        {
+            if (!ScarlettInFront()) Volatile.Write(ref _previewUntil, Environment.TickCount64 + OverlayGameRules.PreviewMs);
+            Changed();
+        }
+
         /// <summary>Settings changed: redraw now instead of on the next tick.</summary>
         public static void Changed()
         {
@@ -205,6 +204,8 @@ namespace Scarlett.Services
                 {
                     if (msg == WM_TIMER) { Tick(); return IntPtr.Zero; }
                     if (msg == WM_APP_REDRAW) { Tick(force: true); return IntPtr.Zero; }
+                    // Windows' time format may have changed; the next tick shows it.
+                    if (msg == 0x001A /*WM_SETTINGCHANGE*/) OverlayExtras.WindowsSettingsChanged();
                     if (msg == WM_APP_DISPLAY)
                     {
                         // Registering again makes Windows say the current state straight away.
@@ -222,8 +223,15 @@ namespace Scarlett.Services
                         GamepadRestart.CheckLeftOff("devices changed");
                         return (IntPtr)1;
                     }
+                    if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0004 /*PBT_APMSUSPEND*/)
+                    {
+                        // Onto the drive at once: should the device never come back, this says how far Windows got.
+                        DebugLogger.LogToDisk("[Power] Windows says it is suspending the device now");
+                        return (IntPtr)1;
+                    }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
+                        DebugLogger.Log("[Power] Windows says the device is back");
                         QuickResume.OnSystemWake();
                         PadArrivals.Current.Woke(Environment.TickCount64);
                         ExternalControllerSwitch.OnSystemWake();
@@ -307,7 +315,8 @@ namespace Scarlett.Services
                 FrameLimiter.GameLimiter.Look();
                 // Not over a sleep screen: a click or touch on it takes Scarlett out of the foreground, and the overlay then
                 // lit up download mode's dark screen (a Legion Go 2, where the dark screen is all that turns the panel off).
-                bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active;
+                bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active
+                    && (!d.OverlayOnlyInGames || Playing() || Environment.TickCount64 < Volatile.Read(ref _previewUntil));
                 if (!want)
                 {
                     if (_shown) { ShowWindow(_hwnd, 0 /*SW_HIDE*/); _shown = false; }
@@ -351,6 +360,50 @@ namespace Scarlett.Services
             if (fg == IntPtr.Zero) return false;
             GetWindowThreadProcessId(fg, out uint pid);
             return pid == (uint)Environment.ProcessId;
+        }
+
+        // ── Is a game being played ──────────────────────────────────────
+        // The overlay's thread only.
+
+        // The window of the game played last (zero: none, or it was left), and whose program was last looked up in the library.
+        private static IntPtr _gameWindow;
+        private static int _lookedUpPid;
+        private static long _lookedUpAt;
+        private static Game? _lookedUp;
+
+        /// <summary>
+        /// Whether a game is being played: one in front, or one still in view under Game Bar, Start or Alt + Tab, or beside
+        /// what is in front on another screen (<see cref="OverlayGameRules"/>). Not asked while Scarlett is in front.
+        /// </summary>
+        private static bool Playing()
+        {
+            var window = GameSession.PlayerForeground;
+            var facts = DesktopControlsService.WindowFacts(window);
+            var entry = LibraryEntry(facts.ProcessId);
+            var front = OverlayGameRules.For(facts with { KnownGame = OverlayGameRules.PlayedName(entry, entry != null && Streaming.StreamSession.IsStream(entry)) },
+                entry is { IsApp: true });
+            bool up = _gameWindow != IntPtr.Zero && IsWindowVisible(_gameWindow) && !IsIconic(_gameWindow);
+            bool otherScreen = up && MonitorFromWindow(window, 2 /*NEAREST*/) != MonitorFromWindow(_gameWindow, 2);
+            bool playing = OverlayGameRules.Playing(front, up, otherScreen);
+            var game = front == OverlayFront.Game ? window : playing ? _gameWindow : IntPtr.Zero;
+            if ((game != IntPtr.Zero) != (_gameWindow != IntPtr.Zero))
+                DebugLogger.Log($"[Overlay] {(playing ? "in a game" : "no game")}: {DesktopMap.AppName(facts.ProgramPath) ?? "nothing readable"} in front"
+                    + $" [{facts.WindowClass}]{(facts.FullScreen ? ", full screen" : "")}{(entry != null ? ", in the library" : "")}");
+            _gameWindow = game;
+            return playing;
+        }
+
+        /// <summary>
+        /// The library's game or app a process belongs to. Asked four times a second, so it is looked up when the process
+        /// changes, and while it is none again every few seconds (a game may be added while it runs).
+        /// </summary>
+        private static Game? LibraryEntry(int pid)
+        {
+            long now = Environment.TickCount64;
+            if (pid == _lookedUpPid && (_lookedUp != null || now - _lookedUpAt < 5000)) return _lookedUp;
+            _lookedUpPid = pid;
+            _lookedUpAt = now;
+            return _lookedUp = Power.PowerService.GameOrAppForForegroundProcess(pid);
         }
 
         // ── What the pill says ──────────────────────────────────────────
@@ -497,10 +550,14 @@ namespace Scarlett.Services
                     case "ram": list.Add(("RAM", Num(m, "ram", "0.0", " GB") ?? "—", Purple)); break;
                     case "bat": list.Add(("BAT", Battery(m), look.Accent)); break;
                     case "fan": list.Add(("FAN", Num(m, "fan", "0", "") ?? "—", Slate)); break;
+                    case OverlayTime.ItemId: if (x.Time is { } time) list.Add(("TIME", time.Text, Slate)); break;
                 }
             }
             return list;
         }
+
+        // The room the time takes, measured once for a time format and a font size. The overlay's thread only.
+        private static (IReadOnlyList<string>? Texts, float Size, float Width) _timeRoom;
 
         private static Bitmap Render(ScarlettSettingsData d, JsonObject m, OverlayExtras.Snapshot extra)
         {
@@ -512,6 +569,16 @@ namespace Scarlett.Services
             using var probe = new Bitmap(1, 1);
             using var pg = Graphics.FromImage(probe);
             SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
+            // The room a value takes: its own width, and for the time the widest of the day, so the overlay doesn't change
+            // its width when 9:59 becomes 10:00.
+            float Room(string v)
+            {
+                float own = Measure(v, value).Width;
+                if (extra.Time is not { } t || t.Text != v) return own;
+                if (_timeRoom.Texts != t.Room || _timeRoom.Size != value.Size)
+                    _timeRoom = (t.Room, value.Size, t.Room.Max(s => Measure(s, value).Width));
+                return Math.Max(own, _timeRoom.Width);
+            }
 
             float pad = 8 * scale, gap = 14 * scale, row = 18 * scale;
             var chosen = ItemsFor(d.OverlayStyle);
@@ -530,6 +597,7 @@ namespace Scarlett.Services
                 {
                     // Just the values, in each item's colour; FPS as "60 FPS".
                     var parts = new List<(string T, Font F, Color C, float Dy)>();
+                    float spare = 0; // room left after the time, which is the last item
                     foreach (var (l, v, c) in Items(chosen, m, look, extra))
                     {
                         if (l == "FPS")
@@ -538,7 +606,11 @@ namespace Scarlett.Services
                             parts.Add(((parts.Count > 0 ? "   " : "") + FpsText(fr), value, look.Accent, 0));
                             parts.Add((" FPS", label, look.Dim, 3.5f * scale));
                         }
-                        else parts.Add(((parts.Count > 0 ? "   " : "") + v, value, c, 0));
+                        else
+                        {
+                            parts.Add(((parts.Count > 0 ? "   " : "") + v, value, c, 0));
+                            spare = Room(v) - Measure(v, value).Width;
+                        }
                     }
                     if (parts.Count == 0)
                     {
@@ -549,7 +621,7 @@ namespace Scarlett.Services
                     var placed = new List<(string T, Font F, Color C, float Dy, float X)>();
                     float x = pad;
                     foreach (var p in parts) { placed.Add((p.T, p.F, p.C, p.Dy, x)); x += Measure(p.T, p.F).Width; }
-                    w = x + pad; h = pad * 2 + Measure("0", value).Height;
+                    w = x + spare + pad; h = pad * 2 + Measure("0", value).Height;
                     draws.Add(g => { foreach (var p in placed) Text(g, p.T, p.F, p.C, p.X, pad + p.Dy); });
                     break;
                 }
@@ -562,7 +634,7 @@ namespace Scarlett.Services
                     {
                         float lw = Measure(l, label).Width + 5 * scale;
                         layout.Add((l, v, c, x, lw));
-                        x += lw + Measure(v, value).Width + gap;
+                        x += lw + Room(v) + gap;
                     }
                     w = Math.Max(x - gap + pad, 40 * scale); h = pad * 2 + row;
                     draws.Add(g =>
@@ -579,7 +651,7 @@ namespace Scarlett.Services
                 {
                     var items = Items(chosen, m, look, extra);
                     float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
-                    float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
+                    float vw = items.Count == 0 ? 0 : items.Max(i => Room(i.V));
                     float graphH = 38 * scale;
                     float listH = (graph && items.Count == 0 ? 0 : Math.Max(1, items.Count)) * row;
                     w = Math.Max(pad * 2 + lw + vw, (graph ? 140 : 40) * scale);
@@ -644,11 +716,12 @@ namespace Scarlett.Services
                         // The fan's speed, and its mode where the device has fan profiles (a mode alone where no speed is read).
                         (Has("fan") && (rpm != null || extra.FanMode == null), L10n.Get("Fan"), rpm ?? "—"),
                         (extra.FanMode != null, L10n.Get("FanMode"), extra.FanMode ?? ""),
-                        (extra.Frozen > 0, L10n.Get("OverlayFrozenGames"), extra.Frozen.ToString()));
+                        (extra.Frozen > 0, L10n.Get("OverlayFrozenGames"), extra.Frozen.ToString()),
+                        (extra.Time != null, L10n.Get("OverlayTime"), extra.Time?.Text ?? ""));
                     // As wide as the longest line needs, and never narrower than before.
                     float rowGap = 12 * scale;
                     float widest = groups.SelectMany(gr => gr.Rows).Select(r => r.K.Length == 0 ? Measure(r.V, value).Width
-                        : Measure(r.K, value).Width + rowGap + Measure(r.V, value).Width).DefaultIfEmpty(0).Max();
+                        : Measure(r.K, value).Width + rowGap + Room(r.V)).DefaultIfEmpty(0).Max();
                     var bigSize = apu == null ? SizeF.Empty : Measure(apu, big);
                     if (apu != null) widest = Math.Max(widest, bigSize.Width + 4 * scale + Measure(unit, label).Width);
                     w = Math.Max(220 * scale, widest + pad * 2);
@@ -791,6 +864,9 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern uint GetDpiForSystem();

@@ -26,6 +26,8 @@ namespace Scarlett.Services
     /// replace the latest sample; an output thread of its own, running only while listening, polls the controller and
     /// sends the movement on a steady high-resolution clock, independent of when readings arrive (see GyroOutput for
     /// why). Everything fails soft: no sensor, a sensor that goes quiet, input Windows refuses.
+    /// On a Legion Go or Go 2 the motion can also come from the detachable controllers (Devices.IControllerMotion;
+    /// GyroSourcePicker decides whose counts). Windows' sensor stays subscribed then, as the one to fall back on.
     /// </summary>
     internal sealed class GyroAimService : IDisposable
     {
@@ -137,6 +139,12 @@ namespace Scarlett.Services
         private volatile bool _menu;
         private volatile int _gamePid;
         private volatile uint _holdMask;
+        private volatile GyroSource _source = GyroSource.Tablet;
+        private volatile bool _quicker;
+        /// <summary>Wakes the output thread before its next tick (ExperimentalFeature.QuickerGyro): a new reading while aiming, or a button.</summary>
+        private readonly AutoResetEvent _wake = new(false);
+        private volatile bool _aiming;
+        private int _buttonsChanged;
         /// <summary>Bumped to start or stop the output thread: a thread runs while this still has the value it started with.</summary>
         private int _outputGeneration;
         private long _lastReading;
@@ -165,11 +173,26 @@ namespace Scarlett.Services
             SettingsStore.Changed += OnSettingsChanged;
             ForegroundMonitor.Changed += Refresh;
             PowerService.ControlStatusChanged += Refresh;
+            SeparateTriggers.Current.Changed += OnButtonsChanged;
+            BackgroundGamepad.GyroButtonsChanged += OnButtonsChanged;
+            if (Motion is { } motion) motion.Arrived += OnControllerReading;
             Refresh();
         }
 
         /// <summary>The in-game menu opened or closed: the view stops moving the moment it opens.</summary>
         internal static void MenuContextChanged() => _instance?.Refresh();
+
+        private void OnButtonsChanged()
+        {
+            if (!_quicker || !_listening) return;
+            Volatile.Write(ref _buttonsChanged, 1);
+            _wake.Set();
+        }
+
+        private void OnControllerReading()
+        {
+            if (_quicker && _aiming) _wake.Set();
+        }
 
         private void OnSettingsChanged()
         {
@@ -214,9 +237,9 @@ namespace Scarlett.Services
                 bool on = GyroAim.ShouldUseStick(settings, controllerCan: true, menu, SleepCoordinator.Active, holder);
                 string why = on ? $"{game.Name} in front" : menu ? "menu open" : holder != null ? $"{holder} has the controller"
                     : SleepCoordinator.Active ? "sleep" : "gyro aiming is off for the game";
-                stick!.Want(on ? GyroAim.StickWanted(settings) : null, why);
+                stick!.Want(on ? GyroAim.StickWanted(settings, SourceChoice) : null, why);
                 Quiet();
-                Announce(on ? $"on for {game.Name} as the right stick, by the controller ({(GyroAim.NeedsButtons(settings) ? "while holding " + settings.HoldButton : "always")}, {settings.Sensitivity}%)"
+                Announce(on ? $"on for {game.Name} as the right stick, by the {(SourceChoice && settings.StickController == GyroStickController.Left ? "left" : "right")} controller ({(GyroAim.NeedsButtons(settings) ? "while holding " + settings.HoldButton : "always")}, {settings.Sensitivity}%)"
                     : Off(why));
                 return;
             }
@@ -236,11 +259,15 @@ namespace Scarlett.Services
             var output = PowerService.MakerHasButtons ? settings.HoldButton : GameControllerMapping.OutputOf(game, settings.HoldButton);
             _holdMask = GameControllerMapping.Buttons.FirstOrDefault(b => b.Id == output).Mask;
             _gamePid = pid;
+            var motion = Motion;
+            _source = GyroAim.SourceFor(settings, SourceChoice && motion is { Offered: true });
+            motion?.Want(_source != GyroSource.Tablet, $"{game.Name} in front");
+            _quicker = ExperimentalFeatures.IsOn(ExperimentalFeature.QuickerGyro);
             _active = settings;
             BackgroundGamepad.SetGyroActive(GyroAim.NeedsController(settings));
             Listen(true);
             Announce($"on for {game.Name} ({(GyroAim.NeedsButtons(settings) ? "while holding " + settings.HoldButton : "always")}, {settings.Sensitivity}%, "
-                + $"{(settings.WithStick == GyroStickMode.Pause ? "right stick pauses it" : "right stick alongside")})");
+                + $"{(settings.WithStick == GyroStickMode.Pause ? "right stick pauses it" : "right stick alongside")}{(_source == GyroSource.Tablet ? "" : $", source {_source}")})");
         }
 
         /// <summary>The game whose window is in front, looked up again only when the window's process changes.</summary>
@@ -266,7 +293,14 @@ namespace Scarlett.Services
             _active = null;
             BackgroundGamepad.SetGyroActive(false);
             Listen(false);
+            Motion?.Want(false, "gyro as mouse is off");
         }
+
+        /// <summary>The choice of a gyro source is offered (the Experimental channel).</summary>
+        internal static bool SourceChoice => ExperimentalFeatures.IsOn(ExperimentalFeature.GyroSource);
+
+        /// <summary>The detachable controllers' own motion, where the device has them.</summary>
+        internal static Devices.IControllerMotion? Motion => Devices.Handheld.Current.ControllerConfig?.Motion;
 
         /// <summary>The controller's own gyro to right stick, where the device has it.</summary>
         private static Devices.IGyroStick? Stick => Devices.Handheld.Current.ControllerConfig?.GyroStick;
@@ -404,6 +438,7 @@ namespace Scarlett.Services
                     _readings++;
                     _sample = sample;
                 }
+                if (_quicker && _aiming) _wake.Set();
             }
             catch (Exception ex)
             {
@@ -414,7 +449,7 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ output thread
 
         /// <summary>Seconds on the high-resolution clock the samples and ticks share.</summary>
-        private static double Now() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+        internal static double Now() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
         private void StartOutput()
         {
@@ -456,6 +491,9 @@ namespace Scarlett.Services
             IntPtr timer = IntPtr.Zero;
             var output = new GyroOutput();
             var stick = new StickPrecedence();
+            var picker = new GyroSourcePicker();
+            var motion = Motion;
+            motion?.TakeCounts();
             var stats = new OutputStats { Since = Now() };
             try
             {
@@ -467,9 +505,12 @@ namespace Scarlett.Services
                 double last = Now(), padAt = double.NegativeInfinity, foregroundAt = double.NegativeInfinity;
                 var pad = default(Pad);
 
+                var timerOrWake = new[] { timer, _wake.SafeWaitHandle.DangerousGetHandle() };
+
                 while (Volatile.Read(ref _outputGeneration) == generation)
                 {
-                    Wait(timer, engaged ? FastTick : IdleTick);
+                    _aiming = engaged;
+                    Wait(timer, engaged ? FastTick : IdleTick, _quicker ? timerOrWake : null);
                     if (Volatile.Read(ref _outputGeneration) != generation) break;
                     double now = Now();
                     double elapsed = now - last;
@@ -493,7 +534,8 @@ namespace Scarlett.Services
                             foreground = GameSession.ForegroundProcessId == _gamePid;
                         }
                         // The hold button is polled on this clock, not on the sensor's: every idle tick, every 4 ms while aiming.
-                        if ((needButtons || needStick) && (!engaged || now - padAt >= PadEvery))
+                        bool changed = Interlocked.Exchange(ref _buttonsChanged, 0) != 0;
+                        if ((needButtons || needStick) && (!engaged || changed || now - padAt >= PadEvery))
                         {
                             padAt = now;
                             pad = ReadPad(needButtons, needStick);
@@ -509,6 +551,7 @@ namespace Scarlett.Services
                                 engaged = false;
                                 output.Reset();
                                 stick.Reset();
+                                picker.Reset();
                             }
                             continue;
                         }
@@ -518,6 +561,7 @@ namespace Scarlett.Services
                             engaged = true;
                             output.Reset();
                             stick.Reset();
+                            picker.Reset();
                             stats.Engagements++;
                         }
                         else
@@ -528,6 +572,21 @@ namespace Scarlett.Services
 
                         GyroSample? sample;
                         lock (_sampleLock) sample = _sample;
+                        output.Quicker = _quicker;
+                        var source = _source;
+                        if (motion != null && source != GyroSource.Tablet)
+                        {
+                            var (left, right) = (motion.Left, motion.Right);
+                            var before = picker.Current;
+                            var sensor = picker.Pick(source, left, right, now, motion.AttachedToo);
+                            if (sensor != before)
+                            {
+                                // From standstill: two gyroscopes never agree to the last bit.
+                                output.Reset();
+                                DebugLogger.Log($"[Gyro] follows {sensor} (left {left.Place}, right {right.Place})");
+                            }
+                            if (sensor != GyroSensor.Tablet) sample = sensor == GyroSensor.LeftController ? left.Sample : right.Sample;
+                        }
                         double strength = stick.Strength(needStick ? pad.Stick : 0, now, settings.WithStick);
                         if (strength < 1) stats.HeldBackSeconds += elapsed;
                         bool wasStale = output.Stale;
@@ -557,6 +616,7 @@ namespace Scarlett.Services
             }
             finally
             {
+                _aiming = false;
                 if (timer != IntPtr.Zero) CloseHandle(timer);
                 try { LogStats(stats, Now(), stick.Pauses, "stopped"); } catch { }
             }
@@ -584,23 +644,29 @@ namespace Scarlett.Services
             }
             if (stats.Engagements == 0 && stats.EngagedSeconds <= 0) return;
             double window = Math.Max(now - stats.Since, 0.001);
+            string controllers = _source != GyroSource.Tablet && Motion?.TakeCounts() is var (left, right)
+                ? $"; controllers {left / window:0} and {right / window:0} readings/s (left, right)" : "";
             double tickRate = stats.EngagedSeconds > 0 ? stats.Ticks / stats.EngagedSeconds : 0;
             double stampMs = stamps > 0 ? stampSum / stamps : 0;
-            DebugLogger.Log($"[Gyro] {when}: sensor {readings / window:0} readings/s (longest gap {longestGap * 1000:0} ms, timestamps {stampMs:0.0} ms apart); "
+            DebugLogger.Log($"[Gyro] {when}: sensor {readings / window:0} readings/s (longest gap {longestGap * 1000:0} ms, timestamps {stampMs:0.0} ms apart){controllers}; "
                 + $"aimed {stats.EngagedSeconds:0.0} s in {stats.Engagements} goes at {tickRate:0} ticks/s; {stats.Counts} counts in {stats.Moves} moves; "
                 + $"right stick took over {pauses - stats.PausesBefore} times ({stats.HeldBackSeconds:0.0} s held back); {stats.StaleStops} sensor stalls; "
                 + $"controller {(stats.PadSeen ? "seen" : "not seen")} through XInput");
         }
 
-        /// <summary>Sleep until the next tick: a relative high-resolution waitable timer, or a 1 ms sleep without one.</summary>
-        private static void Wait(IntPtr timer, long hundredNanoseconds)
+        /// <summary>
+        /// Sleep until the next tick, or with <paramref name="timerOrWake"/> until either of the two is set: a relative
+        /// high-resolution waitable timer, or a 1 ms sleep without one.
+        /// </summary>
+        private static void Wait(IntPtr timer, long hundredNanoseconds, IntPtr[]? timerOrWake)
         {
             if (timer != IntPtr.Zero)
             {
                 long due = -hundredNanoseconds; // negative: relative to now
                 if (SetWaitableTimer(timer, ref due, 0, IntPtr.Zero, IntPtr.Zero, false))
                 {
-                    WaitForSingleObject(timer, 50);
+                    if (timerOrWake == null) WaitForSingleObject(timer, 50);
+                    else WaitForMultipleObjects((uint)timerOrWake.Length, timerOrWake, false, 50);
                     return;
                 }
             }
@@ -660,12 +726,16 @@ namespace Scarlett.Services
             SettingsStore.Changed -= OnSettingsChanged;
             ForegroundMonitor.Changed -= Refresh;
             PowerService.ControlStatusChanged -= Refresh;
+            SeparateTriggers.Current.Changed -= OnButtonsChanged;
+            BackgroundGamepad.GyroButtonsChanged -= OnButtonsChanged;
+            if (Motion is { } motion) motion.Arrived -= OnControllerReading;
             _maintenance.Stop();
             _active = null;
             BackgroundGamepad.SetGyroActive(false);
             Listen(false);
             // The controller keeps gyro on the stick until told: off before Scarlett goes (and at the next start if not).
             try { Stick?.OffNow("Scarlett is closing"); } catch (Exception ex) { DebugLogger.Log($"[Gyro] right stick not turned off: {ex.Message}"); }
+            try { Motion?.OffNow("Scarlett is closing"); } catch (Exception ex) { DebugLogger.Log($"[Gyro] the controllers' motion data not turned off: {ex.Message}"); }
             if (_instance == this) _instance = null;
         }
 
@@ -689,6 +759,8 @@ namespace Scarlett.Services
         private static extern bool SetWaitableTimer(IntPtr timer, ref long dueTime, int period, IntPtr completion, IntPtr argument, bool resume);
         [DllImport("kernel32.dll")]
         private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+        [DllImport("kernel32.dll")]
+        private static extern uint WaitForMultipleObjects(uint count, IntPtr[] handles, bool all, uint milliseconds);
         [DllImport("kernel32.dll")]
         private static extern bool CloseHandle(IntPtr handle);
     }

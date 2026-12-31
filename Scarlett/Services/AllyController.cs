@@ -17,11 +17,13 @@ namespace Scarlett.Services
     /// or a keyboard key. Scarlett has the back buttons type keys, and the other buttons only while a Secondary-function
     /// paddle is held (SecondarySilence; Handheld Daemon maps A to Enter the same way, unverified by Scarlett on a
     /// device). The chip's second "macro" slot does nothing on this model (tested).
-    /// Command 0x05 sets the trigger ranges (start, full, per trigger, in percent) on chips that report support for user
-    /// calibration (command 0x0E answers 1 in byte 4). The chip forgets them when it resets, like the mappings.
+    /// Command 0x05 sets the trigger ranges (start, full, per trigger, in percent). G-Helper and Handheld Daemon send it to
+    /// every Ally without asking. Command 0x0E asks about user calibration (1 in byte 4: supported): a chip that doesn't answer
+    /// yes only gets the ranges set in Scarlett (TriggerRange.MayWrite), and the settings say it isn't confirmed
+    /// (<see cref="TriggersConfirmed"/>). The chip forgets them when it resets, like the mappings.
     /// Commands 0x04 (stick dead zones), 0x06 and 0x1C (vibration strength) are built in <see cref="ControllerFeel"/>.
     /// </summary>
-    internal static class AllyController
+    internal static partial class AllyController
     {
         private const int ReportLength = AllyChipReports.ReportLength;
         private const byte ReportId = AllyChipReports.ReportId, CodePage = AllyChipReports.CodePage;
@@ -184,7 +186,8 @@ namespace Scarlett.Services
         /// Takes a few milliseconds. Returns false if the controller wasn't found or refused part of it.
         /// </summary>
         /// <param name="tries">How often a controller that isn't there or not ready is asked, a third of a second apart.</param>
-        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1)
+        /// <param name="backButtonsOnly">An X20: only M1 and M2 were ever Scarlett's, so only they are given back.</param>
+        public static bool GiveBack(Func<bool> wanted, ChipFeel? feel, int tries = 1, bool backButtonsOnly = false)
         {
             lock (_lock)
             {
@@ -201,6 +204,7 @@ namespace Scarlett.Services
                 _leftToMaker = true;
                 // Switched back in this very moment: the setter may have run before the line above, which must not undo it.
                 if (!wanted()) { _leftToMaker = false; return true; }
+                if (backButtonsOnly) return X20Backs.GiveBack(tries, () => _leftToMaker);
                 _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = false;
                 var h = OpenConfig();
                 bool ready = h != null && Ready(h);
@@ -275,33 +279,32 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The built-in gamepad is missing from Windows although the chip is there: something switched it off and never
-        /// back on (a switch that failed halfway, a crash). Only judged on the Ally X and the Xbox Allys, whose gamepad
-        /// is an interface of the same USB device as the chip.
+        /// back on (a switch that failed halfway, a crash). On the original Ally only judged after a switch-off of
+        /// Scarlett's or a wake (<see cref="AllyOwnGamepad"/>).
         /// </summary>
         public static bool LeftOff()
         {
-            lock (_lock)
-            {
-                bool chip = false, gamepad = false;
-                foreach (var path in DevicePaths())
-                {
-                    if (!path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)) continue;
-                    chip = true;
-                    if (path.Contains("&ig_", StringComparison.OrdinalIgnoreCase)) gamepad = true;
-                }
-                return chip && !gamepad;
-            }
+            lock (_lock) return OwnGamepad.Missing(DevicePaths());
+        }
+
+        private static readonly AllyOwnGamepad OwnGamepad = new(Xbox360Pads.BuiltInPresent);
+
+        /// <summary>The device woke (any thread, returns at once): the original Ally's gamepad is to come back.</summary>
+        internal static void Woke() => OwnGamepad.Woke();
+
+        /// <summary>The Ally's controller chip is on the bus, whatever its gamepad does. Takes a few milliseconds.</summary>
+        public static bool ChipThere()
+        {
+            lock (_lock) return DevicePaths().Any();
         }
 
         /// <summary>
-        /// Windows has the built-in gamepad (its XInput HID collection, IG_ in the path) on the Ally's controller. False
+        /// Windows has the Ally's built-in gamepad (<see cref="AllyOwnGamepad"/>: where it is on each model). False
         /// while it is switched off, by the chip or in Windows (<see cref="GamepadRestart"/>). Takes a few milliseconds.
         /// </summary>
         public static bool GamepadPresent()
         {
-            lock (_lock)
-                return DevicePaths().Any(p => p.Contains("&ig_", StringComparison.OrdinalIgnoreCase)
-                    && (p.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || p.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase)));
+            lock (_lock) return OwnGamepad.Present(DevicePaths());
         }
 
         /// <summary>
@@ -312,8 +315,10 @@ namespace Scarlett.Services
         /// </summary>
         private static bool? SwitchOff()
         {
+            LetGoOfLights();
             using var h = OpenConfig();
             if (h == null) return null;
+            OwnGamepad.SwitchingOff(DevicePaths());
             if (HidD_SetFeature(h, AllyChipReports.Switch(off: true), ReportLength)) return true;
             DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
             return false;
@@ -469,37 +474,52 @@ namespace Scarlett.Services
             AllyChipReports.IsBuiltInGamepad(vendorId, productId);
 
         private static TriggerRange? _writtenTriggers;
-        private static bool? _triggerSupport;
+        /// <summary>The chip says it supports user calibration (asked once).</summary>
+        private static bool? _userCalibration;
 
         /// <summary>
-        /// Whether this controller's chip takes trigger ranges (asked once). Null when no Ally controller was found.
-        /// Takes a few milliseconds the first time.
+        /// Whether the chip itself says it takes trigger ranges. False when it says no or doesn't answer the question: it may
+        /// take them all the same, which can only be seen in a game. Takes a few milliseconds the first time.
         /// </summary>
-        public static bool? TriggersSupported
+        public static bool TriggersConfirmed
         {
             get
             {
                 lock (_lock)
                 {
-                    if (_triggerSupport != null) return _triggerSupport;
+                    if (_userCalibration is { } known) return known;
                     using var h = OpenConfig();
-                    if (h == null || !Ready(h)) return null;
-                    _triggerSupport = Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
-                    DebugLogger.Log($"[Ally] trigger ranges supported: {_triggerSupport}");
-                    return _triggerSupport;
+                    return h != null && Ready(h) && AskUserCalibration(h);
                 }
             }
         }
 
+        /// <summary>Asks the chip about user calibration, once: the answer is kept. Under the lock, on a handle that is ready.</summary>
+        private static bool AskUserCalibration(SafeFileHandle h)
+        {
+            if (_userCalibration is { } known) return known;
+            var reply = Query(h, CmdCheckUserCalSupport);
+            bool confirmed = reply != null && reply[4] == 0x01;
+            _userCalibration = confirmed;
+            DebugLogger.Log("[Ally] user calibration: " + (confirmed ? "supported"
+                : (reply == null ? "the chip didn't answer" : $"the chip answered {reply[4]}") + "; trigger ranges are written only once set here"));
+            return confirmed;
+        }
+
+        /// <summary>The last range Scarlett wrote was below a full press on either trigger.</summary>
+        private static bool _triggersShortened;
+
         private static void WriteTriggers(SafeFileHandle h, TriggerRange t)
         {
             if (Equals(_writtenTriggers, t)) return;
-            _triggerSupport ??= Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
-            if (_triggerSupport != true) return;
+            bool confirmed = AskUserCalibration(h);
+            var settings = SettingsStore.Data;
+            if (!TriggerRange.MayWrite(confirmed, TriggerRange.EverSet(settings.DefaultTriggers, settings.GameTriggers.Count), _triggersShortened)) return;
             // Instant is a few percent in, past the trigger's resting noise.
             if (HidD_SetFeature(h, AllyChipReports.TriggerRanges(TriggerRange.Effective(t.Left), TriggerRange.Effective(t.Right)), ReportLength))
             {
                 _writtenTriggers = t;
+                _triggersShortened = !t.IsFull;
                 DebugLogger.Log($"[Ally] trigger actuation: left {t.Left}%, right {t.Right}%");
             }
             else DebugLogger.Log($"[Ally] trigger ranges failed: {Marshal.GetLastWin32Error()}");
@@ -574,41 +594,45 @@ namespace Scarlett.Services
             return HidD_GetFeature(h, reply, reply.Length) && reply[2] == cmd ? reply : null;
         }
 
-        private static bool Ready(SafeFileHandle h)
-        {
-            for (int i = 0; i < 6; i++)
+        private static readonly AllyReadiness Readiness = new();
+
+        private static bool Ready(SafeFileHandle h) => Readiness.Check(
+            () =>
             {
-                var buf = new byte[ReportLength];
-                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdCheckReady; buf[3] = 1;
-                if (HidD_SetFeature(h, buf, buf.Length))
-                {
-                    var reply = new byte[ReportLength];
-                    reply[0] = ReportId;
-                    if (HidD_GetFeature(h, reply, reply.Length) && reply[2] == CmdCheckReady) return true;
-                }
-                System.Threading.Thread.Sleep(2);
-            }
-            return false;
-        }
+                var greeting = StickLightingReports.Greeting(ReportId);
+                if (!HidD_SetFeature(h, greeting, greeting.Length))
+                    DebugLogger.Log($"[Ally] ASUS greeting failed: {Marshal.GetLastWin32Error()}");
+            },
+            () => Query(h, CmdCheckReady) != null, System.Threading.Thread.Sleep);
 
         private static SafeFileHandle? OpenConfig()
         {
             foreach (var path in DevicePaths())
-            {
-                var h = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
-                if (h.IsInvalid) { h.Dispose(); continue; }
-                if (HidD_GetPreparsedData(h, out var pd))
-                {
-                    HidP_GetCaps(pd, out var caps);
-                    HidD_FreePreparsedData(pd);
-                    if (caps.UsagePage == 0xFF31 && caps.Usage == 0x76 && caps.FeatureReportByteLength == ReportLength) return h;
-                }
-                h.Dispose();
-            }
+                if (OpenConfigAt(path) is { } h) return h;
             return null;
         }
 
-        private static IEnumerable<string> DevicePaths()
+        /// <summary>The device at this path, if it opens and is the configuration collection.</summary>
+        private static SafeFileHandle? OpenConfigAt(string path)
+        {
+            var h = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h.IsInvalid) { h.Dispose(); return null; }
+            if (HidD_GetPreparsedData(h, out var pd))
+            {
+                HidP_GetCaps(pd, out var caps);
+                HidD_FreePreparsedData(pd);
+                if (caps.UsagePage == 0xFF31 && caps.Usage == 0x76 && caps.FeatureReportByteLength == ReportLength) return h;
+            }
+            h.Dispose();
+            return null;
+        }
+
+        /// <summary>The controller's collections. 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.</summary>
+        private static IEnumerable<string> DevicePaths() => HidPaths().Where(path =>
+            path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Every HID collection Windows has.</summary>
+        private static IEnumerable<string> HidPaths()
         {
             HidD_GetHidGuid(out var guid);
             var set = SetupDiGetClassDevs(ref guid, null, IntPtr.Zero, 0x12);
@@ -629,9 +653,7 @@ namespace Scarlett.Services
                             path = Marshal.PtrToStringUni(buf + 4);
                     }
                     finally { Marshal.FreeHGlobal(buf); }
-                    // 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.
-                    if (path != null && (path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)
-                                         || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase))) yield return path;
+                    if (path != null) yield return path;
                 }
             }
             finally { SetupDiDestroyDeviceInfoList(set); }

@@ -54,10 +54,10 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The games Storage lists: every installed game the uninstaller handles (Steam, Xbox, Epic, GOG), hidden ones
-        /// included since they take room too. Games added by hand and emulated games are left out.
+        /// The games Storage lists: every installed game the uninstaller handles (Steam, Xbox, Epic, GOG) or a launcher does, hidden ones
+        /// and those moved to Apps included since they take room too. Games added by hand and emulated games are left out.
         /// </summary>
-        private static List<Game> StorageGames() => LibraryService.Games.Where(Uninstaller.CanUninstall).ToList();
+        private static List<Game> StorageGames() => LibraryService.Games.Concat(LibraryService.Apps).Where(Uninstaller.CanUninstall).ToList();
 
         /// <summary>The Storage page is showing: measure the games again in the background (largest known first).</summary>
         private void MeasureStorage()
@@ -163,7 +163,7 @@ namespace Scarlett.Surfaces
                     string question = StorageService.SizeOf(game) is long bytes
                         ? L10n.Format("UninstallFrees01", game.Name, DownloadJob.Size(bytes))
                         : L10n.Format("Uninstall0", game.Name);
-                    Host.Confirm(PanelSide.Full, question, L10n.Get("Uninstall"), () => _gameOptions.UninstallGame(game));
+                    _gameOptions.AskToUninstall(PanelSide.Full, game, question);
                 },
             };
         }

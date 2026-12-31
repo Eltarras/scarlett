@@ -22,7 +22,11 @@ namespace Scarlett.Services.Library
             foreach (var (name, scan) in new (string, Func<IEnumerable<Game>>)[]
                      { ("Steam", ScanSteam), ("Xbox", ScanXbox), ("Epic", () => ScanEpic(last)), ("GOG", ScanGog) })
             {
-                if (SettingsStore.Data.DisabledSources.Contains(name)) continue;
+                if (SettingsStore.Data.DisabledSources.Contains(name))
+                {
+                    if (name == "Epic") EpicHandovers.Unfinished = EpicHandovers.None;
+                    continue;
+                }
                 try
                 {
                     var found = scan().ToList();
@@ -35,7 +39,7 @@ namespace Scarlett.Services.Library
                     if (name == "Steam") all.AddRange(last.Where(g => g.Source == GameSource.Steam));
                 }
             }
-            return all;
+            return ScanLaunchers(all, last);
         }
 
         // ── Steam ───────────────────────────────────────────────────────────
@@ -142,11 +146,12 @@ namespace Scarlett.Services.Library
             return Directory.EnumerateFiles(dir, name, SearchOption.AllDirectories).FirstOrDefault();
         }
 
-        // ── Xbox / Microsoft Store (GDK games) ─────────────────────────────
+        // ── Xbox / Microsoft Store ─────────────────────────────────────────
 
         private static IEnumerable<Game> ScanXbox()
         {
             var pm = new Windows.Management.Deployment.PackageManager();
+            var unknown = new List<string>();
             foreach (var pkg in pm.FindPackagesForUser(string.Empty))
             {
                 string? path;
@@ -157,45 +162,12 @@ namespace Scarlett.Services.Library
                 }
                 catch { continue; }
                 var cfgPath = path == null ? null : Path.Combine(path, "MicrosoftGame.config");
-                if (cfgPath == null || !File.Exists(cfgPath)) continue;
+                if (cfgPath == null) continue;
 
                 Game? game = null;
                 try
                 {
-                    var visuals = XDocument.Load(cfgPath).Root?.Element("ShellVisuals");
-                    // The config's name can be a resource reference ("ms-resource:…"); Windows resolves the package's.
-                    var configName = visuals?.Attribute("DefaultDisplayName")?.Value;
-                    if (string.IsNullOrWhiteSpace(configName) || configName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
-                        configName = pkg.DisplayName;
-                    var name = Clean(configName ?? "");
-                    if (name.Length == 0 || name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = pkg.Id.Name;
-                    if (XboxPackageNames.IsAddOn(name, pkg.Id.Name)) continue;
-
-                    var entry = pkg.GetAppListEntries().FirstOrDefault();
-                    if (entry == null) continue;
-
-                    string? Asset(string attr)
-                    {
-                        var rel = visuals?.Attribute(attr)?.Value;
-                        if (string.IsNullOrEmpty(rel)) return null;
-                        var full = Path.Combine(path!, rel);
-                        return File.Exists(full) ? full : null;
-                    }
-
-                    game = new Game
-                    {
-                        Key = "xbox:" + pkg.Id.FamilyName,
-                        Source = GameSource.Xbox,
-                        SourceId = pkg.Id.FamilyName,
-                        Name = name,
-                        InstallDir = path,
-                        LaunchKind = LaunchKind.Aumid,
-                        LaunchTarget = entry.AppUserModelId,
-                        StoreId = XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value?.Trim(),
-                        Added = ToUnix(pkg.InstalledDate.UtcDateTime),
-                        LocalHero = Asset("SplashScreenImage"),
-                        LocalLandscape = Asset("SplashScreenImage"),
-                    };
+                    game = File.Exists(cfgPath) ? XboxGame(pkg, path!, cfgPath) : OlderStoreGame(pkg, path!, unknown);
                 }
                 catch (Exception ex)
                 {
@@ -203,6 +175,70 @@ namespace Scarlett.Services.Library
                 }
                 if (game != null) yield return game;
             }
+            StoreApps.Ask(unknown);
+        }
+
+        /// <summary>A game made for today's Xbox app (GDK), which describes itself in its MicrosoftGame.config; null for an add-on.</summary>
+        private static Game? XboxGame(Windows.ApplicationModel.Package pkg, string path, string cfgPath)
+        {
+            var visuals = XDocument.Load(cfgPath).Root?.Element("ShellVisuals");
+            // The config's name can be a resource reference ("ms-resource:…"); Windows resolves the package's.
+            var configName = visuals?.Attribute("DefaultDisplayName")?.Value;
+            if (string.IsNullOrWhiteSpace(configName) || configName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                configName = pkg.DisplayName;
+
+            string? Asset(string attr)
+            {
+                var rel = visuals?.Attribute(attr)?.Value;
+                if (string.IsNullOrEmpty(rel)) return null;
+                var full = Path.Combine(path, rel);
+                return File.Exists(full) ? full : null;
+            }
+
+            var game = PackagedGame(pkg, path, configName, XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value?.Trim());
+            if (game == null) return null;
+            game.LocalHero = Asset("SplashScreenImage");
+            game.LocalLandscape = Asset("SplashScreenImage");
+            return game;
+        }
+
+        /// <summary>
+        /// An older game from the Microsoft Store (UWP), which looks like any other app: a game when the Store's catalogue
+        /// says so (<see cref="StoreApps"/>). One it hasn't been asked about yet goes to <paramref name="unknown"/>.
+        /// </summary>
+        private static Game? OlderStoreGame(Windows.ApplicationModel.Package pkg, string path, List<string> unknown)
+        {
+            string family = pkg.Id.FamilyName;
+            if (!StoreAppKinds.MayBeGame(family, pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.Store, pkg.IsOptional)) return null;
+            if (StoreApps.Known(family) is not { } answer)
+            {
+                unknown.Add(family);
+                return null;
+            }
+            if (!answer.Game || PackagedGame(pkg, path, pkg.DisplayName, answer.ProductId) is not { } game) return null;
+            game.OlderStoreGame = true;
+            return game;
+        }
+
+        private static Game? PackagedGame(Windows.ApplicationModel.Package pkg, string path, string? shownName, string? storeId)
+        {
+            var name = Clean(shownName ?? "");
+            if (name.Length == 0 || name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = pkg.Id.Name;
+            if (XboxPackageNames.IsAddOn(name, pkg.Id.Name)) return null;
+            var entry = pkg.GetAppListEntries().FirstOrDefault();
+            if (entry == null) return null;
+            return new Game
+            {
+                Key = "xbox:" + pkg.Id.FamilyName,
+                Source = GameSource.Xbox,
+                SourceId = pkg.Id.FamilyName,
+                Name = name,
+                InstallDir = path,
+                LaunchKind = LaunchKind.Aumid,
+                LaunchTarget = entry.AppUserModelId,
+                StoreId = storeId,
+                Added = ToUnix(pkg.InstalledDate.UtcDateTime),
+            };
         }
 
         // ── Epic Games ──────────────────────────────────────────────────────
@@ -223,6 +259,7 @@ namespace Scarlett.Services.Library
             var recorded = new List<(Game Game, bool Finished)>();
             foreach (var file in manifests)
             {
+                if (EpicHandovers.IsOwn(file)) continue; // written by Scarlett for Epic to find: Epic doesn't have the game yet
                 try
                 {
                     // Not finished: a first download, or an update of a game that was here before, which stays.
@@ -270,15 +307,17 @@ namespace Scarlett.Services.Library
                 };
             }
             foreach (var game in legendary.Values) yield return game;
+            EpicHandovers.Settle();
         }
 
         private static List<EpicNewLauncher.InstalledGame> EpicNewLauncherGames(HashSet<string> installed)
         {
             try
             {
-                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out int unfinished, installed.Contains);
-                if (games.Count > 0 || unfinished > 0)
-                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished > 0 ? $", {unfinished} left out until the launcher finishes installing" : "")}");
+                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out var unfinished, installed.Contains);
+                EpicHandovers.Unfinished = EpicHandovers.LauncherInstalled ? unfinished : EpicHandovers.None;
+                if (games.Count > 0 || unfinished.Count > 0)
+                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished.Count > 0 ? $", {unfinished.Count} left out until the launcher finishes installing" : "")}");
                 return games;
             }
             catch (Exception ex)

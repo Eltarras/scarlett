@@ -13,6 +13,8 @@ namespace Scarlett.Services.FrameLimiter
         None,
         /// <summary>The player marked the game as one Quick Resume must not freeze (an online game).</summary>
         PlayerMark,
+        /// <summary>A Battle.net game: most are online games, and their protection leaves nothing to find.</summary>
+        BattleNet,
         /// <summary>The game is on the bundled list of protected online games (by store id or program name).</summary>
         BundledList,
         /// <summary>An anti-cheat file or folder in the game's folder.</summary>
@@ -81,7 +83,7 @@ namespace Scarlett.Services.FrameLimiter
     /// can refuse to start it, kick the player or ban their account, so the rule refuses whenever any of these holds, and
     /// any doubt (a folder that can't be read, a folder that isn't known) counts as a refusal:
     /// 1. the player marked the game as one Quick Resume must not freeze (an online game);
-    /// 2. the game is on a bundled list of protected online games, a backstop for anti-cheat that leaves no files;
+    /// 2. it is a Battle.net game, or on a bundled list of protected online games, a backstop for anti-cheat that leaves no files;
     /// 3. the game's folder, up to three folders deep, has an anti-cheat file or folder;
     /// 4. an anti-cheat program is running (Vanguard's only for Riot's games: it runs from boot wherever one is installed);
     /// 5. after a permitted open, the game has an anti-cheat library loaded that the file check missed.
@@ -127,12 +129,12 @@ namespace Scarlett.Services.FrameLimiter
             return null;
         }
 
-        /// <summary>Folder looks kept for the run, by folder: a game's files don't gain an anti-cheat while it is played.</summary>
+        /// <summary>Folder looks kept until a game starts, by folder: a game's files don't gain an anti-cheat while it is played.</summary>
         private static readonly ConcurrentDictionary<string, FolderScan> Scans = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Looks through a game's folder and the folders in it, three folders deep (as Quick Resume's check always did),
-        /// and says what it found (kept for the run). A folder that can't be read is passed over and makes the result
+        /// and says what it found (kept: <see cref="Forget"/>). A folder that can't be read is passed over and makes the result
         /// <see cref="FolderOutcome.Unreadable"/> unless something is found elsewhere. Quick Resume refuses only on
         /// <see cref="FolderOutcome.Found"/>, as before; the frame limiter refuses on anything but Clean.
         /// </summary>
@@ -141,6 +143,9 @@ namespace Scarlett.Services.FrameLimiter
             if (string.IsNullOrWhiteSpace(folder)) return FolderScan.Unknown;
             return Scans.GetOrAdd(folder, ScanUncached);
         }
+
+        /// <summary>A game started: an update may have brought it anti-cheat since its folder was looked at, so that is done again.</summary>
+        internal static void Forget() => Scans.Clear();
 
         /// <summary>The same without the run's record: for Mouse controls as a game starts, and for tests, which make folders of their own.</summary>
         internal static FolderScan ScanUncached(string folder)
@@ -296,6 +301,7 @@ namespace Scarlett.Services.FrameLimiter
         public static AntiCheatVerdict Decide(AntiCheatFacts f)
         {
             if (f.PlayerMark) return new(true, null, AntiCheatFact.PlayerMark);
+            if (f.Source == GameSource.BattleNet) return new(true, "Battle.net", AntiCheatFact.BattleNet);
             if (ListEntry(f.Source, f.SourceId, f.Program) is { } listed) return new(true, listed.Name, AntiCheatFact.BundledList);
             switch (f.Files.Outcome)
             {

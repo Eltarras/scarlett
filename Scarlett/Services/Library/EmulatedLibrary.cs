@@ -13,7 +13,7 @@ namespace Scarlett.Services.Library
 {
     /// <summary>
     /// Emulated games you added, and the search for emulators and their games on this device
-    /// (EmuDeck, RetroArch, Dolphin and the other emulators in <see cref="Emulators"/>).
+    /// (EmuDeck, RetroBat, RetroArch, Dolphin and the other emulators in <see cref="Emulators"/>).
     /// </summary>
     public static class EmulatedLibrary
     {
@@ -120,6 +120,19 @@ namespace Scarlett.Services.Library
             Save();
             DebugLogger.Log($"[Emulation] added by hand: {rom} with {emulator}");
             return game;
+        }
+
+        /// <summary>
+        /// Give a game another system: where it was found said the wrong one, or none. Its key, name, play time and emulator
+        /// stay, and a later search leaves it (<see cref="EmulationScan.Update"/>). Returns whether that changed anything.
+        /// </summary>
+        internal static bool SetPlatform(string key, EmuPlatform platform)
+        {
+            if (Entries.FirstOrDefault(e => e.Key == key) is not { } entry || entry.Platform == platform.Id) return false;
+            DebugLogger.Log($"[Emulation] {entry.Name}: {entry.Platform} is now {platform.Id}");
+            entry.Platform = platform.Id;
+            Save();
+            return true;
         }
 
         /// <summary>How a game's emulator reads in the interface: "PCSX2", "RetroArch (snes9x)", or the name of one you added.</summary>
@@ -263,6 +276,8 @@ namespace Scarlett.Services.Library
                 places.EmulatorParents.Add(Path.Combine(drive, "Emulation", "Emulators"));
                 places.EmulatorParents.Add(Path.Combine(drive, "Emulators"));
                 places.EmulatorParents.Add(drive); // C:\RetroArch-Win64, D:\Dolphin-x64
+                places.RetroBatParents.Add(drive); // C:\RetroBat, also on an SD card
+                places.RetroBatParents.Add(Path.Combine(drive, "Games")); // D:\Games\RetroBat
             }
             foreach (var folder in new[]
                      {

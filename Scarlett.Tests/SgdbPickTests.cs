@@ -1,6 +1,8 @@
 using Scarlett.Services.Library;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -73,6 +75,94 @@ namespace Scarlett.Tests
         [Fact]
         public void The_same_game_listed_twice_is_still_one_match() =>
             Assert.Equal(41, SgdbPick.SingleExact(new[] { (41, "Celeste"), (41, "Celeste") }, "Celeste", Key));
+
+        [Theory]
+        [InlineData(1, 50, 50, 173, true)] // a popular game: more than the first page
+        [InlineData(4, 23, 173, 173, false)] // all of them
+        [InlineData(1, 12, 12, 12, false)] // one page is all there is: nothing more is asked
+        [InlineData(1, 0, 0, 0, false)]
+        [InlineData(2, 0, 50, 173, false)] // the same page again: asking on would never end
+        [InlineData(1, 50, 50, null, true)] // no total: until a page brings nothing new
+        [InlineData(2, 0, 50, null, false)]
+        [InlineData(10, 50, 500, 900, false)] // the most the picker reads
+        public void The_picker_reads_every_page(int read, int fresh, int have, int? total, bool another) =>
+            Assert.Equal(another, SgdbPick.AnotherPage(read, fresh, have, total, SgdbPick.MostPages));
+
+        /// <summary>A site with pages of these heroes ("" for a page without an answer), and the pages it was asked for.</summary>
+        private static Func<int, Task<(List<SgdbImage> Images, int? Total)?>> Site(List<int> asked, int? total, params string[] pages) => page =>
+        {
+            asked.Add(page);
+            return Task.FromResult<(List<SgdbImage> Images, int? Total)?>(pages[page].Length == 0 ? null
+                : (pages[page].Split(' ').Select(name => Hero(name)).ToList(), total));
+        };
+
+        private static string Names(List<SgdbImage> images) => string.Join(' ', images.Select(h => h.Url.Split('/')[^1].Split('.')[0]));
+
+        [Fact]
+        public async Task The_first_page_is_there_before_the_second_is_asked_for()
+        {
+            var asked = new List<int>();
+            var got = new List<string>();
+            await foreach (var page in SgdbPick.PagesAsync(Site(asked, 5, "a b", "c d", "e"), SgdbPick.MostPages))
+            {
+                got.Add(Names(page));
+                Assert.Equal(got.Count, asked.Count);
+            }
+            Assert.Equal(new[] { "a b", "c d", "e" }, got);
+            Assert.Equal(new[] { 0, 1, 2 }, asked);
+        }
+
+        [Fact]
+        public async Task A_reader_that_leaves_stops_the_asking()
+        {
+            var asked = new List<int>();
+            await foreach (var page in SgdbPick.PagesAsync(Site(asked, 5, "a b", "c d", "e"), SgdbPick.MostPages)) break;
+            Assert.Equal(new[] { 0 }, asked);
+        }
+
+        [Theory]
+        [InlineData("a b|b c", "a b|c")] // moved to the next page while reading: shown once
+        [InlineData("a b||c d", "a b")] // a page without an answer ends it with what there is
+        [InlineData("", "")] // no answer at all
+        [InlineData("a b|a b|c", "a b")] // the same page again
+        public async Task Each_image_comes_once_and_a_failed_page_ends_it(string site, string expected)
+        {
+            var got = new List<string>();
+            await foreach (var page in SgdbPick.PagesAsync(Site(new(), site == "a b|b c" ? 3 : 99, site.Split('|')), SgdbPick.MostPages)) got.Add(Names(page));
+            Assert.Equal(expected, string.Join('|', got));
+        }
+
+        [Fact]
+        public async Task No_more_pages_are_read_than_the_most()
+        {
+            var asked = new List<int>();
+            await foreach (var _ in SgdbPick.PagesAsync(Site(asked, null, "a", "b", "c", "d"), most: 3)) { }
+            Assert.Equal(new[] { 0, 1, 2 }, asked);
+        }
+
+        [Fact]
+        public void The_picker_has_every_size_of_cover_and_the_automatic_choice_only_the_fitting_one()
+        {
+            Assert.Equal(new[] { "600x900", "660x930", "342x482" }, SgdbPick.CoverSizes.Split(','));
+            Assert.Equal("600x900", SgdbPick.AutomaticCoverSize);
+        }
+
+        [Fact]
+        public void Every_game_of_the_name_is_offered_the_exact_ones_first()
+        {
+            var found = new SgdbGame[] { new(51, "Resident Evil 4 HD", 2014), new(52, "Resident Evil 4", 2005), new(53, "Resident Evil", 1996),
+                new(54, "RESIDENT EVIL 4", 2023), new(52, "Resident Evil 4", 2005), new(0, "Resident Evil 4", null) };
+            Assert.Equal(new[] { 52, 54, 51, 53 }, SgdbPick.Choices(found, "Resident Evil 4", Key).Select(game => game.Id));
+            Assert.Empty(SgdbPick.Choices(Array.Empty<SgdbGame>(), "Resident Evil 4", Key));
+        }
+
+        [Theory]
+        [InlineData(1679616000L, 2023)]
+        [InlineData(0L, null)]
+        [InlineData(-1L, null)]
+        [InlineData(long.MaxValue, null)]
+        [InlineData(null, null)]
+        public void A_game_has_the_year_it_came_out(long? released, int? year) => Assert.Equal(year, SgdbGame.YearOf(released));
 
         [Fact]
         public void Requests_are_spaced_and_a_burst_waits_its_turn()

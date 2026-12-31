@@ -26,7 +26,7 @@ namespace Scarlett.Tests
                 ElevatedScripts.Normal(Statement) == removal.Statement && (When == null || removal.Before.Contains(When, StringComparison.Ordinal)) && (In == null || In == removal.Function);
         }
 
-        private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs";
+        private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", WindowsUpdate = "WindowsUpdateScripts.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs", MakerReturn = "MakerReturnScripts.cs";
         private const string GameBarSlot = @"Remove-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration' OEMGameBarWidget -ErrorAction SilentlyContinue";
 
         private const string Empty = "@(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) {";
@@ -35,6 +35,13 @@ namespace Scarlett.Tests
         [
             new("ArmouryCrateScripts.cs", GameBarSlot, "Game Bar's device slot, one value, where the maker has no widget to put back"),
             new("LegionScripts.cs", GameBarSlot, "the same value on a Legion Go"),
+            new(MakerReturn, GameBarSlot, "the same value on a Legion Go, while Scarlett's widget is still in it"),
+            new(MakerReturn, @"Unregister-ScheduledTask -TaskName 'ScarlettReturnDevice' -TaskPath '\' -Confirm:$false", "the return's own task"),
+            new(MakerReturn, "Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq $widget } | Remove-AppxPackage -AllUsers -ErrorAction Stop",
+                "Scarlett's own Game Bar widget, by its whole package family name, once Scarlett is uninstalled for every user"),
+            new(MakerReturn, "Remove-Item -LiteralPath $returnFolder -Recurse -Force -ErrorAction SilentlyContinue", "the folder of the return's script, once the device is given back"),
+            new(MakerReturn, "Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue", "the folder the return's script itself is in"),
+            new(MakerReturn, "Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue", @"Program Files\Scarlett, only when it is empty", When: Empty),
             new("LegionScripts.cs", "Remove-Item -LiteralPath $helper -Force -ErrorAction SilentlyContinue", "Scarlett's own helper script, one file"),
             new("LegionScripts.cs", "Unregister-ScheduledTask -TaskName 'ScarlettLegionPower' -Confirm:$false", "the helper's own task"),
             new("GamepadRestartScript.cs", "Unregister-ScheduledTask -TaskName $t -Confirm:$false", "the three tasks that switch the gamepad"),
@@ -45,6 +52,9 @@ namespace Scarlett.Tests
 
             .. DriverCleanUp(Drivers),
             new(Drivers, "Remove-Item -LiteralPath $_.FullName -Recurse -Force", "the same device's earlier kept driver, once the new one is kept", Source: "backups", When: ".instanceId -eq $device) {"),
+
+            // Windows updates delete nothing of their own: they only share the drivers' result files and folders.
+            .. DriverCleanUp(WindowsUpdate).Where(r => !r.Statement.Contains("$stage ", StringComparison.Ordinal)),
 
             .. DriverCleanUp(Repair),
             new(Repair, "Remove-Item -LiteralPath $script:copy.dir -Recurse -Force -ErrorAction SilentlyContinue", "the copy this run made of the driver in use, when nothing was removed", When: "if ($script:copy) {", In: "Stop-Repair"),
@@ -103,6 +113,13 @@ namespace Scarlett.Tests
         private static readonly Dictionary<string, Dictionary<string, string[]>> Values = new()
         {
             ["LegionScripts.cs"] = new() { ["helper"] = new[] { @"'C:\Program Files\Scarlett\legion-power.ps1'" } },
+            [MakerReturn] = new()
+            {
+                ["widget"] = new[] { "'ScarlettWidget_33vtajdqryaqa'" },
+                ["returnFolder"] = new[] { @"Join-Path $env:ProgramFiles 'Scarlett\ReturnDevice'" },
+                ["folder"] = new[] { "$PSScriptRoot" },
+                ["parent"] = new[] { "Split-Path $folder" },
+            },
             ["GamepadRestartScript.cs"] = new() { ["t"] = new[] { "in 'ScarlettRestartController', 'ScarlettControllerOff', 'ScarlettControllerOn'" } },
             ["FpsSetup.cs"] = TraceRule,
             [PowerButton] = new(TraceRule)
@@ -121,6 +138,7 @@ namespace Scarlett.Tests
                 // Putting one back reads its folder as $dir; the removal is of the $dir KeepCopy sets, which hides it.
                 ["dir"] = new[] { NewBackup, "Join-Path $backups '20260101-000000-ffffffff'" },
             },
+            [WindowsUpdate] = new(DriverFolders) { ["dir"] = new[] { NewBackup } },
             [Repair] = new(DriverFolders)
             {
                 ["item"] = new[] { "'repair'" },
@@ -350,10 +368,12 @@ namespace Scarlett.Tests
             ["Scarlett/Services/Power/ArmouryCrateServices.cs"] = false,
             ["Scarlett/Services/Power/ControlSoftware.cs"] = true,
             ["Scarlett/Services/Power/LegionScripts.cs"] = true,
+            ["Scarlett/Services/Power/MakerReturnScripts.cs"] = true,
             ["Scarlett/Services/Power/ServiceScripts.cs"] = true,
             ["Scarlett/Services/Sleep/PanelOffSetup.cs"] = false,
             ["Scarlett/Services/Sleep/PanelOffSetupScript.cs"] = true,
             ["Scarlett/Services/Sleep/PowerButtonAccess.cs"] = true,
+            ["Scarlett/Services/WindowsUpdates/WindowsUpdateScripts.cs"] = true,
             ["Installer/Setup.cs"] = false,
         };
 

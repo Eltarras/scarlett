@@ -75,30 +75,67 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// Every game the account owns (app id and name), from Steam's Web API with the token Steam's own pages use when
         /// you're signed in. Steam's games page is a React app now: it carries no list of its own, and its XML version is
-        /// gone. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
+        /// gone. "Unvetted" games, which Steam leaves out unless asked, are owned like any other: small ones whose profile
+        /// features it still limits. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
+        /// Whole: nothing is missing from the list, by Steam's own count.
         /// </summary>
-        public static async Task<List<(string AppId, string Name)>?> OwnedGamesAsync(string userId)
+        public static async Task<(List<(string AppId, string Name)>? Games, bool Whole)> OwnedGamesAsync(string userId)
         {
-            if (!HasSession) return null;
+            if (!HasSession) return (null, false);
             try
             {
                 var result = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
-                    "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=true&include_played_free_games=true"
+                    "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=true&include_played_free_games=true&skip_unvetted_apps=false"
                     + $"&steamid={userId}&access_token={Uri.EscapeDataString(token)}"));
                 if (result.Status != WebApiStatus.Ok)
                 {
                     DebugLogger.Log(result.Status == WebApiStatus.NotSignedIn
                         ? "[Steam] owned games: no Web API token from the signed-in session"
                         : $"[Steam] owned games failed: {result.Detail}");
-                    return null;
+                    return (null, false);
                 }
-                var list = ParseOwnedGames(result.Body!);
+                var list = ParseOwnedGames(result.Body!, out bool whole);
                 if (list == null) DebugLogger.Log("[Steam] owned games: the Web API returned no games");
-                return list;
+                return (list, whole);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Steam] owned games failed: {ex.GetType().Name} {ex.Message}");
+                return (null, false);
+            }
+        }
+
+        /// <summary>
+        /// The games others in the account's Steam Family share with it (app id and name): empty when it is in no family,
+        /// null when Steam didn't say. The calls Steam's own family page makes, with the token of
+        /// <see cref="OwnedGamesAsync"/>; Valve doesn't document them. They answer for the account signed in to Scarlett,
+        /// so <paramref name="userId"/> must be that one.
+        /// </summary>
+        public static async Task<List<(string AppId, string Name)>?> FamilyGamesAsync(string userId)
+        {
+            if (!HasSession) return null;
+            const string Service = "https://api.steampowered.com/IFamilyGroupsService/";
+            try
+            {
+                var group = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
+                    $"{Service}GetFamilyGroupForUser/v1/?access_token={Uri.EscapeDataString(token)}"));
+                string? family = group.Status == WebApiStatus.Ok ? ParseFamilyGroup(group.Body!) : null;
+                if (family == null)
+                {
+                    DebugLogger.Log($"[Steam] Steam Family: not known ({group.Detail})");
+                    return null;
+                }
+                if (family.Length == 0) return new();
+                var result = await WebApiAsync(userId, token => new HttpRequestMessage(HttpMethod.Get,
+                    $"{Service}GetSharedLibraryApps/v1/?family_groupid={family}&include_own=false&include_excluded=false"
+                    + $"&include_non_games=false&language=english&access_token={Uri.EscapeDataString(token)}"));
+                var list = result.Status == WebApiStatus.Ok ? ParseFamilyGames(result.Body!, userId) : null;
+                if (list == null) DebugLogger.Log($"[Steam] Steam Family: no list of shared games ({result.Detail})");
+                return list;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Steam] Steam Family failed: {ex.GetType().Name}");
                 return null;
             }
         }

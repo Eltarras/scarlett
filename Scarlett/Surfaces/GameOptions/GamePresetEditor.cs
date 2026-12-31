@@ -136,12 +136,12 @@ namespace Scarlett.Surfaces
         }
 
         private static bool SameValues(PresetValues a, PresetValues b) =>
-            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
+            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Vrr == b.Vrr && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
             && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.StopBoosting == b.StopBoosting && a.FanMode == b.FanMode;
 
         private static bool SameChoices(PresetChoices a, PresetChoices b) =>
             a.Rsr == b.Rsr && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.StopBoosting == b.StopBoosting
-            && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
+            && a.Vrr == b.Vrr && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
 
         private static bool SameList<T>(IReadOnlyList<T>? a, IReadOnlyList<T>? b) => a == null ? b == null : b != null && a.SequenceEqual(b);
 
@@ -194,10 +194,12 @@ namespace Scarlett.Surfaces
                 if (_choices.Fsr4) yield return (PresetRow.Fsr4, null);
                 if (_choices.FrameGen) yield return (PresetRow.FrameGen, null);
             }
-            if (_choices.StopBoosting || _choices.CpuBoost || _choices.FanModes != null)
+            // Stop boosting where it can't be used too: greyed out, with the reason.
+            bool stopBoosting = _choices.StopBoosting || PowerService.StopBoostingBlocked() != null;
+            if (stopBoosting || _choices.CpuBoost || _choices.FanModes != null)
             {
                 yield return (null, "System");
-                if (_choices.StopBoosting) yield return (PresetRow.StopBoosting, null);
+                if (stopBoosting) yield return (PresetRow.StopBoosting, null);
                 if (_choices.CpuBoost) yield return (PresetRow.CpuBoost, null);
                 if (_choices.FanModes != null) yield return (PresetRow.FanMode, null);
             }
@@ -230,6 +232,15 @@ namespace Scarlett.Surfaces
             // A value held that the device can't be set to now: the normal one applies.
             return GamePresetEdits.Follows(new GamePreset { FrameLimit = view.FrameLimit, Values = Usable }, row);
         }
+
+        /// <summary>
+        /// Stop boosting follows Settings: the preset, on or off, has no choice of its own (a game with none would follow it
+        /// too). Said under its row, unlike the other rows', since it starts that way.
+        /// </summary>
+        public bool StopBoostingFollowsSettings => GamePresetEdits.Follows(View, PresetRow.StopBoosting);
+
+        /// <summary>Stop boosting as it applies to the game: its own, else the one in Settings as it is now, not as last read.</summary>
+        private static bool StopBoosting(PresetValues usable) => usable.StopBoosting ?? GamePresets.NormalStopBoosting;
 
         private static PowerSource SourceOf(PresetRow row) => row == PresetRow.Plugged ? PowerSource.Plugged : PowerSource.Battery;
 
@@ -267,12 +278,12 @@ namespace Scarlett.Surfaces
                     var (w, h) = Resolution(usable);
                     return w > 0 ? $"{w} × {h}" : "–";
                 }
-                case PresetRow.RefreshRate: return (usable.RefreshRate ?? _normal.RefreshRate) is int hz and > 0 ? $"{hz} Hz" : "–";
+                case PresetRow.RefreshRate: return VrrRules.Shown(usable, _normal) is { Hz: > 0 } rate ? rate.ToString() : "–";
                 case PresetRow.Rsr: return OnOff(usable.Rsr ?? _normal.Rsr);
                 case PresetRow.RsrSharpness: return SharpnessText(usable.RsrSharpness ?? _normal.RsrSharpness);
                 case PresetRow.Fsr4: return OnOff(usable.Fsr4 ?? _normal.Fsr4);
                 case PresetRow.FrameGen: return OnOff(usable.FrameGen ?? _normal.FrameGen);
-                case PresetRow.StopBoosting: return OnOff(usable.StopBoosting ?? _normal.StopBoosting);
+                case PresetRow.StopBoosting: return OnOff(StopBoosting(usable));
                 case PresetRow.CpuBoost: return OnOff(usable.CpuBoost ?? _normal.CpuBoost);
                 case PresetRow.FanMode: return GamePresetText.FanName(usable.FanMode ?? _normal.FanMode) ?? "–";
                 default: return "";
@@ -331,8 +342,8 @@ namespace Scarlett.Surfaces
                 {
                     int current = GamePresets.FrameLimitOf(Game) ?? DriverLimit();
                     var limit = _amd?.FrameLimit;
-                    int hz = usable.RefreshRate ?? _normal.RefreshRate ?? 0;
-                    var steps = FrameRateLimits.Steps(limit?.Min ?? 0, limit?.Max ?? 0, hz, current);
+                    var rate = VrrRules.Shown(usable, _normal);
+                    var steps = FrameRateLimits.Steps(limit?.Min ?? 0, limit?.Max ?? 0, rate.Hz, current, rate.Vrr ? ScreenRates.Fastest(rate.Hz, Vrr.On) : 0);
                     int next = GamePresetEdits.Stepped(steps, current, dir);
                     return next == current && !Follows(row) ? null : GamePresets.SetFrameLimitFromHome(Game, next);
                 }
@@ -346,10 +357,10 @@ namespace Scarlett.Surfaces
                 case PresetRow.RefreshRate:
                 {
                     var (w, h) = Resolution(usable);
-                    int current = usable.RefreshRate ?? _normal.RefreshRate ?? 0;
-                    var rates = GamePresetEdits.Rates(_choices.Modes ?? Array.Empty<(int, int, int)>(), w, h);
-                    int next = GamePresetEdits.Stepped(rates, current, dir);
-                    return next == current && !Follows(row) || next <= 0 ? null : GamePresets.SetRefreshRate(Game, next);
+                    var current = VrrRules.Shown(usable, _normal);
+                    var rates = VrrRules.Choices(GamePresetEdits.Rates(_choices.Modes ?? Array.Empty<(int, int, int)>(), w, h), _choices.Vrr);
+                    var next = GamePresetEdits.Stepped(rates, current, dir);
+                    return next == current && !Follows(row) || next.Hz <= 0 ? null : GamePresets.SetRefreshRate(Game, next, _choices.Vrr);
                 }
                 case PresetRow.RsrSharpness:
                 {
@@ -389,7 +400,7 @@ namespace Scarlett.Surfaces
                 PresetRow.Rsr => GamePresets.SetRsr(Game, !(usable.Rsr ?? _normal.Rsr ?? false)),
                 PresetRow.Fsr4 => GamePresets.SetFsr4(Game, !(usable.Fsr4 ?? _normal.Fsr4 ?? false)),
                 PresetRow.FrameGen => GamePresets.SetFrameGen(Game, !(usable.FrameGen ?? _normal.FrameGen ?? false)),
-                PresetRow.StopBoosting => GamePresets.SetStopBoosting(Game, !(usable.StopBoosting ?? _normal.StopBoosting ?? false)),
+                PresetRow.StopBoosting => GamePresets.SetStopBoosting(Game, !StopBoosting(usable)),
                 PresetRow.CpuBoost => GamePresets.SetCpuBoost(Game, !(usable.CpuBoost ?? _normal.CpuBoost ?? false)),
                 _ => null,
             };
@@ -409,7 +420,7 @@ namespace Scarlett.Surfaces
         public static GamePresets.PresetChange? CycleWay(Game game, PresetRow row)
         {
             if (!IsPower(row)) return null;
-            if (!PowerRows) return new GamePresets.PresetChange(false, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+            if (!PowerRows) return new GamePresets.PresetChange(false, PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
             var source = SourceOf(row);
             var now = GamePresets.PowerOf(game, source).Way;
             var next = PowerWays.Next(now, source == PowerSource.Battery, GamePresets.DynamicOffered());

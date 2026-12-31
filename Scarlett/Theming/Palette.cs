@@ -107,6 +107,10 @@ namespace Scarlett.Theming
             public static Color Xbox { get; } = Rgb(0x3CB043);
             public static Color Gog { get; } = Rgb(0xB388FF);
             public static Color Epic { get; } = Rgb(0xE5E5E5);
+            public static Color Ea { get; } = Rgb(0xFF6B5E);
+            public static Color BattleNet { get; } = Rgb(0x2FA8E0);
+            public static Color Ubisoft { get; } = Rgb(0x4C8DFF);
+            public static Color RecompLauncher { get; } = Rgb(0x34D6CE);
         }
 
         /// <summary>Initials background for friends without a picture. Identity colors: each friend keeps theirs.</summary>

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -75,6 +76,11 @@ namespace Scarlett.Controls
         /// <summary>A captioned tile: the short mark at the right of its caption ("Installed"); empty for none.</summary>
         public string Mark { get; init; } = "";
         public Visibility BylineVisibility => Byline.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>A captioned tile: how many lines its name may take; two only without a <see cref="Byline"/>, whose room it takes.</summary>
+        public int TitleLines { get; init; } = 1;
+        public TextWrapping TitleWrapping => TitleLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        /// <summary>A glow in its art's colour behind it. A captioned tile whose picture is only a drawing goes without.</summary>
+        internal bool Glows { get; init; } = true;
         /// <summary>A captioned tile's caption, under its art.</summary>
         public double CaptionHeight => Metrics.CoverGrid.CaptionHeight;
         /// <summary>Room at the caption's sides, as wide as a card's insets.</summary>
@@ -99,7 +105,9 @@ namespace Scarlett.Controls
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
         /// <summary>A name shown for want of a cover stays above the store icons in the corner, which covered its end.</summary>
         public Thickness TitleMargin => new(10, 10, 10, StoreVisibility0 == Visibility.Visible ? 38 : 10);
-        public Visibility TitleVisibility => Shaped && _art != null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility TitleVisibility => (Shaped || TitleWithoutArtOnly) && _art != null ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>The name goes once the art is in: for art shown whole, or see-through (a logo), which doesn't cover it.</summary>
+        internal bool TitleWithoutArtOnly { get; init; }
         private string _badge = "";
         public string Badge
         {
@@ -112,6 +120,21 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(BadgeVisibility)));
             }
         }
+        private bool _marked;
+        /// <summary>The badge in the accent colour: the one tile among the others that is in use.</summary>
+        public bool Marked
+        {
+            get => _marked;
+            set
+            {
+                if (_marked == value) return;
+                _marked = value;
+                PropertyChanged?.Invoke(this, new(nameof(BadgeSurface)));
+                PropertyChanged?.Invoke(this, new(nameof(BadgeInk)));
+            }
+        }
+        public Brush BadgeSurface => _marked ? Palette.SharedPaint(Palette.Accent) : Palette.SharedPaintAlpha(Palette.Shade, 217);
+        public Brush BadgeInk => Palette.SharedPaint(_marked ? Palette.TextOnAccent : Palette.Text);
         private bool _hasUpdate;
         /// <summary>A cover's mark for a game with an update.</summary>
         public bool HasUpdate
@@ -161,9 +184,8 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(Art)));
                 if (shown == (value != null)) return;
                 if (Shape == CoverTileShape.Icon) PropertyChanged?.Invoke(this, new(nameof(IconMarkVisibility)));
-                if (!Shaped) return;
-                PropertyChanged?.Invoke(this, new(nameof(Surface)));
-                PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+                if (Shaped || TitleWithoutArtOnly) PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+                if (Shaped) PropertyChanged?.Invoke(this, new(nameof(Surface)));
             }
         }
 
@@ -217,6 +239,10 @@ namespace Scarlett.Controls
         private bool _animating, _snap = true;
         private readonly CartridgeRing _shapeRing = new();
         private double _artAspectRatio;
+        /// <summary>A cover's tile at the design's width.</summary>
+        private const double CoverHeight = 232;
+        /// <summary>The tiles are covers (<see cref="SetCoverColumns"/>), as CoverGrid.xaml starts with.</summary>
+        private bool _covers = true;
         // The scroller reaches this far past the control (its content pads back) so glows aren't cut at the covers' edge.
         // Sideways the Library rail is 32 away and the window edge 32 in Game Pass; above, covers scroll under the header.
         private static double SideBleed => Metrics.CoverGrid.SideBleed;
@@ -489,14 +515,20 @@ namespace Scarlett.Controls
             UpdateGlowFocus();
         }
 
-        public void SetColumns(int columns, double minWidth, double minHeight)
+        /// <summary>Lays the grid out in covers, this many across: tiles too narrow for a cover's full height get lower (<see cref="GridFit.CoverHeight"/>).</summary>
+        public void SetCoverColumns(int columns) => SetColumns(columns, Metrics.CoverGrid.TileMinWidth, CoverHeight, covers: true);
+
+        public void SetColumns(int columns, double minWidth, double minHeight) => SetColumns(columns, minWidth, minHeight, covers: false);
+
+        private void SetColumns(int columns, double minWidth, double minHeight, bool covers)
         {
             _designColumns = columns;
             _artAspectRatio = 0;
+            _covers = covers;
             _minItemWidth = minWidth;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
+            if (!covers) Layout.MinItemHeight = minHeight;
             ApplyColumns(ActualWidth);
-            Layout.MinItemHeight = minHeight;
             QueuePlaceGlows();
         }
 
@@ -504,6 +536,7 @@ namespace Scarlett.Controls
         {
             _designColumns = columns;
             _artAspectRatio = aspectRatio;
+            _covers = false;
             ApplyColumns(ActualWidth);
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
             SizeAspectColumns(ActualWidth);
@@ -530,11 +563,21 @@ namespace Scarlett.Controls
                         DebugLogger.Log($"[CoverGrid] {width:0} wide: {fit} columns of {itemWidth:0} (asked for {columns} of {_minItemWidth:0})");
                 }
                 columns = fit;
+                if (_covers) SizeCovers(width, columns);
             }
             if (columns == Columns && Layout.MaximumRowsOrColumns == columns) return;
             Columns = columns;
             Layout.MaximumRowsOrColumns = columns;
             // The selected game moves to another row: keep it in view once the grid has laid out again.
+            if (_items.Count > 0) { _bringPending = true; QueueBringIntoView(); }
+        }
+
+        private void SizeCovers(double width, int columns)
+        {
+            double height = GridFit.CoverHeight(width, columns, _minItemWidth, Layout.MinColumnSpacing, CoverHeight, CardInsets, ArtworkService.CoverAspect);
+            if (Layout.MinItemHeight == height) return;
+            Layout.MinItemHeight = height;
+            // The rows move: keep the selected game in view once the grid has laid out again.
             if (_items.Count > 0) { _bringPending = true; QueueBringIntoView(); }
         }
 
@@ -616,6 +659,20 @@ namespace Scarlett.Controls
                 PlaceGlowsAfterLayout();
                 Kick();
             }
+        }
+
+        /// <summary>
+        /// Adds tiles after the ones there are, which keep their places, art and ring, and the cursor stays where it is. For a
+        /// list that comes in parts; <see cref="SetItems"/> first, as it says what an empty list shows.
+        /// </summary>
+        public void AddItems(IEnumerable<CoverItem> items)
+        {
+            foreach (var item in items)
+            {
+                item.Tapped = OnTileTapped;
+                _items.Add(item);
+            }
+            if (_items.Count > 0) EmptyText.Visibility = Visibility.Collapsed;
         }
 
         /// <returns>True when the tap only selected the tile.</returns>
@@ -737,7 +794,7 @@ namespace Scarlett.Controls
         // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none. A captioned tile's
         // glow takes its art's colour and lies behind the whole card, caption included.
         private static string? GlowArt(CoverItem item) =>
-            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
+            item.Glows && item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
 
         // Games that aren't installed keep their glow at rest.
         private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;

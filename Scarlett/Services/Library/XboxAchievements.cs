@@ -57,6 +57,15 @@ namespace Scarlett.Services.Library
             return list.Count > 0 ? list : null;
         }
 
+        /// <summary>
+        /// Xbox Live has said this package has no achievements Scarlett can show (no Xbox title, or one without any). False
+        /// while the answer isn't at hand, or is old enough to ask again. Reads no file.
+        /// </summary>
+        public static bool KnownWithout(string pfn)
+        {
+            lock (_titlesLock) return _titles != null && _titles.TryGetValue(pfn, out var known) && !known.Usable && !known.Stale(DateTimeOffset.UtcNow);
+        }
+
         /// <summary>The package's Xbox title: from what's kept, or titlehub when it isn't known (or a "none" has grown old).</summary>
         private static async Task<XboxTitleLookup?> TitleAsync(string auth, string xuid, string pfn, string gameName)
         {

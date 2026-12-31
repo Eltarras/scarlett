@@ -25,10 +25,21 @@ namespace Scarlett.Services.Power
             ("turbo", "Turbo", "Turbo"),
         };
 
-        /// <summary>A saved choice, or Automatic for anything unknown (nothing saved yet, or a setting from a newer version).</summary>
-        public static string Normalize(string? id) => Choices.Any(c => c.Id == id) ? id! : Automatic;
+        /// <summary>The player's own curve (<see cref="FanCurve"/>). The mode follows the power limit, as under Automatic: it can cap the power.</summary>
+        public const string Custom = "custom";
 
-        public static string KeyFor(string? id) => Choices.First(c => c.Id == Normalize(id)).Key;
+        private static readonly (string Id, string Mode, string Key)[] WithCurve = Choices.Append((Custom, "", "Custom")).ToArray();
+
+        /// <summary>The choices where the fans can follow a curve of the player's (<paramref name="curve"/>), or without one.</summary>
+        public static (string Id, string Mode, string Key)[] For(bool curve) => curve ? WithCurve : Choices;
+
+        /// <summary>
+        /// A saved choice, or Automatic for anything unknown: nothing saved yet, a setting from a newer version, or the
+        /// player's curve where it isn't offered (<paramref name="curve"/>).
+        /// </summary>
+        public static string Normalize(string? id, bool curve = false) => For(curve).Any(c => c.Id == id) ? id! : Automatic;
+
+        public static string KeyFor(string? id, bool curve = false) => For(curve).First(c => c.Id == Normalize(id, curve)).Key;
 
         /// <summary>The firmware's value for one of Armoury Crate's modes (<see cref="PowerService.ModeFor(int)"/> names them), or null for another name.</summary>
         public static int? PolicyForMode(string mode) => mode switch
@@ -64,16 +75,19 @@ namespace Scarlett.Services.Power
     internal static class FrameRateLimits
     {
         private static readonly int[] Common = { 30, 40, 45, 60 };
+        // With VRR the screen shows any of them evenly.
+        private static readonly int[] WithVrr = { 30, 40, 45, 50, 60, 70, 80, 90, 100, 120 };
 
         /// <summary>
         /// Off, then 30, 40, 45, 60 and <paramref name="refreshHz"/> inside the driver's range (<paramref name="min"/>..<paramref name="max"/>;
         /// no range known keeps them all), lowest first. A <paramref name="current"/> limit set elsewhere (Adrenalin) is kept
         /// as a step, so stepping starts from it instead of jumping to Off.
         /// </summary>
-        public static List<int> Steps(int min, int max, int refreshHz, int current)
+        /// <param name="vrrCeiling">With VRR: the highest limit that makes sense (VrrRules.Ceiling), in place of the refresh rate and with more steps below it. 0: without VRR.</param>
+        public static List<int> Steps(int min, int max, int refreshHz, int current, int vrrCeiling = 0)
         {
             bool ranged = max > 0 && max >= min;
-            var steps = Common.Append(refreshHz).Append(current)
+            var steps = (vrrCeiling > 0 ? WithVrr.Where(fps => fps < vrrCeiling).Append(vrrCeiling) : Common.Append(refreshHz)).Append(current)
                 .Where(fps => fps > 0 && (!ranged || (fps >= min && fps <= max)))
                 .Distinct().OrderBy(fps => fps).ToList();
             steps.Insert(0, 0);

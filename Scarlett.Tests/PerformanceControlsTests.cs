@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Scarlett.Services.Power;
 using Xunit;
 
@@ -12,7 +13,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(null, "auto")]
         [InlineData("", "auto")]
-        [InlineData("custom", "auto")] // a fan curve from a newer version: Automatic here
+        [InlineData("custom", "auto")] // the player's fan curve, where it isn't offered: Automatic
         [InlineData("silent", "silent")]
         [InlineData("turbo", "turbo")]
         public void UnknownFanChoicesAreAutomatic(string? saved, string expected) =>
@@ -42,6 +43,18 @@ namespace Scarlett.Tests
             // After Windows starts, nothing else sets the mode: left alone, the fans kept the one the firmware started in.
             Assert.Equal(policy, FanProfiles.ToWrite(FanProfiles.Automatic, limitMode, written: null));
             Assert.Equal(policy, FanProfiles.ToWrite(null, limitMode, written: null));
+        }
+
+        [Fact]
+        public void TheOwnCurveIsAChoiceOnlyWhereItIsOffered()
+        {
+            Assert.Equal("custom", FanProfiles.Normalize("custom", curve: true));
+            Assert.Equal("auto", FanProfiles.Normalize("later", curve: true));
+            Assert.Equal(new[] { "auto", "silent", "performance", "turbo" }, System.Linq.Enumerable.Select(FanProfiles.For(false), c => c.Id));
+            Assert.Equal(new[] { "auto", "silent", "performance", "turbo", "custom" }, System.Linq.Enumerable.Select(FanProfiles.For(true), c => c.Id));
+            // It holds no mode of its own: the limit's, which could cap the power otherwise.
+            Assert.Equal(1, FanProfiles.ToWrite("custom", "Turbo", written: 2));
+            Assert.Null(FanProfiles.ToWrite("custom", "Turbo", written: 1));
         }
 
         [Fact]
@@ -118,6 +131,25 @@ namespace Scarlett.Tests
         [Fact]
         public void NoRangeKeepsEveryStep() =>
             Assert.Equal(new[] { 0, 30, 40, 45, 60 }, FrameRateLimits.Steps(0, 0, 0, 0));
+
+        [Fact]
+        public void With_VRR_the_limit_has_more_steps_and_ends_a_little_below_the_screens_rate()
+        {
+            Assert.Equal(new[] { 0, 30, 40, 45, 50, 60, 70, 80, 90, 100, 120, 141 }, FrameRateLimits.Steps(30, 300, 144, 0, VrrRules.Ceiling(144, 144)));
+            Assert.Equal(new[] { 0, 30, 40, 45, 50, 60, 70, 80, 90, 100, 117 }, FrameRateLimits.Steps(30, 300, 120, 0, VrrRules.Ceiling(120, 0)));
+            // A monitor whose VRR ends below its highest rate, and a limit set elsewhere.
+            Assert.Equal(new[] { 0, 30, 40, 45, 50, 60, 70, 80, 90, 97, 120 }, FrameRateLimits.Steps(30, 300, 120, 120, VrrRules.Ceiling(120, 100)));
+        }
+
+        [Fact]
+        public void With_VRR_a_limit_at_its_top_doesnt_start_Dynamic_there()
+        {
+            int top = VrrRules.Ceiling(144, 144);
+            Assert.Equal(141, DynamicTarget.Highest(0, top));
+            Assert.Equal(60, DynamicTarget.Effective(0, 0, top));
+            Assert.Equal(60, DynamicTarget.Effective(0, 141, top));
+            Assert.Equal(141, DynamicTarget.Effective(144, 0, top)); // saved while the screen had a fixed 144 Hz
+        }
 
         [Fact]
         public void NothingIsWrittenUntilALimitIsChosenInScarlett()

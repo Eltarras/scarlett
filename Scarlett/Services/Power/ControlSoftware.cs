@@ -11,7 +11,7 @@ namespace Scarlett.Services.Power
     /// (Armoury Crate, Legion Space), which the device's <see cref="IPowerBackend"/> switches. <paramref name="Scripted"/>:
     /// Scarlett can switch the app off and back on itself; an app that isn't has to be closed by the player.
     /// <paramref name="Off"/>: installed but switched off (its services are disabled), so it won't start by itself. Only
-    /// looked at for Armoury Crate.
+    /// looked at for the maker's own.
     /// </summary>
     internal readonly record struct ControlAppState(string Id, string Name, bool Installed, bool Running, bool Scripted, bool Maker = false, bool Off = false);
 
@@ -39,7 +39,7 @@ namespace Scarlett.Services.Power
         public string Describe()
         {
             var text = new System.Text.StringBuilder(Scarlett ? $"Scarlett in control (hands back to {Owner.Name})" : $"{Owner.Name} in control");
-            if (!Scarlett && !Owner.Running) text.Append(" (not running)");
+            if (!Scarlett && !Owner.Running) text.Append(Owner.Off ? " (switched off)" : " (not running)");
             if (AlsoRunning.Count > 0) text.Append("; also running: ").Append(string.Join(", ", AlsoRunning.Select(app => app.Name)));
             if (Kept.Count > 0) text.Append("; kept: ").Append(string.Join(", ", Kept.Select(app => app.Name)));
             foreach (var conflict in Conflicts) text.Append("; ").Append(conflict.Resource).Append(": ").Append(string.Join(" + ", conflict.Apps));
@@ -83,6 +83,14 @@ namespace Scarlett.Services.Power
             foreach (var app in apps) if (app.Maker) return app;
             return apps[0];
         }
+
+        /// <summary>
+        /// Nothing controls the device: Scarlett doesn't, and the maker's software, which would, is switched off. Deleting
+        /// Scarlett while it had the device leaves it so, and Scarlett installed again knows nothing of it. Said instead of
+        /// "in control"; only choosing the maker's software turns it on, since the player may have turned it off on purpose.
+        /// </summary>
+        public static bool NothingInControl(ControlStatus status) =>
+            !status.Scarlett && status.Owner is { Maker: true, Off: true, Running: false };
 
         /// <summary>The maker's own software can't be kept beside something else: it is what is in control or off.</summary>
         public static bool CanKeep(ControlAppState app) => !app.Maker;
@@ -159,6 +167,18 @@ namespace Scarlett.Services.Power
         {
             var found = apps.Where(app => app.Installed && app.Scripted).ToList();
             return found.Count > 0 ? found : apps.Where(app => app.Maker).Take(1).ToList();
+        }
+
+        /// <summary>
+        /// The app to offer to turn back on as Scarlett closes: the one the device goes back to
+        /// (<paramref name="target"/>), while Scarlett has the device and that app is off. Null when there is nothing to
+        /// offer: another app has the device, it runs anyway, it was removed, or Scarlett can't start it.
+        /// </summary>
+        public static ControlAppState? BackOnClose(bool scarlettControl, bool supported, IReadOnlyList<ControlAppState> apps, string target)
+        {
+            if (!scarlettControl || !supported) return null;
+            foreach (var app in apps) if (app.Id == target) return app is { Installed: true, Scripted: true, Running: false } ? app : null;
+            return null;
         }
 
         /// <summary>
@@ -239,6 +259,33 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static bool ReassertsGamepad(ControlStatus status) =>
             status.Scarlett && status.Conflicts.Any(conflict => conflict.Resource == ControlResource.Controller);
+
+        /// <summary>
+        /// Whether a switch ends with an Ally's controls put in gamepad mode. The maker's software has a mouse mode for the
+        /// desktop, and switching it off or on can leave the controls in it: Scarlett's screens then get no gamepad. Not
+        /// when a third-party app gets the device (it sets the mode itself), nor when the maker's software gets the buttons
+        /// too (<paramref name="givesButtons"/>): nothing may be written after it then.
+        /// </summary>
+        public static bool SwitchSetsGamepad(bool toScarlett, bool toMaker, bool givesButtons) => toScarlett || (toMaker && !givesButtons);
+
+        /// <summary>
+        /// Why an Ally's controls that are stuck as a mouse (<see cref="MouseMode"/>) are left so, for the log; null when
+        /// Scarlett may put them back in gamepad mode. It may in first-run setup, once the player has said who controls the
+        /// device, and later only where Scarlett writes no mapping (the X20): elsewhere the mapping sets the mode.
+        /// </summary>
+        /// <param name="setupAnswered">The Device control page of first-run setup was answered.</param>
+        /// <param name="setupMakerButtons">In first-run setup the player gave the buttons to Armoury Crate.</param>
+        /// <param name="writesMapping">Scarlett writes this Ally's button mapping.</param>
+        /// <param name="appHasMapping">Another app has the controller's mapping.</param>
+        public static string? MouseModeLeftAlone(bool setupDone, bool setupAnswered, bool setupMakerButtons, bool writesMapping,
+            bool appHasMapping, bool safeStart, bool switching, bool inFront) =>
+            safeStart ? "a safe start"
+            : !inFront ? "Scarlett isn't in front"
+            : switching ? "a switch of control is under way"
+            : appHasMapping || (!setupDone && setupMakerButtons) ? "another app has the buttons"
+            : !setupDone ? (setupAnswered ? null : "setup hasn't been told who controls the device yet")
+            : writesMapping ? "Scarlett's button mapping sets the mode here"
+            : null;
 
         /// <summary>
         /// The steps a switch of the device to <paramref name="target"/> (null = Scarlett) goes through, in order. It

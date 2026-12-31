@@ -20,6 +20,7 @@ namespace Scarlett.Services.Library
     /// <item>Epic achievements: from Epic's store API, the way the Epic Games Launcher reads them.</item>
     /// <item>Xbox achievements: from Xbox Live, once you sign in to Xbox in Settings (XboxAchievements.cs).</item>
     /// <item>Epic: total seconds from Epic's playtime service, with the Legendary sign-in Scarlett already uses.</item>
+    /// <item>RecompLauncher: total seconds from its own list of games (Experimental).</item>
     /// <item>Everything else, and any session a launcher doesn't see (Epic games started through Legendary): Scarlett
     /// times it while the game runs, and adds that on top. Sessions the launcher counts are never added, so the
     /// totals don't drift apart.</item>
@@ -34,7 +35,7 @@ namespace Scarlett.Services.Library
 
         /// <summary>Seconds Scarlett timed that no launcher counts, by game key.</summary>
         private static Dictionary<string, long> _own = Load(OwnPath);
-        /// <summary>The launchers' own totals in seconds: "steam:appid" and "epic:AppName".</summary>
+        /// <summary>The launchers' own totals in seconds: "steam:appid", "epic:AppName" and "recomp:id".</summary>
         private static ConcurrentDictionary<string, long> _launcher = new(Load(LauncherPath));
         private static readonly object _lock = new();
 
@@ -76,6 +77,7 @@ namespace Scarlett.Services.Library
         {
             GameSource.Steam => "steam:" + g.SourceId,
             GameSource.Epic => "epic:" + g.SourceId,
+            GameSource.RecompLauncher => "recomp:" + g.SourceId,
             GameSource.Manual when ArtworkService.SteamShortcutAppId(g.LaunchTarget) is string app => "steam:" + app,
             _ => null,
         };
@@ -83,7 +85,7 @@ namespace Scarlett.Services.Library
         /// <summary>Whether the launcher records this session itself (so Scarlett mustn't add it again).</summary>
         private static bool LauncherCounts(Game g, bool viaLegendary) => g.Source switch
         {
-            GameSource.Steam => true,
+            GameSource.Steam or GameSource.RecompLauncher => true,
             GameSource.Epic => !viaLegendary,
             GameSource.Manual => ArtworkService.SteamShortcutAppId(g.LaunchTarget) != null,
             _ => false,
@@ -103,6 +105,15 @@ namespace Scarlett.Services.Library
             // runs), and Epic's when its service can't be reached (offline, signed out).
             if (!steamOk) PlaytimeRules.Keep(fresh, _launcher, "steam:");
             if (!epicOk) PlaytimeRules.Keep(fresh, _launcher, "epic:");
+            await Task.Run(() =>
+            {
+                try
+                {
+                    if (GameSources.RecompLauncherPlaytime() is not { } recomps) PlaytimeRules.Keep(fresh, _launcher, "recomp:");
+                    else foreach (var (id, seconds) in recomps) fresh["recomp:" + id] = seconds;
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Playtime] RecompLauncher read failed: {ex.GetType().Name}"); }
+            });
             _launcher = new ConcurrentDictionary<string, long>(fresh);
             Store(LauncherPath, fresh);
             DebugLogger.Log($"[Playtime] launcher totals: {fresh.Count(k => k.Key.StartsWith("steam:"))} Steam{(steamOk ? "" : " (cached)")}, {fresh.Count(k => k.Key.StartsWith("epic:"))} Epic{(epicOk ? "" : " (cached)")}");
@@ -163,6 +174,21 @@ namespace Scarlett.Services.Library
             if (g.IsApp) return;
             _sessions[g.Key] = new Session { Game = g, LauncherCounts = LauncherCounts(g, viaLegendary) };
             BeginWatch(g, viaLegendary);
+            SaveBackups.SaveBackupService.Played(g);
+        }
+
+        /// <summary>The game was started or seen running, and hasn't been seen to end (UI thread).</summary>
+        internal static bool InSession(string key) => _sessions.ContainsKey(key);
+
+        /// <summary>
+        /// A game that was up has ended, as whoever watched it says: looked at now, not at the next tick, and without the time
+        /// a game gets to show itself, which one played for less than a tick would otherwise wait for (UI thread).
+        /// </summary>
+        internal static void LookNow(string key)
+        {
+            if (!_sessions.TryGetValue(key, out var session)) return;
+            session.SeenRunning = true;
+            OnTick();
         }
 
         private static bool _ticking;
@@ -184,6 +210,7 @@ namespace Scarlett.Services.Library
             {
                 _sessions[front.Key] = new Session { Game = front, LauncherCounts = LauncherCounts(front, viaLegendary: false), SeenRunning = true };
                 BeginWatch(front, viaLegendary: false);
+                SaveBackups.SaveBackupService.Played(front);
             }
 
             if (_sessions.Count == 0) return;
@@ -217,6 +244,7 @@ namespace Scarlett.Services.Library
                     if (s.Game.Source == GameSource.Xbox) _xbox.TryRemove(s.Game.SourceId, out _);
                     DebugLogger.Log($"[Playtime] {s.Game.Name} closed{(s.LauncherCounts ? "" : $"; Scarlett's time: {Format(_own.GetValueOrDefault(s.Game.Key))}")}");
                     ended = true;
+                    SaveBackups.SaveBackupService.Look();
                 }
             }
             if (added) { lock (_lock) Store(OwnPath, _own); Changed?.Invoke(); }
@@ -230,7 +258,8 @@ namespace Scarlett.Services.Library
 
         // ── Achievements ───────────────────────────────────────────────
 
-        private static readonly ConcurrentDictionary<string, (DateTime Stamp, long CheckedAt, List<Achievement>? List)> _achievementCache = new();
+        /// <summary>Steam's lists by app. Read: Steam's file was there and could be read, so an empty list means the game has none.</summary>
+        private static readonly ConcurrentDictionary<string, (DateTime Stamp, long CheckedAt, List<Achievement>? List, bool Read)> _achievementCache = new();
         /// <summary>
         /// Home asks on every move along the row: finding Steam's files (registry, folder scans) is only redone after this
         /// many milliseconds. A new unlock still shows within a few seconds.
@@ -263,7 +292,7 @@ namespace Scarlett.Services.Library
             if (SteamApp(g) is not string app) return null;
             if (_achievementCache.TryGetValue(app, out var recent) && Environment.TickCount64 - recent.CheckedAt < AchievementRecheckMs) return recent.List;
             if (SteamStatsFiles(app) is not var (account, schema, mine)) return null;
-            if (!File.Exists(schema)) { _achievementCache[app] = (default, Environment.TickCount64, null); return null; }
+            if (!File.Exists(schema)) { _achievementCache[app] = (default, Environment.TickCount64, null, false); return null; }
             var stamp = SteamStamp(schema, mine);
             if (_achievementCache.TryGetValue(app, out var hit) && hit.Stamp == stamp)
             {
@@ -271,9 +300,10 @@ namespace Scarlett.Services.Library
                 return hit.List;
             }
             List<Achievement>? list = null;
-            try { list = ReadSteamAchievements(app, schema, mine); }
+            bool read = false;
+            try { list = ReadSteamAchievements(app, schema, mine); read = true; }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {app}: {ex.Message}"); }
-            _achievementCache[app] = (stamp, Environment.TickCount64, list);
+            _achievementCache[app] = (stamp, Environment.TickCount64, list, read);
             if (list != null) Record(SteamLedgerAccount(account), "steam:" + app, g.Name, list, "Steam stats file");
             return list;
         }
@@ -291,6 +321,34 @@ namespace Scarlett.Services.Library
                 _listFailed.ContainsKey(g.Key) || XboxFriends.Xuid == null),
             _ => AchievementListState.None,
         };
+
+        /// <summary>
+        /// Whether the game is known to have no achievements (the menu leaves its Achievements tab out then): only once its
+        /// store has said so, never because there is no list yet. Waits for nothing: what isn't known, or is old, is looked
+        /// up in the background for the next time.
+        /// </summary>
+        public static bool KnownWithoutAchievements(Game g)
+        {
+            switch (g.Source)
+            {
+                case GameSource.Epic:
+                    EpicAchievements(g);
+                    return AchievementListRules.KnownNone(EpicLinked, _epicDefinitions.TryGetValue(g.SourceId, out var definitions) ? definitions.Count : null);
+                case GameSource.Xbox:
+                    XboxAchievementList(g);
+                    // By what Xbox Live says of the title: the player's own list may come back empty for a game not played yet.
+                    return AchievementListRules.KnownNone(XboxFriends.SignedIn, XboxAchievements.KnownWithout(g.SourceId) ? 0 : null);
+                default:
+                    if (SteamApp(g) is not string app) return true; // added by hand, or emulated: no store has any for it
+                    if (!CachedAchievements(g).Fresh)
+                        _ = Task.Run(() =>
+                        {
+                            try { Achievements(g); }
+                            catch (Exception ex) { DebugLogger.Log($"[Achievements] {g.Name}: {ex.GetType().Name} {ex.Message}"); }
+                        });
+                    return AchievementListRules.KnownNone(signedIn: true, _achievementCache.TryGetValue(app, out var hit) && hit.Read ? hit.List?.Count ?? 0 : null);
+            }
+        }
 
         /// <summary>Scarlett has an Epic sign-in (Legendary's), valid or not.</summary>
         private static bool EpicLinked => File.Exists(Path.Combine(Downloads.Legendary.ConfigDir, "user.json"));
@@ -319,9 +377,11 @@ namespace Scarlett.Services.Library
         /// <summary>The achievements, and the game's name as the schema has it (for games the record meets outside the library).</summary>
         private static (List<Achievement>? List, string? GameName) ReadSteam(string app, string schemaFile, string userFile)
         {
-            var root = BinaryKv.Parse(File.ReadAllBytes(schemaFile)).Values.FirstOrDefault() as Dictionary<string, object>;
-            string? name = root?.GetValueOrDefault("gamename") as string;
-            if (root?.GetValueOrDefault("stats") is not Dictionary<string, object> stats) return (null, name);
+            // A game without achievements has a file too, with little in it. An empty one is Steam still writing it.
+            if (BinaryKv.Parse(File.ReadAllBytes(schemaFile)).Values.FirstOrDefault() is not Dictionary<string, object> root)
+                throw new InvalidDataException("the achievement file is empty");
+            string? name = root.GetValueOrDefault("gamename") as string;
+            if (root.GetValueOrDefault("stats") is not Dictionary<string, object> stats) return (null, name);
             var user = File.Exists(userFile) ? BinaryKv.Parse(File.ReadAllBytes(userFile)).GetValueOrDefault("cache") as Dictionary<string, object> : null;
             var list = SteamAchievementData.FromStats(app, stats, user, GameDisplayName.StoreCode());
             return (list.Count > 0 ? list : null, name);

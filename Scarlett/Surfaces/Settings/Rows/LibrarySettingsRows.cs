@@ -1,6 +1,7 @@
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Services;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
@@ -14,14 +15,23 @@ namespace Scarlett.Surfaces
     /// the Library shows, where game details and art come from, and its upkeep, a group of rows each. The Library follows
     /// a change by itself (setting.changed).
     /// </summary>
-    internal sealed class LibrarySettingsRows : SettingsRowsBase
+    internal sealed partial class LibrarySettingsRows : SettingsRowsBase
     {
-        private static readonly string[] LibrarySources = { "Steam", "Xbox", "Epic", "GOG" };
+        private static readonly string[] Stores = { "Steam", "Xbox", "Epic", "GOG" };
+
+        /// <summary>The stores, and on the Experimental channel the launchers whose games are listed too (LauncherGames).</summary>
+        private static string[] LibrarySources => LauncherGames.Offered ? [.. Stores, .. LauncherGames.All.Select(launcher => launcher.Name)] : Stores;
 
         private readonly LibraryFeed _libraryFeed;
 
-        public LibrarySettingsRows(SettingsRowsContext context, LibraryFeed libraryFeed) : base(context) =>
+        /// <summary>The folder browser, for the folder save backups go to.</summary>
+        private readonly AddGamePanels _files;
+
+        public LibrarySettingsRows(SettingsRowsContext context, LibraryFeed libraryFeed, AddGamePanels files) : base(context)
+        {
             _libraryFeed = libraryFeed;
+            _files = files;
+        }
 
         public override void Register()
         {
@@ -30,6 +40,7 @@ namespace Scarlett.Surfaces
             AddRows("library.sources", SettingsViewModel.LibraryId, 100, SourceRows);
             AddRows("library.launchers", SettingsViewModel.LibraryId, 150, LauncherRows);
             AddRows("library.updates", SettingsViewModel.LibraryId, 160, UpdateRows);
+            AddRows("library.saves", SettingsViewModel.LibraryId, 170, SaveBackupRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
@@ -60,10 +71,26 @@ namespace Scarlett.Surfaces
                 rows.Add(SourceToggle(name));
                 // GOG's own option follows its switch: its games can start through Galaxy instead (GogGalaxy).
                 if (name == "GOG") rows.Add(LaunchViaGogRow());
+                // Xbox's: who installs its games (XboxStoreTool).
+                if (name == "Xbox" && XboxStoreTool.Offered) rows.Add(XboxStoreToolRow());
                 // Steam's: the account it is signed in to, when it remembers two or more (SteamAccountSwitch).
                 if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
+                if (name == "Steam") rows.Add(FamilyGamesRow(_libraryFeed, indent: true));
             }
             return [.. rows];
+        }
+
+        /// <summary>The switch for the games a Steam Family shares: an option of the Steam source here, and in the Library's Sort and filter.</summary>
+        internal static PadRow FamilyGamesRow(LibraryFeed feed, bool indent)
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("ShowSteamFamilyGames"), Glyph = "\uE716", Indent = indent,
+                Detail = L10n.Get("ShowSteamFamilyGamesDescription"),
+                IsOn = () => d.ShowSteamFamilyGames,
+                Adjust = _ => { d.ShowSteamFamilyGames = !d.ShowSteamFamilyGames; Saved(nameof(d.ShowSteamFamilyGames)); feed.FamilyGamesChanged(); },
+            };
         }
 
         /// <summary>Whether games are updated without asking (library.updates). Experimental channel only.</summary>
@@ -142,6 +169,24 @@ namespace Scarlett.Surfaces
                 Note = () => GalaxyMissing() ? L10n.Get("GogGalaxyNotInstalled") : null,
                 IsOn = () => d.LaunchGogViaGalaxy,
                 Adjust = _ => { d.LaunchGogViaGalaxy = !d.LaunchGogViaGalaxy; Saved(nameof(d.LaunchGogViaGalaxy)); },
+            };
+        }
+
+        /// <summary>
+        /// Xbox's switch (an indented option of the Xbox source): Microsoft's own Store tool installs and updates its games,
+        /// and Scarlett leaves Windows' install service alone. It says what is lost with it. A download keeps the way it
+        /// began with. Experimental channel only.
+        /// </summary>
+        private PadRow XboxStoreToolRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("UseTheStoreTool"), Glyph = "\uE719", Indent = true,
+                Detail = L10n.Get("UseTheStoreToolDescription"),
+                Note = () => XboxStoreTool.Installed ? null : L10n.Get("StoreToolMissing"),
+                IsOn = () => d.XboxStoreTool,
+                Adjust = _ => { d.XboxStoreTool = !d.XboxStoreTool; Saved(nameof(d.XboxStoreTool)); },
             };
         }
 
@@ -270,6 +315,10 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("EmulatedCartridgesDescription"),
                     IsOn = () => !d.HideEmulatedCartridges,
                     Adjust = _ => { d.HideEmulatedCartridges = !d.HideEmulatedCartridges; Saved(nameof(d.HideEmulatedCartridges)); } },
+                new() { Label = L10n.Get("EmulatedBySystem"), Glyph = "\uF0E2",
+                    Detail = L10n.Get("EmulatedBySystemDescription"),
+                    IsOn = () => d.EmulatedBySystem,
+                    Adjust = _ => { d.EmulatedBySystem = !d.EmulatedBySystem; Saved(nameof(d.EmulatedBySystem)); } },
             ];
         }
 
@@ -326,8 +375,9 @@ namespace Scarlett.Surfaces
         /// <summary>"All sources", "No sources", or the ones on ("Steam, Epic").</summary>
         private static string LibrarySummary()
         {
-            var on = LibrarySources.Where(source => !SettingsStore.Data.DisabledSources.Contains(source)).ToList();
-            return on.Count == LibrarySources.Length ? L10n.Get("AllSources")
+            var sources = LibrarySources;
+            var on = sources.Where(source => !SettingsStore.Data.DisabledSources.Contains(source)).ToList();
+            return on.Count == sources.Length ? L10n.Get("AllSources")
                 : on.Count == 0 ? L10n.Get("NoSources")
                 : string.Join(", ", on);
         }

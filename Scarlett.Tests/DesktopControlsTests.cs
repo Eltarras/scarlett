@@ -331,6 +331,48 @@ namespace Scarlett.Tests
                 Assert.Equal("Task View", Decide(Edge with { ProgramPath = @"C:\Windows\explorer.exe", WindowClass = cls }).Reason);
         }
 
+        private static readonly DesktopFacts SteamAsking = new()
+        {
+            ProcessId = 4321, ProgramPath = @"C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe", WindowClass = "SDL_app", FullScreen = true, SteamQuestion = true,
+        };
+
+        [Fact]
+        public void SteamsQuestionGetsThePointerWhateverTheSettingsSay()
+        {
+            Assert.False(Decide(SteamAsking with { SteamQuestion = false }).On); // over the whole screen it counts as Big Picture
+            foreach (var settings in new[]
+            {
+                new DesktopControlsSettings(), new DesktopControlsSettings { Enabled = false }, new DesktopControlsSettings { SwitchAutomatically = false },
+                new DesktopControlsSettings { OffApps = { "steamwebhelper.exe" } },
+            })
+            {
+                var d = Decide(SteamAsking, settings);
+                Assert.True(d.On && d.Question);
+                Assert.False(d.CanToggle);
+            }
+            foreach (var facts in new[]
+            {
+                SteamAsking with { MenuOpen = true }, SteamAsking with { ScarlettInFront = true }, SteamAsking with { Sleeping = true },
+                SteamAsking with { GameBarOnScreen = true }, SteamAsking with { ControllerHolder = "Armoury Crate" },
+            }) Assert.False(Decide(facts).On);
+        }
+
+        [Fact]
+        public void NoButtonAnswersSteamsQuestionWithoutPointingAtIt()
+        {
+            var own = new DesktopControlsSettings { PointerSpeed = 80, LeftStick = DesktopMap.StickNothing, AimAssistStrength = 50, AimAssist = "high" };
+            own.Map[GamepadInputId.X] = DesktopMap.Key(0x0D);
+            own.Map[GamepadInputId.BackLeft] = DesktopMap.Key(0x20);
+            var s = DesktopControls.QuestionSettings(own);
+            foreach (var id in DesktopMap.Buttons)
+                Assert.True(DesktopMap.Get(s, id).Key is 0 or >= 0x25 and <= 0x28, $"{id} presses a key"); // arrows only: no Enter, Space, Escape
+            Assert.Equal(DesktopMap.LeftClick, DesktopMap.Get(s, GamepadInputId.A).Mouse);
+            Assert.Equal(DesktopFunctionKind.Nothing, DesktopMap.KindOf(DesktopMap.Get(s, GamepadInputId.Y)));
+            Assert.Equal(DesktopFunctionKind.Nothing, DesktopMap.KindOf(DesktopMap.Get(s, GamepadInputId.B)));
+            Assert.Equal(0, DesktopMap.AimStrength(s)); // it glides onto what can be clicked
+            Assert.Equal((DesktopMap.StickPointer, DesktopMap.StickScroll, 80), (DesktopMap.StickMode(s, left: true), DesktopMap.StickMode(s, left: false), s.PointerSpeed));
+        }
+
         [Fact]
         public void TaskViewKeysAreMoveOpenLeaveAndClose()
         {
@@ -339,6 +381,7 @@ namespace Scarlett.Tests
             {
                 [GamepadInputId.A] = 0x0D, [GamepadInputId.B] = 0x1B, [GamepadInputId.X] = 0x2E,
                 [GamepadInputId.DPadUp] = 0x26, [GamepadInputId.DPadDown] = 0x28, [GamepadInputId.DPadLeft] = 0x25, [GamepadInputId.DPadRight] = 0x27,
+                [GamepadInputId.LB] = 0x25, [GamepadInputId.RB] = 0x27,
             };
             foreach (var id in DesktopMap.Buttons)
                 Assert.Equal(keys.TryGetValue(id, out int key) ? key : 0, DesktopMap.Get(s, id).Key);
@@ -382,6 +425,23 @@ namespace Scarlett.Tests
             Assert.False(Decide(Edge with { ProgramPath = @"C:\x\XboxPcApp.exe" }).On);
             Assert.False(Decide(Edge with { ProgramPath = @"C:\Playnite\Playnite.FullscreenApp.exe" }).On);
             Assert.False(Decide(Edge with { ProgramPath = @"C:\Moonlight\Moonlight.exe" }).On);
+        }
+
+        [Theory]
+        [InlineData(false)] // its desktop view, an ordinary window
+        [InlineData(true)]  // its Big Picture mode
+        public void RecompLauncherKeepsTheControllerUnlessTurnedOnThere(bool fullScreen)
+        {
+            var launcher = Edge with { ProgramPath = @"C:\Users\P\AppData\Local\RecompLauncher\RecompLauncher.exe", WindowClass = "Tauri Window", FullScreen = fullScreen };
+            var d = Decide(launcher);
+            Assert.False(d.On);
+            Assert.Equal("recomplauncher.exe takes the controller itself", d.Reason);
+            Assert.True(d.CanToggle);
+
+            // For a player who uses the controller as a mouse there.
+            var settings = new DesktopControlsSettings();
+            settings.OnApps.Add("recomplauncher.exe");
+            Assert.True(Decide(launcher, settings).On);
         }
 
         private static readonly DesktopFacts Start = new()

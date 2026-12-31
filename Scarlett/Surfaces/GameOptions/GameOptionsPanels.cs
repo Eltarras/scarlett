@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.SaveBackups;
 using Scarlett.Services.Updates;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -147,7 +148,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The library's copy of a store game, when it is installed.</summary>
-        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
+        internal static Game? InstalledFor(StoreItem s) => LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(g =>
             (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
             (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
 
@@ -225,6 +226,15 @@ namespace Scarlett.Surfaces
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
             });
+            // A Steam game in more than one version (single-player and online, DirectX 11 and 12): asked at Play, or always the same.
+            AddGameAction("steamVersion", 410, g => SteamVersionChoice.Question(g).Asks, g => new PadRow
+            {
+                Label = L10n.Get("SteamVersion"),
+                Detail = L10n.Get("SteamVersionDescription"),
+                Glyph = "\uE8FD",
+                Value = () => SteamVersionChoice.Always(g, SteamVersionChoice.Question(g))?.Label ?? L10n.Get("AskEachTime"),
+                Invoke = () => OpenSteamVersion(g),
+            });
             AddGameAction("automaticUpdates", 425, GameUpdates.CanUpdateItself, g => new PadRow
             {
                 Label = L10n.Get("AutomaticUpdates"),
@@ -248,6 +258,15 @@ namespace Scarlett.Surfaces
                 Glyph = "",
                 Invoke = () => OpenRename(g),
             });
+            // An emulated game's system: where it was found can say the wrong one, or none.
+            AddGameAction("platform", 520, g => g.Source == GameSource.Emulated, g => new PadRow
+            {
+                Label = L10n.Get("Platform"),
+                Detail = L10n.Get("PlatformForArtDescription"),
+                Glyph = "\uE7FC",
+                Value = () => PlatformName(EmuPlatforms.Get(g.Platform)),
+                Invoke = () => OpenPlatform(g),
+            });
             // One added by hand starts whatever was picked for it; picking again keeps the entry (name, art, play time).
             AddGameAction("changeProgram", 550, g => g.Source == GameSource.Manual, g => new PadRow
             {
@@ -255,6 +274,29 @@ namespace Scarlett.Surfaces
                 Detail = g.LaunchKind == LaunchKind.Exe ? g.LaunchTarget : L10n.Get("ChangeProgramDescription"),
                 Glyph = "\uE8E5",
                 Invoke = () => { _host.CloseAllPanels(); _addGame.OpenAddPicker(g.IsApp, g); },
+            });
+            AddGameAction("saveBackups", 560, g => SaveBackupService.On && SaveBackupRules.Covers(g), g => new PadRow
+            {
+                Label = L10n.Get("SaveBackups"),
+                Detail = L10n.Get("SaveBackupsGameDescription"),
+                Glyph = "\uE81C",
+                Invoke = () => OpenSaveBackups(g),
+            });
+            // A game Scarlett installed that only Epic's launcher can start. Play opens the same page.
+            AddGameAction("epicHandover", 570, EpicHandovers.HasPage, g => new PadRow
+            {
+                Label = L10n.Get("HandOverToEpic"),
+                Detail = L10n.Get(EpicHandovers.Waits(g.SourceId) ? "HandOverToEpicWaiting" : "OnlyEpicStartsIt"),
+                Glyph = "\uE8AB",
+                Invoke = () => { _host.CloseAllPanels(); EpicHandoverPanel.Open(_host, g); },
+            });
+            // Steam's own word, or how you added it, decides at first; this is for the titles that end up in the wrong list.
+            AddGameAction("moveKind", 590, TitleKinds.CanMove, g => new PadRow
+            {
+                Label = L10n.Get(g.IsApp ? "MoveToGames" : "MoveToApps"),
+                Detail = L10n.Get(TitleKinds.IsMoved(g) ? "MovedByYouDetail" : g.IsApp ? "MoveToGamesDetail" : "MoveToAppsDetail"),
+                Glyph = "\uE8DE",
+                Invoke = () => MoveKind(g),
             });
             AddGameAction("hide", 600, null, g =>
             {
@@ -278,9 +320,9 @@ namespace Scarlett.Surfaces
             AddGameAction("uninstall", 1100, Uninstaller.CanUninstall, g => new PadRow
             {
                 Label = L10n.Get("Uninstall"),
-                Detail = L10n.Get("DeletesTheGameFromThisDevice"),
+                Detail = LauncherGames.Of(g.Source) is { } launcher ? L10n.Format("UninstallOpens0", launcher.Name) : L10n.Get(EpicHandovers.ThroughEpic(g) ? "OpensTheEpicGamesLauncher" : "DeletesTheGameFromThisDevice"),
                 Glyph = "",
-                Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
+                Invoke = () => AskToUninstall(PanelSide.Right, g, L10n.Format("Uninstall0", g.Name)),
             });
 
             // A game of a store: play the copy installed, follow its download, or get it.
@@ -303,7 +345,9 @@ namespace Scarlett.Surfaces
                 };
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
-            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true }, t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            // Epic's launcher is installing it: said here, and the launcher is where to look at it.
+            AddStoreAction("epicInstalling", 350, t => t.Installed == null && EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("OpenEpicLauncher"), Detail = L10n.Get("EpicIsInstalling"), Glyph = "\uE8A7", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
+            AddStoreAction("install", 400, t => t.Installed == null && t.Job is not { Active: true } && !EpicHandovers.EpicInstalls(t.Item!), t => new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get(EpicHandovers.InstallsThroughEpic(t.Item!) ? "OpensTheEpicGamesLauncher" : "InstallsHereInScarlett"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); _ = _host.GetStoreItemAsync(t.Item!); } });
         }
 
         /// <summary>
@@ -344,10 +388,7 @@ namespace Scarlett.Surfaces
             {
                 yield return new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true };
                 if (g.Source == GameSource.Emulated)
-                {
-                    yield return new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name };
                     yield return new PadRow { Label = L10n.Get("Emulator"), Value = () => EmulatedLibrary.Describe(g), Detail = g.SourceId, PreviewDetail = g.SourceId };
-                }
                 yield return new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? RelativeTime.Ago(g.LastPlayed) : L10n.Get("Never") };
                 if (!g.IsApp) yield return new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") };
             }

@@ -26,6 +26,34 @@ namespace Scarlett.Services.Devices
         string? UnsupportedReasonKey { get; }
         /// <summary>The resource key of the line under the row that says what the choices do on this device.</summary>
         string DescriptionKey => "FanModeDescription";
+        /// <summary>The player's own fan curve, where the device takes one, or null.</summary>
+        IFanCurve? Curve => null;
+    }
+
+    /// <summary>The player's own fan curve: a speed in percent at each of a few temperatures, followed while it is the fan mode chosen.</summary>
+    internal interface IFanCurve
+    {
+        /// <summary>The temperatures a speed is set for, in °C, coolest first.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Temperatures { get; }
+        /// <summary>The lowest speed that can be set at each temperature.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Lowest { get; }
+        /// <summary>The speeds now: the player's, or the device's own until one is changed.</summary>
+        System.Collections.Generic.IReadOnlyList<int> Speeds { get; }
+        /// <summary>The player has changed a speed.</summary>
+        bool Changed { get; }
+        /// <summary>The curve is the fan mode chosen.</summary>
+        bool InUse { get; }
+        /// <summary>The device didn't take the curve as it is, and runs its fans by itself.</summary>
+        bool Refused { get; }
+        /// <summary>The speed at one temperature a step up or down. Saved, and written once the steps stop.</summary>
+        void Step(int index, int dir);
+        /// <summary>
+        /// The speed at one temperature set, starting from the speeds <paramref name="from"/> (those before a drag began).
+        /// Saved and written as a step is. False when that is the curve already.
+        /// </summary>
+        bool Set(System.Collections.Generic.IReadOnlyList<int> from, int index, int speed);
+        /// <summary>Back to the device's own.</summary>
+        void Reset();
     }
 
     /// <summary>
@@ -199,6 +227,18 @@ namespace Scarlett.Services.Devices
         /// second. True when the controller went off and came back.
         /// </summary>
         bool ReconnectWhole() => false;
+        /// <summary>
+        /// Every game that was frozen while the controller left and came back gets the reconnect, not only Steam's: this
+        /// controller leaves Windows at every standby, and games of any store were seen without it afterwards. A Legion
+        /// with Switch controller mode chosen.
+        /// </summary>
+        bool ReconnectsEveryGame => false;
+        /// <summary>
+        /// The controller is connected with its gamepad now, whatever <see cref="IsOff"/> says: a Legion's comes back from
+        /// a standby in Xbox mode by itself, and so does the original ROG Ally's, so <see cref="TurnOn"/> then connects
+        /// nothing. Takes a few milliseconds.
+        /// </summary>
+        bool AlreadyBack => false;
         /// <summary>
         /// Windows said devices changed (any thread). Must return at once: a device with work to do then queues it.
         /// </summary>
@@ -383,6 +423,8 @@ namespace Scarlett.Services.Devices
         bool HardwareRemapping { get; }
         /// <summary>The chip takes trigger actuation points (may ask the chip the first time).</summary>
         bool TriggerRanges { get; }
+        /// <summary>The chip itself says it takes them. False: it is offered all the same, and the settings say so (may ask the chip the first time).</summary>
+        bool TriggerRangesConfirmed => true;
         /// <summary>The chip takes dead zones and vibration strength (may ask the chip the first time).</summary>
         bool Feel { get; }
         /// <summary>One of the controller's back buttons.</summary>
@@ -397,6 +439,8 @@ namespace Scarlett.Services.Devices
         IBackButtonRemap? BackButtons { get; }
         /// <summary>Gyro moved onto the right stick by the controller itself, where Scarlett knows its command; null otherwise.</summary>
         IGyroStick? GyroStick => null;
+        /// <summary>The motion of detachable controllers with a gyroscope of their own, for gyro as mouse; null otherwise.</summary>
+        IControllerMotion? Motion => null;
     }
 
     /// <summary>
@@ -417,9 +461,33 @@ namespace Scarlett.Services.Devices
 
     /// <summary>
     /// Gyro on the right stick as gyro aiming's settings ask for it: while <paramref name="Hold"/> is held
-    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or not.
+    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or
+    /// not, from the right controller's motion or the left one's.
     /// </summary>
-    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal);
+    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal, bool LeftController = false);
+
+    /// <summary>
+    /// Detachable controllers as a motion source for gyro as mouse. Their motion is asked for only while a game wants it.
+    /// </summary>
+    internal interface IControllerMotion
+    {
+        /// <summary>The controllers in use can be followed, so the choice is shown.</summary>
+        bool Offered { get; }
+        /// <summary>Automatic follows the right controller while it is attached as well.</summary>
+        bool AttachedToo { get; }
+        ControllerMotion Left { get; }
+        ControllerMotion Right { get; }
+        /// <summary>A new reading, on the listener's thread.</summary>
+        event System.Action? Arrived;
+        /// <summary>New readings from each controller since the last call.</summary>
+        (int Left, int Right) TakeCounts();
+        /// <summary>Once, at start: put back what an earlier run left on, and ask again when the controller comes back.</summary>
+        void Start();
+        /// <summary>Whether the motion is needed now. Sent only on change, off the calling thread.</summary>
+        void Want(bool on, string why);
+        /// <summary>Off now, waiting for the controller (Scarlett is closing).</summary>
+        void OffNow(string why);
+    }
 
     /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>
     internal interface IDeviceButtons
@@ -489,7 +557,10 @@ namespace Scarlett.Services.Devices
         /// never shows this state.
         /// </summary>
         RemovedPendingRestart,
-        /// <summary>Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of.</summary>
+        /// <summary>
+        /// Refused: another app's settings are in the driver, in a way Scarlett's would change the meaning of
+        /// (<see cref="ISystemButtonSetup.InTheWay"/> names them).
+        /// </summary>
         InUseByAnotherApp,
         /// <summary>The device's own controller wasn't found.</summary>
         NoController,
@@ -526,6 +597,12 @@ namespace Scarlett.Services.Devices
     {
         /// <summary>Where it stands, as last read (<see cref="Refresh"/>): cheap, for a screen being drawn.</summary>
         SystemButtonSetupState State { get; }
+        /// <summary>
+        /// What is in the way while <see cref="State"/> is <see cref="SystemButtonSetupState.InUseByAnotherApp"/>, by name:
+        /// programs by file name, controllers by their kind, empty text for a program on a drive that isn't there. Empty
+        /// in every other state.
+        /// </summary>
+        IReadOnlyList<string> InTheWay { get; }
         /// <summary>The state has been read at least once (until then <see cref="State"/> is <see cref="SystemButtonSetupState.Unknown"/>).</summary>
         bool Known { get; }
         /// <summary>A set-up or a removal is waiting on its administrator prompt or working.</summary>

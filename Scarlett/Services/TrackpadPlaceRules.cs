@@ -10,17 +10,36 @@ namespace Scarlett.Services
     /// <param name="Suspended">How many of its threads are suspended.</param>
     internal readonly record struct SeenProgram(int Pid, string Name, int Threads = 0, int Suspended = 0);
 
+    /// <summary>A game Quick Resume holds, for <see cref="TrackpadPlaceRules.OnlySuspended"/>.</summary>
+    /// <param name="Pids">Its processes still there.</param>
+    internal readonly record struct TrackpadHeldGame(TrackpadNearGame Game, IReadOnlyCollection<int> Pids);
+
+    /// <summary>The anti-cheat near while the pointer is placed.</summary>
+    internal enum TrackpadPlaceNear
+    {
+        /// <summary>A game with it runs, or it isn't known.</summary>
+        Running,
+        /// <summary>All of it was seen to be suspended.</summary>
+        Suspended,
+        Nothing,
+    }
+
     /// <summary>What <see cref="TrackpadPlaceRules.May"/> goes by, read right before the pointer is moved.</summary>
-    /// <param name="Leave">Quicker trackpad may place the pointer (TrackpadStartGate), and no suspended game was let go since.</param>
-    /// <param name="ConfirmedAgo">Milliseconds since the last look that found every game with anti-cheat suspended; null: none yet.</param>
     /// <param name="ScreenInFront">The window in front is one of Scarlett's own screens.</param>
-    /// <param name="OverScreen">The pointer is over that screen, and so is the place it is to go to.</param>
-    internal readonly record struct TrackpadPlaceFacts(bool Leave, double? ConfirmedAgo, bool ScreenInFront, bool OverScreen);
+    /// <param name="OverScreen">With that: the pointer is over it, and so is the place it is to go to.</param>
+    /// <param name="LookedAt">The window in front is the one Enhanced trackpad was allowed over (TrackpadStartGate).</param>
+    /// <param name="OverSuspended">The pointer is over a window of a suspended game, or is to go there.</param>
+    /// <param name="ConfirmedAgo">Milliseconds since the last look that found every game with anti-cheat suspended; null: none yet.</param>
+    internal readonly record struct TrackpadPlaceFacts(TrackpadPlaceNear Near, bool ScreenInFront = false, bool OverScreen = false,
+        bool LookedAt = false, bool OverSuspended = false, double? ConfirmedAgo = null);
 
     /// <summary>
-    /// Quicker trackpad while a game with anti-cheat is suspended by Quick Resume: Scarlett then sends no mouse movement at
-    /// all, and puts the pointer in its new place itself, over its own screens only. No program sees an event for that. This
-    /// says when it may; any doubt counts as no. No Windows calls.
+    /// Enhanced trackpad where it puts the pointer in its new place itself, which no program sees an event for. This says
+    /// when it may; any doubt counts as no.
+    /// - Over Scarlett's own screens, whatever runs behind them, but with anti-cheat near not past their edge.
+    /// - Over the program in front with no anti-cheat near, or with all of it suspended: then only just after that was seen,
+    ///   and never over a suspended game's own window.
+    /// No Windows calls.
     /// </summary>
     internal static class TrackpadPlaceRules
     {
@@ -33,9 +52,18 @@ namespace Scarlett.Services
 
         /// <summary>Whether the pointer may be moved now.</summary>
         internal static bool May(TrackpadPlaceFacts facts) =>
-            facts.Leave && Fresh(facts.ConfirmedAgo) && facts.ScreenInFront && facts.OverScreen;
+            facts.ScreenInFront ? facts.Near == TrackpadPlaceNear.Nothing || facts.OverScreen
+            : facts.LookedAt && facts.Near switch
+            {
+                TrackpadPlaceNear.Nothing => true,
+                TrackpadPlaceNear.Suspended => !facts.OverSuspended && Fresh(facts.ConfirmedAgo),
+                _ => false,
+            };
 
         internal static bool Fresh(double? confirmedAgo) => confirmedAgo is >= 0 and <= FreshMs;
+
+        /// <summary>A touch, or a glide, needs a new look: the last one wouldn't count any more once Windows moves the pointer itself.</summary>
+        internal static bool NeedsLook(double? confirmedAgo) => confirmedAgo is not (>= 0 and <= FreshMs / 2);
 
         /// <summary>
         /// A process is suspended when at least half its threads are. All of them would never do: Windows shows a thread
@@ -45,21 +73,23 @@ namespace Scarlett.Services
         internal static bool Suspended(int threads, int suspended) => threads > 0 && suspended * 2 >= threads;
 
         /// <summary>
-        /// There is anti-cheat among the programs, and all of it belongs to games that Quick Resume holds and that are seen
-        /// to be suspended. False without any, with a running game that has anti-cheat or can't be told, with an anti-cheat
-        /// program that runs by itself (its service), and when one process of the suspended game isn't.
+        /// There is anti-cheat near, and all of it belongs to games that Quick Resume holds and that are seen to be suspended.
+        /// False without any, with a running game that has anti-cheat or can't be told, with an anti-cheat program that runs
+        /// by itself (its service), and when one process of the suspended game isn't.
         /// </summary>
         /// <param name="running">The library's games running now, without the suspended ones.</param>
-        /// <param name="held">For each game Quick Resume holds, its processes still there.</param>
-        internal static bool OnlySuspended(IReadOnlyCollection<AntiCheatFacts> running, IEnumerable<IReadOnlyCollection<int>> held,
+        /// <param name="held">The games Quick Resume holds.</param>
+        internal static bool OnlySuspended(IReadOnlyCollection<TrackpadNearGame> running, IReadOnlyCollection<TrackpadHeldGame> held,
             IReadOnlyCollection<SeenProgram> programs)
         {
-            if (!TrackpadStartGate.AntiCheatNear([], Names(programs))) return false;
+            if (TrackpadStartGate.NearOf([.. running, .. held.Select(game => game.Game)], Names(programs)).AntiCheat != true) return false;
             var byId = new Dictionary<int, SeenProgram>();
             foreach (var program in programs) byId[program.Pid] = program;
-            var suspended = held.Where(game => game.Count > 0 && game.All(pid => byId.TryGetValue(pid, out var seen) && Suspended(seen.Threads, seen.Suspended)))
-                .SelectMany(game => game).ToHashSet();
-            return !TrackpadStartGate.AntiCheatNear(running, Names(programs.Where(program => !suspended.Contains(program.Pid))));
+            var still = held.Where(game => game.Pids.Count > 0
+                && game.Pids.All(pid => byId.TryGetValue(pid, out var seen) && Suspended(seen.Threads, seen.Suspended))).ToList();
+            var pids = still.SelectMany(game => game.Pids).ToHashSet();
+            return TrackpadStartGate.NearOf([.. running, .. held.Except(still).Select(game => game.Game)],
+                Names(programs.Where(program => !pids.Contains(program.Pid)))).AntiCheat == false;
         }
 
         private static HashSet<string> Names(IEnumerable<SeenProgram> programs) =>
@@ -80,7 +110,7 @@ namespace Scarlett.Services
     {
         /// <summary>
         /// Windows' own pixels for a step, measured in a virtual machine at touchpad speed 10 with strokes of 24 mm in 48 to
-        /// 800 ms. At other touchpad speeds they went as far in proportion.
+        /// 800 ms, on a screen at 100 %. At other touchpad speeds they went as far in proportion.
         /// </summary>
         private static readonly (double MmPerMs, double Pixels)[] Measured =
         {
@@ -88,30 +118,43 @@ namespace Scarlett.Services
         };
         private const double MeasuredAt = 10;
 
+        /// <summary>How much later than it came Windows can say a report came, at most.</summary>
+        private const double PostedMs = 16;
+
         private double _landedAt, _seenAt = double.NegativeInfinity;
+        private double _landedPosted, _seenPosted;
         private double _way;                  // steps so far
         private double _owedX, _owedY;        // less than a pixel, for later
 
         /// <summary>Settings → Touchpad → Cursor speed (1 to 20).</summary>
         internal int TouchpadSpeed { get; set; } = (int)MeasuredAt;
 
+        /// <summary>Pixels for every step while Windows moves the pointer without acceleration (<see cref="TrackpadStartSpeed.Plain"/>); null: the curve.</summary>
+        internal double? Plain { get; set; }
+
+        /// <summary>The screen's scaling, 1 at 100 %: Windows moves the pointer further on a scaled screen, by just that much.</summary>
+        internal double Scale { get; set; } = 1;
+
         /// <summary>A finger landed. One that goes on where a broken stroke left off (<see cref="TrackpadStartRules.JoinMs"/>) keeps its speed.</summary>
-        internal void Land(double now)
+        /// <param name="posted">When the report came, on a clock of Windows' that only ticks now and then.</param>
+        internal void Land(double now, double posted = 0)
         {
             if (now - _seenAt <= TrackpadStartRules.JoinMs) return;
             _landedAt = _seenAt = now;
+            _landedPosted = _seenPosted = posted;
             _way = _owedX = _owedY = 0;
         }
 
         /// <summary>The steps for a report, 0 as well: how many pixels to move the pointer.</summary>
-        internal (int X, int Y) Pixels(int x, int y, double now)
+        internal (int X, int Y) Pixels(int x, int y, double now, double posted = 0)
         {
             // The rules stay one report behind: these steps were made by the report before.
-            double took = _seenAt - _landedAt;
-            _seenAt = now;
+            // Reports that waited are read all at once: by when they came, the finger wasn't that fast.
+            double took = Math.Max(_seenAt - _landedAt, _seenPosted - _landedPosted - PostedMs);
+            (_seenAt, _seenPosted) = (now, posted);
             if (x == 0 && y == 0) return default;
             _way += Math.Sqrt((double)x * x + (double)y * y);
-            double each = PerStep(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1)) * TouchpadSpeed / MeasuredAt;
+            double each = Each(_way / TrackpadStartRules.StepsPerMm / Math.Max(took, 1));
             _owedX += x * each;
             _owedY += y * each;
             var whole = ((int)_owedX, (int)_owedY);
@@ -119,6 +162,9 @@ namespace Scarlett.Services
             _owedY -= whole.Item2;
             return whole;
         }
+
+        /// <summary>Pixels for a step, by all of the above: without acceleration the same at any speed of the finger.</summary>
+        internal double Each(double mmPerMs) => (Plain ?? PerStep(mmPerMs) * TouchpadSpeed / MeasuredAt) * Scale;
 
         internal static double PerStep(double mmPerMs)
         {

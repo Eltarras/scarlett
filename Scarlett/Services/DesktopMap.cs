@@ -107,8 +107,8 @@ namespace Scarlett.Services
         {
             if (function == null) return DesktopFunctionKind.Nothing;
             if (KeyCombo.Key(function.Key) != 0) return DesktopFunctionKind.Key;
-            // The wheel functions only games' Mouse controls offer run too (MouseLayouts.Resolve hands them to the same output).
-            if (function.Mouse != null && (Array.IndexOf(MouseFunctions, function.Mouse) >= 0 || MouseLayouts.IsWheel(function.Mouse))) return DesktopFunctionKind.Mouse;
+            // The wheel and the clicks on a spot, which only games' Mouse controls offer, run too (MouseLayouts.Resolve hands them to the same output).
+            if (function.Mouse != null && (Array.IndexOf(MouseFunctions, function.Mouse) >= 0 || MouseLayouts.IsWheel(function.Mouse) || ClickSpot.Is(function.Mouse))) return DesktopFunctionKind.Mouse;
             if (function.Action != null && function.Action != HoldShortcuts.Nothing && function.Action != HoldShortcuts.DesktopControls
                 && Array.IndexOf(HoldShortcuts.Actions, function.Action) >= 0) return DesktopFunctionKind.Action;
             return DesktopFunctionKind.Nothing;
@@ -149,7 +149,7 @@ namespace Scarlett.Services
         public static DesktopFunction Tidy(DesktopFunction function) => KindOf(function) switch
         {
             DesktopFunctionKind.Key => Key(function.Key),
-            DesktopFunctionKind.Mouse => Mouse(function.Mouse!),
+            DesktopFunctionKind.Mouse => ClickSpot.Is(function.Mouse) && ClickSpot.Of(function) is { } spot ? ClickSpot.With(function.Mouse!, spot) : Mouse(function.Mouse!),
             DesktopFunctionKind.Action => Action(function.Action!),
             _ => Nothing,
         };
@@ -161,7 +161,7 @@ namespace Scarlett.Services
             return kind switch
             {
                 DesktopFunctionKind.Key => a.Key == b.Key,
-                DesktopFunctionKind.Mouse => a.Mouse == b.Mouse,
+                DesktopFunctionKind.Mouse => a.Mouse == b.Mouse && (!ClickSpot.Is(a.Mouse) || ClickSpot.Of(a) == ClickSpot.Of(b)),
                 DesktopFunctionKind.Action => a.Action == b.Action,
                 _ => true,
             };

@@ -38,25 +38,29 @@ namespace Scarlett.Services.Devices
 
         public void Forget() => _applied = null;
 
+        public bool HasLitStates => true;
+
+        public IScreenLights? ForScreen => Supported ? AllyScreenLights.Instance : null;
+
         /// <summary>
-        /// The chip's power-state mask (<see cref="StickLightingReports.LightPower"/>) for the rings: with them off, lit
-        /// only while awake, so the chip doesn't light them while the device sleeps; on again, every state, once, to undo
+        /// The chip's power-state mask (<see cref="StickLightingReports.LightPower"/>) for the rings: with them off, or
+        /// Lights while asleep off, lit only while awake, so the chip doesn't light them while the device sleeps; on again, every state, once, to undo
         /// that; otherwise left alone (<see cref="StickLightingReports.LitStatesNeedSending"/>). On the X20 with the Xbox
         /// button's bit as last sent.
         /// </summary>
-        public void SendLitStates(StickLighting lighting, string why)
+        public void SendLitStates(StickLighting? lighting, string why)
         {
             lock (_maskGate)
             {
-                bool off = StickLightingReports.IsOff(lighting);
+                bool awakeOnly = StickLightingReports.AwakeOnly(lighting, SettingsStore.Data.StickLightsDarkAsleep);
                 bool sentAwakeOnly = SettingsStore.Data.StickLightsAwakeOnly;
                 // The X20's mask goes out with the button's light just before every write but a change in Settings.
                 bool x20 = AllyModel.Current?.BoardPrefix == AllyModel.XboxAllyX20Board;
-                if (!StickLightingReports.LitStatesNeedSending(off, sentAwakeOnly, sentWithButton: x20)) return;
+                if (!StickLightingReports.LitStatesNeedSending(awakeOnly, sentAwakeOnly, sentWithButton: x20)) return;
                 // Before the button's light was ever sent in this run: as saved in Settings (null: on, as the device comes).
-                if (SendMask(awakeOnly: off, x20 && (_buttonLit ?? SettingsStore.Data.XboxButtonLight ?? true), why, "rings") && off != sentAwakeOnly)
+                if (SendMask(awakeOnly, x20 && (_buttonLit ?? XboxButtonLight.On), why, "rings") && awakeOnly != sentAwakeOnly)
                 {
-                    SettingsStore.Data.StickLightsAwakeOnly = off;
+                    SettingsStore.Data.StickLightsAwakeOnly = awakeOnly;
                     SettingsStore.Save();
                 }
             }
@@ -64,7 +68,7 @@ namespace Scarlett.Services.Devices
 
         /// <summary>
         /// The X20's Xbox button light (XboxButtonLight): the mask with its bit, and the rings' bits as Scarlett last sent
-        /// them (awake-only for rings it set to off, every state otherwise, as Armoury Crate sends it). True when the chip took it.
+        /// them (awake-only for rings set to off or dark asleep, every state otherwise, as Armoury Crate sends it). True when the chip took it.
         /// </summary>
         internal bool SendXboxButton(bool lit, string why)
         {

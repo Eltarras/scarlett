@@ -19,6 +19,15 @@ namespace Scarlett.Tests
             Step.Accounts, Step.EmulatedGames, Step.Community,
         }, SetupFlow.Order(AllyHandheld));
 
+        // Four buttons in Russian with a large Interface size left the line a sliver: it grew taller than the screen, and the page was gone.
+        [Theory]
+        [InlineData(1168, 520, true)]
+        [InlineData(918, 860, false)]
+        [InlineData(918, 1100, false)] // the buttons alone don't fit
+        [InlineData(918, 0, true)] // a page of choices has no buttons
+        public void TheLineUnderAPageIsNeverSqueezed(double width, double buttons, bool beside) =>
+            Assert.Equal(beside, SetupFlow.HintFitsBeside(width, buttons));
+
         [Fact]
         public void EveryDeviceChoosesTheSettingsLayoutAfterTheOtherLookChoices()
         {

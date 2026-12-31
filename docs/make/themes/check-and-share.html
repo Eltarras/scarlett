@@ -36,7 +36,7 @@
       <p class="label">Themes</p>
       <h1>Check, fix and share</h1>
       <p class="lede">Use the checker and your editor to find mistakes before Scarlett does, know what each kind of mistake costs, get back from a theme that went wrong, and share and update a theme.</p>
-      <p class="for">For Scarlett 0.2.6</p>
+      <p class="for">For Scarlett 0.2.9</p>
 
       <h2 id="the-checker">The checker</h2>
       <p><code>theme-check</code> is a small program in Scarlett's source code. It uses Scarlett's own code to read a theme, so it finds exactly what Scarlett's import finds, and it packs a theme folder into a <code>.scarlett-theme</code> file.</p>
@@ -49,7 +49,7 @@
       </ol>
       <pre><code class="lang-sh">cd C:\scarlett
 dotnet run --project tools/theme-check -- --help</code></pre>
-      <p>Everything after <code>--</code> goes to the checker. Use the source from the same Scarlett version your players have: the checker holds a theme to the rules of the code it was built from. To check against 0.2.6 exactly, use the <code>v0.2.6</code> tag (<code>git checkout v0.2.6</code>, or download that release's source code).</p>
+      <p>Everything after <code>--</code> goes to the checker. Use the source from the same Scarlett version your players have: the checker holds a theme to the rules of the code it was built from. To check against 0.2.9 exactly, use the <code>v0.2.9</code> tag (<code>git checkout v0.2.9</code>, or download that release's source code).</p>
 
       <h3 id="commands">Commands</h3>
       <div class="scroll"><table class="keys">
@@ -60,6 +60,7 @@ dotnet run --project tools/theme-check -- --help</code></pre>
           <tr><td><code>-- pack &lt;folder&gt;</code></td><td>Checks the theme, then writes it as <code>&lt;id&gt;.scarlett-theme</code> in the folder you ran the command in.</td></tr>
           <tr><td><code>-- pack &lt;folder&gt; --out &lt;file&gt;</code></td><td>The same, written to the file you name.</td></tr>
           <tr><td><code>-- schemas &lt;folder&gt;</code></td><td>Writes the four JSON Schemas for a theme's files into the folder (<a href="#editor-help">Editor help</a>).</td></tr>
+          <tr><td><code>-- describe &lt;file&gt;</code></td><td>Checks a packed theme or plugin as an import does and prints its facts as one JSON object: whether it passes, its SHA-256 and size, its manifest, its files and every problem.</td></tr>
         </tbody>
       </table></div>
       <p>A full command looks like this:</p>
@@ -152,7 +153,7 @@ My first theme (example.first-theme 1.0.0): 1 error, 1 warning.</code></pre>
       <h2 id="problems-in-scarlett">Where Scarlett shows problems</h2>
       <ul>
         <li><strong>The import page.</strong> When a theme can't be imported, Scarlett says <strong>This theme can't be imported</strong> and lists its problems, errors first: each is the message, with <strong>Error in</strong> or <strong>Warning in</strong> and the file and field under it (for example <strong>Error in theme.json, colors.focusRing</strong>). It shows the first 20 and says how many more there are.</li>
-        <li><strong>The theme's page.</strong> Every theme's page in Settings → Extensions lists its problems the same way, under <strong>Problems</strong>, as Scarlett finds them now. A theme that can't be used says <strong>Can't be used: 1 problem</strong> (or the number) under its name in the list, and Apply won't apply it.</li>
+        <li><strong>The theme's page.</strong> Every theme's page in Settings → Appearance lists its problems the same way, under <strong>Problems</strong>, as Scarlett finds them now. A theme that can't be used says <strong>Can't be used: 1 problem</strong> (or the number) under its name in the list, and Apply won't apply it.</li>
         <li><strong>Scarlett's log.</strong> Scarlett writes a log in every version, including the ones players install: <code>LaunchTrace.log</code>, in <code>%LOCALAPPDATA%\Packages\</code>, in Scarlett's package folder (its name starts with <code>Scarlett_</code>), under <code>LocalCache\Local\Scarlett\</code> (<a href="../plugins/debug-and-share.html#log">Debug and share</a> has a command that opens the folder). Lines about themes start with <code>[Themes]</code>, <code>[Theme]</code> or <code>[Layout]</code>, and the checks made on the device are only there. At 1 MB the log moves to <code>LaunchTrace.old.log</code> and starts again.</li>
       </ul>
 
@@ -163,14 +164,14 @@ My first theme (example.first-theme 1.0.0): 1 error, 1 warning.</code></pre>
       <h3 id="screen-by-screen">Screen by screen</h3>
       <p>A screen whose layout can't be used is drawn with Scarlett Default's layout while the rest of the theme stays (<a href="#what-each-mistake-costs">What each mistake costs</a>).</p>
       <h3 id="two-failed-starts">Two starts that don't finish</h3>
-      <p>A start counts as finished once Scarlett has been on screen for ten seconds. When two starts in a row with the same theme end before that, the next start drops the theme by itself: it selects the theme that was selected before it (if it is still installed) or Scarlett Default, and says <strong>My first theme didn’t start properly twice in a row, so Scarlett Default is in use now.</strong> The theme's row says <strong>Didn’t start properly twice in a row</strong>. It stays installed, so you can apply it again.</p>
+      <p>A start counts as finished once Scarlett has been on screen for ten seconds. A start behind a game, with Scarlett never in front, doesn't count. When two starts in a row with the same theme end before that, the next start drops the theme by itself: it selects the theme that was selected before it (if it is still installed) or Scarlett Default, and says <strong>My first theme didn’t start properly twice in a row, so Scarlett Default is in use now.</strong> The theme's row says <strong>Didn’t start properly twice in a row</strong>. It stays installed, so you can apply it again.</p>
       <div class="note warn"><strong>Careful</strong><p>Closing Scarlett twice within ten seconds of it starting counts too. If you restart Scarlett quickly and often while you test, leave it on screen for ten seconds each time.</p></div>
       <h3 id="reset-theme">Reset theme</h3>
-      <p><strong>Settings → Extensions → Reset theme</strong> switches to Scarlett Default at once. It is there whenever a theme other than Scarlett Default is selected. The theme stays installed.</p>
+      <p><strong>Settings → Appearance → Reset theme</strong> switches to Scarlett Default and asks you to keep it; with no answer within 15 seconds it goes back. It is there whenever a theme other than Scarlett Default is selected. The theme stays installed.</p>
       <h3 id="controller-hold">Hold View and Menu</h3>
       <p>If you can't read Settings or can't get to it, hold <kbd>View</kbd> and <kbd>Menu</kbd> together for three seconds anywhere in Scarlett. The <strong>Theme recovery</strong> panel opens, drawn by Scarlett itself, with <strong>Reset theme</strong> and <strong>Cancel</strong>. Reset theme selects Scarlett Default and switches to it. The hold works while Scarlett is the app on screen, and not while Scarlett's menu or Quick access is over a game, a game is starting, a control switch is running or the device is going to sleep. The two presses still do what they always do at first; the panel closes whatever they opened.</p>
       <h3 id="safe-mode">Safe mode</h3>
-      <p><strong>Settings → Extensions → Restart in safe mode</strong> asks <strong>Restart Scarlett in safe mode?</strong> and restarts Scarlett with Scarlett Default, whatever theme is selected, without changing the selection. Plugins don't start in safe mode. In 0.2.6 this row is the way into safe mode.</p>
+      <p><strong>Settings → System → Restart in safe mode</strong> asks <strong>Restart Scarlett in safe mode?</strong> and restarts Scarlett with Scarlett Default, whatever theme is selected, without changing the selection. Plugins don't start in safe mode. In 0.2.9 this row is the way into safe mode.</p>
       <p>Safe mode opens on its own page, <strong>Scarlett started in safe mode</strong>, with these choices:</p>
       <div class="scroll"><table>
         <thead><tr><th>Choice</th><th>What it does</th></tr></thead>
@@ -197,10 +198,10 @@ My first theme (example.first-theme 1.0.0): 1 error, 1 warning.</code></pre>
       <p>Tell players how to install it:</p>
       <ol>
         <li>Copy the <code>.scarlett-theme</code> file to the device, into the Downloads folder.</li>
-        <li>In Scarlett, open <strong>Settings → Extensions → Import a theme</strong> and choose the file, or open the file in File Explorer.</li>
-        <li>Choose <strong>Install</strong>, then <strong>Apply</strong>.</li>
+        <li>In Scarlett, open <strong>Settings → Appearance → Import a theme</strong> and choose the file, or open the file in File Explorer.</li>
+        <li>Choose <strong>Install</strong>, then <strong>Apply</strong>, then <strong>Keep</strong>.</li>
       </ol>
-      <p>Players see your <code>name</code>, your <code>author</code> as <strong>Made by</strong>, your <code>description</code>, the version, and what the theme changes (<strong>Screens</strong>, <strong>Templates</strong>, <strong>Colors and sizes</strong>). Every imported theme says <strong>Publisher not verified</strong>: Scarlett has no way to know who made a file. Only the two official themes say <strong>Official</strong>.</p>
+      <p>Players see your <code>name</code>, your <code>author</code> as <strong>Made by</strong>, your <code>description</code>, the version, and what the theme changes (<strong>Screens</strong>, <strong>Templates</strong>, <strong>Colors and sizes</strong>). A theme that is in the Scarlett catalogue says <strong>From the Scarlett catalogue</strong>. Any other imported theme says <strong>Publisher not verified</strong>: Scarlett has no way to know who made a file. Only the two official themes say <strong>Official</strong>.</p>
       <p>The file's name doesn't matter to Scarlett, as long as it ends in <code>.scarlett-theme</code>; what identifies the theme is the <code>id</code> inside. A readme or a licence (<code>.txt</code> or <code>.md</code>) in the theme's folder goes into the package too.</p>
 
       <h2 id="releasing-an-update">Releasing an update</h2>

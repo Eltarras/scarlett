@@ -152,6 +152,11 @@ namespace Scarlett.Tests
             public readonly List<string> Did = new();
             public Action? OnSwitch;
 
+            /// <summary>So many switch-ons the chip takes without a gamepad following.</summary>
+            public int MissingAfterOn;
+            /// <summary>Not on the bus (hibernation), or one whose missing gamepad can't be judged (AllyOwnGamepad).</summary>
+            public bool ChipGone, Unjudged;
+            public Action<Func<bool>>? OnWait;
             public bool Works => Gamepad && Chip && Mapped;
             public bool GamepadInstalled { get; set; }
 
@@ -165,19 +170,209 @@ namespace Scarlett.Tests
                 if (ChipStuck) return false;
                 if (on && !Chip) { Mapped = false; Gamepad = true; } // it connects afresh, without its mapping
                 Chip = on;
+                if (on && MissingAfterOn > 0) { MissingAfterOn--; Gamepad = false; }
                 return true;
             }
 
-            public bool LeftOff() => !Gamepad || !Chip;
+            public bool LeftOff() => !Unjudged && !ChipGone && (!Gamepad || !Chip);
+            public bool ChipThere() => !ChipGone;
+            public bool GamepadPresent() => Gamepad && Chip;
+            public bool WaitForGamepad(Func<bool> giveUp) { Did.Add("look"); OnWait?.Invoke(giveUp); return GamepadPresent(); }
+            public bool Reconnect() { SetChip(false); return SetChip(true); }
+            public bool RecoveryBlocked { get; set; }
             public IGamepadArrival WatchArrival() { Did.Add("watch"); return this; }
             public void Wait() => Did.Add("wait");
-            public void Dispose() => Did.Add("stop watching");
+            public void Dispose() { }
             public void Rewrite() { Did.Add("mapping"); Mapped = true; }
         }
 
         private readonly Pad _pad = new();
 
         private ControllerOffSwitch Controller => new(() => FilePath, _pad);
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AnAcknowledgedWriteWithoutAGamepadGetsOneWholeReconnect(bool sleep)
+        {
+            if (sleep) Controller.TurnOff();
+            else
+            {
+                _pad.Gamepad = false; // chip present, no Windows gamepad or switch-on task
+                _pad.GamepadStuck = true;
+            }
+            _pad.Did.Clear();
+            _pad.MissingAfterOn = 1;
+            Controller.TurnOn(null);
+            Assert.True(_pad.Works);
+            Assert.Single(_pad.Did, action => action == "chip off");
+            Assert.Single(_pad.Did, action => action == "mapping");
+            Assert.False(Controller.IsOff);
+        }
+
+        [Fact]
+        public void AFailedWakeFlagAllowsTheDeviceChangeRetry()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.MissingAfterOn = 2;
+            controller.TurnOn(null);
+            Assert.True(controller.IsOff);
+            controller.Recover();
+            Assert.True(_pad.Works);
+            Assert.False(controller.IsOff);
+            Assert.False(controller.RecoveryPending);
+        }
+
+        [Fact]
+        public void ADelayedGamepadCompletesThePendingRestoreWithoutAnotherDisconnect()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.MissingAfterOn = 2;
+            controller.TurnOn(null);
+            Assert.True(controller.RecoveryPending);
+            _pad.Did.Clear();
+            _pad.Gamepad = true;
+            controller.Recover();
+            Assert.Equal(new[] { "mapping" }, _pad.Did);
+            Assert.False(controller.RecoveryPending);
+            Assert.False(controller.IsOff);
+        }
+
+        [Fact]
+        public void AFailedQuickReconnectCannotOverrideAHoldOrANewSleep()
+        {
+            var controller = Controller;
+            _pad.MissingAfterOn = 1;
+            Assert.False(controller.ReconnectWhole());
+            Assert.True(controller.RecoveryPending);
+            _pad.RecoveryBlocked = true;
+            _pad.Did.Clear();
+            controller.Recover();
+            Assert.Empty(_pad.Did);
+            _pad.RecoveryBlocked = false;
+            controller.TurnOff();
+            controller.Recover();
+            Assert.False(controller.ReconnectWhole());
+            Assert.Equal(new[] { "chip off" }, _pad.Did);
+            Assert.False(controller.RecoveryPending);
+        }
+
+        [Fact]
+        public void AChipNotBackYetIsLeftAloneAndSwitchedOnOnceItIsThere()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.ChipStuck = _pad.ChipGone = true; // slow to come back from hibernation
+            _pad.Did.Clear();
+            controller.TurnOn(null);
+            Assert.True(controller.RecoveryPending);
+            Assert.True(controller.IsOff, "after a crash nobody would know the controller is off");
+            Assert.DoesNotContain("chip off", _pad.Did);
+            _pad.ChipStuck = _pad.ChipGone = false;
+            controller.Recover();
+            Assert.True(_pad.Works);
+            Assert.False(controller.IsOff);
+        }
+
+        [Fact]
+        public void WhereAMissingGamepadCannotBeJudgedTheChipsWordIsEnough()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.Did.Clear();
+            _pad.Unjudged = true;
+            _pad.MissingAfterOn = 1;
+            controller.TurnOn(null);
+            Assert.False(controller.RecoveryPending);
+            Assert.False(controller.IsOff);
+            Assert.True(_pad.Mapped);
+            Assert.DoesNotContain("chip off", _pad.Did);
+        }
+
+        [Fact]
+        public void ASleepDoesNotWaitForAGamepadThatIsMissing()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.Did.Clear();
+            _pad.MissingAfterOn = 1;
+            System.Threading.Tasks.Task<bool>? sleep = null;
+            bool gaveUp = false;
+            _pad.OnWait = giveUp =>
+            {
+                sleep = System.Threading.Tasks.Task.Run(controller.TurnOff);
+                gaveUp = System.Threading.SpinWait.SpinUntil(giveUp, TimeSpan.FromSeconds(10));
+            };
+            controller.TurnOn(null);
+            Assert.True(gaveUp);
+            Assert.True(sleep!.GetAwaiter().GetResult());
+            Assert.Equal(new[] { "watch", "chip on", "look", "chip off" }, _pad.Did); // the sleep's own switch-off, no reconnect before it
+            Assert.False(controller.RecoveryPending);
+            Assert.True(controller.IsOff);
+        }
+
+        [Fact]
+        public void AskedForItComesBackAlsoWhereNothingMayBringItBackUnasked()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.MissingAfterOn = 1;
+            _pad.RecoveryBlocked = true; // the hold for another controller is let go only after the switch-on
+            controller.TurnOn(null);
+            Assert.True(_pad.Works);
+        }
+
+        [Fact]
+        public void AControllerThatFailedToReturnStaysOffWhileASleepHasIt()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.MissingAfterOn = 2;
+            controller.TurnOn(null);
+            _pad.Did.Clear();
+            _pad.RecoveryBlocked = true; // asleep again, with a game frozen: it must not see the controller arrive
+            controller.Recover();
+            Assert.Empty(_pad.Did);
+            Assert.True(controller.RecoveryPending);
+        }
+
+        [Fact]
+        public void QuickResumesReconnectEndsAFailedReturn()
+        {
+            var controller = Controller;
+            controller.TurnOff();
+            _pad.MissingAfterOn = 2;
+            controller.TurnOn(null);
+            Assert.True(controller.ReconnectWhole());
+            Assert.False(controller.RecoveryPending);
+            Assert.False(controller.IsOff, "the controller works and still counts as switched off");
+        }
+
+        [Fact]
+        public void WithoutAChipAReconnectLeavesNothingToBringBack()
+        {
+            var controller = Controller;
+            _pad.ChipStuck = _pad.ChipGone = true;
+            Assert.False(controller.ReconnectWhole());
+            Assert.False(controller.RecoveryPending);
+        }
+
+        [Fact]
+        public void AcknowledgementsAloneDoNotClearTheFlagOrRestoreTheMapping()
+        {
+            Controller.TurnOff();
+            _pad.Did.Clear();
+            _pad.MissingAfterOn = 2;
+            Controller.TurnOn(null);
+            Assert.True(Controller.IsOff);
+            Assert.DoesNotContain("mapping", _pad.Did);
+            Assert.Single(_pad.Did, action => action == "chip off");
+            Controller.TurnOn(null);
+            Assert.True(_pad.Works);
+            Assert.False(Controller.IsOff);
+        }
 
         [Theory]
         [InlineData(false)]
@@ -208,7 +403,7 @@ namespace Scarlett.Tests
             Controller.TurnOff();
             _pad.Did.Clear();
             Controller.TurnOn(null);
-            Assert.Equal(new[] { "watch", "chip on", "wait", "stop watching", "mapping" }, _pad.Did);
+            Assert.Equal(new[] { "watch", "chip on", "look", "wait", "mapping" }, _pad.Did);
         }
 
         [Fact]
@@ -347,6 +542,7 @@ namespace Scarlett.Tests
             public bool TurnOffForFreeze() { Did.Add(nameof(TurnOffForFreeze)); return true; }
             public void TurnOnBeforeExit(Action<Action>? post) => Did.Add(nameof(TurnOnBeforeExit));
             public bool ReconnectWhole() { Did.Add(nameof(ReconnectWhole)); return true; }
+            public bool AlreadyBack => true;
             public void DevicesChanged() => Did.Add(nameof(DevicesChanged));
             public void Woke() => Did.Add(nameof(Woke));
         }
@@ -368,6 +564,7 @@ namespace Scarlett.Tests
             var device = new DeviceSwitch();
             var power = new HeldControllerPower(device, () => true);
             Assert.True(power.IsOff);
+            Assert.False(power.AlreadyBack); // no reconnect because of it either
             // It counts as gone, so a sleep goes on; nothing restarted.
             Assert.Equal((true, true, false, false), AllOf(power));
             Assert.Equal(new[] { "Woke" }, device.Did);
@@ -381,6 +578,7 @@ namespace Scarlett.Tests
             var power = new HeldControllerPower(device, () => held);
             held = false; // let go: asked every time
             Assert.False(power.IsOff);
+            Assert.True(power.AlreadyBack);
             Assert.Equal((true, true, true, true), AllOf(power));
             Assert.Equal(new[] { "TurnOff", "TurnOffForFreeze", "TurnOn", "TurnOnBeforeExit", "StartRestart", "ReconnectWhole", "DevicesChanged", "Woke" }, device.Did);
             device.IsOff = true;

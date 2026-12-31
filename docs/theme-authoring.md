@@ -214,7 +214,8 @@ Milliseconds, before scaling.
 ### `measures`
 
 Plain numbers. Most are pixels; the speeds are per second (`marqueeSpeed` in pixels), `motionScale` and the effects
-are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers.
+are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers. A `ringSpeed` or
+`scrollSpeed` of 0 turns that animation off, and a `tileSpeed` of 0 all of the Home row's.
 
 | Token | Default | What it changes |
 | --- | --- | --- |
@@ -991,6 +992,9 @@ yet.
 Smart primitives: `rail`, `searchBar`, `coverGrid` (the Library's own). Feeds: `library.sections`, `library.section`,
 `library.counts`, `library.tiles` (a list of items: games, one per tile the grid shows), `library.sort`,
 `library.store`, `library.stores`. The Library has no place feed for its grid's pick, which the grid keeps itself.
+A player can have Emulated open with its systems (Settings → Library): `library.tiles` then lists those until
+`library.open` opens one, with the system's name as `title`, its number of games as `subtitle` and one drawing for
+`art.cover`, `art.wide` and `art.square`, always shown whole.
 
 | Action | Argument | Required |
 | --- | --- | --- |
@@ -1079,7 +1083,7 @@ What its code needs: every part placed exactly once (`friends.title` once or not
 | `gamepage.art` | the art behind everything, with its scrims | no | |
 | `gamepage.back` | Back | no | |
 | `gamepage.title` | the chips, the logo or name, the status line | no | |
-| `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
+| `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.update`, `.stream`, `.store`, `.playon`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.download` | the download, with Pause and Cancel, in the buttons' place | no | |
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
 | `gamepage.times` | the times to beat, with bars that fill with the player's hours (optional; without it the page says one time in a chip by the title) | no | |
@@ -1096,6 +1100,7 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | `gamepage.primary`, `gamepage.options`, `gamepage.activate` | | yes |
 | `gamepage.store` | | yes (with more than one copy) |
 | `gamepage.update` | | no (≡ Options has it too) |
+| `gamepage.stream`, `gamepage.playon` | | no (Experimental channel, when the game can be streamed) |
 | `gamepage.download.pause`, `gamepage.download.cancel` | | yes (while it downloads) |
 | `gamepage.previous`, `.next`, `.up`, `.down` | | yes |
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |
@@ -1132,14 +1137,15 @@ Drawn inside the game page's `gamepage.launch`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
-| `launch.stage` | the stage line | no | |
-| `launch.progress` | the bar | no | |
-| `launch.prompt` | a launcher's prompt relayed, with its buttons | yes | all seven actions below |
+| `launch.stage` | the stage line, and under it at times small ones: how long the start has taken (Experimental channel) and the game's Steam Cloud saves | no | |
+| `launch.progress` | the bar. On the Experimental channel it shows only while something says how far it is | no | |
+| `launch.prompt` | the card with a question: a launcher's prompt relayed, what Steam asks, or which version to play. Its options stand below each other and scroll when there are many | yes | all actions below |
 | `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 
 Feeds: `launch.stage`, `launch.progress`, `launch.prompt`, `launch.prompt.button`, `launch.window`. Actions,
 Required (each depends on the launch, not the layout): `launch.cancel`, `launch.prompt.previous`, `launch.prompt.next`,
-`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; and `launch.mouse-controls`. What its code needs: every part placed exactly
+`launch.prompt.answer`, `launch.window.show`, `launch.window.back`; `launch.mouse-controls`, `launch.home`,
+`launch.launcher.show` and `launch.details` (Scarlett draws Details itself, at the top right). What its code needs: every part placed exactly
 once, and `"start"` naming the prompt's ID, `prompt`.
 
 ### Settings (`settings`, `layouts/settings.json`)

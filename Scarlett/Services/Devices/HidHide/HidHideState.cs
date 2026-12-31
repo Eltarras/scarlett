@@ -33,13 +33,42 @@ namespace Scarlett.Services
     /// <param name="Cloak">Hiding is on; null when the output didn't say.</param>
     /// <param name="Inverse">Inverse mode: the listed programs are the ones that can't see the hidden devices; null when the output didn't say.</param>
     /// <param name="Devices">The instance paths of the devices hidden.</param>
-    /// <param name="Apps">The programs listed, by full path.</param>
+    /// <param name="Apps">
+    /// The programs listed, by full path, without HidHide's own (<see cref="OwnApps"/>). Empty text for one on a drive that
+    /// isn't there: the tool prints no path for it, but the entry counts all the same.
+    /// </param>
     internal sealed record HidHideState(bool? Cloak, bool? Inverse, IReadOnlyList<string> Devices, IReadOnlyList<string> Apps)
     {
+        /// <summary>
+        /// HidHide's own two programs in the list. While inverse mode is off, each adds itself whenever it runs, also just to
+        /// read the settings, and takes itself out again when it runs with inverse mode on (FilterDriverProxy's constructor in
+        /// HidHide's source). So on every device in normal mode reading the settings puts the tool in them: nobody's entry.
+        /// </summary>
+        public IReadOnlyList<string> OwnApps { get; init; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Where HidHide's own programs can be, from where its tool is: beside it, and in the folder with or without the
+        /// processor's name, which an update of HidHide changes. The same file name anywhere else is another app's copy.
+        /// </summary>
+        internal static IReadOnlyList<string> OwnPrograms(string? tool)
+        {
+            int slash = tool?.LastIndexOf('\\') ?? -1;
+            if (slash <= 0) return Array.Empty<string>();
+            string root = tool![..slash];
+            foreach (var folder in ProcessorFolders)
+                if (root.EndsWith(folder, StringComparison.OrdinalIgnoreCase)) { root = root[..^folder.Length]; break; }
+            return ProcessorFolders.Prepend("").SelectMany(folder => new[] { root + folder + @"\HidHideCLI.exe", root + folder + @"\HidHideClient.exe" }).ToArray();
+        }
+
+        private static readonly string[] ProcessorFolders = { @"\x64", @"\ARM64" };
+
         /// <summary>The tool's output read into its settings. Lines it doesn't know are skipped.</summary>
-        internal static HidHideState Parse(string? output)
+        /// <param name="tool">The tool it came from, which tells HidHide's own programs from other apps'.</param>
+        internal static HidHideState Parse(string? output, string? tool = null)
         {
             bool? cloak = null, inverse = null;
+            var ownPrograms = OwnPrograms(tool);
+            var own = new List<string>();
             var devices = new List<string>();
             var apps = new List<string>();
             foreach (var raw in (output ?? "").Split('\n'))
@@ -49,10 +78,10 @@ namespace Scarlett.Services
                 else if (line.Equals("--cloak-off", StringComparison.OrdinalIgnoreCase)) cloak = false;
                 else if (line.Equals("--inv-on", StringComparison.OrdinalIgnoreCase)) inverse = true;
                 else if (line.Equals("--inv-off", StringComparison.OrdinalIgnoreCase)) inverse = false;
-                else if (Argument(line, "--dev-hide") is { } device) devices.Add(device);
-                else if (Argument(line, "--app-reg") is { } app) apps.Add(app);
+                else if (Argument(line, "--dev-hide") is { Length: > 0 } device) devices.Add(device);
+                else if (Argument(line, "--app-reg") is { } app) (ownPrograms.Contains(app, StringComparer.OrdinalIgnoreCase) ? own : apps).Add(app);
             }
-            return new HidHideState(cloak, inverse, devices, apps);
+            return new HidHideState(cloak, inverse, devices, apps) { OwnApps = own };
         }
 
         /// <summary>
@@ -68,12 +97,11 @@ namespace Scarlett.Services
             return programs.All(program => Apps.Contains(program, StringComparer.OrdinalIgnoreCase)) ? SystemButtonBlock.None : SystemButtonBlock.NotSetUp;
         }
 
-        /// <summary>The value after an argument: "--dev-hide "HID\…"" → HID\…; null for another argument or none.</summary>
+        /// <summary>The value after an argument: "--dev-hide "HID\…"" → HID\…; empty for an empty one (""), null for another argument or none.</summary>
         private static string? Argument(string line, string name)
         {
             if (!line.StartsWith(name, StringComparison.OrdinalIgnoreCase) || line.Length == name.Length || !char.IsWhiteSpace(line[name.Length])) return null;
-            string value = line[name.Length..].Trim().Trim('"').Trim();
-            return value.Length == 0 ? null : value;
+            return line[name.Length..].Trim().Trim('"').Trim();
         }
     }
 }

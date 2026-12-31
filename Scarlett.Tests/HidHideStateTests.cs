@@ -51,6 +51,50 @@ namespace Scarlett.Tests
             Assert.Null(state.Cloak);
         }
 
+        private const string Tool = @"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
+
+        [Theory]
+        [InlineData(Tool)] // what every device's first reading shows, in normal mode
+        [InlineData(@"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideClient.exe")]
+        [InlineData(@"c:\program files\nefarius software solutions\hidhide\X64\hidhidecli.exe")]
+        [InlineData(@"C:\Program Files\Nefarius Software Solutions\HidHide\HidHideCLI.exe")] // without x64, as from HidHide 1.6
+        public void HidHidesOwnProgramsAreNobodysEntry(string own)
+        {
+            var state = HidHideState.Parse(Output("--cloak-off", "--inv-off", apps: Listed(own)), Tool);
+            Assert.Empty(state.Apps);
+            Assert.Equal(new[] { own }, state.OwnApps);
+        }
+
+        [Fact]
+        public void HidHidesOwnProgramsAreFoundFromEitherFolder()
+        {
+            const string flat = @"D:\Tools\HidHide\HidHideCLI.exe", old = @"D:\Tools\HidHide\x64\HidHideCLI.exe";
+            Assert.Equal(new[] { old }, HidHideState.Parse(Output(apps: Listed(old)), flat).OwnApps);
+            Assert.Equal(new[] { flat }, HidHideState.Parse(Output(apps: Listed(flat)), old).OwnApps);
+        }
+
+        [Theory]
+        [InlineData(@"C:\Program Files\Other app\HidHideCLI.exe")] // another app's copy of the tool
+        [InlineData(@"C:\Program Files\Nefarius Software Solutions\HidHide\x64\Other.exe")]
+        [InlineData(@"C:\Program Files\Nefarius Software Solutions\HidHide\x64\Sub\HidHideCLI.exe")]
+        [InlineData(@"D:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe")]
+        public void AnythingElseStaysAnotherAppsEntry(string other)
+        {
+            var state = HidHideState.Parse(Output(apps: Listed(Tool, other)), Tool);
+            Assert.Equal(new[] { other }, state.Apps);
+            Assert.Equal(new[] { Tool }, state.OwnApps);
+            // Without knowing where the tool is, nothing counts as HidHide's own.
+            Assert.Equal(new[] { Tool, other }, HidHideState.Parse(Output(apps: Listed(Tool, other))).Apps);
+        }
+
+        [Fact]
+        public void AProgramOnADriveThatIsntThereStillCounts()
+        {
+            // The tool prints no path for it (FullImageNameToFileName gives an empty one).
+            Assert.Equal(new[] { "" }, HidHideState.Parse(Output(apps: Listed("")), Tool).Apps);
+            Assert.Empty(HidHideState.Parse("--app-reg", Tool).Apps);
+        }
+
         [Fact]
         public void HiddenFromTheShellIsFree()
         {

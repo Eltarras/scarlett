@@ -85,7 +85,7 @@ namespace Scarlett.Pages
                 _warmTimer?.Stop();
                 return;
             }
-            if (!_perfWarming && (GameStarting || TourActive || _perfRunning || !SettingsStore.Data.OnboardingCompleted
+            if (!_perfWarming && (LaunchUnderWay || TourActive || _perfRunning || !SettingsStore.Data.OnboardingCompleted
                 || Environment.TickCount64 - _lastInput < WarmAfterIdleMs))
             {
                 PaceWarming(more: false); // a tab partway through waits at the slow pace until Scarlett is idle again

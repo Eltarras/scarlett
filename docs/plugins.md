@@ -205,7 +205,7 @@ scarlett.gameActions.add({                   // needs game.action; at most 4
   id: "pin",                                 // 1–32 of a–z, 0–9 and hyphens; unique in the plugin
   label: "Pin or unpin",                     // 1–48 characters
   detail: "…",                               // optional, cut to 120 characters
-  sources: ["steam", "gog"],                 // optional: only for these stores (steam, xbox, epic, gog, manual, emulated)
+  sources: ["steam", "gog"],                 // optional: only for these stores (steam, xbox, epic, gog, manual, emulated, ubisoft, ea, battlenet, recomplauncher)
   onRun: (game) => { },                      // the row was chosen, for this GameInfo
 })
 

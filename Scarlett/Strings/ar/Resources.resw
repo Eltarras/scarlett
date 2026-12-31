@@ -36,6 +36,29 @@
     <value>تم إيقاف Armoury Crate، لكن Scarlett غير مضبوط للتحكم في الأداء. قد يحدث هذا إذا لم يكتمل التبديل. وإلى أن تختار، لن يدير أي شيء الطاقة، ولن يعمل زر مركز التحكم.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>تم إيقاف Legion Space، لذلك لا يدير أي شيء الطاقة، ولا يعمل الزران Legion L وLegion R. قد يحدث هذا إذا أُعيد تثبيت Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (متوقف)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>تم إيقاف {0}، لذلك لا يتحكم أي شيء في الأداء ولا تعمل أزراره. اختر {0} لتشغيله من جديد، أو اختر Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>تم إيقاف {0}، لذلك لا يتحكم أي شيء في الأداء. اختر {0} أو Scarlett من الإعدادات، ضمن «التحكم في الأداء».</value>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>متوقف الآن. اختياره يعيد تشغيله (طلب مسؤول واحد).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>إبقاؤه متوقفًا</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  إظهار/إخفاء الصفحة   ·   الإعدادات ← الرئيسية</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -798,8 +821,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>مدى الضغط المطلوب على الزناد</value>
+    <value>مدى السحب قبل أن تراه الألعاب ضغطًا كاملًا (المنطقة الميتة الخارجية)</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TriggerActuationNotConfirmed" xml:space="preserve">
+    <value>لا تؤكد وحدة التحكم هذه أنها تدعم هذا الإعداد. جرّبه في لعبة لترى إن كان يعمل.</value>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
     <value>شكل الألعاب في الرئيسية. يمكنك تغييره لاحقًا من الإعدادات ← المظهر.</value>
@@ -942,7 +968,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>يتحول Scarlett إلى أوضاع Armoury Crate بدلًا من قيم الواط الخاصة به.</value>
+    <value>يحدد Armoury Crate الطاقة بأوضاعه الخاصة. تُحفظ قيم الواط التي ضبطتها في Scarlett، لكنها لا تُستخدم.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -1060,6 +1086,14 @@
   <data name="Message0UseTouchControllerYReturns" xml:space="preserve">
     <value>{0}  ·  استخدم اللمس أو وحدة التحكم  ·  Y للعودة إلى شاشة التحميل</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>تاريخ الإضافة</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>حسب تاريخ تثبيت اللعبة أو إضافتها لأول مرة، الأحدث أولاً</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
   </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>الأكثر لعبًا</value>
@@ -2724,7 +2758,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="AddEmulatedGames2Description" xml:space="preserve">
-    <value>ألعاب على هذا الجهاز لـ EmuDeck وRetroArch وDolphin ومحاكيات أخرى</value>
+    <value>ألعاب على هذا الجهاز لـ EmuDeck وRetroBat وRetroArch وDolphin ومحاكيات أخرى</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ChooseAPlatform" xml:space="preserve">
@@ -2748,7 +2782,7 @@
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="EmulatedSearchPlaces" xml:space="preserve">
-    <value>يبحث Scarlett في مجلدات ROM في EmuDeck، وقوائم تشغيل RetroArch، ومجلدات الألعاب المحددة في Dolphin وPCSX2 وDuckStation وPPSSPP وCemu وRPCS3 وRyujinx وxemu.</value>
+    <value>يبحث Scarlett في مجلدات ROM في EmuDeck وRetroBat، وقوائم تشغيل RetroArch، ومجلدات الألعاب المحددة في Dolphin وPCSX2 وDuckStation وPPSSPP وCemu وRPCS3 وRyujinx وxemu.</value>
     <comment>ShellPage.Emulation.cs</comment>
   </data>
   <data name="AddAllEmulatedGames" xml:space="preserve">
@@ -2828,6 +2862,36 @@
   </data>
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>عرض ألعاب المحاكاة على شكل خرطوشة منصتها أو علبة أقراصها. عند الإيقاف يظهر غلافها مثل أي لعبة أخرى.</value>
+  </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>ألعاب المحاكاة حسب النظام</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>يفتح قسم المحاكاة في المكتبة على بطاقة لكل نظام. عند الإيقاف تظهر كل ألعاب المحاكاة في قائمة واحدة.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>كل ألعاب المحاكاة</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>أنظمة أخرى</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>كل الأنظمة</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} نظام</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>البحث في ألعاب المحاكاة</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>البحث في {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>قائمة واحدة</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>حسب النظام</value>
   </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>ما هذا الجهاز؟</value>
@@ -3016,18 +3080,6 @@
   <data name="HidesItFromHomeAndTheLibrary" xml:space="preserve">
     <value>تخفى من الرئيسية والمكتبة، وتبقى في المكتبة ← مخفية.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
-    <value>الافتراضي على البطارية</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
-    <value>الافتراضي على الشاحن</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ModeSuffix" xml:space="preserve">
-    <value> (وضع)</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
   </data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>خارج الألعاب، وللألعاب التي ليس لها حد خاص</value>
@@ -3594,6 +3646,30 @@ X / Y · X / Y
     <value>تعذّر تغيير «إيقاف تعزيز الطاقة».</value>
     <comment>Toast: Stop boosting couldn't be changed</comment>
   </data>
+  <data name="StopBoostingNotHere" xml:space="preserve">
+    <value>لا يستخدم Scarlett تعزيز الطاقة على هذا الجهاز</value>
+    <comment>Why Stop boosting is greyed out: Settings → Performance, Scarlett's menu, the game preset editor, the Game Bar widget. This device's power limits never go above themselves under Scarlett. Boost as in BoostsUpTo0, not CPU boost</comment>
+  </data>
+  <data name="StopBoostingOtherApp0" xml:space="preserve">
+    <value>يتحكم {0} في الأداء: اختر Scarlett أولًا ضمن التحكم في الأداء</value>
+    <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>يحدد {0} الطاقة. لا تُستخدم قيم الواط التي ضبطتها في Scarlett حتى تختار Scarlett ضمن التحكم في الأداء</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="StopBoostingFollowsSettings" xml:space="preserve">
+    <value>كما في الإعدادات</value>
+    <comment>Game preset editor, under Stop boosting: the game has no choice of its own and uses the one in Settings. Short</comment>
+  </data>
+  <data name="StopBoostingOwnChoice" xml:space="preserve">
+    <value>اختيار خاص بهذه اللعبة. «استخدام العادي» يعيدها إلى اتباع الإعدادات.</value>
+    <comment>Game preset editor, under Stop boosting: the game has its own choice. "Use normal" is the button hint at the foot of the editor (GamePresetUseNormal), which makes it follow Settings again</comment>
+  </data>
+  <data name="StopBoostingPresetKeeps0" xml:space="preserve">
+    <value>تحتفظ {0} باختيارها الخاص من إعدادها المسبق</value>
+    <comment>Settings → Performance, under Stop boosting while a game runs whose preset has its own choice, so a change here doesn't reach it; {0} is the game</comment>
+  </data>
   <data name="BoostLimits" xml:space="preserve">
     <value>حدود التعزيز</value>
     <comment>Settings → Performance: opens the page with each power level's slow and fast limits</comment>
@@ -3721,6 +3797,48 @@ X / Y · X / Y
   <data name="FanModeDescription" xml:space="preserve">
     <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد.</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanCurve" xml:space="preserve">
+    <value>منحنى المروحة</value>
+    <comment>Settings → Performance — row under Fan mode (ROG Ally) that opens the fan curve's page, and its title</comment>
+  </data>
+  <data name="FanCurveDescription" xml:space="preserve">
+    <value>سرعة المراوح عند كل درجة حرارة. يتبعه الجهاز بنفسه في كل لعبة.</value>
+    <comment>Settings → Performance — under FanCurve, and the page's description</comment>
+  </data>
+  <data name="FanCurveUnused" xml:space="preserve">
+    <value>يُستخدم عندما يكون وضع المروحة «مخصص»</value>
+    <comment>Settings → Performance → Fan curve — note while another fan mode is chosen. Custom is the text named Custom</comment>
+  </data>
+  <data name="FanCurveNotTaken" xml:space="preserve">
+    <value>لم يقبل الجهاز هذا المنحنى، ويعمل الآن بتحكمه الخاص في المراوح</value>
+    <comment>Settings → Performance → Fan curve — note when the firmware refused the curve</comment>
+  </data>
+  <data name="FanCurveLowest" xml:space="preserve">
+    <value>أدنى سرعة مسموح بها هنا، ليبقى الجهاز باردًا</value>
+    <comment>Settings → Performance → Fan curve — note on a temperature whose speed can't go lower</comment>
+  </data>
+  <data name="FanCurveNotInUse0" xml:space="preserve">
+    <value>غير مستخدم. وضع المروحة: {0}</value>
+  </data>
+  <data name="UseThisCurve" xml:space="preserve">
+    <value>استخدام هذا المنحنى</value>
+  </data>
+  <data name="LowestAllowed" xml:space="preserve">
+    <value>الحد الأدنى المسموح به</value>
+  </data>
+  <data name="Now0Degrees" xml:space="preserve">
+    <value>الآن {0} °C</value>
+  </data>
+  <data name="FanCurveTemperature" xml:space="preserve">
+    <value>درجة الحرارة</value>
+  </data>
+  <data name="FanCurveSpeed" xml:space="preserve">
+    <value>سرعة المروحة</value>
+  </data>
+  <data name="FanModeWithCurveDescription" xml:space="preserve">
+    <value>«تلقائي» يتبع حد الطاقة. و«صامت» أو «متوازن» أو «توربو» يبقي المراوح على ذلك الوضع عند أي حد. و«مخصص» يتبع منحنى المروحة الذي ضبطته.</value>
+    <comment>FanModeDescription where the fan modes include Custom, the player's own fan curve</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
     <value>تلقائي</value>
@@ -5071,6 +5189,38 @@ X / Y · X / Y
     <value>عادت {0} إلى مكتبتك</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="MoveToApps" xml:space="preserve">
+    <value>نقل إلى التطبيقات</value>
+    <comment>≡ Options of a game: lists it under Library → Apps instead of the games</comment>
+  </data>
+  <data name="MoveToAppsDetail" xml:space="preserve">
+    <value>لما ليس لعبة. لا تظهر التطبيقات في الرئيسية، وليس لها وقت لعب ولا إعداد مسبق للعبة ولا استئناف سريع.</value>
+    <comment>under Move to Apps: what is different for an app</comment>
+  </data>
+  <data name="MoveToGames" xml:space="preserve">
+    <value>نقل إلى الألعاب</value>
+    <comment>≡ Options of an app: lists it with the games instead of under Library → Apps</comment>
+  </data>
+  <data name="MoveToGamesDetail" xml:space="preserve">
+    <value>يضعه في الرئيسية ومع ألعابك، مع وقت اللعب وإعداد مسبق للعبة والاستئناف السريع.</value>
+    <comment>under Move to Games: what is different for a game</comment>
+  </data>
+  <data name="MovedByYouDetail" xml:space="preserve">
+    <value>أنت من نقله إلى هنا. هذا يعيده إلى مكانه السابق.</value>
+    <comment>under Move to Apps / Move to Games, for a title the player moved: this puts it back where Scarlett had it</comment>
+  </data>
+  <data name="MovedToApps0" xml:space="preserve">
+    <value>تم نقل {0}. ستجده في المكتبة ← التطبيقات.</value>
+    <comment>notification; {0} = the title. Library → Apps as those two are called in Scarlett</comment>
+  </data>
+  <data name="MovedToGames0" xml:space="preserve">
+    <value>{0} الآن مع ألعابك</value>
+    <comment>notification; {0} = the title</comment>
+  </data>
+  <data name="MoveSuspended0" xml:space="preserve">
+    <value>{0} معلّقة. استأنفها أو أغلقها أولاً، ثم انقلها.</value>
+    <comment>notification after Move to Apps: the game is suspended in Quick Resume, which apps don't have; {0} = the game</comment>
+  </data>
   <data name="NameUnchanged" xml:space="preserve">
     <value>لم يتغير الاسم</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -5346,6 +5496,10 @@ X / Y · X / Y
   <data name="WindowsDidnTAllowScarlettToFreeze" xml:space="preserve">
     <value>لم يسمح Windows لـ Scarlett بتجميد اللعبة</value>
     <comment>QuickResume.cs</comment>
+  </data>
+  <data name="TheGameRunsAsAdministrator" xml:space="preserve">
+    <value>اللعبة تعمل كمسؤول. أوقف ذلك لها ولمشغّلها: انقر بزر الماوس الأيمن على ملف ‎.exe، ثم خصائص ← التوافق ← تشغيل هذا البرنامج كمسؤول.</value>
+    <comment>QuickResume.cs — why it can’t be suspended, after "Can’t suspend: "; the names are those of the Windows dialog</comment>
   </data>
   <data name="WindowsDidNotStartScarlettSetup" xml:space="preserve">
     <value>لم يبدأ Windows تشغيل برنامج إعداد Scarlett.</value>
@@ -5782,6 +5936,14 @@ X / Y · X / Y
     <value>يستخدم عند تشغيل التراكب</value>
     <comment>ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off</comment>
   </data>
+  <data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>في الألعاب فقط</value>
+    <comment>OverlaySettingsRows.cs — Settings → Overlay, a switch under Style: show the overlay only while a game is played</comment>
+  </data>
+  <data name="OverlayOnlyInGamesDescription" xml:space="preserve">
+    <value>يُخفى على سطح المكتب وفي التطبيقات الأخرى. إذا لم يظهر في لعبة تعمل في نافذة، فأضف اللعبة إلى مكتبتك أو أوقف هذا الخيار.</value>
+    <comment>OverlaySettingsRows.cs — description of the switch OverlayOnlyInGames; the subject is the performance overlay. Scarlett can't tell a game in a window from an app unless it is in the library</comment>
+  </data>
   <data name="Needs0" xml:space="preserve">
     <value>يتطلب {0}</value>
     <comment>ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs</comment>
@@ -6114,6 +6276,30 @@ X / Y · X / Y
     <value>الضوء في زر Xbox. يعيد Scarlett تشغيله بعد بدء تشغيل الجهاز المحمول أو استيقاظه من السكون.</value>
     <comment>Settings → System — under the Xbox button light switch</comment>
   </data>
+  <data name="LightsWhileAsleep" xml:space="preserve">
+    <value>الإضاءة أثناء السكون</value>
+    <comment>Settings → System → Lights — switch: whether the Ally's stick lights are lit while the device sleeps</comment>
+  </data>
+  <data name="LightsWhileAsleepDescription" xml:space="preserve">
+    <value>عند الإيقاف تبقى العصا مظلمة أثناء سكون الجهاز المحمول أو بدء تشغيله أو إيقاف تشغيله.</value>
+    <comment>Settings → System → Lights — under LightsWhileAsleep</comment>
+  </data>
+  <data name="DifferentLightsOnBattery" xml:space="preserve">
+    <value>إضاءة مختلفة على البطارية</value>
+    <comment>Settings → System → Lights — switch: one set of lights for plugged in, one for battery</comment>
+  </data>
+  <data name="DifferentLightsOnBatteryDescription" xml:space="preserve">
+    <value>خصّص للبطارية إضاءتها. يبدّل Scarlett بينهما عند توصيل الشاحن أو فصله.</value>
+    <comment>Settings → System → Lights — under DifferentLightsOnBattery</comment>
+  </data>
+  <data name="LightsFor" xml:space="preserve">
+    <value>الإضاءة عند</value>
+    <comment>Settings → System → Lights — row with the choices PluggedIn and OnBattery: which set the rows below change</comment>
+  </data>
+  <data name="LightsForDescription" xml:space="preserve">
+    <value>الإضاءة أدناه لمصدر الطاقة هذا، وتظهر ما دام الجهاز يعمل عليه.</value>
+    <comment>Settings → System → Lights — under LightsFor</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>تبقى كما هي حتى تغير شيئًا هنا</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
@@ -6233,6 +6419,38 @@ X / Y · X / Y
   <data name="StickLightingEffect" xml:space="preserve">
     <value>التأثير</value>
     <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickLightsScreen" xml:space="preserve">
+    <value>مطابقة الشاشة في الألعاب</value>
+    <comment>Settings → System → Lights — switch under Stick lighting: in games the stick lights take their colours from the picture on screen</comment>
+  </data>
+  <data name="StickLightsScreenDescription" xml:space="preserve">
+    <value>في الألعاب، تأخذ الأضواء ألوانها من الصورة، بتأخير نحو نصف ثانية. وفي ما عدا ذلك تعرض الأضواء التي اخترتها، وكذلك عندما تقل البطارية عن 20% أو يكون توفير الطاقة مفعّلًا. قد تزعج الأضواء المتغيرة باستمرار بعض الأشخاص.</value>
+    <comment>Settings → System → Lights — under StickLightsScreen. 'Energy saver' is Windows' own name for it</comment>
+  </data>
+  <data name="StickLightsScreenTrouble" xml:space="preserve">
+    <value>توقف من تلقاء نفسه: واجهت وحدة التحكم مشكلة أثناء تغيّر الأضواء. شغّله للمحاولة مرة أخرى</value>
+    <comment>Settings → System → Lights — note under StickLightsScreen after Scarlett switched it off by itself</comment>
+  </data>
+  <data name="StickLightsScreenNeeds0" xml:space="preserve">
+    <value>يتطلب ضبط {0} على «{1}»</value>
+    <comment>Settings → System → Lights — why StickLightsScreen can't be used; {0} is the row StickLightingWay (Set the lights), {1} its option StickLightingWayController (On the controller)</comment>
+  </data>
+  <data name="StickLightsSides" xml:space="preserve">
+    <value>الجانبان</value>
+    <comment>Settings → System → Lights — picker under StickLightsScreen: a colour for each stick, or one for both</comment>
+  </data>
+  <data name="StickLightsSidesDescription" xml:space="preserve">
+    <value>يمكن لكل عصا أن تتبع نصفها من الصورة، أو أن تشترك العصوان في لون واحد.</value>
+    <comment>Settings → System → Lights — under StickLightsSides</comment>
+  </data>
+  <data name="StickLightsSidesApart" xml:space="preserve">
+    <value>اليسار واليمين منفصلان</value>
+    <comment>Settings → System → Lights — StickLightsSides option (the default)</comment>
+  </data>
+  <data name="StickLightsSidesOne" xml:space="preserve">
+    <value>لون واحد</value>
+    <comment>Settings → System → Lights — StickLightsSides option</comment>
   </data>
   <data name="StickEffectStatic" xml:space="preserve">
     <value>ثابت</value>
@@ -6397,6 +6615,30 @@ X / Y · X / Y
   <data name="GyroAsMouse" xml:space="preserve">
     <value>استخدام الجيروسكوب كماوس</value>
     <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
+  <data name="GyroSource" xml:space="preserve">
+    <value>مصدر الجيروسكوب</value>
+    <comment>Controller panel — Gyro aiming, Legion Go: whose motion counts (the choices below)</comment>
+  </data>
+  <data name="GyroSourceDetail" xml:space="preserve">
+    <value>يستخدم الوضع التلقائي الجهاز اللوحي، ثم وحدة التحكم اليمنى عند فصلها.</value>
+    <comment>Controller panel — Gyro aiming, Gyro source, with gyro as mouse</comment>
+  </data>
+  <data name="GyroSourceAutomatic" xml:space="preserve">
+    <value>تلقائي</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: chosen by whether the controllers are on the tablet</comment>
+  </data>
+  <data name="GyroSourceLeft" xml:space="preserve">
+    <value>وحدة التحكم اليسرى</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable left controller</comment>
+  </data>
+  <data name="GyroSourceRight" xml:space="preserve">
+    <value>وحدة التحكم اليمنى</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the detachable right controller</comment>
+  </data>
+  <data name="GyroSourceTablet" xml:space="preserve">
+    <value>الجهاز اللوحي</value>
+    <comment>Controller panel — Gyro aiming, Gyro source: the tablet part of the device</comment>
   </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>أثناء تحريك العصا اليمنى</value>
@@ -7149,8 +7391,8 @@ X / Y · X / Y
     <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
   </data>
   <data name="AchievementSampleName" xml:space="preserve">
-    <value>بعيدًا عن الطريق المألوف</value>
-    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+    <value>نور في الضباب</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Lanternmoor)</comment>
   </data>
   <data name="AchievementPopupsLater" xml:space="preserve">
     <value>يسار / يمين  تغيير   ·   يمكنك تغيير ذلك لاحقًا في {0}.</value>
@@ -7403,6 +7645,86 @@ X / Y · X / Y
   <data name="MouseFunctionLayout0" xml:space="preserve">
     <value>{0} (التخطيط)</value>
     <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseSpotLeft" xml:space="preserve">
+    <value>نقرة يسرى على موضع</value>
+    <comment>DesktopMapNames.cs — a button clicks one saved place in the game with the left mouse button</comment>
+  </data>
+  <data name="MouseSpotRight" xml:space="preserve">
+    <value>نقرة يمنى على موضع</value>
+    <comment>DesktopMapNames.cs — the same with the right mouse button</comment>
+  </data>
+  <data name="MouseSpotDetail" xml:space="preserve">
+    <value>في اللعبة، أشر إلى الموضع واضغط الزر مرة واحدة لحفظه. لتغييره لاحقًا، اضغط مطولًا على زر القائمة في اللعبة واختر «تعيين موضع نقر».</value>
+    <comment>ControllerPages.Desktop.cs — how to set the spot; "the button" is the controller button being set</comment>
+  </data>
+  <data name="MouseSpotNotSet0" xml:space="preserve">
+    <value>{0} (غير معيّن)</value>
+    <comment>DesktopMapNames.cs — {0} is "Left click on a spot"; no spot has been set yet</comment>
+  </data>
+  <data name="MouseSpotSaved0" xml:space="preserve">
+    <value>تم الحفظ. {0} ينقر هنا الآن</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button</comment>
+  </data>
+  <data name="MouseSpotOutside" xml:space="preserve">
+    <value>حرّك المؤشر إلى داخل اللعبة أولًا</value>
+    <comment>DesktopControlsService.cs — a message over the game: the pointer was outside its window</comment>
+  </data>
+  <data name="MouseSpotIsClick0" xml:space="preserve">
+    <value>{0} هو زر النقر لديك. اضغط زرًا آخر</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is the controller button that is the left mouse click, which can't get a spot this way</comment>
+  </data>
+  <data name="MouseSpotSet" xml:space="preserve">
+    <value>تعيين موضع نقر</value>
+    <comment>DesktopControlsService.cs — a choice on the layout card over a game: pick a place and the button that clicks it</comment>
+  </data>
+  <data name="MouseSpotPoint" xml:space="preserve">
+    <value>أشر إلى الموضع ثم اضغط الزر المطلوب</value>
+    <comment>DesktopControlsService.cs — a message over the game after "Set a click spot"</comment>
+  </data>
+  <data name="MouseSpotCancelled" xml:space="preserve">
+    <value>تم الإلغاء. لم يُعيَّن أي موضع</value>
+    <comment>DesktopControlsService.cs — a message over the game: setting a click spot was cancelled</comment>
+  </data>
+  <data name="MouseSpotPointRemove" xml:space="preserve">
+    <value>اضغط زرًا لإزالة موضعه</value>
+    <comment>DesktopControlsService.cs — a message over the game after View was pressed while setting a click spot</comment>
+  </data>
+  <data name="MouseSpotNone0" xml:space="preserve">
+    <value>ليس للزر {0} موضع. اضغط زرًا آخر</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button that clicks no spot, pressed to remove one</comment>
+  </data>
+  <data name="MouseSpotNoneYet" xml:space="preserve">
+    <value>لا توجد مواضع لإزالتها بعد. أشر إلى موضع واضغط زرًا</value>
+    <comment>DesktopControlsService.cs — a message over the game: View was pressed to remove a click spot, and the game has none</comment>
+  </data>
+  <data name="MouseSpotRemoved01" xml:space="preserve">
+    <value>تمت الإزالة. عاد {0} إلى: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it does now, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotViewUndo" xml:space="preserve">
+    <value>تراجع</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: takes back the click spot just set or removed. Short</comment>
+  </data>
+  <data name="MouseSpotViewRemove" xml:space="preserve">
+    <value>إزالة موضع</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: removes a click spot instead of setting one. Short</comment>
+  </data>
+  <data name="MouseSpotUndone01" xml:space="preserve">
+    <value>تم التراجع. عاد {0} إلى: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game after View took a change back; {0} is a controller button, {1} what it does again, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotSavedWas01" xml:space="preserve">
+    <value>تم الحفظ. {0} ينقر هنا الآن (كان: {1})</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it did before, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotRemove" xml:space="preserve">
+    <value>إزالة هذا الموضع</value>
+    <comment>ControllerPages.Desktop.cs — under a button's click on a spot: take the spot away</comment>
+  </data>
+  <data name="MouseSpotRemoveDetail0" xml:space="preserve">
+    <value>يعود الزر إلى وظيفته في التخطيط: {0}</value>
+    <comment>ControllerPages.Desktop.cs — {0} is what the button does in the game's layout, such as "Space"</comment>
   </data>
   <data name="MouseWheelUp" xml:space="preserve">
     <value>العجلة لأعلى</value>
@@ -8203,6 +8525,22 @@ X / Y · X / Y
     <value>سطح المكتب</value>
     <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
   </data>
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>يبقى Armoury Crate متوقفًا ما لم تُعد تشغيله.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>إغلاق وإعادة تشغيل Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>أعدت تشغيله عند إغلاق Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>لن يسأل Scarlett مجددًا عند بدء تشغيله.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>سطح المكتب</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>
@@ -8222,6 +8560,14 @@ X / Y · X / Y
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>يبقى {0} قيد التشغيل على سطح المكتب، فلن تفقد شيئًا.</value>
     <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
+  </data>
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>يبقى Scarlett قيد التشغيل في الخلفية. لإغلاقه، افتح الوصول السريع على سطح المكتب واختر النظام ← إغلاق Scarlett.</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>تبقى ألعابك المعلّقة معلّقة حتى تفتح Scarlett مرة أخرى. وإذا أعدت تشغيل الجهاز أو أوقفته قبل ذلك، فستُغلق دون حفظ.</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
   </data>
   <data name="CommandCenterEdit" xml:space="preserve">
     <value>تحرير</value>
@@ -8371,11 +8717,100 @@ X / Y · X / Y
     <value>تشغيل لوحة اللمس في وحدة التحكم أو إيقافها. إعداد واحد لكل الألعاب والتطبيقات.</value>
     <comment>Controller settings — what the touchpad switch does</comment>
   </data>
-  <data name="QuickerTrackpad" xml:space="preserve">
-    <value>لوحة لمس أسرع (تجريبي)</value>
+  <data name="EnhancedTrackpad" xml:space="preserve">
+    <value>لوحة لمس محسّنة (تجريبي)</value>
   </data>
-  <data name="QuickerTrackpadDescription" xml:space="preserve">
-    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يرسل Scarlett الجزء الناقص، على شاشاته الخاصة ومع تحكم سطح المكتب. لا يعمل أبدًا في الألعاب الأخرى، ولا أثناء تشغيل لعبة فيها مكافحة غش.</value>
+  <data name="EnhancedTrackpadDescription" xml:space="preserve">
+    <value>تحرّك السحبات السريعة المؤشر من لحظتها الأولى. يتجاهل Windows بداية كل حركة، لذا قد لا تفعل الحركة القصيرة شيئًا؛ يضيف Scarlett الجزء الناقص، على شاشاته الخاصة وفي Windows وفي البرامج الأخرى وفي الألعاب. يمكنك إيقافه للعبة معيّنة من صفحة «عناصر التحكم» الخاصة بها. يبقى متوقفًا في الألعاب التي فيها مكافحة غش، وفي كل مكان عدا Scarlett أثناء تشغيل إحداها، وفوق البرامج التي تعمل كمسؤول.</value>
+  </data>
+  <data name="EnhancedTrackpadGameDetail" xml:space="preserve">
+    <value>تُحسب السحبات السريعة من لحظتها الأولى في هذه اللعبة أيضًا. يرسل Scarlett الحركة التي يتجاهلها Windows كما يفعل الماوس. يبقى مشغّلًا حتى توقفه هنا.</value>
+    <comment>A game's Controls page: what Enhanced trackpad does in this game</comment>
+  </data>
+  <data name="EnhancedTrackpadGameUnchecked" xml:space="preserve">
+    <value>لا يستطيع Scarlett التحقق من وجود نظام مكافحة غش في هذه اللعبة، لذا يبقى هذا متوقفًا.</value>
+    <comment>A game's Controls page: why Enhanced trackpad can't be turned on</comment>
+  </data>
+  <data name="EnhancedTrackpadNearAntiCheat0" xml:space="preserve">
+    <value>يعمل الآن في Scarlett فقط، لأن لعبة فيها مكافحة غش قيد التشغيل: {0}.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = the game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadNearUnchecked0" xml:space="preserve">
+    <value>يعمل الآن في Scarlett فقط: {0} قيد التشغيل، ولا يستطيع Scarlett التحقق من وجود مكافحة غش فيها.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game</comment>
+  </data>
+  <data name="EnhancedTrackpadNearSuspended0" xml:space="preserve">
+    <value>{0} معلّقة. حتى تغلقها، يعمل هذا في الألعاب الأخرى فقط حيث تُظهر مؤشرًا.</value>
+    <comment>Controller settings, under Enhanced trackpad. {0} = a game with anti-cheat that Quick Resume holds</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindOn0" xml:space="preserve">
+    <value>تعمل لوحة اللمس المحسّنة في {0}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindPointer01" xml:space="preserve">
+    <value>{1} معلّقة، لذا تعمل لوحة اللمس المحسّنة في {0} فقط أثناء ظهور المؤشر.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, {1} = a suspended game with anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindTurnedOff0" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0}. يمكنك تشغيلها من صفحة «عناصر التحكم» للعبة.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAntiCheat0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: فيها مكافحة غش.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindUnchecked0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: لا يستطيع Scarlett التحقق من وجود مكافحة غش.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindAdministrator0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: يعمل كمسؤول.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindStream0" xml:space="preserve">
+    <value>تبقى لوحة اللمس المحسّنة متوقفة في {0}: هذا بث.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game behind it, streamed from somewhere else</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearAntiCheat01" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0} أثناء تشغيل لعبة فيها مكافحة غش: {1}.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game with anti-cheat, or the anti-cheat</comment>
+  </data>
+  <data name="EnhancedTrackpadBehindNearUnchecked01" xml:space="preserve">
+    <value>لوحة اللمس المحسّنة متوقفة في {0} أثناء تشغيل {1}: لا يستطيع Scarlett التحقق من وجود مكافحة غش فيها.</value>
+    <comment>Quick access, under the touchpad row. {0} = the game or program behind it, {1} = another game</comment>
+  </data>
+  <data name="TrackpadSpeed" xml:space="preserve">
+    <value>سرعة لوحة اللمس</value>
+  </data>
+  <data name="TrackpadSpeedDescription" xml:space="preserve">
+    <value>المسافة التي يقطعها المؤشر عند تحريك إصبعك. تعود سرعتك في Windows عند إغلاق Scarlett.</value>
+  </data>
+  <data name="TrackpadSpeedAsInWindows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TrackpadAcceleration" xml:space="preserve">
+    <value>تسارع المؤشر</value>
+  </data>
+  <data name="TrackpadAccelerationDescription" xml:space="preserve">
+    <value>تشغيل: كلما أسرع الإصبع ابتعد المؤشر أكثر. إيقاف: المسافة نفسها عند أي سرعة. يؤدي الإيقاف أيضًا إلى تعطيل تحسين دقة المؤشر للماوس المتصل أثناء تشغيل Scarlett. وتنطبق سرعة لوحة اللمس التي تختارها حينها على الماوس أيضًا.</value>
+  </data>
+  <data name="TrackpadTrackball" xml:space="preserve">
+    <value>كرة التتبع</value>
+  </data>
+  <data name="TrackpadTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة يواصل المؤشر الانزلاق ثم يتباطأ، مثل كرة تدور. المس لوحة اللمس لإيقافه؛ والنقرة القصيرة تنقر أيضًا. في Scarlett وWindows: لكل لعبة إعدادها الخاص.</value>
+  </data>
+  <data name="GameTrackballDescription" xml:space="preserve">
+    <value>بعد حركة سريعة على لوحة اللمس يستمر دوران المشهد أو تحرك المؤشر للحظة. المس لوحة اللمس لإيقافه.</value>
+  </data>
+  <data name="TrackballShort" xml:space="preserve">
+    <value>قصير</value>
+  </data>
+  <data name="TrackballMedium" xml:space="preserve">
+    <value>متوسط</value>
+  </data>
+  <data name="TrackballLong" xml:space="preserve">
+    <value>طويل</value>
   </data>
   <data name="TrackpadPalmRejection" xml:space="preserve">
     <value>رفض راحة اليد من Scarlett (تجريبي)</value>
@@ -10233,6 +10668,14 @@ X / Y · X / Y
     <value>رتّب علامات تبويب الوصول السريع كما تحب، وأخفِ ما لا تستخدمه. تتبع القائمة الكاملة الترتيب نفسه.</value>
     <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
   </data>
+  <data name="OpenOnLastTab" xml:space="preserve">
+    <value>الفتح على آخر علامة تبويب</value>
+    <comment>Settings → In game — switch: Quick access opens on the tab used last</comment>
+  </data>
+  <data name="OpenOnLastTabDescription" xml:space="preserve">
+    <value>يفتح الوصول السريع على آخر علامة تبويب استخدمتها بدلًا من علامة تبويب اللعبة.</value>
+    <comment>Settings → In game — under OpenOnLastTab. The Game tab is the one named by Game</comment>
+  </data>
   <data name="TabAlwaysShown" xml:space="preserve">
     <value>تظهر دائمًا.</value>
     <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
@@ -10336,6 +10779,30 @@ X / Y · X / Y
   <data name="RepairScarlettDescription" xml:space="preserve">
     <value>ينزّل أحدث مثبّت موثّق ويثبّت Scarlett من جديد. يسأل برنامج الإعداد قبل استبدال الملفات.</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
+  </data>
+  <data name="RemoveTheWidget" xml:space="preserve">
+    <value>إزالة أداة Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: row label</comment>
+  </data>
+  <data name="RemoveTheWidgetDescription" xml:space="preserve">
+    <value>افعل ذلك قبل إلغاء تثبيت Scarlett، وإلا فسيترك Windows الأداة.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Remove the Game Bar widget</comment>
+  </data>
+  <data name="RemoveTheWidgetQuestion" xml:space="preserve">
+    <value>هل تريد إزالة أداة Scarlett من Game Bar؟ سيعيدها التحديث التالي أو «إصلاح Scarlett».</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: confirmation before removing</comment>
+  </data>
+  <data name="RemovingTheWidget" xml:space="preserve">
+    <value>جارٍ إزالة الأداة…</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice while the widget is removed</comment>
+  </data>
+  <data name="TheWidgetIsRemoved" xml:space="preserve">
+    <value>تمت إزالة أداة Game Bar</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice once the widget is removed</comment>
+  </data>
+  <data name="TheWidgetWasntRemoved" xml:space="preserve">
+    <value>تعذّرت إزالة الأداة. ألغِ تثبيت Scarlett Command Center من إعدادات Windows ← التطبيقات ← التطبيقات المثبتة.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: notice when the widget could not be removed; Scarlett Command Center is its name in Windows</comment>
   </data>
   <data name="Microphone" xml:space="preserve">
     <value>الميكروفون</value>
@@ -10622,7 +11089,7 @@ X / Y · X / Y
     <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
   </data>
   <data name="ControllerModeSwitchDescription" xml:space="preserve">
-    <value>قبل تجميد اللعبة للسكون، تبدّل وحدة التحكم نفسها إلى DirectInput، فترى اللعبة ذراع Xbox وهو يُفصل أثناء تشغيلها، ثم تعود إلى وضع Xbox بعد أن تعمل اللعبة مجددًا. للألعاب التي تفقد وحدة التحكم بعد السكون. للاستيقاظ، اضغط Legion L أو R، أو المس الشاشة، أو استخدم لوحة المفاتيح. يغيّر هذا إعدادًا في وحدة التحكم في كل مرة.</value>
+    <value>قبل تجميد اللعبة للسكون، تبدّل وحدة التحكم نفسها إلى DirectInput، فترى اللعبة ذراع Xbox وهو يُفصل أثناء تشغيلها، ثم تعود إلى وضع Xbox بعد أن تعمل اللعبة مجددًا. ويحدث الأمر نفسه للعبة عُلّقت قبل ذلك عندما تستأنفها بعد السكون، ويستغرق ذلك نحو خمس ثوانٍ إضافية. للألعاب التي تفقد وحدة التحكم بعد السكون. للاستيقاظ، اضغط Legion L أو R، أو المس الشاشة، أو استخدم لوحة المفاتيح. يغيّر هذا إعدادًا في وحدة التحكم في كل مرة.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
   <data name="BackToWholeController" xml:space="preserve">
@@ -10968,6 +11435,14 @@ X / Y · X / Y
     <value>عدد الألعاب التي يبقيها الاستئناف السريع مجمّدة. يظهر فقط عند وجود ألعاب مجمّدة.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayTime" xml:space="preserve">
+    <value>الوقت</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay, the time of day (OverlayClock is the CPU's clock speed)</comment>
+  </data>
+  <data name="OverlayTimeDescription" xml:space="preserve">
+    <value>الوقت الحالي من اليوم، بتنسيق 12 أو 24 ساعة كما في Windows.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
   <data name="OverlayDynamicTarget" xml:space="preserve">
     <value>هدف «ديناميكي»</value>
     <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
@@ -11302,6 +11777,12 @@ X / Y · X / Y
   </data>
   <data name="SystemButtonSetupInUse0" xml:space="preserve">
     <value>يستخدم تطبيق آخر HidHide بالفعل (مثل Handheld Companion أو DS4Windows) بطريقة لا يمكن مشاركتها. لم يغيّر Scarlett أي شيء. لاستخدام {0} مع Scarlett، أوقف استخدام HidHide في ذلك التطبيق أولًا.</value>
+  </data>
+  <data name="SystemButtonSetupInUse01" xml:space="preserve">
+    <value>تحتوي إعدادات HidHide على إدخالات لا تخص Scarlett: {1}. لم يغيّر Scarlett أي شيء. لاستخدام {0} مع Scarlett، أوقف استخدام HidHide في ذلك التطبيق أولًا. إذا لم يعد التطبيق موجودًا، فأزل إدخالاته في HidHide Configuration Client.</value>
+  </data>
+  <data name="SystemButtonSetupInUseMissingDrive" xml:space="preserve">
+    <value>برنامج على محرك أقراص غير متصل</value>
   </data>
   <data name="SystemButtonSetupNoController" xml:space="preserve">
     <value>لم يتم العثور على وحدة تحكم هذا الجهاز.</value>
@@ -12093,6 +12574,10 @@ X / Y · X / Y
     <value>تُحدَّث ألعاب GOG وUbisoft وEA وBattle.net، وألعاب Epic المثبّتة بمشغّل Epic نفسه، عبر مشغّلاتها ولا تظهر هنا.</value>
     <comment>Library → Updates, a note under the list</comment>
   </data>
+  <data name="UpdatesInRecompLauncher" xml:space="preserve">
+    <value>يحدّث RecompLauncher ألعابه بنفسه أيضًا.</value>
+    <comment>Library → Updates, after the note about other launchers, while the library lists RecompLauncher's games (Experimental)</comment>
+  </data>
   <data name="UpdatesNotCheckedDuringAGame" xml:space="preserve">
     <value>أغلق لعبتك أو علّقها أولًا، ثم تحقق من التحديثات.</value>
     <comment>Check now pressed while a game runs</comment>
@@ -12424,5 +12909,1222 @@ X / Y · X / Y
   <data name="WindowsPowerNotChanged" xml:space="preserve">
     <value>لم يطبّق Windows التغيير.</value>
     <comment>PerformanceSettingsRows.cs, GameMenuSurface.CommandCenter.cs</comment>
+  </data>
+  <data name="Streaming" xml:space="preserve">
+    <value>البث</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library: heading of the streaming rows; also StreamSession.cs, a stream whose game is not known any more</comment>
+  </data>
+  <data name="XboxCloudGaming" xml:space="preserve">
+    <value>Xbox Cloud Gaming</value>
+    <comment>StreamRoutes.cs, StreamingSettingsRows.cs — Microsoft's service, by its own name</comment>
+  </data>
+  <data name="XboxCloudGamingDescription" xml:space="preserve">
+    <value>العب الألعاب من خوادم Microsoft دون تثبيتها. تحتاج معظمها إلى Game Pass.</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="XboxRemotePlay" xml:space="preserve">
+    <value>اللعب عن بُعد على Xbox</value>
+    <comment>StreamRoutes.cs, XboxStreams.cs, StreamingSettingsRows.cs — playing from your own console over the network</comment>
+  </data>
+  <data name="XboxRemotePlayDescription" xml:space="preserve">
+    <value>العب ألعاب جهاز Xbox الخاص بك من هنا. ينبّه Scarlett الجهاز ويبدأ اللعبة.</value>
+    <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
+  </data>
+  <data name="PcStreaming" xml:space="preserve">
+    <value>البث من الكمبيوتر</value>
+  </data>
+  <data name="SignInToXboxForConsoles" xml:space="preserve">
+    <value>سجّل الدخول إلى Xbox من الإعدادات → الحسابات لعرض أجهزتك.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play while not signed in to Xbox</comment>
+  </data>
+  <data name="CouldntReadYourXboxConsoles" xml:space="preserve">
+    <value>لم يُرسل Xbox قائمة أجهزتك. سيُفتح اللعب عن بُعد مع ذلك، وتختار الجهاز هناك.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when Xbox did not answer</comment>
+  </data>
+  <data name="NoXboxConsolesFound" xml:space="preserve">
+    <value>لم يُعثر على أجهزة في حسابك على Xbox.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play when the account has no console</comment>
+  </data>
+  <data name="TurnOnRemoteFeaturesOn0" xml:space="preserve">
+    <value>شغّل الميزات عن بُعد على {0}: الإعدادات ← الأجهزة والاتصالات ← الميزات عن بُعد.</value>
+    <comment>StreamingSettingsRows.cs — note under Xbox remote play; XboxStreams.cs — loading screen for a moment. {0} is the console's name (or several); the path is the console's own menu</comment>
+  </data>
+  <data name="PlayOn" xml:space="preserve">
+    <value>اللعب على…</value>
+    <comment>GamePageSurface.Streaming.cs — game page button that lists this device and the streaming routes; also that panel's title</comment>
+  </data>
+  <data name="Stream0" xml:space="preserve">
+    <value>بث · {0}</value>
+    <comment>GamePageSurface.Streaming.cs — game page button; {0} is where the game streams from (a console's name or Xbox Cloud Gaming)</comment>
+  </data>
+  <data name="TryAnyway" xml:space="preserve">
+    <value>جرّب على أي حال</value>
+    <comment>GamePageSurface.Streaming.cs — Play on…, beside a route Scarlett is not sure about</comment>
+  </data>
+  <data name="CloudStreaming" xml:space="preserve">
+    <value>بث من السحابة</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox Cloud Gaming</comment>
+  </data>
+  <data name="PickYourConsoleThere" xml:space="preserve">
+    <value>يفتح اللعب عن بُعد، وتختار الجهاز هناك</value>
+    <comment>StreamRoutes.cs — Play on…, under Xbox remote play when the consoles are not known: the player picks one on Xbox's page</comment>
+  </data>
+  <data name="RemoteFeaturesAreOff" xml:space="preserve">
+    <value>الميزات عن بُعد متوقفة</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: its remote features are off</comment>
+  </data>
+  <data name="XboxSwitchedOff" xml:space="preserve">
+    <value>مطفأ</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it is shut down and can't be woken</comment>
+  </data>
+  <data name="XboxAsleep" xml:space="preserve">
+    <value>في وضع السكون</value>
+    <comment>StreamRoutes.cs — Play on…, under a console after its model: it sleeps and Scarlett can wake it</comment>
+  </data>
+  <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
+    <value>ليست على هذا الجهاز، لكن يمكنك بثها</value>
+    <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="StreamNeedsEdge" xml:space="preserve">
+    <value>يُفتح بث Xbox في Microsoft Edge، وهو غير مثبّت. ثبّته ثم حاول مرة أخرى.</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>
+  </data>
+  <data name="StreamNeedsInternet" xml:space="preserve">
+    <value>لست متصلًا بأي شبكة. اتصل ثم حاول مرة أخرى.</value>
+    <comment>LaunchSurface.Streaming.cs — error when a stream is started with no network connection</comment>
+  </data>
+  <data name="StreamOf0DidntOpen" xml:space="preserve">
+    <value>تعذّر فتح بث {0}. حاول مرة أخرى.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Edge's window never came up; {0} is the game</comment>
+  </data>
+  <data name="Game0On1" xml:space="preserve">
+    <value>{0} على {1}</value>
+    <comment>LaunchSurface.Streaming.cs — a stream's name in Quick access; {0} is the game, {1} the console's name or Xbox Cloud Gaming</comment>
+  </data>
+  <data name="OpeningXboxCloudGaming" xml:space="preserve">
+    <value>جارٍ فتح Xbox Cloud Gaming…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="OpeningXboxRemotePlay" xml:space="preserve">
+    <value>جارٍ فتح اللعب عن بُعد على Xbox…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Edge is opening</comment>
+  </data>
+  <data name="ConnectingToXbox0" xml:space="preserve">
+    <value>جارٍ الاتصال بـ {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="WakingXbox0" xml:space="preserve">
+    <value>جارٍ تنبيه {0}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the console's name</comment>
+  </data>
+  <data name="StartingGame0OnXbox1" xml:space="preserve">
+    <value>جارٍ بدء {0} على {1}…</value>
+    <comment>XboxStreams.cs — loading screen; {0} is the game, {1} the console's name</comment>
+  </data>
+  <data name="Xbox0DidntAnswer" xml:space="preserve">
+    <value>لم يستجب {0}. ابدأ اللعبة بنفسك في اللعب عن بُعد.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0IsSwitchedOff" xml:space="preserve">
+    <value>{0} مطفأ. شغّله لتلعب.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="Xbox0DidntWakeUp" xml:space="preserve">
+    <value>لم يستيقظ {0}. قد تحتاج إلى تشغيله بنفسك.</value>
+    <comment>XboxStreams.cs — loading screen for a moment, before Xbox remote play opens all the same: {0} is the console's name</comment>
+  </data>
+  <data name="ScanFolderForGames" xml:space="preserve">
+    <value>البحث عن ألعاب في مجلد</value>
+    <comment>AddGamePanels.Folder.cs — Add a game: the row and the title of its pages</comment>
+  </data>
+  <data name="ScanFolderForGamesDescription" xml:space="preserve">
+    <value>يعثر على الألعاب في مجلد ومجلداته الفرعية، لإضافتها دفعة واحدة أو واحدة تلو الأخرى</value>
+    <comment>AddGamePanels.cs — under Scan a folder for games</comment>
+  </data>
+  <data name="ScanFolderForGamesChoose" xml:space="preserve">
+    <value>افتح المجلد الذي توجد فيه ألعابك، ثم اختر "البحث في هذا المجلد"</value>
+    <comment>AddGamePanels.Folder.cs — under the title of the folder browser. Scan this folder is ScanThisFolder</comment>
+  </data>
+  <data name="ScanThisFolder" xml:space="preserve">
+    <value>البحث في هذا المجلد</value>
+    <comment>AddGamePanels.Folder.cs — the row that scans the folder shown in the folder browser</comment>
+  </data>
+  <data name="LookingForGamesInFolder" xml:space="preserve">
+    <value>جارٍ البحث عن الألعاب…</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolder" xml:space="preserve">
+    <value>لم يتم العثور على ألعاب في هذا المجلد</value>
+    <comment>AddGamePanels.Folder.cs</comment>
+  </data>
+  <data name="NoGamesFoundInFolderDescription" xml:space="preserve">
+    <value>يبحث Scarlett عن البرامج في هذا المجلد وحتى أربعة مستويات من المجلدات تحته.</value>
+    <comment>AddGamePanels.Folder.cs — under No games found in this folder</comment>
+  </data>
+  <data name="AddedCountToLibrary" xml:space="preserve">
+    <value>الألعاب المضافة إلى مكتبتك: {0}</value>
+    <comment>AddGamePanels.Folder.cs — {0} is a number, 2 or more</comment>
+  </data>
+  <data name="WhichVersionDoYouWantToPlay" xml:space="preserve">
+    <value>أي إصدار تريد أن تلعب؟</value>
+    <comment>LaunchSurface.cs — the question at Play for a Steam game in more than one version (single-player and online, DirectX 11 and 12)</comment>
+  </data>
+  <data name="AlwaysUseThisVersion" xml:space="preserve">
+    <value>تشغيل الإصدار الذي أختاره دائمًا</value>
+    <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
+  </data>
+  <data name="SteamVersion" xml:space="preserve">
+    <value>الإصدار</value>
+    <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
+  </data>
+  <data name="SteamVersionDescription" xml:space="preserve">
+    <value>لهذه اللعبة أكثر من إصدار. اختر الإصدار الذي يبدأ.</value>
+    <comment>GameOptionsPanels.cs — under that row</comment>
+  </data>
+  <data name="AskEachTime" xml:space="preserve">
+    <value>السؤال في كل مرة</value>
+    <comment>GameOptionsPanels.cs — that row: no version is chosen, so Scarlett asks at Play</comment>
+  </data>
+  <data name="SaveBackups" xml:space="preserve">
+    <value>النسخ الاحتياطية للحفظ</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the heading of the group; also the row and page in a game's ≡ Options</comment>
+  </data>
+  <data name="BackUpSaves" xml:space="preserve">
+    <value>نسخ ملفات الحفظ احتياطيًا</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the switch</comment>
+  </data>
+  <data name="SaveBackupsDescription" xml:space="preserve">
+    <value>عندما تغلق لعبة أضفتها بنفسك، ينسخ Scarlett ملفات حفظها احتياطيًا. يستخدم لذلك Ludusavi، وهو برنامج مجاني ينزّله Scarlett عند تشغيل هذا الخيار.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch. Ludusavi is a program and keeps its name</comment>
+  </data>
+  <data name="DownloadingLudusavi" xml:space="preserve">
+    <value>جارٍ تنزيل Ludusavi…</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that switch while it downloads</comment>
+  </data>
+  <data name="LudusaviNotDownloaded" xml:space="preserve">
+    <value>تعذّر تنزيل Ludusavi. سيحاول Scarlett مرة أخرى بعد لعبتك التالية.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice</comment>
+  </data>
+  <data name="SaveBackupFolder" xml:space="preserve">
+    <value>مجلد النسخ الاحتياطية</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: the folder backups are put in; also the title of the page to choose it</comment>
+  </data>
+  <data name="SaveBackupFolderDescription" xml:space="preserve">
+    <value>يمكن أيضًا استخدام مجلد في OneDrive أو Google Drive. تبقى النسخ السابقة في مكانها وفي قائمة كل لعبة.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupFolderChoose" xml:space="preserve">
+    <value>اختر مكان حفظ النسخ الاحتياطية</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under the title of the page to choose it</comment>
+  </data>
+  <data name="UseThisFolder" xml:space="preserve">
+    <value>استخدام هذا المجلد</value>
+    <comment>LibrarySettingsRows.Saves.cs, GameOptionsPanels.Saves.cs — in the folder browser: picks the folder that is open</comment>
+  </data>
+  <data name="SaveBackupFolderInSaves" xml:space="preserve">
+    <value>هذا المجلد جزء من ملفات حفظ لعبة. اختر مجلدًا آخر للنسخ الاحتياطية.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a notice, the folder was refused</comment>
+  </data>
+  <data name="SaveBackupCopies" xml:space="preserve">
+    <value>عدد النسخ المحفوظة</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: a number</comment>
+  </data>
+  <data name="SaveBackupCopiesDescription" xml:space="preserve">
+    <value>لكل لعبة. تحل النسخة الجديدة محل الأقدم.</value>
+    <comment>LibrarySettingsRows.Saves.cs — Settings → Library: under that row</comment>
+  </data>
+  <data name="SaveBackupsGameDescription" xml:space="preserve">
+    <value>انسخ ملفات حفظها احتياطيًا أو استعد نسخة أقدم</value>
+    <comment>GameOptionsPanels.cs — a row in a game's ≡ Options, under SaveBackups</comment>
+  </data>
+  <data name="WhichSaves" xml:space="preserve">
+    <value>ما الذي يُنسخ</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the row and page to choose what is backed up</comment>
+  </data>
+  <data name="SavesListedAs0" xml:space="preserve">
+    <value>ملفات حفظ {0} كما في قائمة Ludusavi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row. {0} = the game's name in Ludusavi's list</comment>
+  </data>
+  <data name="SavesNotSettled" xml:space="preserve">
+    <value>لا يعرف Scarlett بالتأكيد أي لعبة هذه، لذلك لا يُنسخ شيء. اخترها هنا.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that row, nothing is chosen</comment>
+  </data>
+  <data name="BackUpNow" xml:space="preserve">
+    <value>انسخ الآن</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="LookingForSaves" xml:space="preserve">
+    <value>جارٍ البحث عن ملفات الحفظ…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesNoneNow" xml:space="preserve">
+    <value>لم يُعثر على ملفات حفظ على هذا الجهاز</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesFound012" xml:space="preserve">
+    <value>الملفات: {0}  ·  {1}  ·  آخر حفظ {2}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now. {0} = a number, {1} = a size (2.1 MB), {2} = a date and time</comment>
+  </data>
+  <data name="SavesFound01" xml:space="preserve">
+    <value>الملفات: {0}  ·  {1}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now, when the date is not known. {0} = a number, {1} = a size</comment>
+  </data>
+  <data name="SavesCouldntBeListed" xml:space="preserve">
+    <value>تعذّرت القراءة. تحقق من الاتصال ومن مجلد النسخ الاحتياطية.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="SavesLastFailed" xml:space="preserve">
+    <value>لم تنجح آخر عملية نسخ. حاول مرة أخرى هنا.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Back up now</comment>
+  </data>
+  <data name="SavesByHandOnly" xml:space="preserve">
+    <value>تُنسخ يدويًا فقط</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a line of information</comment>
+  </data>
+  <data name="SavesCantTell" xml:space="preserve">
+    <value>لا يعرف Scarlett بعد متى تُغلق هذه اللعبة. شغّلها من Scarlett مرة واحدة أو استخدم «انسخ الآن».</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under that line</comment>
+  </data>
+  <data name="Backups" xml:space="preserve">
+    <value>النسخ الاحتياطية</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over them</comment>
+  </data>
+  <data name="LookingForBackups" xml:space="preserve">
+    <value>جارٍ البحث عن النسخ الاحتياطية…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="NoBackupsYet" xml:space="preserve">
+    <value>لا توجد نسخ احتياطية بعد</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups</comment>
+  </data>
+  <data name="BackupsBeforeRestoring" xml:space="preserve">
+    <value>أُنشئت قبل الاستعادة</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the heading over backups Scarlett made just before a restore</comment>
+  </data>
+  <data name="BackingUpSaves0" xml:space="preserve">
+    <value>جارٍ نسخ ملفات حفظ {0}…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesBackedUp0" xml:space="preserve">
+    <value>نُسخت ملفات حفظ {0}</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesAlreadyBackedUp0" xml:space="preserve">
+    <value>ملفات حفظ {0} منسوخة بالفعل</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesCloseFirst0" xml:space="preserve">
+    <value>أغلق {0} أولًا. لا تُلمس ملفات حفظها وهي مفتوحة أو معلّقة.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesNotBackedUp0" xml:space="preserve">
+    <value>تعذّر نسخ ملفات حفظ {0}. حاول مرة أخرى من الخيارات ← النسخ الاحتياطية للحفظ.</value>
+    <comment>SaveBackupService.cs, GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="SavesWhichGame0" xml:space="preserve">
+    <value>لا تُنسخ ملفات حفظ {0}: لا يعرف Scarlett بالتأكيد أي لعبة هي. اخترها من الخيارات ← النسخ الاحتياطية للحفظ.</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="SavesNoneFound0" xml:space="preserve">
+    <value>لم يُعثر على ملفات حفظ {0}، لذلك لم يُنسخ شيء. اختر مجلد حفظها من الخيارات ← النسخ الاحتياطية للحفظ.</value>
+    <comment>SaveBackupService.cs — a notice after a game closed. {0} = the game</comment>
+  </data>
+  <data name="RestoreThisBackup" xml:space="preserve">
+    <value>هل تريد استعادة هذه النسخة؟</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: the question before a restore; the two dates are under it</comment>
+  </data>
+  <data name="RestoreSavesDescription" xml:space="preserve">
+    <value>تُنسخ ملفات الحفظ على هذا الجهاز أولًا</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: under Restore in that question</comment>
+  </data>
+  <data name="ThisBackup" xml:space="preserve">
+    <value>هذه النسخة</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the backup</comment>
+  </data>
+  <data name="SavesOnThisDevice" xml:space="preserve">
+    <value>ملفات الحفظ على هذا الجهاز</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, over the date of the saves there now</comment>
+  </data>
+  <data name="DateNotKnown" xml:space="preserve">
+    <value>التاريخ غير معروف</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in a question, in place of a date</comment>
+  </data>
+  <data name="BackUpOlderSaves" xml:space="preserve">
+    <value>هل تريد نسخ ملفات حفظ أقدم؟</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: a question, the newest backup is newer than the saves; the two dates are under it</comment>
+  </data>
+  <data name="NewestBackup" xml:space="preserve">
+    <value>أحدث نسخة احتياطية</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: in that question, over the date of the newest backup</comment>
+  </data>
+  <data name="BackUpAnyway" xml:space="preserve">
+    <value>انسخ رغم ذلك</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to that question</comment>
+  </data>
+  <data name="RestoreSaves" xml:space="preserve">
+    <value>استعادة</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups: yes to the question before a restore</comment>
+  </data>
+  <data name="RestoringSaves0" xml:space="preserve">
+    <value>جارٍ استعادة ملفات حفظ {0}…</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoredSaves01" xml:space="preserve">
+    <value>استُعيدت ملفات حفظ {0} بتاريخ {1}</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the date of the backup</comment>
+  </data>
+  <data name="RestoreNotKept0" xml:space="preserve">
+    <value>لم يُستعد شيء: تعذّر نسخ ملفات حفظ {0} الحالية أولًا.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game</comment>
+  </data>
+  <data name="RestoreFailed01" xml:space="preserve">
+    <value>تعذّرت استعادة كل ملفات حفظ {0}. الملفات التي كانت لديك موجودة في نسخها الاحتياطية تحت {1}.</value>
+    <comment>GameOptionsPanels.Saves.cs — a notice. {0} = the game, {1} = the heading BackupsBeforeRestoring</comment>
+  </data>
+  <data name="SavesOf0AreBeingRestored" xml:space="preserve">
+    <value>جارٍ استعادة ملفات حفظ {0}. شغّلها بعد لحظات.</value>
+    <comment>LaunchSurface.cs — a notice at Play. {0} = the game</comment>
+  </data>
+  <data name="SearchByAnotherName" xml:space="preserve">
+    <value>البحث باسم آخر</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NameOfTheGame" xml:space="preserve">
+    <value>اسم اللعبة</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the hint in the text box</comment>
+  </data>
+  <data name="ChooseItsSaveFolder" xml:space="preserve">
+    <value>اختيار مجلد الحفظ</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="ChooseItsSaveFolderDescription" xml:space="preserve">
+    <value>للعبة غير موجودة في القائمة</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: under that row</comment>
+  </data>
+  <data name="InLudusavisList" xml:space="preserve">
+    <value>في قائمة Ludusavi</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: the heading over the names</comment>
+  </data>
+  <data name="LookingInTheList" xml:space="preserve">
+    <value>جارٍ البحث في القائمة…</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="NothingInTheListLike0" xml:space="preserve">
+    <value>لا يوجد في القائمة ما يشبه {0}</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up. {0} = the name searched for</comment>
+  </data>
+  <data name="LudusavisListNotLoaded" xml:space="preserve">
+    <value>تعذّر تحميل القائمة. تحقق من الاتصال.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up</comment>
+  </data>
+  <data name="SaveFolderTooWide" xml:space="preserve">
+    <value>اختر المجلد الذي يحتوي على ملفات حفظ هذه اللعبة فقط.</value>
+    <comment>GameOptionsPanels.Saves.cs — a game's ≡ Options → Save backups → What to back up: a notice, the folder was refused</comment>
+  </data>
+  <data name="PerformanceSection" xml:space="preserve"><value>الأداء</value></data>
+  <data name="ArtworkOwnImage" xml:space="preserve">
+    <value>استخدام صورتي الخاصة</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: button (and what X does) to use a picture file of the player's own; also the title of the file browser it opens</comment>
+  </data>
+  <data name="ArtworkOwnImageUnreadable" xml:space="preserve">
+    <value>تعذر استخدام تلك الصورة. جرّب ملف PNG أو JPG.</value>
+    <comment>GameOptionsPanels.Artwork.cs — a notice: the picture file the player chose could not be copied or read as a picture</comment>
+  </data>
+  <data name="MakerReturnNote" xml:space="preserve">
+    <value>اختر Scarlett مرة أخرى ليعود Armoury Crate تلقائيًا إذا ألغيت تثبيت Scarlett يومًا ما (مطالبة مسؤول واحدة).</value>
+    <comment>PerformanceSettingsRows.cs — note under Performance control when an older Scarlett took the device: choosing Scarlett again adds the task that turns Armoury Crate back on after Scarlett is uninstalled. "Armoury Crate" is replaced by the maker's software (Legion Space)</comment>
+  </data>
+  <data name="Open0" xml:space="preserve">
+    <value>فتح {0}</value>
+    <comment>GameOptionsPanels.Game.cs — button of that question. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="UninstallOpens0" xml:space="preserve">
+    <value>يفتح {0} لإلغاء تثبيتها من هناك</value>
+    <comment>GameOptionsPanels.cs — detail of Uninstall in the options of a launcher's game. {0} the launcher</comment>
+  </data>
+  <data name="Uninstall0In1Now" xml:space="preserve">
+    <value>ألغِ تثبيت {0} من {1}، ثم عُد إلى هنا</value>
+    <comment>GameOptionsPanels.Game.cs — a notice once the launcher was opened. {0} the game, {1} the launcher</comment>
+  </data>
+  <data name="UninstallItIn0" xml:space="preserve">
+    <value>يجب إلغاء تثبيتها من {0}</value>
+    <comment>Uninstaller.cs — why a game was not uninstalled: the launcher could not be opened. {0} the launcher</comment>
+  </data>
+  <data name="Launcher0NotInstalled" xml:space="preserve">
+    <value>لم يتم تثبيت {0}</value>
+    <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
+  </data>
+  <data name="BattleNetGameNotFrozen" xml:space="preserve">
+    <value>إنها لعبة Battle.net، وقد يؤدي تجميدها إلى قطع اتصالك أو اعتباره غشًا</value>
+    <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
+  </data>
+  <data name="MouseControlsBattleNet" xml:space="preserve">
+    <value>هذه لعبة Battle.net، وقد يُعدّ إدخال الماوس ولوحة المفاتيح من برنامج غشًا فيها.</value>
+    <comment>ControllerPages.cs — why Mouse controls can't be chosen for a Battle.net game</comment>
+  </data>
+  <data name="MouseControlsPillBattleNet0" xml:space="preserve">
+    <value>متوقف: {0} لعبة على Battle.net</value>
+    <comment>DesktopControlsService.cs — a short notice over the game: Mouse controls stay off. {0} the game</comment>
+  </data>
+  <data name="EpicGamesLauncher" xml:space="preserve">
+    <value>مشغّل Epic Games</value>
+    <comment>EpicHandoverPanel.cs — small heading over the pages about a game only Epic's launcher can start: the program's name</comment>
+  </data>
+  <data name="HandOverToEpic" xml:space="preserve">
+    <value>تسليم إلى Epic</value>
+    <comment>EpicHandoverPanel.cs, GameOptionsPanels.cs — button and Options row: writes a record so that Epic's launcher finds the game Scarlett installed</comment>
+  </data>
+  <data name="HandOverToEpicDetail" xml:space="preserve">
+    <value>يضيف سجلًا لـ Epic. تبقى ملفات اللعبة كما هي.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="HandOverToEpicWaiting" xml:space="preserve">
+    <value>تمت الكتابة. لم يجدها Epic بعد</value>
+    <comment>under the same row in Options once the record is written</comment>
+  </data>
+  <data name="OnlyEpicStartsIt" xml:space="preserve">
+    <value>لا تبدأ هذه اللعبة إلا من مشغّل Epic Games</value>
+    <comment>under the same row in Options before that</comment>
+  </data>
+  <data name="OpensTheEpicGamesLauncher" xml:space="preserve">
+    <value>يفتح مشغّل Epic Games</value>
+    <comment>GameOptionsPanels.cs — under Download and install, and under Uninstall, for a game Epic's launcher does that for</comment>
+  </data>
+  <data name="EpicHandoverWhy0" xml:space="preserve">
+    <value>تبدأ {0} عبر مشغّل Rockstar، وهو لا يقبل إلا الألعاب الموجودة في قائمة مشغّل Epic Games نفسه. نزّل Scarlett هذه اللعبة، لذلك لا يعرفها Epic بعد.
+
+سلّمها إلى Epic، ومن بعدها يتولى Epic بدءها وتحديثها وإلغاء تثبيتها. يمكنك مع ذلك بدؤها من Scarlett. يضيف Scarlett سجلًا لـ Epic فقط: لا تُنقل ملفات اللعبة ولا تُغيَّر ولا تُحذف.</value>
+    <comment>EpicHandoverPanel.cs — why Play doesn't start the game yet; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverSteps0" xml:space="preserve">
+    <value>تمت كتابة السجل. اجعل Epic يعثر عليه الآن:
+
+1. افتح إعدادات Epic أدناه، وسجّل الدخول بالحساب الذي يملك {0}.
+2. ضمن المكتبة، اختر البحث عن الألعاب المثبّتة ("Scan for installed games").
+3. عندما تظهر {0} مثبّتة في Epic، عُد واضغط تشغيل.
+
+لا تضغط تثبيت في Epic: قد ينزّل اللعبة كاملة من جديد.</value>
+    <comment>EpicHandoverPanel.cs — what to do in Epic's launcher once the record is written; {0} = the game. "Scan for installed games" is a button in Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicSettings" xml:space="preserve">
+    <value>فتح إعدادات Epic</value>
+    <comment>EpicHandoverPanel.cs — button: opens the settings of Epic's launcher</comment>
+  </data>
+  <data name="OpenEpicLauncher" xml:space="preserve">
+    <value>فتح مشغّل Epic Games</value>
+    <comment>EpicHandoverPanel.cs — button</comment>
+  </data>
+  <data name="TakeItBack" xml:space="preserve">
+    <value>التراجع عن التسليم</value>
+    <comment>EpicHandoverPanel.cs — button: undoes Hand over to Epic</comment>
+  </data>
+  <data name="TakeItBackDetail" xml:space="preserve">
+    <value>يزيل السجل الذي كتبه Scarlett فقط. تبقى اللعبة مثبّتة.</value>
+    <comment>under that button</comment>
+  </data>
+  <data name="EpicUnfinished0" xml:space="preserve">
+    <value>لدى Epic بالفعل تثبيت غير مكتمل لـ {0}، لذلك لا يمسّه Scarlett. راجعه في مشغّل Epic Games: عندما تظهر {0} مثبّتة هناك، يمكنك اللعب من Scarlett.</value>
+    <comment>EpicHandoverPanel.cs — Epic's launcher already has an unfinished install of the game; {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherMissing0" xml:space="preserve">
+    <value>لا تبدأ {0} إلا من مشغّل Epic Games، وهو غير مثبّت على هذا الجهاز. ثبّته من epicgames.com وسجّل الدخول ثم حاول مجددًا هنا.</value>
+    <comment>EpicHandoverPanel.cs — {0} = the game</comment>
+  </data>
+  <data name="EpicLauncherNotReady0" xml:space="preserve">
+    <value>افتح مشغّل Epic Games مرة واحدة، ودعه يحدّث نفسه، ثم سجّل الدخول. بعد ذلك يمكن تسليم {0}.</value>
+    <comment>EpicHandoverPanel.cs — the old launcher, or a new one that never ran; {0} = the game</comment>
+  </data>
+  <data name="EpicInstallThere0" xml:space="preserve">
+    <value>تبدأ {0} عبر مشغّل Rockstar، وهو لا يقبل إلا الألعاب التي ثبّتها مشغّل Epic Games. لذلك ثبّتها من هناك. عند الانتهاء تظهر في مكتبتك هنا، ويبدؤها زر تشغيل.</value>
+    <comment>EpicHandoverPanel.cs — instead of downloading an owned game in Scarlett; {0} = the game</comment>
+  </data>
+  <data name="EpicIsInstalling" xml:space="preserve">
+    <value>يجري تثبيت هذه اللعبة عبر Epic</value>
+    <comment>GamePageSurface.cs, GameOptionsPanels.cs — Epic's launcher is installing the game</comment>
+  </data>
+  <data name="InstallWithEpic" xml:space="preserve">
+    <value>التثبيت في مشغّل Epic Games</value>
+    <comment>EpicHandoverPanel.cs — button: Epic's launcher opens and asks where to install the game</comment>
+  </data>
+  <data name="Epic0IsReady" xml:space="preserve">
+    <value>أصبحت {0} لدى Epic. اضغط تشغيل لبدئها.</value>
+    <comment>ShellPage.xaml.cs, EpicHandoverPanel.cs — notice once Epic's own list has a game that was handed over; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNotWhole0" xml:space="preserve">
+    <value>لم يكتمل تثبيت {0}. أكمل تنزيلها أو تحديثها أولًا.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverNoRecord0" xml:space="preserve">
+    <value>ينقص Scarlett ما يحتاجه Epic للتعرّف على {0}. لم يتغيّر شيء.</value>
+    <comment>error notice: the downloader's own files about the game are missing; {0} = the game</comment>
+  </data>
+  <data name="EpicHandoverFailed0" xml:space="preserve">
+    <value>تعذّرت كتابة سجل {0}. لم تتغيّر ملفات اللعبة.</value>
+    <comment>error notice; {0} = the game</comment>
+  </data>
+  <data name="EpicTakenBack0" xml:space="preserve">
+    <value>أُزيل السجل. عادت {0} كما كانت.</value>
+    <comment>notice after Take it back; {0} = the game</comment>
+  </data>
+  <data name="EpicRecordStays" xml:space="preserve">
+    <value>يستخدم Epic السجل بالفعل، أو تعذّرت إزالته. حاول مجددًا بعد لحظات</value>
+    <comment>error notice: the record couldn't be removed; also after "Couldn't uninstall {game}: "</comment>
+  </data>
+  <data name="EpicListUnreadable" xml:space="preserve">
+    <value>تعذّرت قراءة قائمة ألعاب Epic. حاول مجددًا بعد لحظات.</value>
+    <comment>error notice</comment>
+  </data>
+  <data name="EpicUninstallThere0" xml:space="preserve">
+    <value>أكّد في مشغّل Epic Games لإلغاء تثبيت {0}.</value>
+    <comment>notice as Epic's launcher opens with its own question; {0} = the game</comment>
+  </data>
+  <data name="UseTheStoreTool" xml:space="preserve">
+    <value>استخدام أداة المتجر من Microsoft</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>
+  </data>
+  <data name="UseTheStoreToolDescription" xml:space="preserve">
+    <value>تتولى أداة Microsoft نفسها تثبيت ألعاب Xbox وتحديثها، بدلًا من أن يطلب Scarlett ذلك من Windows. لا يمكنك إيقاف هذه التنزيلات مؤقتًا، ويتم إلغاؤها من Microsoft Store، ولا تظهر التحديثات أثناء بدء اللعبة.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: under that switch</comment>
+  </data>
+  <data name="StoreToolMissing" xml:space="preserve">
+    <value>أداة المتجر من Microsoft غير موجودة على هذا الكمبيوتر أو قديمة جدًا. حدّث Microsoft Store للحصول عليها.</value>
+    <comment>XboxStoreTool.cs — why an Xbox download failed; also under the switch "Use Microsoft's Store tool"</comment>
+  </data>
+  <data name="WindowsHasntBegunTheDownload" xml:space="preserve">
+    <value>لم يبدأ Windows التنزيل بعد. قد يبدأ لاحقًا: تحقق من التنزيلات في Microsoft Store.</value>
+    <comment>StoreToolInstaller.cs — why the install of an Xbox game failed</comment>
+  </data>
+  <data name="PausedInTheStoreOrXboxApp" xml:space="preserve">
+    <value>متوقف مؤقتًا في Microsoft Store أو تطبيق Xbox</value>
+    <comment>StoreToolInstaller.cs — the state of an Xbox download on the Downloads page</comment>
+  </data>
+  <data name="TheseDownloadsCantBePaused" xml:space="preserve">
+    <value>لا يمكن إيقاف هذه التنزيلات مؤقتًا في Scarlett</value>
+    <comment>LibrarySurface.cs — a notice after Pause all, when none of the downloads can be paused</comment>
+  </data>
+  <data name="Hibernate" xml:space="preserve">
+    <value>إسبات</value>
+    <comment>GameMenuSurface.cs: the tile between Sleep and Restart, and the button of its question; a verb, as Sleep</comment>
+  </data>
+  <data name="HibernateAfterAMinute" xml:space="preserve">
+    <value>يقطع الطاقة بعد حوالي دقيقة حتى لا تُستنزف البطارية. يستغرق بدء التشغيل وقتًا أطول قليلًا.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a device that sleeps for a minute first</comment>
+  </data>
+  <data name="HibernateAtOnce" xml:space="preserve">
+    <value>يقطع الطاقة حتى لا تُستنزف البطارية. يستغرق بدء التشغيل وقتًا أطول قليلًا.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile, on a PC that hibernates right away</comment>
+  </data>
+  <data name="HibernateTheDevice" xml:space="preserve">
+    <value>هل تريد إدخال الجهاز في الإسبات؟</value>
+    <comment>GameMenuSurface.cs: the question, only after a hibernate the device could not come back from</comment>
+  </data>
+  <data name="HibernateFailedLastTime" xml:space="preserve">
+    <value>في المرة الماضية تعذّر على جهازك العودة من الإسبات. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ.</value>
+    <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateFailedOnceTitle" xml:space="preserve">
+    <value>لم ينجح الإسبات</value>
+    <comment>ShellPage.Hibernate.cs: heading of the panel after a failed resume when the Hibernate setting was off anyway</comment>
+  </data>
+  <data name="0HasALicenseToAccept" xml:space="preserve">
+    <value>لدى {0} اتفاقية ترخيص يجب قبولها</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card: Steam shows the game's license agreement and waits. {0} = the game</comment>
+  </data>
+  <data name="SteamAsksAboutTheCloudSavesOf0" xml:space="preserve">
+    <value>لدى Steam سؤال حول الحفظ السحابي للعبة {0}</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card. {0} = the game</comment>
+  </data>
+  <data name="SteamHasAQuestion" xml:space="preserve">
+    <value>لدى Steam سؤال</value>
+    <comment>LaunchMonitor.cs — heading of the loading screen's card, when Steam waits for something Scarlett has no words for</comment>
+  </data>
+  <data name="SteamWaitsForYourAnswer" xml:space="preserve">
+    <value>ستبدأ اللعبة بعد أن تجيب في Steam. أظهر Steam لقراءة السؤال والإجابة عنه.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
+  </data>
+  <data name="CloudSavesChecking" xml:space="preserve">
+    <value>جارٍ التحقق من الحفظ السحابي…</value>
+    <comment>LaunchSurface.cs — small line on the loading screen, while Steam compares a game's cloud saves for longer than two seconds</comment>
+  </data>
+  <data name="CloudSavesUpToDate" xml:space="preserve">
+    <value>✓ الحفظ السحابي محدّث</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam compared the game's saves with its cloud at this start and they are the same. Keep the check mark</comment>
+  </data>
+  <data name="CloudSavesNotChecked" xml:space="preserve">
+    <value>لم يتم التحقق من الحفظ السحابي: Steam غير متصل</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam starts the game without having reached its cloud</comment>
+  </data>
+  <data name="CloudSavesNotSynced" xml:space="preserve">
+    <value>لا تتم مزامنة الحفظ السحابي لهذه اللعبة</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam doesn't sync this game's saves. It can be turned off in Steam, or Steam isn't signed in; so not "turned off"</comment>
+  </data>
+  <data name="CloudSavesOf0NotUploaded" xml:space="preserve">
+    <value>لم تصل ملفات حفظ {0} إلى السحابة بعد. افتح Steam للمحاولة مرة أخرى.</value>
+    <comment>SteamCloudSaves.cs — notice after a game closed, when Steam couldn't send its saves to its cloud. {0} = the game</comment>
+  </data>
+  <data name="SteamQuestionControls" xml:space="preserve">
+    <value>العصا اليسرى: المؤشر · العصا اليمنى: التمرير · A: اختيار · Y: العودة إلى Scarlett</value>
+    <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
+  </data>
+  <data name="SteamMayAskForALicense" xml:space="preserve">
+    <value>قد يطلب منك Steam قبول اتفاقية ترخيص عند التشغيل لأول مرة.</value>
+    <comment>GamePageSurface.cs — under the Install button of a Steam game that has a license agreement of its own; Steam asks when the game starts for the first time</comment>
+  </data>
+  <data name="0NotStartedLicenseNotAccepted" xml:space="preserve">
+    <value>لم يتم تشغيل {0}: لم يتم قبول اتفاقية الترخيص</value>
+    <comment>LaunchMonitor.cs — back on the game's page: Steam ended the start while its license agreement waited for an answer. {0} = the game</comment>
+  </data>
+  <data name="VrrFollows" xml:space="preserve">
+    <value>تتبع الشاشة سرعة اللعبة</value>
+    <comment>under VRR in the refresh rate list; the range the screen covers isn't known</comment>
+  </data>
+  <data name="VrrFollows0To1" xml:space="preserve">
+    <value>تتبع الشاشة سرعة اللعبة، بين {0} و{1} هرتز</value>
+    <comment>under VRR in the refresh rate list; {0} and {1} = the lowest and highest refresh rate it covers</comment>
+  </data>
+  <data name="VrrLimitSavesBattery" xml:space="preserve">
+    <value>يبقى حد معدل الإطارات موفّرًا للبطارية.</value>
+    <comment>beside VRR in the refresh rate list: a frame rate limit isn't set for the player</comment>
+  </data>
+  <data name="VrrNotOn" xml:space="preserve">
+    <value>لم يشغّل برنامج تشغيل الرسومات تقنية VRR. تبقى الشاشة كما كانت.</value>
+    <comment>error after VRR was chosen as the refresh rate</comment>
+  </data>
+  <data name="VrrNotOff0" xml:space="preserve">
+    <value>الشاشة على {0} هرتز، لكن برنامج تشغيل الرسومات لم يوقف VRR.</value>
+    <comment>error after a fixed refresh rate was chosen while VRR was on; {0} = the refresh rate, which was set</comment>
+  </data>
+  <data name="VrrNotBack" xml:space="preserve">
+    <value>لم يُعِد برنامج تشغيل الرسومات VRR إلى ما كان عليه قبل اللعبة.</value>
+    <comment>error after a game whose preset had changed VRR; the graphics driver refused to set it back</comment>
+  </data>
+  <data name="X20BackButtonsOption" xml:space="preserve">
+    <value>ضبط M1 وM2 في Scarlett (تجريبي)</value>
+    <comment>ControllerPages.X20.cs — ROG Xbox Ally X20 only, Experimental channel: a switch, off by default. M1 and M2 are the names printed on the back buttons</comment>
+  </data>
+  <data name="X20BackButtonsDescription" xml:space="preserve">
+    <value>يمكن أن يكون كل منهما زر وحدة تحكم أو مفتاحًا أو مجموعة مفاتيح، لكل الألعاب أو للعبة واحدة. لا يغيّر Scarlett أي زر آخر. لم تتم تجربته على X20 بعد.</value>
+    <comment>ControllerPages.X20.cs — under the switch X20BackButtonsOption</comment>
+  </data>
+  <data name="X20BackButtonsQuestion" xml:space="preserve">
+    <value>هل تريد ضبط M1 وM2 في Scarlett؟</value>
+    <comment>ControllerPages.X20.cs — the title of the page asked before the switch X20BackButtonsOption turns on</comment>
+  </data>
+  <data name="X20BackButtonsWarning" xml:space="preserve">
+    <value>سيتوقف ما ضبطته لهما في Armoury Crate عن العمل، وربما أيضًا اختصاراته عند الضغط المستمر على M1 أو M2. لن تتغير إعدادات Armoury Crate نفسها. يبدأ M1 بوظيفة: {0}. ويبدأ M2 بوظيفة: {1}. لم تتم تجربة ذلك على X20 بعد. يمكنك إيقافه من هنا في أي وقت.</value>
+    <comment>ControllerPages.X20.cs — under Turn on, on the page X20BackButtonsQuestion; {0} = what M1 does from then on, {1} = what M2 does (&quot;D-pad right&quot;, &quot;D-pad left&quot;, a key's name)</comment>
+  </data>
+  <data name="X20BackButtonsNotFound" xml:space="preserve">
+    <value>لم يعثر Scarlett على وحدة التحكم، لذلك لم يُرسل إليها شيء. ويبحث عنها مجددًا كل دقيقتين. أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
+    <comment>ControllerMap.cs — ROG Xbox Ally X20: why M1 and M2 aren't set, under the switch and on their pages</comment>
+  </data>
+  <data name="X20BackButtonsNotReady" xml:space="preserve">
+    <value>لم تستجب وحدة التحكم، لذلك لم يتغير M1 وM2. ويعيد Scarlett المحاولة كل دقيقتين. أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
+    <comment>ControllerMap.cs — ROG Xbox Ally X20: why M1 and M2 aren't set</comment>
+  </data>
+  <data name="X20BackButtonsRefused" xml:space="preserve">
+    <value>رفضت وحدة التحكم التغيير، لذلك قد لا يعمل M1 وM2 كما هو مضبوط هنا. وبعد ثلاث مرات رفض لا يرسل Scarlett شيئًا حتى توقف هذا الخيار ثم تشغّله. أرسل إلينا التفاصيل عبر الإبلاغ عن مشكلة في الإعدادات → التحديثات والمعلومات.</value>
+    <comment>ControllerMap.cs — ROG Xbox Ally X20: why M1 and M2 aren't set. After three refusals nothing more is sent</comment>
+  </data>
+  <data name="X20BackButtonsNotGivenBack" xml:space="preserve">
+    <value>قد يظل M1 وM2 يعملان كما ضُبطا في Scarlett. ويحاول Scarlett إعادتهما، وكذلك عند تشغيله التالي. وإذا لم ينفع ذلك، فأعد تشغيل الجهاز.</value>
+    <comment>ControllerPages.X20.cs — under the switch after it was turned off, while the controller hasn't taken its own mapping back</comment>
+  </data>
+  <data name="X20BackButtonsNotSent" xml:space="preserve">
+    <value>تعذّر الضبط</value>
+    <comment>ControllerMapEditor.cs — in place of what M1 or M2 does, on the controller picture, when an X20's controller didn't take it; short</comment>
+  </data>
+  <data name="BackButtonsAndReset" xml:space="preserve">
+    <value>الأزرار الخلفية وإعادة التعيين</value>
+    <comment>ControllerPages.Feel.cs — the entry and page under the controller picture on a ROG Xbox Ally X20 (Experimental channel)</comment>
+  </data>
+  <data name="SecondaryNotOnX20" xml:space="preserve">
+    <value>غير متاحة بعد على ROG Xbox Ally X20: سيضطر Scarlett إلى تغيير أزراره الأخرى أيضًا.</value>
+    <comment>ControllerMap.cs — why Secondary function can't be chosen for M1 or M2 on a ROG Xbox Ally X20</comment>
+  </data>
+  <data name="ScarlettControlsButtonsX20Description" xml:space="preserve">
+    <value>تُطبَّق خرائط وحدة التحكم في Scarlett، ومعها M1 وM2، حتى عندما يتحكم Armoury Crate في الأداء.</value>
+    <comment>ControllerPages.Owner.cs — as ScarlettControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
+  </data>
+  <data name="ArmouryCrateControlsButtonsX20Description" xml:space="preserve">
+    <value>عندما يتحكم Armoury Crate في الأداء، يترك له Scarlett الزرين M1 وM2. عندها لا تعمل خرائط وحدة التحكم في Scarlett ولا خرائط كل لعبة ولا المفاتيح. وتبقى محفوظة لحين عودتك.</value>
+    <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
+  </data>
+  <data name="ArtworkInUse" xml:space="preserve">
+    <value>قيد الاستخدام</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOriginal" xml:space="preserve">
+    <value>الأصلية</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game has without a choice by the player. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOwn" xml:space="preserve">
+    <value>صورتي</value>
+    <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
+  </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>مكتبة العائلة</value>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>عرض ألعاب عائلة Steam</value>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>الألعاب التي يشاركها معك الآخرون في عائلة Steam تظهر ضمن «كل الألعاب» قبل تثبيتها. الألعاب المثبّتة تظهر دائمًا. يتطلّب تسجيل الدخول إلى Steam ضمن «الحسابات».</value>
+  </data>
+  <data name="WindowsUpdates" xml:space="preserve">
+    <value>تحديثات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the row and its page, beside Drivers</comment>
+  </data>
+  <data name="WindowsUpdatesDescription" xml:space="preserve">
+    <value>اطّلع على ما يقدّمه Windows Update وثبّته من هنا</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesSource" xml:space="preserve">
+    <value>من Windows Update، ويجري التحقق مرة يوميًا</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under the page's title</comment>
+  </data>
+  <data name="CheckForWindowsUpdates" xml:space="preserve">
+    <value>التحقق من تحديثات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="RestartToFinishWindowsUpdates" xml:space="preserve">
+    <value>أعد التشغيل لإنهاء التحديثات</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsHasUpdatesToFinish" xml:space="preserve">
+    <value>لدى Windows تحديثات يجب إنهاؤها.</value>
+    <comment>UpdatesSettingsRows.Windows.cs, GameMenuSurface.WindowsUpdates.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="UpdatesWaiting" xml:space="preserve">
+    <value>تحديثات بالانتظار</value>
+    <comment>GameMenuSurface.cs — value of the Restart and Shut down rows in the narrow menu</comment>
+  </data>
+  <data name="WindowsUpdatesManaged" xml:space="preserve">
+    <value>تحديثات Windows على هذا الكمبيوتر تُدار من جهة أخرى</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesManagedDetail" xml:space="preserve">
+    <value>تقرّرها مؤسسة أو سياسة على هذا الكمبيوتر، لذلك لا يثبّت Scarlett أيًّا منها.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under WindowsUpdatesManaged</comment>
+  </data>
+  <data name="WindowsUpdatesPaused" xml:space="preserve">
+    <value>التحديثات متوقفة مؤقتًا في إعدادات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesPausedUntil0" xml:space="preserve">
+    <value>حتى {0}. يمكنك استئنافها من هناك.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — {0} is a date</comment>
+  </data>
+  <data name="WindowsUpdateDone" xml:space="preserve">
+    <value>تم التثبيت. أكملته إعادة التشغيل.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="WindowsUpdateNotDone" xml:space="preserve">
+    <value>لم يتمكن Windows من إكماله وتراجع عنه.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="InstallAllWindowsDetail0" xml:space="preserve">
+    <value>{0} من التحديثات، واحدًا تلو الآخر. سيطلب Windows موافقة المسؤول مرة واحدة.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesOptional" xml:space="preserve">
+    <value>اختيارية</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="InWindowsSettings" xml:space="preserve">
+    <value>في إعدادات Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="WindowsUpdateNewVersion" xml:space="preserve">
+    <value>يُثبَّت الإصدار الجديد من Windows من إعدادات Windows.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateFailedTwice" xml:space="preserve">
+    <value>فشل هنا مرتين. تجد تفاصيل السبب في إعدادات Windows.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateHasTerms" xml:space="preserve">
+    <value>يحتاج Windows إلى سؤالك عن شيء أولًا، مثل قبول الشروط. افتح إعدادات Windows لذلك.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesNote" xml:space="preserve">
+    <value>لا يعيد Scarlett التشغيل من تلقاء نفسه أبدًا. لا تظهر برامج التشغيل هنا، ويثبّت Windows تحديثات Microsoft Defender بنفسه.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines</comment>
+  </data>
+  <data name="WindowsUpdatesNoteMessages" xml:space="preserve">
+    <value>إيقاف «رسائل التحديث» يوقف أيضًا هذه الرسائل وسؤال إعادة التشغيل.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines; Update messages is the switch named UpdateMessages</comment>
+  </data>
+  <data name="MayNeedRestart" xml:space="preserve">
+    <value>قد يلزم إعادة التشغيل</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an update's line, like RestartNeeded</comment>
+  </data>
+  <data name="NotInInstallAll" xml:space="preserve">
+    <value>ليس ضمن تثبيت الكل</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an optional update's line; Install all is the row named InstallAll</comment>
+  </data>
+  <data name="WindowsUpdateInstalling0" xml:space="preserve">
+    <value>جارٍ التثبيت {0}%</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a row's value; {0} is a percentage</comment>
+  </data>
+  <data name="WindowsUpdateDeclined" xml:space="preserve">
+    <value>لم يُثبَّت شيء: رُفضت موافقة المسؤول</value>
+    <comment>UpdatesSettingsRows.Windows.cs, ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateNotOffered" xml:space="preserve">
+    <value>لم يعد Windows Update يقدّمه، أو لم يستجب. تحقق مرة أخرى.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateDownloadFailed" xml:space="preserve">
+    <value>لم يتمكن Windows من تنزيل التحديث. لم يُثبَّت شيء.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateRestartFirst" xml:space="preserve">
+    <value>يجب إعادة تشغيل Windows قبل تثبيت هذا التحديث.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateWindowsBusy" xml:space="preserve">
+    <value>يُحدِّث Windows نفسه الآن. حاول مرة أخرى لاحقًا.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedBusy" xml:space="preserve">
+    <value>جارٍ تثبيت تحديث Windows</value>
+    <comment>UpdatesSettingsRows.Windows.cs, UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="WindowsUpdateInstallFailed" xml:space="preserve">
+    <value>لم يتمكن Windows من تثبيت التحديث.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedMetered" xml:space="preserve">
+    <value>هذا الاتصال محدود الاستخدام: استخدم اتصالًا آخر للتحديثات</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsRestartPlugIn" xml:space="preserve">
+    <value>وصّل الشاحن أولًا.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartDownloads0" xml:space="preserve">
+    <value>التنزيلات التي ستتوقف: {0}.</value>
+    <comment>WindowsUpdateTexts.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsRestartByItself01" xml:space="preserve">
+    <value>قد يعيد Windows التشغيل بنفسه أيضًا خارج ساعات نشاطك ({0} – {1}).</value>
+    <comment>WindowsUpdateTexts.cs — {0} and {1} are times of day</comment>
+  </data>
+  <data name="WindowsRestartInstalling" xml:space="preserve">
+    <value>لا يزال هناك شيء قيد التثبيت. انتظر حتى ينتهي.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartOthersSignedIn" xml:space="preserve">
+    <value>هناك شخص آخر سجّل الدخول إلى هذا الكمبيوتر. أعد التشغيل من Windows.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndRestart" xml:space="preserve">
+    <value>التحديث وإعادة التشغيل</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndShutDown" xml:space="preserve">
+    <value>التحديث وإيقاف التشغيل</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="RestartAnyway" xml:space="preserve">
+    <value>إعادة التشغيل على أي حال</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="ShutDownAnyway" xml:space="preserve">
+    <value>إيقاف التشغيل على أي حال</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsUpdateAvailable0" xml:space="preserve">
+    <value>يتوفر تحديث لـ Windows: {0} · الإعدادات ← التحديثات والمعلومات ← تحديثات Windows</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAvailable0" xml:space="preserve">
+    <value>تتوفر تحديثات Windows: {0} · الإعدادات ← التحديثات والمعلومات ← تحديثات Windows</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartFailed0" xml:space="preserve">
+    <value>لم يتمكن Windows من إكمال هذا التحديث: {0}. حاول مرة أخرى من الإعدادات ← التحديثات والمعلومات ← تحديثات Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartDone0" xml:space="preserve">
+    <value>تم تحديث Windows: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAfterRestartDone0" xml:space="preserve">
+    <value>تم تحديث Windows. التحديثات المكتملة: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesPartlyInstalled01" xml:space="preserve">
+    <value>تم تثبيت {0} من أصل {1} من التحديثات. تجد سبب عدم تثبيت البقية في الإعدادات ← التحديثات والمعلومات ← تحديثات Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesInstalled0" xml:space="preserve">
+    <value>تحديثات Windows المثبّتة: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesHeld0" xml:space="preserve">
+    <value>تم تأجيل {0}: ثبّتها لاحقًا من الإعدادات ← التحديثات والمعلومات ← تحديثات Windows.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesRestartLater" xml:space="preserve">
+    <value>تُنهيه إعادة التشغيل. سيسألك Scarlett في «الرئيسية».</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartClosesGames0" xml:space="preserve">
+    <value>الألعاب المعلّقة التي ستُغلق: {0}. سيضيع كل ما لم تحفظه فيها.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="WindowsRestartCloses0" xml:space="preserve">
+    <value>الألعاب التي ستُغلق: {0}. سيضيع كل ما لم تحفظه.</value>
+    <comment>GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names, the one being played too</comment>
+  </data>
+  <data name="FinishWindowsUpdatesQuestion" xml:space="preserve">
+    <value>هل تريد إعادة التشغيل لإنهاء التحديث؟</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartLaterDetail" xml:space="preserve">
+    <value>يسأل مجددًا غدًا على أقرب تقدير</value>
+    <comment>ShellPage.WindowsUpdates.cs — under Later</comment>
+  </data>
+  <data name="UpdateCanTakeMinutes" xml:space="preserve">
+    <value>قد يستغرق ذلك عدة دقائق.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="GameDidntClose0" xml:space="preserve">
+    <value>لم تُغلق: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="GameDidntCloseDetail0" xml:space="preserve">
+    <value>ربما ما زالت {0} تحفظ أو تسألك عن شيء. إذا تابعت فستُنهى فورًا ويضيع كل ما لم يُحفظ.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="RestartingForUpdates" xml:space="preserve">
+    <value>جارٍ إعادة التشغيل لإنهاء التحديثات…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ShuttingDownForUpdates" xml:space="preserve">
+    <value>جارٍ إيقاف التشغيل لإنهاء التحديثات…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>وحدة التحكم تضغط مفاتيحه</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>للحالات التي لا تفعل فيها وحدة التحكم شيئًا في {0}. يضغط Scarlett مفاتيحه بدلًا منها: لوحة الاتجاهات للتنقل، وA للاختيار، وB للرجوع. وفي عرض سطح المكتب الخاص به، تحرّك العصوان المؤشر وتمرّران أيضًا، وRT للنقر، وزر القائمة يفتح Big Picture. اتركه معطّلًا إذا كانت وحدة التحكم تعمل هناك أصلًا: ستُحتسب كل ضغطة مرتين.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>يطلب Windows إذنك</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>تحتاج اللعبة، أو شيء تشغّله، إلى حقوق المسؤول. أجب عن سؤال Windows باللمس أو بلوحة اللمس أو الفأرة أو لوحة المفاتيح. لا تعمل وحدة التحكم هناك عادةً.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>لم يتم تشغيل {0}: لم يحصل Windows على إذنك</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
+  <data name="0Asks" xml:space="preserve">
+    <value>يسأل {0}</value>
+    <comment>LaunchSurface.cs — small line over a question on the loading screen's card. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YourSavesOf0Differ" xml:space="preserve">
+    <value>ملفات حفظ {0} مختلفة</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourSavesDifferSteamOverwritesOne" xml:space="preserve">
+    <value>الملفات على هذا الجهاز وفي سحابة Steam غير متطابقة. يستبدل Steam ما لا تحتفظ به. أظهر Steam للمقارنة والاختيار.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamCouldntSyncYourSavesOf0" xml:space="preserve">
+    <value>تعذّر على Steam مزامنة ملفات حفظ {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotSyncedMayLoseProgress" xml:space="preserve">
+    <value>إذا لعبت على أي حال، فقد يكون آخر تقدّم لك مفقودًا وقد تخسره نهائيًا. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourLatestSaveOf0IsntInTheCloud" xml:space="preserve">
+    <value>آخر ملف حفظ من {0} ليس في السحابة بعد</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotUploadedMayDiffer" xml:space="preserve">
+    <value>لعبت على جهاز آخر ولم يصل ملف حفظه بعد. إذا لعبت على أي حال، فقد لا يتطابق الملفان لاحقًا. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourControllerLayoutsDiffer" xml:space="preserve">
+    <value>تخطيطات وحدة التحكم مختلفة</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourLayoutsDifferSteamOverwritesOne" xml:space="preserve">
+    <value>التخطيطات على هذا الجهاز وفي سحابة Steam غير متطابقة. يستبدل Steam ما لا تحتفظ به. أظهر Steam للاختيار.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YoureAlreadyPlayingOnAnotherPc" xml:space="preserve">
+    <value>أنت تلعب بالفعل على جهاز كمبيوتر آخر</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="OtherSessionEndsThere" xml:space="preserve">
+    <value>إذا تابعت هنا، فسينقطع اتصال Steam هناك. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="TheSetupOf0Failed" xml:space="preserve">
+    <value>فشل إعداد {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SetupFailedMayHaveProblems" xml:space="preserve">
+    <value>لم تُثبَّت مكونات Windows التي تحتاجها اللعبة. يمكنك تشغيلها على أي حال، لكن قد تواجه مشكلات. أظهر Steam لتقرر.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamAsksAboutYourVrHeadset" xml:space="preserve">
+    <value>لدى Steam سؤال حول نظارة الواقع الافتراضي</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SteamShowsTheProductKeyOf0" xml:space="preserve">
+    <value>يعرض Steam مفتاح منتج {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ProductKeyMayBeNeeded" xml:space="preserve">
+    <value>قد تطلبه اللعبة منك لاحقًا. أظهر Steam لتدوينه والمتابعة.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SomethingStarts0WithParameters" xml:space="preserve">
+    <value>ستبدأ {0} بخيارات تشغيل إضافية</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ParametersCancelIfNotYou" xml:space="preserve">
+    <value>أظهر Steam لرؤيتها. إذا لم تطلب ذلك، فاختر الإلغاء هناك.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="0HasANoticeBeforeItStarts" xml:space="preserve">
+    <value>لدى {0} إشعار قبل أن تبدأ</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="AnswerThisInItsOwnWindow" xml:space="preserve">
+    <value>هناك ما يجب قراءته أو تحديده أو ملؤه، لذا أجب عنه في نافذته.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, for a Windows box with something to tick, to fill in or to read (a license): Scarlett doesn't answer it. The card's button is ShowIt</comment>
+  </data>
+  <data name="ThereIsAnUpdateFor0" xml:space="preserve">
+    <value>هناك تحديث للعبة {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicUpdateOrOldVersion" xml:space="preserve">
+    <value>يمكنك أيضًا لعب الإصدار الموجود لديك. قد لا يعمل اللعب عبر الإنترنت حينها.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are UpdateNow and PlayWithoutUpdate</comment>
+  </data>
+  <data name="EpicCantBeReached" xml:space="preserve">
+    <value>يتعذّر الوصول إلى Epic</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicCantBeReachedPlayOffline" xml:space="preserve">
+    <value>يمكنك اللعب دون اتصال: لن يتوفر اللعب عبر الإنترنت ولا أصدقاؤك حينها.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are PlayOffline and TryAgain</comment>
+  </data>
+  <data name="0NeedsEpicToStart" xml:space="preserve">
+    <value>لا تبدأ {0} من دونه. تحقق من الاتصال ثم حاول مرة أخرى.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is TryAgain</comment>
+  </data>
+  <data name="SignInToEpicToPlay0" xml:space="preserve">
+    <value>سجّل الدخول إلى Epic للعب {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicSignInHasEnded" xml:space="preserve">
+    <value>لم تسجّل الدخول أو انتهت الجلسة. تبدأ اللعبة بعد تسجيل الدخول.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is SignIn</comment>
+  </data>
+  <data name="PlayOffline" xml:space="preserve">
+    <value>اللعب دون اتصال</value>
+    <comment>EpicStart.cs — button on the loading screen's card, when Epic can't be reached</comment>
+  </data>
+  <data name="Show0" xml:space="preserve">
+    <value>إظهار {0}</value>
+    <comment>LaunchSurface.cs — button that brings a launcher's own window over the loading screen. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="0MayNotHaveYourAnswer" xml:space="preserve">
+    <value>ربما لم يستلم {0} إجابتك</value>
+    <comment>LaunchMonitor.cs — heading on the loading screen's card: the option the player picked was passed on, and the launcher still waits. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YouChose0AnswerIn1" xml:space="preserve">
+    <value>اخترت {0}، لكن {1} ما زال ينتظر. أجب في نافذة {1}.</value>
+    <comment>LaunchMonitor.cs — under 0MayNotHaveYourAnswer. {0} = the option's own words in the launcher, as Play anyway, {1} = the launcher, as Steam</comment>
+  </data>
+  <data name="Telling01" xml:space="preserve">
+    <value>جارٍ إبلاغ {0}: {1}…</value>
+    <comment>LaunchSurface.cs — line on the loading screen's card while the picked option is passed on. {0} = the launcher, as Steam, {1} = the option's own words, as Play anyway</comment>
+  </data>
+  <data name="CancelStart" xml:space="preserve">
+    <value>إلغاء البدء</value>
+    <comment>Home — X on the tile of a game that is starting, and on the tile itself: stop starting it</comment>
+  </data>
+  <data name="NeedsYou" xml:space="preserve">
+    <value>يحتاج إليك</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game that is starting: something waits for the player's answer</comment>
+  </data>
+  <data name="StartingFor0" xml:space="preserve">
+    <value>جارٍ البدء · {0}</value>
+    <comment>HomeFeed.cs — badge on the tile of a game that is starting. {0} = how long already, as 0:34</comment>
+  </data>
+  <data name="0NeedsYouBeforeItStarts" xml:space="preserve">
+    <value>يحتاج إليك {0} قبل البدء</value>
+    <comment>HomeFeed.cs — line under the title of a game that is starting. {0} = who asks, as Steam or Windows</comment>
+  </data>
+  <data name="0NeedsYouBefore1Starts" xml:space="preserve">
+    <value>يحتاج إليك {0} قبل بدء {1}</value>
+    <comment>LaunchSurface.Away.cs — notification while the player is elsewhere. {0} = who asks, as Steam or Windows; {1} = the game</comment>
+  </data>
+  <data name="0KeepsStartingXCancelsIt" xml:space="preserve">
+    <value>يستمر بدء {0}. يلغيه [X].</value>
+    <comment>LaunchSurface.Away.cs — notification on Home after B on the loading screen, the first three times. {0} = the game. Keep [X] as it is: it is the button</comment>
+  </data>
+  <data name="NoLauncherToShow" xml:space="preserve">
+    <value>لا توجد نافذة مشغّل لإظهارها</value>
+    <comment>LaunchSurface.Away.cs — notification: Y was pressed on the loading screen, but no launcher has a window to show</comment>
+  </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>لم تبدأ</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game whose start failed</comment>
+  </data>
+  <data name="0DidntStart" xml:space="preserve">
+    <value>لم تبدأ {0}</value>
+    <comment>LaunchSurface.Ends.cs — title of the card on the loading screen when a start failed. {0} = the game</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>تجاهل</value>
+    <comment>HomeSurface.Start.cs — X on the tile of a game whose start failed: the word about it goes</comment>
+  </data>
+  <data name="0StartedAnyway" xml:space="preserve">
+    <value>بدأت {0} على أي حال</value>
+    <comment>LaunchSurface.Ends.cs — a start the player cancelled came up all the same. {0} = the game</comment>
+  </data>
+  <data name="StartedAnywayText" xml:space="preserve">
+    <value>لقد ألغيتها، لكن بدءها كان جاريًا بالفعل.</value>
+    <comment>LaunchSurface.Ends.cs — under 0StartedAnyway, with the choices Play and Close game</comment>
+  </data>
+  <data name="UsuallyAbout0Seconds" xml:space="preserve">
+    <value>عادةً نحو {0} ث</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: after the time a start has taken so far ("0:14 · usually about 25 seconds"). {0} is a multiple of 5, 5 to 55</comment>
+  </data>
+  <data name="UsuallyAbout0" xml:space="preserve">
+    <value>عادةً نحو {0}</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: as "usually about 25 seconds", from a minute on. {0} = minutes and seconds, "1:20"</comment>
+  </data>
+  <data name="LongerThanUsual" xml:space="preserve">
+    <value>أطول من المعتاد</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: after the time a start has taken so far ("1:20 · longer than usual")</comment>
+  </data>
+  <data name="LastStarts" xml:space="preserve">
+    <value>آخر مرات البدء</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details: how long the game took to start the last times ("0:24 · 0:26 · 0:25")</comment>
+  </data>
+  <data name="0WUntilTheGameIsUp" xml:space="preserve">
+    <value>{0} واط حتى تفتح اللعبة</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details, beside Quick launch. {0} = watts</comment>
+  </data>
+  <data name="0ClosedToMakeRoom" xml:space="preserve">
+    <value>أُغلقت {0} لتوفير الذاكرة</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
 </root>

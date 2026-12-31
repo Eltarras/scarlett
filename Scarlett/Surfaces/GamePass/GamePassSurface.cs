@@ -386,7 +386,7 @@ namespace Scarlett.Surfaces
         public IItemProjection Items => _items ??= new StoreProjection(
             price: item => (item as StoreItem)?.Price ?? "",
             badge: item => item is StoreItem s ? Badge(s) : null,
-            installed: item => item is StoreItem s && LibraryService.Games.Any(g => string.Equals(g.StoreId, s.Id, StringComparison.OrdinalIgnoreCase)));
+            installed: item => item is StoreItem s && GamePassFeed.InstalledIds().Contains(s.Id));
 
         private string? Badge(StoreItem s, HashSet<string> installed)
         {
@@ -444,7 +444,7 @@ namespace Scarlett.Surfaces
             _shelves.Visibility = Visibility.Collapsed;
             _results.Visibility = Visibility.Visible;
             _host.RefreshPresentation();
-            _results.SetColumns(6, 150, 232);
+            _results.SetCoverColumns(6);
             // One look at what's installed for the whole list, not one per result on every keystroke.
             var installed = GamePassFeed.InstalledIds();
             _results.SetItems(matches.Select(game => StoreCover(game, Badge(game, installed) ?? "")).ToList(),

@@ -142,7 +142,7 @@ namespace Scarlett.Services.Library
             foreach (var parent in parentDirs.Where(Directory.Exists))
             {
                 IEnumerable<string> children;
-                try { children = Directory.EnumerateDirectories(parent).ToList(); }
+                try { children = Directory.EnumerateDirectories(parent).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList(); } // a memory card's exFAT lists them in any order
                 catch (Exception) { continue; }
                 foreach (var child in children) Look(child, anyName: false);
             }
@@ -188,15 +188,17 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Of the games matched to a running process, the ones being played. Emulated games share their emulator's
-        /// program, so every game added for it matches: only the one started last is running. Other games pass through.
+        /// program, so every game added for it matches: only the one started last is running. The same goes for
+        /// the games of one release that RecompLauncher installed: they share its folder. Other games pass through.
         /// </summary>
         public static IEnumerable<Game> RunningOnly(IEnumerable<Game> matches)
         {
             var list = matches.ToList();
-            var latest = list.Where(g => g.Source == GameSource.Emulated)
-                .GroupBy(g => g.LaunchTarget, StringComparer.OrdinalIgnoreCase)
+            static bool Shares(Game g) => g.Source is GameSource.Emulated or GameSource.RecompLauncher;
+            var latest = list.Where(Shares)
+                .GroupBy(g => (g.Source, (g.Source == GameSource.Emulated ? g.LaunchTarget : g.InstallDir ?? g.Key).ToUpperInvariant()))
                 .Select(g => g.MaxBy(x => x.LastPlayed)!).ToHashSet();
-            return list.Where(g => g.Source != GameSource.Emulated || latest.Contains(g));
+            return list.Where(g => !Shares(g) || latest.Contains(g));
         }
     }
 }

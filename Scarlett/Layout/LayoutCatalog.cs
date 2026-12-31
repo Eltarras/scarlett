@@ -650,6 +650,7 @@ namespace Scarlett.Layout
             // "Yes, with more than one copy" and "Yes, while it downloads" depend on the game, not on the layout.
             new ActionSpec("gamepage.store", !viewer),
             Optional("gamepage.update"), // also in ≡ Options
+            Optional("gamepage.stream"), Optional("gamepage.playon"), // Experimental: only with streaming on
             new ActionSpec("gamepage.download.pause", !viewer),
             new ActionSpec("gamepage.download.cancel", !viewer),
             new ActionSpec("gamepage.activate", !viewer),
@@ -777,7 +778,7 @@ namespace Scarlett.Layout
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
-                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.update", "gamepage.store", "gamepage.options", "gamepage.download.pause",
+                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.update", "gamepage.stream", "gamepage.store", "gamepage.playon", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"), Part("gamepage.times"),
                 Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
@@ -803,10 +804,14 @@ namespace Scarlett.Layout
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
                     // Offered on the hint line for a game without controller support; the game's options have it too.
                     Optional("launch.mouse-controls"),
+                    // B and Y while the loading screen's buttons are on (Experimental): Home, and the launcher at any moment.
+                    Optional("launch.home"), Optional("launch.launcher.show"),
+                    // ☰ in the quieter look (Experimental): what the start went through.
+                    Optional("launch.details"),
                 },
                 Part("launch.stage"), Part("launch.progress"),
                 Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
-                    "launch.window.show", "launch.window.back", "launch.mouse-controls"),
+                    "launch.window.show", "launch.window.back", "launch.mouse-controls", "launch.home", "launch.launcher.show", "launch.details"),
                 Part("launch.hint")),
 
             // Settings' frame below its head: the categories in a column (the rail layout) or as tiles (the hub layout), each
