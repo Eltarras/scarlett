@@ -14205,4 +14205,72 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>tak bisa menyesuaikan di sini · berjalan di {0} W</value>
     <comment>The line under Dynamic or Battery life on the Power tile, on a ROG Xbox Ally that follows only Armoury Crate's three modes; {0} is the watts it runs at. Short: one line</comment>
   </data>
+  <data name="PlayStation" xml:space="preserve">
+    <value>PlayStation</value>
+    <comment>EndTiles.cs — the tile at the end of Library → All games that opens the player's PlayStation remote play app. The brand's name, the same in every language</comment>
+  </data>
+  <data name="RemotePlay" xml:space="preserve">
+    <value>Bermain jarak jauh</value>
+    <comment>EndTiles.cs — the small mark on the PlayStation tile, under its name: playing on the console from this device</comment>
+  </data>
+  <data name="WhichPlayStationApp" xml:space="preserve">
+    <value>Aplikasi mana yang ingin Anda gunakan?</value>
+    <comment>LibrarySurface.Streaming.cs — asked once when the PlayStation tile is pressed and both apps are installed (PS Remote Play and chiaki-ng)</comment>
+  </data>
+  <data name="PlayStationRemotePlay" xml:space="preserve">
+    <value>Bermain jarak jauh PlayStation</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — Settings → Library → Streaming: the row for the PlayStation tile, and its page's name</comment>
+  </data>
+  <data name="PlayStationRemotePlayDescription" xml:space="preserve">
+    <value>Menampilkan PS5 atau PS4 Anda di Pustaka. Aplikasi di perangkat ini yang melakukan streaming; Anda masuk di sana, bukan di Scarlett.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PlayStation remote play</comment>
+  </data>
+  <data name="PsRemotePlayNeedsItsController" xml:space="preserve">
+    <value>PS Remote Play memerlukan DualSense atau DualShock 4. Kontrol bawaan tidak berfungsi di dalamnya.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — what Sony's app needs. PS Remote Play, DualSense and DualShock 4 are names; "built-in controls": the handheld's own</comment>
+  </data>
+  <data name="NotMadeOrApprovedBySony" xml:space="preserve">
+    <value>Tidak dibuat atau disetujui oleh Sony</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — about chiaki-ng, always beside its name</comment>
+  </data>
+  <data name="PlayStationNeedsAnApp" xml:space="preserve">
+    <value>Memerlukan PS Remote Play atau chiaki-ng di perangkat ini</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — neither app is installed. PS Remote Play and chiaki-ng are the apps' names</comment>
+  </data>
+  <data name="PlayStationAsksWhichApp" xml:space="preserve">
+    <value>Dua aplikasi terpasang. Scarlett menanyakan mana yang digunakan pada kali pertama.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — both apps are installed and none was picked yet</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibrary" xml:space="preserve">
+    <value>Tampilkan PlayStation di Pustaka</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the switch on that page</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibraryDescription" xml:space="preserve">
+    <value>Ubin di akhir Semua Game, selama salah satu aplikasi ini terpasang. Ubin ini membuka aplikasinya.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
+  </data>
+  <data name="PsRemotePlayDescription" xml:space="preserve">
+    <value>Aplikasi milik Sony sendiri. Kontrol bawaan tidak berfungsi di dalamnya. Masuk sekali di sana, lalu pilih konsol Anda.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Memerlukan DualSense atau DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
+  </data>
+  <data name="ChiakiDescription" xml:space="preserve">
+    <value>Aplikasi gratis buatan sukarelawan. Kontrol bawaan berfungsi di dalamnya. Pasangkan dengan konsol Anda sekali, di aplikasi itu.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under chiaki-ng, the second of the two apps. "it": chiaki-ng; pairing is done in that app</comment>
+  </data>
+  <data name="OpensItsDownloadPage" xml:space="preserve">
+    <value>Membuka halaman unduhannya di browser Anda</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under one of the two apps while it isn't installed: what A does</comment>
+  </data>
+  <data name="PlayStationButtonInChiaki" xml:space="preserve">
+    <value>Tombol PS di chiaki-ng</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — a line of help on that page. The PS button: the round one on a PlayStation controller</comment>
+  </data>
+  <data name="PlayStationButtonInChiakiDescription" xml:space="preserve">
+    <value>Tombol ini adalah tombol Esc. Untuk memakainya di perangkat ini, pasang Esc pada tombol belakang di Pengaturan → Kontroler.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under it. Esc: the keyboard key, which chiaki-ng takes as the PS button. Settings → Controller: as those are named in Scarlett</comment>
+  </data>
 </root>

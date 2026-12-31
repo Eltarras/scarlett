@@ -8,6 +8,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,8 +19,8 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// Streaming a title from the game page, or remote play without one from the Library: the same loading screen as a
     /// game's, over a way of its own. There is no launcher to watch and no library game: a console is made ready and Xbox's web player
-    /// is opened (XboxPlayerWindow), or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), and the screen is
-    /// handed over once its window is up. B stops all of it, and nothing opens afterwards.
+    /// is opened (XboxPlayerWindow), or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), or the player's own
+    /// PlayStation app is opened (PlayStationRemote), and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
     /// </summary>
     internal sealed partial class LaunchSurface
     {
@@ -34,12 +36,13 @@ namespace Scarlett.Surfaces
         {
             if (_launching || !_gamePage.IsOpen || ThemePreview.Holds(PreviewGate.Launch)) return;
             // Remote play without a game, on Xbox's own page, is named by its title alone: it is the route's name too.
-            string name = title.Name == route.TargetName ? title.Name : L10n.Format("Game0On1", title.Name, StreamRoutes.Describe(route));
+            bool playStation = route.Kind == PlayRoute.PlayStation; // named by the app, which is what is open
+            string name = playStation ? route.TargetName : title.Name == route.TargetName ? title.Name : L10n.Format("Game0On1", title.Name, StreamRoutes.Describe(route));
             var game = StreamSession.GameFor(route, title, name);
             if (StreamSession.ReturnTo(game)) { _gamePage.Close(); return; }
             // Said before a console is woken for nothing.
             bool pc = route.Kind == PlayRoute.PcHost;
-            string? cant = !pc && XboxPlayerWindow.EdgePath() == null ? "StreamNeedsEdge" : !NetworkInterface.GetIsNetworkAvailable() ? "StreamNeedsInternet" : null;
+            string? cant = !pc && !playStation && XboxPlayerWindow.EdgePath() == null ? "StreamNeedsEdge" : !NetworkInterface.GetIsNetworkAvailable() ? "StreamNeedsInternet" : null;
             if (cant != null) { _host.ShowToast(L10n.Get(cant), NoticeKind.Error); return; }
 
             _homeFeed.SuspendRunningOtherThan(game); // a game in the background is suspended first, as for another game
@@ -100,7 +103,8 @@ namespace Scarlett.Surfaces
                 }
                 stop.Token.ThrowIfCancellationRequested();
                 if (!Still()) return; // the page was closed some other way
-                if (!pc) Say(L10n.Get(route.Kind == PlayRoute.XboxCloud ? "OpeningXboxCloudGaming" : "OpeningXboxRemotePlay"), 0.7);
+                if (playStation) Say(L10n.Format("Opening0", route.TargetName), 0.7);
+                else if (!pc) Say(L10n.Get(route.Kind == PlayRoute.XboxCloud ? "OpeningXboxCloudGaming" : "OpeningXboxRemotePlay"), 0.7);
                 IntPtr window;
                 if (pc)
                 {
@@ -118,6 +122,17 @@ namespace Scarlett.Surfaces
                         failure = L10n.Format("NoPictureFrom0", route.TargetName);
                     }
                 }
+                else if (playStation)
+                {
+                    var install = PlayStationRemote.Installed.FirstOrDefault(i => i.App.Id == route.TargetId && File.Exists(i.Program))
+                        ?? throw new StreamRefusedException(L10n.Format("Launcher0NotInstalled", route.TargetName));
+                    // One that is open already is brought up instead: a second one would want the same console.
+                    bool running = await Step(Task.Run(() => GameSession.MainWindow(StreamSession.ProcessIdsOf(install.Program).ToHashSet()) != IntPtr.Zero, stop.Token));
+                    opened = !running; // one the player had open isn't closed when they go back
+                    StreamSession.Started(install, running ? null : await Step(Task.Run(() => PlayStationRemote.Start(install), stop.Token)));
+                    window = await Step(PlayerWindowAsync(stop.Token));
+                    if (window == IntPtr.Zero) failure = L10n.Format("CouldnTOpen0", route.TargetName);
+                }
                 else
                 {
                     opened = true;
@@ -134,7 +149,7 @@ namespace Scarlett.Surfaces
                     LaunchMonitor.BringToFront(window);
                     CloseLoadingScreen();
                     DebugLogger.Log($"[Stream] {title.Name} is up; handing over");
-                    StreamRoutes.Remember(title, route);
+                    if (!playStation) StreamRoutes.Remember(title, route); // its pick is kept on its own, and only made by the player
                     ReturnHomeWhenStreamCloses(title.Name, launchId, pc);
                     await Task.Delay(300);
                 }

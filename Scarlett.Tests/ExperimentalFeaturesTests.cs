@@ -53,6 +53,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.ControllerAsAppKeys, // after 0.2.9.2
                 ExperimentalFeature.HidePointerInGames, // after 0.2.9.3
                 ExperimentalFeature.LauncherTiles, // after 0.2.9.3
+                ExperimentalFeature.PlayStationTile, // after 0.3.0
             }, ExperimentalFeatures.All);
         }
 

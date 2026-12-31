@@ -14659,4 +14659,72 @@ Menu · M    View · V</value>
     <value>здесь не регулируется · {0} Вт</value>
     <comment>The line under Dynamic or Battery life on the Power tile, on a ROG Xbox Ally that follows only Armoury Crate's three modes; {0} is the watts it runs at. Short: one line</comment>
   </data>
+  <data name="PlayStation" xml:space="preserve">
+    <value>PlayStation</value>
+    <comment>EndTiles.cs — the tile at the end of Library → All games that opens the player's PlayStation remote play app. The brand's name, the same in every language</comment>
+  </data>
+  <data name="RemotePlay" xml:space="preserve">
+    <value>Удалённая игра</value>
+    <comment>EndTiles.cs — the small mark on the PlayStation tile, under its name: playing on the console from this device</comment>
+  </data>
+  <data name="WhichPlayStationApp" xml:space="preserve">
+    <value>Каким приложением пользоваться?</value>
+    <comment>LibrarySurface.Streaming.cs — asked once when the PlayStation tile is pressed and both apps are installed (PS Remote Play and chiaki-ng)</comment>
+  </data>
+  <data name="PlayStationRemotePlay" xml:space="preserve">
+    <value>Удалённая игра на PlayStation</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — Settings → Library → Streaming: the row for the PlayStation tile, and its page's name</comment>
+  </data>
+  <data name="PlayStationRemotePlayDescription" xml:space="preserve">
+    <value>Показывает вашу PS5 или PS4 в библиотеке. Трансляцию ведёт приложение на этом устройстве; вход выполняется в нём, а не в Scarlett.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PlayStation remote play</comment>
+  </data>
+  <data name="PsRemotePlayNeedsItsController" xml:space="preserve">
+    <value>Для PS Remote Play нужен DualSense или DualShock 4. Встроенное управление в нём не работает.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — what Sony's app needs. PS Remote Play, DualSense and DualShock 4 are names; "built-in controls": the handheld's own</comment>
+  </data>
+  <data name="NotMadeOrApprovedBySony" xml:space="preserve">
+    <value>Не создано и не одобрено Sony</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — about chiaki-ng, always beside its name</comment>
+  </data>
+  <data name="PlayStationNeedsAnApp" xml:space="preserve">
+    <value>Нужно приложение PS Remote Play или chiaki-ng на этом устройстве</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — neither app is installed. PS Remote Play and chiaki-ng are the apps' names</comment>
+  </data>
+  <data name="PlayStationAsksWhichApp" xml:space="preserve">
+    <value>Установлены два приложения. При первом запуске Scarlett спросит, каким пользоваться.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — both apps are installed and none was picked yet</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibrary" xml:space="preserve">
+    <value>Показывать PlayStation в библиотеке</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the switch on that page</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibraryDescription" xml:space="preserve">
+    <value>Плитка в конце раздела «Все игры», пока установлено одно из этих приложений. Она открывает приложение.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
+  </data>
+  <data name="PsRemotePlayDescription" xml:space="preserve">
+    <value>Приложение самой Sony. Встроенное управление в нём не работает. Войдите в него один раз и выберите там свою консоль.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Нужен DualSense или DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
+  </data>
+  <data name="ChiakiDescription" xml:space="preserve">
+    <value>Бесплатное приложение от добровольцев. Встроенное управление в нём работает. Один раз свяжите его с консолью в самом приложении.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under chiaki-ng, the second of the two apps. "it": chiaki-ng; pairing is done in that app</comment>
+  </data>
+  <data name="OpensItsDownloadPage" xml:space="preserve">
+    <value>Открывает страницу загрузки в браузере</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under one of the two apps while it isn't installed: what A does</comment>
+  </data>
+  <data name="PlayStationButtonInChiaki" xml:space="preserve">
+    <value>Кнопка PS в chiaki-ng</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — a line of help on that page. The PS button: the round one on a PlayStation controller</comment>
+  </data>
+  <data name="PlayStationButtonInChiakiDescription" xml:space="preserve">
+    <value>Это клавиша Esc. Чтобы она была на этом устройстве, назначьте Esc на заднюю кнопку в разделе «Настройки → Геймпад».</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under it. Esc: the keyboard key, which chiaki-ng takes as the PS button. Settings → Controller: as those are named in Scarlett</comment>
+  </data>
 </root>

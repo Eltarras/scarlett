@@ -294,7 +294,7 @@ namespace Scarlett.Tests
             Assert.Contains("if (StreamSession.IsStream(g)) return StreamSession.ProcessIds();", Source("Services", "Power", "PowerService.cs"));
             Assert.Contains("StreamSession.Owns((int)pid, path)", Source("Services", "LaunchMonitor.cs"));
             var session = Source("Services", "Streaming", "StreamSession.cs");
-            var ids = session[session.IndexOf("public static List<int> ProcessIds()", StringComparison.Ordinal)..];
+            var ids = session[session.IndexOf("private static List<int> OwnIds()", StringComparison.Ordinal)..];
             ids = ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)];
             Assert.Contains("if (OwnEdge(process.Id)) ids.Add", ids);
             Assert.Contains("if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add", ids);
@@ -347,6 +347,16 @@ namespace Scarlett.Tests
             var link = Source("App.xaml.cs");
             link = link[link.IndexOf("public static void PlayFromLink(string key)", StringComparison.Ordinal)..];
             Assert.InRange(link.IndexOf("if (!Services.Streaming.PcHostStreams.On)", StringComparison.Ordinal), 0, link.IndexOf("w.PlayGame(key)", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ThePlayStationsTileStaysOnTheExperimentalChannelWithoutTheXbox()
+        {
+            var remote = Source("Services", "Streaming", "PlayStationRemote.cs");
+            Assert.Contains("public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PlayStationTile);", remote);
+            Assert.Contains("public static bool TileShows => On && ", remote);
+            Assert.Contains("if (!On) return;", remote[remote.IndexOf("public static void Find()", StringComparison.Ordinal)..]);
+            Assert.Contains(".. PlayStationRemote.On ? [PlayStationRow()]", Source("Surfaces", "Settings", "Rows", "StreamingSettingsRows.cs"));
         }
 
         [Fact]

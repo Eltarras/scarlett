@@ -4,14 +4,16 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Linq;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The player's Xbox in the Library (Experimental: Streaming): the games that are only on it, among the others, and at the
-    /// end of All games the tile that opens remote play without a game. What there is comes from <see cref="XboxConsoleShelf"/>.
+    /// The player's consoles in the Library (Experimental: Streaming). The Xbox: the games that are only on it, among the others,
+    /// and at the end of All games the tile that opens remote play without a game, as <see cref="XboxConsoleShelf"/> has them. The
+    /// PlayStation: only a tile, which opens the player's own remote play app (<see cref="PlayStationRemote"/>).
     /// </summary>
     internal sealed partial class LibrarySurface
     {
@@ -23,8 +25,12 @@ namespace Scarlett.Surfaces
             _host.Lifetime.On(() => XboxConsoleShelf.Changed += changed, () => XboxConsoleShelf.Changed -= changed, "XboxConsoleShelf.Changed");
             _host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e =>
             {
-                if (e.Setting == nameof(ScarlettSettingsData.Streaming)) XboxConsoleShelf.SettingsChanged();
+                if (e.Setting != nameof(ScarlettSettingsData.Streaming)) return;
+                XboxConsoleShelf.SettingsChanged();
+                Build(); // the PlayStation's tile comes and goes
             }), "setting.changed");
+            Action apps = () => _view.DispatcherQueue.TryEnqueue(Build);
+            _host.Lifetime.On(() => PlayStationRemote.Changed += apps, () => PlayStationRemote.Changed -= apps, "PlayStationRemote.Changed");
         }
 
         /// <summary>The Library shows: the consoles are asked for what they have when that was a while ago, in the background.</summary>
@@ -58,6 +64,29 @@ namespace Scarlett.Surfaces
             var panel = new PadPanel(PanelSide.Right, L10n.Get("PlayOn"), title.Name, 460);
             string? last = StreamRoutes.LastUsed(title);
             panel.List.SetRows(rows, Math.Max(0, routes.ToList().FindIndex(route => route.Id == last)));
+            panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(panel);
+        }
+
+        /// <summary>The PlayStation: the app picked or the only one there is. With two and no pick yet, which one is asked once.</summary>
+        private void OpenPlayStation()
+        {
+            if (ThemePreview.Holds(PreviewGate.Launch)) return;
+            var title = PlayStationApps.Title(L10n.Get("PlayStation"));
+            if (PlayStationRemote.InUse is { } install) { _host.StreamWithoutPage(PlayStationApps.Route(install.App), title); return; }
+            var rows = PlayStationRemote.Installed.Select(found => new PadRow
+            {
+                Label = found.App.Name, Glyph = "\uE7F4", Detail = L10n.Get(found.App == PlayStationApps.Sony ? "PsRemotePlayNeedsItsController" : "NotMadeOrApprovedBySony"),
+                Invoke = () =>
+                {
+                    PlayStationRemote.Pick(found.App);
+                    _host.ClosePanel();
+                    _host.StreamWithoutPage(PlayStationApps.Route(found.App), title);
+                },
+            }).ToList();
+            if (rows.Count == 0) return; // gone since the tile was drawn
+            var panel = new PadPanel(PanelSide.Right, L10n.Get("PlayStation"), L10n.Get("WhichPlayStationApp"), 460);
+            panel.List.SetRows(rows);
             panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             _host.OpenPanel(panel);
         }

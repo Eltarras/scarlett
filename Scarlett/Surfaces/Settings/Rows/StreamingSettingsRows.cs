@@ -10,7 +10,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → Library → Streaming: Xbox Cloud Gaming, remote play from the consoles on the player's Xbox account, and on the
-    /// Experimental channel the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs).
+    /// Experimental channel the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs) and the PlayStation's tile
+    /// (StreamingSettingsRows.PlayStation.cs).
     /// </summary>
     internal sealed partial class StreamingSettingsRows : SettingsRowsBase
     {
@@ -38,8 +39,10 @@ namespace Scarlett.Surfaces
                     Settings.Rebuild(); // the row is another one
                 });
                 Host.Lifetime.On(() => HostOnThisPc.Changed += host, () => HostOnThisPc.Changed -= host, "HostOnThisPc.Changed");
+                Host.Lifetime.On(() => PlayStationRemote.Changed += found, () => PlayStationRemote.Changed -= found, "PlayStationRemote.Changed");
             }
             StreamRoutes.RefreshSoon();
+            LookForPlayStationApps();
             return
             [
                 PadRow.Section(L10n.Get("Streaming")),
@@ -56,6 +59,7 @@ namespace Scarlett.Surfaces
                     Note = () => S.XboxConsoles ? ConsolesNote() : null,
                 },
                 .. PcHostStreams.On ? PcRows() : [],
+                .. PlayStationRemote.On ? [PlayStationRow()] : Array.Empty<PadRow>(),
             ];
         }
 

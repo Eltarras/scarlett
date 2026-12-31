@@ -169,6 +169,12 @@ namespace Scarlett.Services
         /// installed games are listed on both channels.
         /// </summary>
         LauncherTiles,
+        /// <summary>
+        /// Library → All games ends with a tile that opens the player's own PlayStation remote play app
+        /// (Streaming.PlayStationRemote), with its row in Settings → Library → Streaming. Off, neither is there, and no such app
+        /// is looked for.
+        /// </summary>
+        PlayStationTile,
     }
 
     internal static partial class ExperimentalFeatures

@@ -402,6 +402,8 @@ From 0.2.9, the Experimental channel adds:
 - Windows' own power mode with a CPU / GPU balance
 - quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
   (after 0.2.9; not tried on a handheld yet)
+- a PlayStation tile in All games that opens PS Remote Play or chiaki-ng, whichever is installed (after 0.2.9.3; not tried
+  with the real apps or a console yet)
 - a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after
   0.2.9.3; not tried with the real launchers yet)
 - playing the games on your gaming PC, from a game's page (after 0.2.9.3; not tried on a device yet)
