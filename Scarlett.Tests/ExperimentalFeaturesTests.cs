@@ -44,7 +44,6 @@ namespace Scarlett.Tests
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
                 ExperimentalFeature.XboxStoreTool, // after 0.2.9.1
-                ExperimentalFeature.StickLightsMatchScreen, // after 0.2.9.1
                 ExperimentalFeature.HibernateTile, // after 0.2.9.1
                 ExperimentalFeature.GyroSource, // after 0.2.9.1
                 ExperimentalFeature.QuickerGyro,
@@ -59,9 +58,9 @@ namespace Scarlett.Tests
         public void WhatGraduatedIsNotHeldBackAgain()
         {
             // Power limits that boost came to Stable in 0.2.9; Quick launch, preloading, the launchers' games,
-            // the Allys' fan curve, VRR, streaming from an Xbox or its cloud and the loading screen in 0.3.
+            // the Allys' fan curve and matching stick lights, VRR, streaming from an Xbox or its cloud and the loading screen in 0.3.
             foreach (var name in new[] { "PowerBoost", "QuickLaunch", "PreloadLaunchers", "LauncherGames", "FanCurve", "VariableRefreshRate", "Streaming",
-                "LoadingScreenButtons", "LoadingScreenLook", "CloudSaveStatus" })
+                "LoadingScreenButtons", "LoadingScreenLook", "CloudSaveStatus", "StickLightsMatchScreen" })
                 Assert.DoesNotContain(name, Enum.GetNames<ExperimentalFeature>());
         }
 
@@ -71,6 +70,8 @@ namespace Scarlett.Tests
             var fresh = new Scarlett.Models.ScarlettSettingsData();
             Assert.False(fresh.QuickLaunch ?? Scarlett.Services.Power.QuickLaunchRules.OnByDefault);
             Assert.False(fresh.PreloadLaunchers);
+            Assert.False(Scarlett.Services.ScreenLights.ScreenLightRules.Wanted(fresh));
+            Assert.False(new Scarlett.Models.StickLighting().MatchScreen);
             // The fans stay Automatic without a curve, and nothing says VRR was changed.
             Assert.Equal(Scarlett.Services.Power.FanProfiles.Automatic, Scarlett.Services.Power.FanProfiles.Normalize(fresh.FanMode, curve: true));
             Assert.Null(fresh.FanCurve);
