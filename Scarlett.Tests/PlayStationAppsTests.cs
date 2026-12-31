@@ -134,6 +134,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheAppIsAskedToCloseAndOnlyOneWithoutAWindowIsEnded()
+        {
+            string session = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Services", "Streaming", "StreamSession.cs")).ReplaceLineEndings("\n");
+            // Where every process of the stream's is ended, the player's app isn't among them.
+            Assert.Contains("foreach (var pid in OwnIds())", session);
+            Assert.DoesNotContain("foreach (var pid in ProcessIds())", session);
+            string own = session[session.IndexOf("private static List<int> OwnIds()", StringComparison.Ordinal)..];
+            Assert.DoesNotContain("_playStation", own[..own.IndexOf("return ids;", StringComparison.Ordinal)]);
+            // Its own closing ends only the process Scarlett started, and only if there was no window to ask.
+            Assert.Contains("if (ids.Count > 0 && !asked && app.Own is { } own)\n            {\n                try { own.Kill(); }", session);
+            Assert.Equal(2, session.Split(".Kill()").Length - 1);
+        }
+
+        [Fact]
         public void ItIsNeverOfferedForAGame()
         {
             string routes = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Services", "Streaming", "StreamRoutes.cs"));
