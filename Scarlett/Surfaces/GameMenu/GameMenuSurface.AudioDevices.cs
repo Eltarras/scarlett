@@ -118,6 +118,7 @@ namespace Scarlett.Surfaces
         {
             AudioRowKind.Heading => PickerHeading,
             AudioRowKind.Line => PickerLine,
+            AudioRowKind.Gap => PickerGap,
             AudioRowKind.Output => () => _audioOutputs!.Choose(row.Key),
             AudioRowKind.Input => () => _audioInputs!.Choose(row.Key),
             _ => () =>

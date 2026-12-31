@@ -4,14 +4,14 @@ using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
 {
-    /// <summary>What a row of the menu's sound list is: a heading, a line that only says something, a device, or Windows' sound settings.</summary>
-    internal enum AudioRowKind { Heading, Line, Output, Input, WindowsSettings }
+    /// <summary>What a row of the menu's sound list is: a heading, a line that only says something, a gap, a device, or Windows' sound settings.</summary>
+    internal enum AudioRowKind { Heading, Line, Gap, Output, Input, WindowsSettings }
 
     /// <summary>One row of the sound list. <see cref="Key"/> says which row is which when the list is read again.</summary>
     internal sealed record AudioRow(AudioRowKind Kind, string Key, string Label, bool Current = false)
     {
         /// <summary>The cursor can be on it.</summary>
-        public bool Lands => Kind is not (AudioRowKind.Heading or AudioRowKind.Line);
+        public bool Lands => Kind is not (AudioRowKind.Heading or AudioRowKind.Line or AudioRowKind.Gap);
     }
 
     /// <summary>
@@ -26,6 +26,7 @@ namespace Scarlett.Surfaces
             var rows = new List<AudioRow>();
             Add(outputs, AudioRowKind.Output, "AudioOutput", "NoAudioOutput");
             Add(inputs, AudioRowKind.Input, "AudioInput", "NoMicrophone");
+            rows.Add(new(AudioRowKind.Gap, "#gap", "")); // or the settings would read as one more microphone
             rows.Add(new(AudioRowKind.WindowsSettings, "#settings", text("WindowsSoundSettings")));
             return rows;
 

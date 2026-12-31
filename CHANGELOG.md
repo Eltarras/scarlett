@@ -28,6 +28,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Switching audio devices is more reliable in Quick settings on living-room PCs.** Pressing left and right quickly could end
   on the wrong device. The device you choose is now also the one for calls and voice chat, and a PC without a microphone
   says so instead of showing nothing.
+- **Long lists in the menu follow the cursor.** At a larger interface size the cursor could move out of sight in a list that
+  is longer than the screen, such as the audio devices.
 
 ## 0.2.9.3 (2026-12-31)
 

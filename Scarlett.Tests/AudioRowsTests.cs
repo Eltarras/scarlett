@@ -23,7 +23,7 @@ namespace Scarlett.Tests
         public void TheOutputsComeFirstThenTheInputsThenWindowsSettings()
         {
             var rows = Rows(Choice("out2", Speakers, Headset), Choice("in1", Microphone));
-            Assert.Equal(new[] { "AudioOutput", "Speakers", "Headset", "AudioInput", "Microphone", "WindowsSoundSettings" }, rows.Select(r => r.Label));
+            Assert.Equal(new[] { "AudioOutput", "Speakers", "Headset", "AudioInput", "Microphone", "", "WindowsSoundSettings" }, rows.Select(r => r.Label));
             Assert.Equal(new[] { "Headset", "Microphone" }, rows.Where(r => r.Current).Select(r => r.Label));
             Assert.Equal(2, AudioRows.Place(rows, null, 0)); // it opens on the output in use
         }
@@ -46,14 +46,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheCursorPassesOverHeadingsAndLines()
+        public void TheCursorPassesOverHeadingsLinesAndTheGap()
         {
             var rows = Rows(Choice("out1", Speakers), Choice(null));
-            // AudioOutput, Speakers, AudioInput, NoMicrophone, WindowsSoundSettings
-            Assert.Equal(4, AudioRows.Step(rows, 1, +1));
-            Assert.Equal(1, AudioRows.Step(rows, 4, -1));
+            // AudioOutput, Speakers, AudioInput, NoMicrophone, the gap, WindowsSoundSettings
+            Assert.Equal(5, AudioRows.Step(rows, 1, +1));
+            Assert.Equal(1, AudioRows.Step(rows, 5, -1));
             Assert.Equal(1, AudioRows.Step(rows, 1, -1));
-            Assert.Equal(4, AudioRows.Step(rows, 4, +1));
+            Assert.Equal(5, AudioRows.Step(rows, 5, +1));
         }
 
         [Fact]
