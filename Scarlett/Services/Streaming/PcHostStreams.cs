@@ -48,6 +48,9 @@ namespace Scarlett.Services.Streaming
         private readonly ConcurrentDictionary<string, Seen> _seen = new();
         private readonly ConcurrentDictionary<string, IReadOnlyList<HostGame>> _games = new();
 
+        /// <summary>Whether PCs can be streamed from, and this one plays what a handheld asks for: on the Experimental channel.</summary>
+        public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PcStreaming);
+
         public static IReadOnlyList<PairedHost> Paired => StreamRoutes.Settings.Hosts;
         public static PairedHost? Find(string id) => Paired.FirstOrDefault(h => h.Id == id);
 

@@ -196,14 +196,14 @@ namespace Scarlett
 
         /// <summary>
         /// scarlett://play/&lt;game key&gt; (Scarlett Host on this PC, for a handheld that streams from it): Scarlett comes to the
-        /// front as for any link and starts that library game, as Play on its page does. With streaming off it only comes to
+        /// front as for any link and starts that library game, as Play on its page does. With PC streaming off it only comes to
         /// the front.
         /// </summary>
         public static void PlayFromLink(string key)
         {
-            if (!Services.Streaming.StreamRoutes.On)
+            if (!Services.Streaming.PcHostStreams.On)
             {
-                DebugLogger.Log("[Stream] a play link, but streaming is off");
+                DebugLogger.Log("[Stream] a play link, but PC streaming is off");
                 ShowFromLink();
                 return;
             }

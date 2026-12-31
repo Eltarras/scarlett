@@ -89,12 +89,12 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Whether a title is one of its games: found by the library, or added by hand (also one the library doesn't know,
-        /// which starts Battle.net itself). Only where Battle.net's games are listed at all.
+        /// which starts Battle.net itself).
         /// </summary>
         internal static bool Has(Game game)
         {
             if (game.Source == GameSource.BattleNet) return true;
-            if (game.Source != GameSource.Manual || game.IsApp || !LauncherGames.Offered) return false;
+            if (game.Source != GameSource.Manual || game.IsApp) return false;
             return LibraryService.LauncherOf(game) == GameSource.BattleNet || GameIdentity.Programs(game).Any(BattleNetInstalls.IsClient);
         }
 
