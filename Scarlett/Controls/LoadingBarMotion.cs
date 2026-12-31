@@ -34,6 +34,7 @@ namespace Scarlett.Controls
         private LoadingBarShows? _moving;
         /// <summary>Where the filling bar is on its way to.</summary>
         private double? _target;
+        private bool _broken;
 
         public LoadingBarMotion(ProgressBar bar)
         {
@@ -44,8 +45,19 @@ namespace Scarlett.Controls
         /// <summary>Without motion there is no line, and an empty track would say that nothing is done.</summary>
         public static bool Shows(LoadingBarLook look) => look.Shows != LoadingBarShows.Line || Motion.Scale > 0;
 
-        /// <summary>The bar as it is at this look, going on to where it will be at the next.</summary>
+        /// <summary>The bar as it is at this look, going on to where it will be at the next. A game starts without it, too.</summary>
         public void Show(LoadingBarLook look)
+        {
+            if (_broken) return;
+            try { Draw(look); }
+            catch (Exception ex)
+            {
+                _broken = true;
+                DebugLogger.Log($"[Launch] the bar can't be drawn: {ex.Message}");
+            }
+        }
+
+        private void Draw(LoadingBarLook look)
         {
             bool reported = look.Shows == LoadingBarShows.Progress;
             _bar.Value = reported ? look.At : 0;
@@ -62,7 +74,7 @@ namespace Scarlett.Controls
         public void Stop()
         {
             AutomationProperties.SetAccessibilityView(_bar, AccessibilityView.Content);
-            if (_fill == null || _moving == null) return;
+            if (_fill == null || _moving == null || _broken) return;
             _fill.StopAnimation(Place);
             _fill.IsVisible = false;
             _moving = null;
