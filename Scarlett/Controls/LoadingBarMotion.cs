@@ -32,6 +32,8 @@ namespace Scarlett.Controls
         private ScalarKeyFrameAnimation? _ahead, _across;
         private LinearEasingFunction? _even;
         private LoadingBarShows? _moving;
+        /// <summary>Where the filling bar is on its way to.</summary>
+        private double? _target;
 
         public LoadingBarMotion(ProgressBar bar)
         {
@@ -78,9 +80,13 @@ namespace Scarlett.Controls
                 fill.RelativeSizeAdjustment = Vector2.One;
                 At((float)look.At - 1);
                 fill.IsVisible = true;
+                _target = null;
             }
             if (Motion.Scale <= 0) return;
-            if (look.Next <= look.At) { fill.StopAnimation(Place); return; }
+            if (look.Still) { fill.StopAnimation(Place); _target = null; return; }
+            // The end, where a long start waits: the last move finishes there, and no other is needed.
+            if (_target == look.Next) return;
+            _target = look.Next;
             var ahead = _ahead ??= fill.Compositor.CreateScalarKeyFrameAnimation();
             ahead.InsertKeyFrame(1, (float)look.Next - 1, _even ??= fill.Compositor.CreateLinearEasingFunction());
             ahead.Duration = LoadingBar.Ahead; // the time itself, so no theme's motionScale changes it
@@ -124,12 +130,17 @@ namespace Scarlett.Controls
             ElementCompositionPreview.SetElementChildVisual(_bar, _frame);
         }
 
-        /// <summary>The bar's own size and corners.</summary>
+        /// <summary>
+        /// Where the bar draws its own value: over its whole length, as thick as its least height, in the middle of the height
+        /// it is given. With its corners.
+        /// </summary>
         private void Fit()
         {
             if (_frame == null) return;
-            var size = new Vector2((float)_bar.ActualWidth, (float)_bar.ActualHeight);
+            double thick = _bar.MinHeight > 0 ? Math.Min(_bar.MinHeight, _bar.ActualHeight) : _bar.ActualHeight;
+            var size = new Vector2((float)_bar.ActualWidth, (float)thick);
             _frame.Size = size;
+            _frame.Offset = new Vector3(0, (float)(_bar.ActualHeight - thick) / 2, 0);
             _clip!.Right = size.X;
             _clip.Bottom = size.Y;
             _clip.TopLeftRadius = _clip.TopRightRadius = _clip.BottomLeftRadius = _clip.BottomRightRadius = new Vector2((float)_bar.CornerRadius.TopLeft);
