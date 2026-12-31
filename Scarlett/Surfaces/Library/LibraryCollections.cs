@@ -9,8 +9,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The Library rail's built-in collections (<c>library.collection</c>): Installed, All games, Emulated, Apps and Hidden,
-    /// with what each lists, how it searches, filters and sorts, the Add tile it ends with when nothing is searched, and
-    /// its tiles' shape (Apps as icons, the rest as covers). No
+    /// with what each lists, how it searches, filters and sorts, the tiles it ends with when nothing is searched (Add, and in
+    /// All games the <see cref="EndTiles"/>), and its tiles' shape (Apps as icons, the rest as covers). No
     /// XAML: the app and the tests register them through it.
     /// </summary>
     internal static class LibraryCollections
@@ -33,11 +33,11 @@ namespace Scarlett.Surfaces
         /// the same, what a collection listed for a query and its count are kept (<see cref="LibraryListingMemo"/>). Null
         /// makes them afresh every time.
         /// </param>
-        /// <param name="remotePlay">All games has the tile that opens Xbox remote play without a game (XboxConsoleShelf); null for never. Part of the version.</param>
+        /// <param name="endTiles">The tiles All games ends with that open something outside the library (<see cref="EndTiles.Shown"/>); null for none. Part of the version.</param>
         public static void Register(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IEnumerable<Game>> apps, Func<IReadOnlyList<Game>> hidden,
             Func<Game, long?> secondsPlayed, Func<string, string> text, Func<object?>? version = null,
-            Func<bool>? remotePlay = null)
+            Func<IEnumerable<EndTile>>? endTiles = null)
         {
             var memo = version == null ? null : new LibraryListingMemo(version);
             Func<LibraryQuery, LibraryListing> Listed(string id, Func<LibraryQuery, LibraryListing> list)
@@ -57,9 +57,9 @@ namespace Scarlett.Surfaces
                 var shown = LibraryCatalog.FilterAndSort(
                     entries().Where(e => !e.Emulated), query.Search, allGames, query.Store, query.Sort, secondsPlayed).ToList();
                 var tiles = shown.Select(e => new LibraryTile(e)).ToList();
-                // After the games whatever the sort, in All games.
-                if (allGames && query.Search.Length == 0 && query.Store is (null or GameSource.Xbox) && remotePlay?.Invoke() == true)
-                    tiles.Add(new LibraryTile(LibraryViewModel.RemotePlayTag));
+                // After the games whatever the sort, in All games: what is elsewhere shows only there.
+                if (allGames && query.Search.Length == 0 && endTiles != null)
+                    tiles.AddRange(endTiles().Where(tile => query.Store == null || query.Store == tile.Store).Select(tile => new LibraryTile(tile.Tag)));
                 if (query.Search.Length == 0 && query.Store is (null or GameSource.Manual)) tiles.Add(new LibraryTile(LibraryViewModel.AddGameTag));
                 return new LibraryListing(tiles, shown.Count);
             }

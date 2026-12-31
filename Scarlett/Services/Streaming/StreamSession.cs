@@ -15,7 +15,8 @@ namespace Scarlett.Services.Streaming
     /// <summary>
     /// The stream that is open: Scarlett's own Edge window (<see cref="XboxPlayerWindow"/>), told from the player's browser by
     /// the profile it runs on, never by its program, or the Moonlight in Scarlett's own tools folder (<see cref="Moonlight"/>),
-    /// told from one the player has by where it is. It isn't a library game: nothing freezes it, counts its time or takes
+    /// told from one the player has by where it is, or the player's own PlayStation app (<see cref="PlayStationRemote"/>) from
+    /// when its tile opened it until it closes. It isn't a library game: nothing freezes it, counts its time or takes
     /// it for the game that is running, but Quick access names and closes it, and what waits for the player to stop playing
     /// waits for it too (<see cref="Open"/>).
     /// </summary>
@@ -65,15 +66,73 @@ namespace Scarlett.Services.Streaming
             return true;
         }
 
+        // ── The player's PlayStation app ────────────────────────────────
+
+        /// <summary>
+        /// The app the PlayStation's tile opened: every process of that program is the stream's until its window is gone.
+        /// Before and after it is a program of the player's like any other.
+        /// </summary>
+        /// <param name="Own">The process Scarlett started; null when it was running already.</param>
+        private sealed record PlayStation(string Program, Process? Own);
+        private static volatile PlayStation? _playStation;
+
+        /// <summary>The app is the stream's from here on: started for it, or open already (<paramref name="own"/> null).</summary>
+        public static void Started(PlayStationInstall install, Process? own) => _playStation = new(install.Program, own);
+
+        private static bool IsPlayStation(string? path) =>
+            path != null && _playStation is { } app && string.Equals(path, app.Program, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The processes of a program, by its full path. Off the UI thread.</summary>
+        public static List<int> ProcessIdsOf(string program)
+        {
+            var ids = new List<int>();
+            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(program)))
+                using (process)
+                    if (!Ended(process) && string.Equals(ProgramPath(process.Id), program, StringComparison.OrdinalIgnoreCase)) ids.Add(process.Id);
+            return ids;
+        }
+
+        /// <summary>
+        /// Asks the app to close, more than once: chiaki-ng ends its stream at the first and itself at the next. It may ask the
+        /// player something first (whether the console should sleep), so it isn't ended here for not closing: it then stays
+        /// open as the player's own. Only one Scarlett started that has no window yet is ended, so that nothing opens later.
+        /// For Scarlett's own closing (another stream, or back while it opens); the menu's Close ends it once confirmed, as any app.
+        /// </summary>
+        private static async Task CloseAsync(PlayStation app)
+        {
+            var ids = ProcessIdsOf(app.Program);
+            bool asked = false;
+            for (int i = 0; i < 24 && ids.Count > 0; i++)
+            {
+                if (i % 8 == 0) asked |= GameSession.RequestClose(ids.ToHashSet()) > 0;
+                await Task.Delay(250);
+                ids = ProcessIdsOf(app.Program);
+            }
+            if (ids.Count > 0 && !asked && app.Own is { } own)
+            {
+                try { own.Kill(); }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } // gone already
+                ids.Remove(own.Id);
+            }
+            LetGo(app);
+            DebugLogger.Log($"[Stream] the PlayStation app {(ids.Count == 0 ? "closed" : "was asked to close and is still open")}");
+        }
+
+        private static void LetGo(PlayStation app)
+        {
+            if (Interlocked.CompareExchange(ref _playStation, null, app) == app) app.Own?.Dispose();
+        }
+
         // ── Whose Edge, whose Moonlight ─────────────────────────────────
 
         /// <summary>
-        /// Whether a process is the stream's: Edge on Scarlett's own profile, or Scarlett's own Moonlight. Any thread; at once
+        /// Whether a process is the stream's: Edge on Scarlett's own profile, Scarlett's own Moonlight, or the PlayStation app its tile opened. Any thread; at once
         /// for any other program.
         /// </summary>
         public static bool Owns(int pid, string? path)
         {
             if (path == null) return false;
+            if (IsPlayStation(path)) return true;
             var name = Path.GetFileNameWithoutExtension(path.AsSpan());
             if (name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase)) return OwnEdge(pid);
             return name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase) && PcHostStreams.On && OwnMoonlight(pid, path);
@@ -100,15 +159,25 @@ namespace Scarlett.Services.Streaming
             {
                 using var process = Process.GetProcessById(pid);
                 string name = process.ProcessName;
-                if (name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase) ? !OwnEdge(pid)
-                    : !name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase) || !OwnMoonlight(pid, ProgramPath(pid))) return null;
+                bool playStation = _playStation is { } app && name.Equals(Path.GetFileNameWithoutExtension(app.Program), StringComparison.OrdinalIgnoreCase)
+                    && IsPlayStation(ProgramPath(pid));
+                if (!playStation && (name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase) ? !OwnEdge(pid)
+                    : !name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase) || !OwnMoonlight(pid, ProgramPath(pid)))) return null;
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return null; } // gone
             return Current ?? Described(KeyPrefix, L10n.Get("Streaming"));
         }
 
-        /// <summary>The stream's own processes: Edge's on Scarlett's profile and Scarlett's Moonlight, never the player's. Not for the UI thread in a loop.</summary>
+        /// <summary>The stream's processes: Scarlett's own (<see cref="OwnIds"/>), or the PlayStation app's while it is the stream. Not for the UI thread in a loop.</summary>
         public static List<int> ProcessIds()
+        {
+            var ids = OwnIds();
+            if (_playStation is { } app) ids.AddRange(ProcessIdsOf(app.Program));
+            return ids;
+        }
+
+        /// <summary>Edge's on Scarlett's profile and Scarlett's Moonlight, never the player's.</summary>
+        private static List<int> OwnIds()
         {
             var ids = new List<int>();
             foreach (var process in Process.GetProcessesByName(EdgeProcess))
@@ -179,6 +248,7 @@ namespace Scarlett.Services.Streaming
         /// <summary>The player closed the stream: its Moonlight has ended, or is about to, and is not left behind (<see cref="ToolProcess"/>).</summary>
         private static async Task LetGoAsync()
         {
+            if (_playStation is { } app) LetGo(app);
             if (Interlocked.Exchange(ref _moonlight, null) is { } moonlight) await Task.Run(() => Moonlight.EndAsync(moonlight));
         }
 
@@ -194,7 +264,7 @@ namespace Scarlett.Services.Streaming
 
         /// <summary>
         /// Closes the stream: asks its window to close and, when it is still there after a moment (a page may ask first; Moonlight
-        /// tells the PC), ends its processes. Only Scarlett's own Edge and Moonlight.
+        /// tells the PC), ends its processes. Only Scarlett's own Edge and Moonlight: a PlayStation app is the player's and only asked.
         /// </summary>
         public static Task CloseAsync() => Task.Run(async () =>
         {
@@ -202,17 +272,18 @@ namespace Scarlett.Services.Streaming
             await Closing.WaitAsync();
             try
             {
-                var pids = ProcessIds();
                 _session = null;
+                if (_playStation is { } app) await CloseAsync(app);
+                var pids = OwnIds();
                 if (pids.Count == 0) { await LetGoAsync(); return; }
                 bool asked = GameSession.RequestClose(pids.ToHashSet()) > 0;
                 int waits = _moonlight == null ? 12 : 24;
                 for (int i = 0; i < waits && asked && pids.Count > 0; i++)
                 {
                     await Task.Delay(250);
-                    pids = ProcessIds();
+                    pids = OwnIds();
                 }
-                foreach (var pid in ProcessIds())
+                foreach (var pid in OwnIds())
                 {
                     try { using var process = Process.GetProcessById(pid); process.Kill(); }
                     catch (ArgumentException) { } // gone already

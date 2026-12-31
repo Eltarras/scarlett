@@ -158,6 +158,18 @@ namespace Scarlett.Services
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>
         ControllerAsAppKeys,
+        /// <summary>
+        /// Library → All games ends with a tile for Ubisoft Connect, the EA app and Battle.net that opens the launcher
+        /// (Library.LauncherGames.WithTile), and Settings → Accounts says they need no sign-in. Off, neither is there. Their
+        /// installed games are listed on both channels.
+        /// </summary>
+        LauncherTiles,
+        /// <summary>
+        /// The PlayStation's tile in Library → All games, which opens the player's own PS Remote Play or chiaki-ng
+        /// (Streaming.PlayStationRemote), and its row in Settings → Library → Streaming. Off, neither is there and the apps
+        /// aren't looked for; the switch and the app picked are kept.
+        /// </summary>
+        PlayStationTile,
     }
 
     internal static partial class ExperimentalFeatures

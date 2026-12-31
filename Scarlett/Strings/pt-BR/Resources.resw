@@ -13147,6 +13147,22 @@ Menu · M    Exibir · V</value>
     <value>{0} não está instalado</value>
     <comment>BattleNetClient.cs — why a game could not be started or uninstalled. {0} the launcher (Battle.net)</comment>
   </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Mais em {0}</value>
+    <comment>LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Abrindo {0}…</value>
+    <comment>LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher</comment>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>EA, Ubisoft e Battle.net não precisam de login aqui</value>
+    <comment>AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers</comment>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>Os jogos que você instala por eles aparecem na biblioteca.</value>
+    <comment>AccountsSettingsRows.cs — under that line. "them": EA, Ubisoft and Battle.net's launchers</comment>
+  </data>
   <data name="BattleNetGameNotFrozen" xml:space="preserve">
     <value>É um jogo do Battle.net: congelá-lo pode desconectar você ou parecer trapaça</value>
     <comment>QuickResume.cs — why a game can't be suspended; also used inside BehindScarlettFreezeBlocked0, so no full stop</comment>
@@ -14083,5 +14099,73 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
   <data name="0ClosedToMakeRoom" xml:space="preserve">
     <value>{0} foi fechado para liberar memória</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
+  </data>
+  <data name="PlayStation" xml:space="preserve">
+    <value>PlayStation</value>
+    <comment>EndTiles.cs — the tile at the end of Library → All games that opens the player's PlayStation remote play app. The brand's name, the same in every language</comment>
+  </data>
+  <data name="RemotePlay" xml:space="preserve">
+    <value>Jogo remoto</value>
+    <comment>EndTiles.cs — the small mark on the PlayStation tile, under its name: playing on the console from this device</comment>
+  </data>
+  <data name="WhichPlayStationApp" xml:space="preserve">
+    <value>Qual app você quer usar?</value>
+    <comment>LibrarySurface.Streaming.cs — asked once when the PlayStation tile is pressed and both apps are installed (PS Remote Play and chiaki-ng)</comment>
+  </data>
+  <data name="PlayStationRemotePlay" xml:space="preserve">
+    <value>Jogo remoto do PlayStation</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — Settings → Library → Streaming: the row for the PlayStation tile, and its page's name</comment>
+  </data>
+  <data name="PlayStationRemotePlayDescription" xml:space="preserve">
+    <value>Mostra seu PS5 ou PS4 na Biblioteca. Um app neste dispositivo faz o streaming; você entra na conta nele, não no Scarlett.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PlayStation remote play</comment>
+  </data>
+  <data name="PsRemotePlayNeedsItsController" xml:space="preserve">
+    <value>O PS Remote Play precisa de um DualSense ou DualShock 4. Os controles integrados não funcionam nele.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — what Sony's app needs. PS Remote Play, DualSense and DualShock 4 are names; "built-in controls": the handheld's own</comment>
+  </data>
+  <data name="NotMadeOrApprovedBySony" xml:space="preserve">
+    <value>Não é feito nem aprovado pela Sony</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — about chiaki-ng, always beside its name</comment>
+  </data>
+  <data name="PlayStationNeedsAnApp" xml:space="preserve">
+    <value>Precisa do PS Remote Play ou do chiaki-ng neste dispositivo</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — neither app is installed. PS Remote Play and chiaki-ng are the apps' names</comment>
+  </data>
+  <data name="PlayStationAsksWhichApp" xml:space="preserve">
+    <value>Há dois apps instalados. O Scarlett pergunta qual usar na primeira vez.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — both apps are installed and none was picked yet</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibrary" xml:space="preserve">
+    <value>Mostrar o PlayStation na Biblioteca</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the switch on that page</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibraryDescription" xml:space="preserve">
+    <value>Um bloco no fim de Todos os jogos, enquanto um destes apps estiver instalado. Ele abre o app.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
+  </data>
+  <data name="PsRemotePlayDescription" xml:space="preserve">
+    <value>O app da própria Sony. Os controles integrados não funcionam nele. Entre na conta uma vez e escolha seu console nele.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Precisa de um DualSense ou DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
+  </data>
+  <data name="ChiakiDescription" xml:space="preserve">
+    <value>Um app gratuito feito por voluntários. Os controles integrados funcionam nele. Conecte-o ao seu console uma vez, no próprio app.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under chiaki-ng, the second of the two apps. "it": chiaki-ng; pairing is done in that app</comment>
+  </data>
+  <data name="OpensItsDownloadPage" xml:space="preserve">
+    <value>Abre a página de download no navegador</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under one of the two apps while it isn't installed: what A does</comment>
+  </data>
+  <data name="PlayStationButtonInChiaki" xml:space="preserve">
+    <value>Botão PS no chiaki-ng</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — a line of help on that page. The PS button: the round one on a PlayStation controller</comment>
+  </data>
+  <data name="PlayStationButtonInChiakiDescription" xml:space="preserve">
+    <value>É a tecla Esc. Para tê-la neste dispositivo, coloque Esc em um botão traseiro em Configurações → Controle.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under it. Esc: the keyboard key, which chiaki-ng takes as the PS button. Settings → Controller: as those are named in Scarlett</comment>
   </data>
 </root>

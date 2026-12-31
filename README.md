@@ -41,7 +41,9 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
   It also lists the games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher, and starts them
-  through their launcher. Each has a switch under **Settings → Library**.
+  through their launcher. Each has a switch under **Settings → Library**. On the Experimental channel, **All games** also
+  ends with a tile that opens Ubisoft Connect, the EA app or Battle.net, for the games you own there but haven't
+  installed.
   A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
   **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
@@ -401,6 +403,10 @@ From 0.2.9, the Experimental channel adds:
 - quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
   (after 0.2.9; not tried on a handheld yet)
 - playing the games on your gaming PC, from a game's page (after 0.2.9.3; not tried on a device yet)
+- a PlayStation tile in All games that opens PS Remote Play or chiaki-ng, whichever is installed (after 0.2.9.3; not tried
+  with the real apps or a console yet)
+- a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after
+  0.2.9.3; not tried with the real launchers yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it

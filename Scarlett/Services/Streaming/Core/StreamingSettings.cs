@@ -13,6 +13,10 @@ namespace Scarlett.Services.Streaming
         public bool XboxCloud { get; set; } = true;
         /// <summary>Remote play from the player's own Xbox. On unless turned off.</summary>
         public bool XboxConsoles { get; set; } = true;
+        /// <summary>The PlayStation's tile in the Library, while a remote play app is installed. On unless turned off.</summary>
+        public bool PlayStation { get; set; } = true;
+        /// <summary>The app that tile opens (<see cref="PlayStationApp.Id"/>), once the player picked one.</summary>
+        public string? PlayStationApp { get; set; }
         /// <summary>The PCs the player paired with (Scarlett Host). A new list for every change: other threads read it.</summary>
         public List<PairedHost> Hosts { get; set; } = new();
         /// <summary>What this device calls itself to those PCs: a random ID, made as the first one is paired.</summary>

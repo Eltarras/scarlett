@@ -294,7 +294,7 @@ namespace Scarlett.Tests
             Assert.Contains("if (StreamSession.IsStream(g)) return StreamSession.ProcessIds();", Source("Services", "Power", "PowerService.cs"));
             Assert.Contains("StreamSession.Owns((int)pid, path)", Source("Services", "LaunchMonitor.cs"));
             var session = Source("Services", "Streaming", "StreamSession.cs");
-            var ids = session[session.IndexOf("public static List<int> ProcessIds()", StringComparison.Ordinal)..];
+            var ids = session[session.IndexOf("private static List<int> OwnIds()", StringComparison.Ordinal)..];
             ids = ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)];
             Assert.Contains("if (OwnEdge(process.Id)) ids.Add", ids);
             Assert.Contains("if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add", ids);

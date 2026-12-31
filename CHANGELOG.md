@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: open your PlayStation from the Library.** With Sony's PS Remote Play or chiaki-ng installed, **All games**
+  ends with a **PlayStation** tile that opens the app full screen. It isn't paused when you open Scarlett's menu, you can close
+  it from Quick access, and you're back at Home once it closes. With both apps installed, Scarlett asks once which to use.
+  **Settings → Library → Streaming → PlayStation remote play** turns the tile off, changes the app, says what each one needs and
+  opens the download page of one you don't have. PS Remote Play needs a DualSense or DualShock 4; chiaki-ng also works with the
+  built-in controls, and isn't made or approved by Sony. You pair the console and sign in inside the app: Scarlett only keeps
+  the switch and which app you picked. Not tried with the real apps or a console yet.
 - **Experimental: play the games on your gaming PC from Scarlett.** When a game is installed on your PC, its page has a
   **Stream** button, and **Play on…** lists the PC beside your console and the cloud. The PC runs Scarlett Host, a small
   free program. **Settings → Library → Streaming → Pair with a PC** finds it; type the six-digit PIN the PC shows.
@@ -13,6 +20,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **Experimental: open Ubisoft Connect, the EA app and Battle.net from the Library.** Scarlett lists the games you installed
+  with them, but can't list the ones you own and haven't installed. **All games** now ends with a tile for each of these
+  launchers, such as **More in Ubisoft Connect**, which opens the launcher: the EA app at your library, the other two as from
+  the Start menu. A game you install there is in the Library when you come back. A tile only shows while its launcher is
+  installed and switched on under **Settings → Library**. **Settings → Accounts** now also says that these three need no
+  sign-in in Scarlett. Not tried with the real launchers yet. Suggested by Vespira on Discord.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
@@ -35,6 +48,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **PS Remote Play keeps running while Scarlett is open.** If you add Sony's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the console. **When Scarlett is open** in its **≡ Options** still changes that, and a choice
+  you made there stays. Not tried with the real app or a console yet.
 
 ## 0.3.0 (2026-12-31)
 

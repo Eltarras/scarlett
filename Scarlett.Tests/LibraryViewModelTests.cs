@@ -36,8 +36,12 @@ namespace Scarlett.Tests
             public readonly List<LibrarySort> Picked = new();
             /// <summary>Emulated shows its games by system (Settings → Library).</summary>
             public bool BySystem;
+            /// <summary>The launchers that are installed and on (LauncherGames.Tiles).</summary>
+            public readonly List<GameSource> Launchers = new();
             /// <summary>All games ends with the Xbox remote play tile, and the games that are only on the player's Xbox.</summary>
             public bool RemotePlay;
+            /// <summary>There is an app to open for the PlayStation (PlayStationRemote.TileShows).</summary>
+            public bool PlayStation;
             public readonly List<Services.Streaming.ConsoleGame> OnConsoles = new();
             public readonly LibraryViewModel Model;
 
@@ -45,12 +49,13 @@ namespace Scarlett.Tests
             {
                 // The built-ins as the app registers them; a collection's name is its resource key here.
                 LibraryCollections.Register(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned, OnConsoles), () => Apps,
-                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key, remotePlay: () => RemotePlay);
+                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key, endTiles: () => EndTiles.Shown(Launchers, RemotePlay, PlayStation));
                 Model = new LibraryViewModel(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned, OnConsoles), () => Hidden,
                     () => Achievements, () => Updates, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
                     isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"), sort, picked => Picked.Add(picked),
-                    () => BySystem, () => Opened.Add("system"), () => Opened.Add("remote play"));
+                    () => BySystem, () => Opened.Add("system"),
+                    tile => Opened.Add(tile == EndTiles.RemotePlay ? "remote play" : tile == EndTiles.PlayStation ? "playstation" : "launcher:" + tile.Store));
             }
 
             /// <summary>Lays the rail out and picks an entry by its ID.</summary>
@@ -106,7 +111,7 @@ namespace Scarlett.Tests
             Assert.Equal("add:game", LibraryViewModel.AddGameTag);
             Assert.Equal("add:app", LibraryViewModel.AddAppTag);
             Assert.Equal("add:emulated", LibraryViewModel.AddEmulatedTag);
-            Assert.Equal("remoteplay:xbox", LibraryViewModel.RemotePlayTag);
+            Assert.Equal(new[] { "launcher:ubisoft", "launcher:ea", "launcher:battlenet", "remoteplay:xbox", "remoteplay:playstation" }, EndTiles.All.Select(tile => tile.Tag));
         }
 
         // ── The player's Xbox (Experimental) ────────────────────────────
@@ -124,11 +129,11 @@ namespace Scarlett.Tests
         {
             var h = WithAnXbox();
             h.Show(LibraryViewModel.AllGames);
-            Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Echo", "Delta", LibraryViewModel.RemotePlayTag, LibraryViewModel.AddGameTag }, h.Tiles());
+            Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Echo", "Delta", EndTiles.RemotePlay.Tag, LibraryViewModel.AddGameTag }, h.Tiles());
             Assert.Equal(5, h.Model.List().Count); // the tile isn't a game
             Assert.Equal(5, h.Model.Count(LibraryViewModel.AllGames));
 
-            Assert.True(h.Model.Run(LibraryViewModel.Open, LibraryViewModel.RemotePlayTag));
+            Assert.True(h.Model.Run(LibraryViewModel.Open, EndTiles.RemotePlay.Tag));
             Assert.True(h.Model.Run(LibraryViewModel.Open, h.Model.List().Tiles[3]));
             Assert.Equal(new[] { "remote play", "entry:Echo" }, h.Opened);
         }
@@ -149,7 +154,7 @@ namespace Scarlett.Tests
             h.Show(LibraryViewModel.AllGames);
             Assert.Contains(GameSource.Xbox, h.Model.Stores());
             h.Model.Run(LibraryViewModel.FilterStore, GameSource.Xbox);
-            Assert.Equal(new[] { "Echo", LibraryViewModel.RemotePlayTag }, h.Tiles());
+            Assert.Equal(new[] { "Echo", EndTiles.RemotePlay.Tag }, h.Tiles());
             h.Model.Run(LibraryViewModel.FilterStore, GameSource.Steam);
             Assert.Equal(new[] { "Alpha" }, h.Tiles());
             h.Model.Run(LibraryViewModel.FilterStore, null);
@@ -294,6 +299,133 @@ namespace Scarlett.Tests
             h.Model.Run(LibraryViewModel.FilterStore, null);
             Assert.Null(h.Model.StoreFilter);
             Assert.Equal(5, h.Tiles().Length);
+        }
+
+        /// <summary>A library with two launchers installed, and an installed Ubisoft Connect game (Echo, played last).</summary>
+        private static Harness WithLaunchers()
+        {
+            var h = Library();
+            h.Games.Add(Game("Echo", GameSource.Ubisoft, lastPlayed: 40));
+            h.Launchers.AddRange(new[] { GameSource.Ubisoft, GameSource.BattleNet });
+            return h;
+        }
+
+        [Fact]
+        public void AllGamesEndsWithTheLaunchersThatHaveMoreWhateverTheSort()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            foreach (var sort in LibraryViewModel.Sorts)
+            {
+                h.Model.Run(LibraryViewModel.SortBy, sort);
+                Assert.Equal(new[] { "launcher:ubisoft", "launcher:battlenet", "add:game" }, h.Tiles()[^3..]);
+                Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo" }, h.Tiles()[..^3].Order());
+            }
+            // They aren't games: neither the list's count nor the rail's has them.
+            Assert.Equal(5, h.Model.List().Count);
+            Assert.Equal(5, h.Model.Count(LibraryViewModel.AllGames));
+        }
+
+        [Fact]
+        public void TheLaunchersAndTheXboxAreOneRowBeforeAdd()
+        {
+            var h = WithLaunchers();
+            h.RemotePlay = true;
+            h.Show(LibraryViewModel.AllGames);
+            Assert.Equal(new[] { "launcher:ubisoft", "launcher:battlenet", "remoteplay:xbox", "add:game" }, h.Tiles()[^4..]);
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Ubisoft);
+            Assert.Equal(new[] { "Echo", "launcher:ubisoft" }, h.Tiles());
+        }
+
+        [Fact]
+        public void ThePlayStationIsTheLastOfThemWhateverElseShows()
+        {
+            var h = WithLaunchers();
+            h.PlayStation = true;
+            h.Show(LibraryViewModel.AllGames);
+            Assert.Equal(new[] { "launcher:ubisoft", "launcher:battlenet", "remoteplay:playstation", "add:game" }, h.Tiles()[^4..]);
+            h.RemotePlay = true;
+            Assert.Equal(new[] { "remoteplay:xbox", "remoteplay:playstation", "add:game" }, h.Tiles()[^3..]);
+            Assert.Equal(5, h.Model.List().Count); // it isn't a game
+            Assert.Equal(5, h.Model.Count(LibraryViewModel.AllGames));
+
+            Assert.True(h.Model.Run(LibraryViewModel.Open, EndTiles.PlayStation.Tag));
+            Assert.Equal(new[] { "playstation" }, h.Opened);
+        }
+
+        [Fact]
+        public void ThePlayStationIsOfNoStoreAndOnlyInAllGames()
+        {
+            var h = Library();
+            h.PlayStation = true;
+            h.Show(LibraryViewModel.AllGames);
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Steam);
+            Assert.Equal(new[] { "Alpha" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.FilterStore, null);
+            h.Model.Run(LibraryViewModel.Search, "play");
+            Assert.Empty(h.Tiles());
+            h.Model.Run(LibraryViewModel.Search, "");
+            Assert.Contains(EndTiles.PlayStation.Tag, h.Tiles());
+            h.Show(LibraryViewModel.Installed);
+            Assert.DoesNotContain(EndTiles.PlayStation.Tag, h.Tiles());
+        }
+
+        [Fact]
+        public void AnEndTileIsNamedByItsTextAndWhatItOpens()
+        {
+            static string Text(string key) => key == "MoreIn0" ? "More in {0}" : key;
+            Assert.Equal(new[] { "More in Ubisoft Connect", "More in EA app", "More in Battle.net", "XboxRemotePlay", "PlayStation" }, EndTiles.All.Select(tile => tile.Title(Text)));
+        }
+
+        [Fact]
+        public void OnlyAllGamesHasTheLaunchers()
+        {
+            var h = WithLaunchers();
+            h.Model.LayOut();
+            foreach (var id in h.Model.Sections.Where(id => id != LibraryViewModel.AllGames))
+            {
+                h.Show(id);
+                Assert.DoesNotContain(h.Tiles(), tile => tile.StartsWith("launcher:"));
+            }
+        }
+
+        [Fact]
+        public void ASearchDropsTheLaunchers()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            h.Model.Run(LibraryViewModel.Search, "ech");
+            Assert.Equal(new[] { "Echo" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.Search, "ubisoft");
+            Assert.Empty(h.Tiles());
+        }
+
+        [Fact]
+        public void TheStoreFilterKeepsOnlyThatLaunchersTile()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Ubisoft);
+            Assert.Equal(new[] { "Echo", "launcher:ubisoft" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Steam);
+            Assert.Equal(new[] { "Alpha" }, h.Tiles());
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Manual);
+            Assert.Equal(new[] { "Charlie", "add:game" }, h.Tiles());
+        }
+
+        [Fact]
+        public void ALaunchersTileOpensItAndKeepsItsPlace()
+        {
+            var h = WithLaunchers();
+            h.Show(LibraryViewModel.AllGames);
+            foreach (var tile in h.Model.List().Tiles.Where(tile => EndTiles.Of(tile.Tag) != null))
+            {
+                Assert.True(h.Model.Run(LibraryViewModel.Open, tile));
+                Assert.Equal(tile.Tag, h.Model.List().Find(LibraryViewModel.TileKey(tile.Tag))?.Tag);
+            }
+            Assert.Equal(new[] { "launcher:Ubisoft", "launcher:BattleNet" }, h.Opened);
+            Assert.False(h.Model.Run(LibraryViewModel.Open, "launcher:steam"));
+            Assert.Null(EndTiles.Of(LibraryViewModel.AddGameTag));
         }
 
         [Fact]
