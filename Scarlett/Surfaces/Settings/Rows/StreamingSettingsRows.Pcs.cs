@@ -36,6 +36,7 @@ namespace Scarlett.Surfaces
         private static string? PcNote(PairedHost pc) =>
             StreamRoutes.Pcs.StateOf(pc) == HostState.NotPaired && StreamRoutes.Pcs.Looked(pc.Id) ? L10n.Format("PairWith0Again", pc.Name)
             : StreamRoutes.Pcs.InfoOf(pc.Id) is not { } info ? null
+            : HostRelease.IsTooOld(info.Version) ? L10n.Format("UpdateScarlettHostOn0", pc.Name)
             : !info.EngineReady ? L10n.Format("Pc0NotSetUp", pc.Name)
             : !info.ControllerReady ? L10n.Format("Pc0HasNoControllerDriver", pc.Name) : null;
 
@@ -90,7 +91,10 @@ namespace Scarlett.Surfaces
                 }).ToList();
                 if (rows.Count == 0) rows.Add(PadRow.Section(L10n.Get("NoPcsFound")));
                 rows.Add(new PadRow { Label = L10n.Get("SearchAgain"), Glyph = "\uE72C", Detail = L10n.Get("PairWithAPcHelp"), Invoke = Look });
-                panel.List.SetRows(rows, found.Count == 0 ? 1 : 0);
+                bool hostToGet = HostRelease.Known != null;
+                if (hostToGet) rows.Add(GetHostRow());
+                // With none found, the way to get Scarlett Host is what the page shows.
+                panel.List.SetRows(rows, found.Count > 0 ? 0 : hostToGet ? rows.Count - 1 : 1);
             }
         }
 

@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: get Scarlett Host from Scarlett.** If Scarlett is also on your gaming PC, **Settings → Library →
+  Streaming → Set up this PC for streaming** downloads Scarlett Host there and opens it. Scarlett opens the file only when it
+  is exactly the released one and has Scarlett's signature. You set it up in its own window, where Windows asks for your
+  approval. The same page opens it later, and offers a newer version when there is one; nothing is updated by itself. On a
+  handheld, **Pair with a PC** shows the address to open on the PC, with a code to scan. On the Experimental channel only.
 - **Experimental: play the games on your gaming PC from Scarlett.** When a game is installed on your PC, its page has a
   **Stream** button, and **Play on…** lists the PC beside your console and the cloud. The PC runs Scarlett Host, a small
   free program. **Settings → Library → Streaming → Pair with a PC** finds it; type the six-digit PIN the PC shows.

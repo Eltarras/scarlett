@@ -98,6 +98,21 @@ namespace Scarlett.Services
         internal static string? DiscordApplication { get; private set; }
 
         private static FileSystemWatcher? _themeWatcher;
+
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-host in LocalState stands in for Scarlett Host's release
+        /// (HostRelease.Known), to try its download from a server of one's own: the version, the address, the SHA-256 and
+        /// the size in bytes, separated by spaces. The signature still has to be Scarlett's. Read at start.
+        /// </summary>
+        private static void LoadHost()
+        {
+            string file = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-host");
+            if (!File.Exists(file)) return;
+            var words = File.ReadAllText(file).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var there = new Streaming.HostFile(words[1], words[2], long.Parse(words[3], System.Globalization.CultureInfo.InvariantCulture));
+            Streaming.HostRelease.Known = new Streaming.HostRelease(words[0], there, there);
+            DebugLogger.Log($"[Dev] Scarlett Host {words[0]} is offered from {words[1]}");
+        }
 #endif
 
         /// <summary>Called first thing at startup, before anything asks which device this is.</summary>
@@ -105,6 +120,8 @@ namespace Scarlett.Services
         {
             LoadTheme();
 #if DEBUG
+            try { LoadHost(); }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] Scarlett Host's stand-in not loaded: {ex.Message}"); }
             try
             {
                 string network = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-network");
