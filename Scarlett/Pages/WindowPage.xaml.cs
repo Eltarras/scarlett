@@ -214,7 +214,7 @@ namespace Scarlett.Pages
             string from = string.Join(", ", entry.Owned.Select(o => UnifiedStore.StoreName(o.Source)).Distinct());
             return new WindowGame
             {
-                Key = entry.Key, Name = entry.Name, Store = from, Played = "", Last = L10n.Get("NotInstalled"), Opacity = 0.6, Tag = entry,
+                Key = entry.Key, Name = entry.Name, Store = from, Played = "", Last = L10n.Get(entry.Owned.Any(EpicHandovers.EpicInstalls) ? "DownloadBadgeInstalling" : "NotInstalled"), Opacity = 0.6, Tag = entry,
                 Art = () => ArtworkService.StoreArtAsync(owned.CoverUrl, entry.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover"),
                 Line = new WindowLine(entry.Name, from, 0, 0, false),
             };
