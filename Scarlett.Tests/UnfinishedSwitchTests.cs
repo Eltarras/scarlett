@@ -33,6 +33,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void LegionSpaceIsOffByScarlettOnlyWithScarlettsHelperStillThere()
+        {
+            var off = new[] { Off("DAService") };
+            Assert.True(UnfinishedSwitch.LegionSpaceSwitchedOff(off, helperLeft: true, running: false));
+            // Turned off by hand or by another app: nobody's switch to finish.
+            Assert.False(UnfinishedSwitch.LegionSpaceSwitchedOff(off, helperLeft: false, running: false));
+            // Opened by hand while its service is off.
+            Assert.False(UnfinishedSwitch.LegionSpaceSwitchedOff(off, helperLeft: true, running: true));
+            Assert.False(UnfinishedSwitch.LegionSpaceSwitchedOff(new[] { off[0] with { Disabled = false } }, helperLeft: true, running: false));
+            Assert.False(UnfinishedSwitch.LegionSpaceSwitchedOff(new[] { off[0] with { Installed = false } }, helperLeft: true, running: false));
+        }
+
+        [Fact]
         public void NothingInControlOnlyWhenTheSettingStillSaysArmouryCrate()
         {
             Assert.True(UnfinishedSwitch.NothingInControl(scarlettControl: false, oemSwitchedOff: true));

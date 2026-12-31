@@ -69,8 +69,7 @@ namespace Scarlett.Controls
                 HorizontalAlignment = side == PanelSide.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
             }
 
-            _eyebrow.Text = eyebrow;
-            if (string.IsNullOrEmpty(eyebrow)) _eyebrow.Visibility = Visibility.Collapsed;
+            Eyebrow = eyebrow;
             _title.Text = title;
             _head.Children.Add(_eyebrow);
             _head.Children.Add(_title);
@@ -85,6 +84,16 @@ namespace Scarlett.Controls
         }
 
         public string Title { get => _title.Text; set => _title.Text = value; }
+        /// <summary>The small line over the title.</summary>
+        public string Eyebrow
+        {
+            get => _eyebrow.Text;
+            set
+            {
+                _eyebrow.Text = value;
+                _eyebrow.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
 
         public UIElement? Extra { get => _extra.Content as UIElement; set => _extra.Content = value; }
         public FrameworkElement? Body { get; private set; }

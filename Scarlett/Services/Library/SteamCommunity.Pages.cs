@@ -15,15 +15,59 @@ namespace Scarlett.Services.Library
             public bool Online => Status != "Offline";
         }
 
-        /// <summary>The games in a GetOwnedGames answer, or null when it has no list (which isn't the same as owning none).</summary>
-        internal static List<(string AppId, string Name)>? ParseOwnedGames(string json)
+        /// <summary>
+        /// The games in a GetOwnedGames answer, or null when it has no list (which isn't the same as owning none). One Steam
+        /// gives no name for, as some it no longer sells, is owned all the same: its name is "".
+        /// </summary>
+        /// <param name="whole">As many games came as Steam says there are.</param>
+        internal static List<(string AppId, string Name)>? ParseOwnedGames(string json, out bool whole)
         {
+            whole = false;
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("games", out var games)) return null;
             var list = new List<(string, string)>();
             foreach (var g in games.EnumerateArray())
-                if (g.TryGetProperty("appid", out var id) && g.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
-                    list.Add((id.GetInt64().ToString(), n));
+                if (g.TryGetProperty("appid", out var id))
+                    list.Add((id.GetInt64().ToString(), g.TryGetProperty("name", out var name) ? name.GetString() ?? "" : ""));
+            whole = response.TryGetProperty("game_count", out var count) && count.TryGetInt64(out long said) && list.Count >= said;
+            return list;
+        }
+
+        /// <summary>
+        /// The Steam Family in a GetFamilyGroupForUser answer: its id, or "" when the account is in none. Null when the
+        /// answer says neither, which isn't the same as being in no family.
+        /// </summary>
+        internal static string? ParseFamilyGroup(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("response", out var response)) return null;
+            if (response.TryGetProperty("is_not_member_of_any_group", out var none) && none.ValueKind == JsonValueKind.True) return "";
+            // A 64-bit number, which Steam writes as text.
+            if (!response.TryGetProperty("family_groupid", out var id)) return null;
+            var text = id.ValueKind == JsonValueKind.String ? id.GetString() : id.GetRawText();
+            return ulong.TryParse(text, out ulong group) && group != 0 ? text : null;
+        }
+
+        /// <summary>
+        /// The games in a GetSharedLibraryApps answer that others share with the account, or null when it isn't an answer.
+        /// Steam gives a reason with each one that isn't shared (free, private, or left out by its publisher), a type (1 is
+        /// a game) and its owners: one the account owns too is its own.
+        /// </summary>
+        internal static List<(string AppId, string Name)>? ParseFamilyGames(string json, string userId)
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("response", out var response)) return null;
+            // Steam leaves an empty list out: whose library it is says that this is one.
+            if (!response.TryGetProperty("apps", out var apps)) return response.TryGetProperty("owner_steamid", out _) ? new() : null;
+            bool Own(JsonElement app) => app.TryGetProperty("owner_steamids", out var owners) && owners.ValueKind == JsonValueKind.Array
+                && owners.EnumerateArray().Any(o => (o.ValueKind == JsonValueKind.String ? o.GetString() : o.GetRawText()) == userId);
+            static long Number(JsonElement app, string name, long missing) =>
+                app.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long n) ? n : missing;
+            var list = new List<(string, string)>();
+            foreach (var app in apps.EnumerateArray())
+                if (Number(app, "appid", 0) is > 0 and var id && Number(app, "exclude_reason", 0) == 0 && Number(app, "app_type", 1) == 1 && !Own(app)
+                    && app.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
+                    list.Add((id.ToString(), n));
             return list;
         }
 

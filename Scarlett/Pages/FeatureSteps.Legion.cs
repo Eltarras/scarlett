@@ -119,7 +119,8 @@ namespace Scarlett.Pages
             }
             else
             {
-                page = Heading(L10n.Get("LegionControlTitle"), L10n.Get(LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
+                page = Heading(L10n.Get("LegionControlTitle"), PowerService.OemInControlText(
+                    LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerLevels"), L10n.Get("LegionControlLevelsDescription")));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlFan"), L10n.Get("LegionControlFanDescription")));
             }

@@ -104,9 +104,9 @@ namespace Scarlett.Services.Sleep
                 Restart(now);
                 return;
             }
-            if (SleepCoordinator.Active || _screenOff || Drivers.DriverUpdates.Installing)
+            if (SleepCoordinator.Active || _screenOff || Drivers.DriverUpdates.Installing || WindowsUpdates.WindowsUpdateService.Installing)
             {
-                // A sleep flow runs, the screen is off, or a driver installs in the background: nothing to count, and the
+                // A sleep flow runs, the screen is off, or a driver or Windows update installs in the background: nothing to count, and the
                 // idle time starts from when it's over.
                 Restart(now);
                 return;
@@ -226,13 +226,16 @@ namespace Scarlett.Services.Sleep
         private static bool _stateFailed;
 
         /// <summary>Anyone asks Windows to keep the display on (ES_DISPLAY_REQUIRED in the system's execution state).</summary>
-        private static bool DisplayRequired()
+        private static bool DisplayRequired() => ExecutionState() is uint state && (state & 0x2 /* ES_DISPLAY_REQUIRED */) != 0;
+
+        /// <summary>What programs and drivers ask of Windows together (ES_SYSTEM_REQUIRED 1, ES_DISPLAY_REQUIRED 2); null when it can't be read. Any thread.</summary>
+        internal static uint? ExecutionState()
         {
-            if (_stateFailed) return false;
+            if (_stateFailed) return null;
             try
             {
                 int status = CallNtPowerInformation(16 /* SystemExecutionState */, IntPtr.Zero, 0, out uint state, sizeof(uint));
-                if (status == 0) return (state & 0x2 /* ES_DISPLAY_REQUIRED */) != 0;
+                if (status == 0) return state;
                 _stateFailed = true;
                 DebugLogger.Log($"[Sleep] idle sleep: the system's execution state can't be read ({status:X}); only input counts");
             }
@@ -241,7 +244,7 @@ namespace Scarlett.Services.Sleep
                 _stateFailed = true;
                 DebugLogger.Log($"[Sleep] idle sleep: the system's execution state can't be read ({ex.Message}); only input counts");
             }
-            return false;
+            return null;
         }
 
         /// <summary>

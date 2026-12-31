@@ -34,6 +34,9 @@ namespace Scarlett.Services.Power
             if (!on) End("turned off");
         }
 
+        /// <summary>A start runs with it now.</summary>
+        internal static bool Active => _game != null;
+
         /// <summary>Play was pressed. The limit follows with the tick after this.</summary>
         internal static void Begin(Game g)
         {

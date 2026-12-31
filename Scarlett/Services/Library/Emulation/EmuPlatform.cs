@@ -155,6 +155,9 @@ namespace Scarlett.Services.Library
         public static readonly EmuPlatform Other = new("other", "Emulated", "cart",
             None, None, null, None, None);
 
+        /// <summary>Every system by name, as a list to pick from has them, with <see cref="Other"/> at the end.</summary>
+        public static List<EmuPlatform> ByName() => All.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).Append(Other).ToList();
+
         private static readonly Dictionary<string, EmuPlatform> ById = Index(p => new[] { p.Id });
         private static readonly Dictionary<string, EmuPlatform> ByFolder = Index(p => p.Folders.Prepend(p.Id));
         private static readonly Dictionary<string, EmuPlatform> ByLibretro = Index(p => p.Libretro == null ? None : new[] { p.Libretro });

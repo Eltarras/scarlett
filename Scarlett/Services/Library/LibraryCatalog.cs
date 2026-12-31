@@ -17,6 +17,8 @@ namespace Scarlett.Services.Library
         public List<Game> Games { get; } = new();
         public List<StoreItem> Owned { get; } = new();
         public bool Installed => Games.Count > 0;
+        /// <summary>Not installed, and only there because someone in your Steam Family shares it.</summary>
+        public bool FamilyOnly => !Installed && Owned.Count > 0 && Owned.All(o => o.FamilyShared);
         /// <summary>An emulated game (a ROM): its own entry, never grouped with store copies.</summary>
         public bool Emulated => Games.Count > 0 && Games.All(g => g.Source == GameSource.Emulated);
         /// <summary>The copy played last; on a tie, the first of them.</summary>
@@ -111,7 +113,8 @@ namespace Scarlett.Services.Library
 
             foreach (var (source, items) in owned)
             {
-                foreach (var item in items)
+                // Your own copy of a title counts before one your Steam Family shares, also when another store has it.
+                foreach (var item in items.OrderBy(i => i.FamilyShared))
                 {
                     var key = TitleKey(item.Title);
                     // A hidden title also stays out of the owned list across stores.
@@ -120,12 +123,23 @@ namespace Scarlett.Services.Library
                     var entry = GetOrAdd(item.Title, key);
                     entry.PlayedByStore = Math.Max(entry.PlayedByStore, item.LastPlayed);
                     bool installedHere = entry.Games.Any(g => g.Source == source && g.SourceId == item.Id);
-                    if (!installedHere && !entry.Owned.Any(o => o.Source == source)) entry.Owned.Add(item);
+                    if (!installedHere && !entry.Owned.Any(o => o.Source == source))
+                    {
+                        int shared = item.FamilyShared ? -1 : entry.Owned.FindIndex(o => o.FamilyShared);
+                        entry.Owned.Insert(shared < 0 ? entry.Owned.Count : shared, item);
+                    }
                 }
             }
 
             return entries.Values.ToList();
         }
+
+        /// <summary>
+        /// The stores' games without those that are only there because someone in the Steam Family shares them. An installed
+        /// one isn't touched: it is a game of this PC, not of these lists.
+        /// </summary>
+        public static Dictionary<GameSource, List<StoreItem>> WithoutFamily(IReadOnlyDictionary<GameSource, List<StoreItem>> owned) =>
+            owned.ToDictionary(store => store.Key, store => store.Value.Where(item => !item.FamilyShared).ToList());
 
         /// <summary>
         /// A game was started: played now, in the library's own copy as well as the one it was started from. They can be two
@@ -228,7 +242,7 @@ namespace Scarlett.Services.Library
         }
 
         // "Hades II" and "HADES II™" represent the same Library entry.
-        private static string TitleKey(string title) =>
+        internal static string TitleKey(string title) =>
             new string(title.ToLowerInvariant().Replace("™", "").Replace("®", "").Where(char.IsLetterOrDigit).ToArray());
     }
 }

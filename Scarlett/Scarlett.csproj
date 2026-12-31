@@ -74,9 +74,10 @@
     <EmbeddedResource Include="Themes\scarlett.blades\**\*.json" LogicalName="Scarlett.Themes.scarlett.blades/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <!-- Cartridge and case drawings for emulated games (drawn by scripts\cartridges.py). -->
+  <!-- Cartridge and case drawings for emulated games, and the systems' tiles made from them (drawn by scripts\cartridges.py). -->
   <ItemGroup>
     <Content Include="Assets\Cartridges\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Systems\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The Virtual Display Driver 26.12.3 (MIT), which download mode's screen-off installs (Services\Sleep\PanelOffSetup.cs).

@@ -102,6 +102,8 @@ namespace Scarlett.Services.Library
                 // A launcher's game the player had added by hand already: theirs stays, and the found one waits behind it.
                 var byHand = LauncherGames.AddedByHand(scanned, ManualLibrary.Entries);
                 if (byHand.Count > 0) scanned = scanned.Except(byHand.Values).ToList();
+                var storeGamesByHand = StoreAppKinds.AddedByHand(scanned, ManualLibrary.Entries);
+                if (storeGamesByHand.Count > 0) scanned = scanned.Except(storeGamesByHand).ToList();
                 var all = scanned.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).ToList();
                 GameNames.Apply(all);
                 ApplyLearnedPrograms(all);
@@ -190,6 +192,15 @@ namespace Scarlett.Services.Library
             var game = EmulatedLibrary.AddByHand(name, platform, rom, emulator, command);
             Notify();
             return game;
+        }
+
+        /// <summary>Give an emulated game another system: its cartridge, its place in Emulated by system and where its art is looked for follow.</summary>
+        internal static void SetEmulatedPlatform(Game g, EmuPlatform platform)
+        {
+            if (!EmulatedLibrary.SetPlatform(g.Key, platform)) return;
+            g.Platform = platform.Id; // the game on screen can be a copy of the saved entry
+            ArtworkService.ForgetMisses(g);
+            Notify();
         }
 
         /// <summary>Add emulated games found on this device. Returns how many were new.</summary>
@@ -328,6 +339,12 @@ namespace Scarlett.Services.Library
             {
                 say?.Invoke(L10n.Format("SigningInToSteamAs0", account.Shown));
                 await SteamAccountSwitch.SwitchAsync(account);
+                // The switch takes a while: the player may have cancelled meanwhile.
+                if (wanted?.Invoke() == false)
+                {
+                    DebugLogger.Log($"[Library] {game.Key}: cancelled while Steam was switched to its account; not starting it");
+                    return null;
+                }
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
@@ -342,6 +359,7 @@ namespace Scarlett.Services.Library
             if (viaLegendary)
             {
                 bool asItIs = Updates.GameUpdates.TakePlayAnyway(game); // without looking for a newer version
+                bool offline = Downloads.EpicOffline.Take(game); // without signing in
 #if DEBUG
                 if (Updates.GameUpdates.Pretending && !asItIs)
                 {
@@ -352,10 +370,18 @@ namespace Scarlett.Services.Library
                 // Legendary handles Epic's online sign-in for the game without opening the Epic launcher.
                 if (options != null)
                 {
-                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options, asItIs));
+                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options, asItIs, offline));
                     if (Downloads.LegendaryLaunchCheck.Read(result.Code, result.Output) is { } reason)
                     {
                         DebugLogger.Log($"[Library] Legendary didn't start {game.Key}: {reason}");
+                        // Epic's launcher has Windows ask for permission, which Legendary can't. Its link takes no options.
+                        if (Downloads.LegendaryLaunchCheck.NeedsAdministrator(result.Output) && game.LaunchKind == LaunchKind.Uri)
+                        {
+                            DebugLogger.Log($"[Library] {game.Key} needs administrator rights: starting it through Epic's launcher, without its launch options");
+                            await Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                            Notify();
+                            return null;
+                        }
                         // Only the reasons that have nothing to do with the options have a message of their own.
                         if (reason == Downloads.LegendaryRefusal.Other || game.LaunchKind == LaunchKind.Uri)
                             throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
@@ -365,7 +391,7 @@ namespace Scarlett.Services.Library
                     Notify();
                     return null;
                 }
-                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}{(asItIs ? " --skip-version-check" : "")}").ContinueWith(t =>
+                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}{(asItIs ? " --skip-version-check" : "")}{(offline ? " --offline" : "")}").ContinueWith(t =>
                 {
                     var reason = t.IsCompletedSuccessfully
                         ? Downloads.LegendaryLaunchCheck.Read(t.Result.Code, t.Result.Output) : Downloads.LegendaryRefusal.Other;
@@ -384,7 +410,7 @@ namespace Scarlett.Services.Library
             {
                 case LaunchKind.Uri when options != null && GameLaunchOptions.SteamAppId(game) is uint appId:
                     string steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamLaunchOptionsUnavailable"));
-                    Process.Start(GameLaunchOptions.Steam(Downloads.SteamInstaller.SteamExe(steam), appId, options))?.Dispose();
+                    await ProgramStart.RunAsync(GameLaunchOptions.Steam(Downloads.SteamInstaller.SteamExe(steam), appId, options), App.MainHwnd);
                     break;
                 case LaunchKind.Uri when version != null && GameLaunchOptions.SteamAppId(game) is uint versionOf:
                     string link = SteamVersions.Link(versionOf, version);
@@ -417,8 +443,7 @@ namespace Scarlett.Services.Library
                             DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy"
                                 + (options is { Length: > 0 } saved ? $" (not passing on its saved options: {saved})" : "")
                                 + $": {game.LaunchTarget}");
-                            Process.Start(new ProcessStartInfo(galaxy, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir))
-                                { UseShellExecute = true })?.Dispose();
+                            await ProgramStart.RunAsync(new ProcessStartInfo(galaxy, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir)), App.MainHwnd);
                             break;
                         }
                         DebugLogger.Log(galaxy == null
@@ -427,11 +452,7 @@ namespace Scarlett.Services.Library
                             ? $"[Library] launch {game.Key}: not installed through GOG Galaxy or GOG's installer; starting directly"
                             : $"[Library] launch {game.Key}: GOG Galaxy can't pass on this game's launch arguments; starting directly");
                     }
-                    using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))
-                    {
-                        try { started = process?.Id; }
-                        catch (InvalidOperationException) { } // already gone
-                    }
+                    started = await ProgramStart.RunAsync(GameLaunchOptions.Executable(game, options), App.MainHwnd);
                     break;
             }
             Notify();

@@ -86,13 +86,7 @@ namespace Scarlett.Services.Power
         {
             try
             {
-                var states = Services.Select(name =>
-                {
-                    using var sc = new ServiceController(name);
-                    try { return new OemServiceState(name, true, sc.StartType == ServiceStartMode.Disabled, sc.Status == ServiceControllerStatus.Stopped); }
-                    catch (InvalidOperationException) { return new OemServiceState(name, false, false, false); } // not installed
-                }).ToArray();
-                return UnfinishedSwitch.OemSwitchedOff(states);
+                return UnfinishedSwitch.OemSwitchedOff(StatesOf(Services));
             }
             catch (Exception ex)
             {
@@ -100,6 +94,14 @@ namespace Scarlett.Services.Power
                 return false;
             }
         }
+
+        /// <summary>Services as they are now, read without admin rights.</summary>
+        internal static OemServiceState[] StatesOf(string[] services) => services.Select(name =>
+        {
+            using var sc = new ServiceController(name);
+            try { return new OemServiceState(name, true, sc.StartType == ServiceStartMode.Disabled, sc.Status == ServiceControllerStatus.Stopped); }
+            catch (InvalidOperationException) { return new OemServiceState(name, false, false, false); } // not installed
+        }).ToArray();
 
         private const string AppModelRepository = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository";
 

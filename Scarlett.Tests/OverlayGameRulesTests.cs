@@ -36,6 +36,7 @@ public class OverlayGameRulesTests
     [InlineData("vlc.exe", "Qt5QWindowIcon")]
     [InlineData("steamwebhelper.exe", "SDL_app")]
     [InlineData("xboxpcapp.exe", "WinUIDesktopWin32WindowClass")]
+    [InlineData("recomplauncher.exe", "Tauri Window")]
     [InlineData("systemsettings.exe", "ApplicationFrameWindow")]
     [InlineData("lockapp.exe", "Windows.UI.Core.CoreWindow")]
     public void The_desktop_and_apps_do_not_count_even_over_the_whole_screen(string program, string windowClass) =>
