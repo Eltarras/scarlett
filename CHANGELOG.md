@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The log is easier to read on ROG Allys.** Lines that repeat every few seconds and mean nothing new are written once and
+  then only when something changes, so a log you send shows what happened. Thanks to J 0 X and the other players who sent
+  theirs.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
