@@ -29,7 +29,7 @@ namespace Scarlett.Services.Streaming
         /// A PC that others may play from: any that isn't a handheld Scarlett knows. Only with a release to offer, and on the
         /// Experimental channel.
         /// </summary>
-        public static bool Offered => StreamRoutes.On && HostRelease.Known != null && Handheld.Current.Family == HandheldFamily.Generic;
+        public static bool Offered => PcHostStreams.On && HostRelease.Known != null && Handheld.Current.Family == HandheldFamily.Generic;
 
         public static HostRelease? Release => HostRelease.Known;
         public static HostFile? File => HostRelease.Known?.For(RuntimeInformation.OSArchitecture == Architecture.Arm64);
