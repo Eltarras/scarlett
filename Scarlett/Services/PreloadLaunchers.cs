@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Preload game launchers (Settings → Library, Experimental channel): a while after Scarlett starts, and once Home is left
+    /// Preload game launchers (Settings → Library): a while after Scarlett starts, and once Home is left
     /// alone, the launchers games go through are started one at a time without their windows, so the first game doesn't wait
     /// for them. Off until turned on; then every installed one, less those the player takes out. Once each time Scarlett
     /// runs: a launcher the player closes stays closed, and none is ever closed from here. On the charger only for now.
@@ -68,8 +68,6 @@ namespace Scarlett.Services
         private static long _startedAt;
         private static bool _wasInFront;
 
-        internal static bool Offered => ExperimentalFeatures.IsOn(ExperimentalFeature.PreloadLaunchers);
-
         /// <param name="launching">A game is on its way.</param>
         /// <param name="leftAlone">Scarlett is in front and nobody pressed anything for <see cref="PreloadRules.Quiet"/>.</param>
         internal static void Start(DispatcherQueue ui, Func<bool> launching, Func<bool> leftAlone)
@@ -108,7 +106,7 @@ namespace Scarlett.Services
 
         private static void Begin()
         {
-            if (_ui is not { } ui || !Offered || !SettingsStore.Data.PreloadLaunchers) { Stop(); return; }
+            if (_ui is not { } ui || !SettingsStore.Data.PreloadLaunchers) { Stop(); return; }
             _nextAt = Math.Max(_nextAt, Environment.TickCount64 + (long)PreloadRules.First.TotalMilliseconds);
             if (!_powerWatched)
             {
@@ -116,7 +114,7 @@ namespace Scarlett.Services
                 // On battery nothing is looked at: the charger starts it again.
                 Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) => _ui?.TryEnqueue(() =>
                 {
-                    if (Offered && SettingsStore.Data.PreloadLaunchers && PowerService.Source == PowerSource.Plugged) _timer?.Start();
+                    if (SettingsStore.Data.PreloadLaunchers && PowerService.Source == PowerSource.Plugged) _timer?.Start();
                 });
             }
             if (_timer == null)
@@ -150,7 +148,7 @@ namespace Scarlett.Services
         private static async Task NextAsync()
         {
             var d = SettingsStore.Data;
-            if (!Offered || !d.PreloadLaunchers) { Stop(); return; }
+            if (!d.PreloadLaunchers) { Stop(); return; }
             if (Environment.TickCount64 < _nextAt) return;
             var left = PreloadRules.Chosen(Known.Where(l => !Done.Contains(l.Id)).Select(l => l.Id), d.PreloadLeftOut, Array.Empty<string>());
             if (left.Count == 0) { Stop(); return; }

@@ -21,9 +21,9 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ListsTheZeroPointTwoPointNineSplit()
+        public void ListsTheZeroPointThreeSplit()
         {
-            // The features held back from Stable in 0.2.9. A feature graduates by leaving this list (and the enum).
+            // The features held back from Stable in 0.3. A feature graduates by leaving this list (and the enum).
             Assert.Equal(new[]
             {
                 ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.DiscordPresence,
@@ -34,8 +34,6 @@ namespace Scarlett.Tests
                 ExperimentalFeature.SteamChat,
                 ExperimentalFeature.EpicChat,
                 ExperimentalFeature.EnhancedTrackpad,
-                ExperimentalFeature.QuickLaunch,
-                ExperimentalFeature.PreloadLaunchers,
                 ExperimentalFeature.AutomaticGameUpdates,
                 ExperimentalFeature.TrackpadPalmRejection,
                 ExperimentalFeature.MouseWheelSecondary,
@@ -45,7 +43,6 @@ namespace Scarlett.Tests
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
                 ExperimentalFeature.Streaming,
                 ExperimentalFeature.FullSuspend,
-                ExperimentalFeature.LauncherGames, // after 0.2.9.1
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
                 ExperimentalFeature.XboxStoreTool, // after 0.2.9.1
                 ExperimentalFeature.StickLightsMatchScreen, // after 0.2.9.1
@@ -64,12 +61,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void QuickLaunchStaysOnTheExperimentalChannel()
+        public void WhatGraduatedIsNotHeldBackAgain()
         {
-            // Power limits that boost graduated in 0.2.9; the raise while a game starts, which goes by the same limits, didn't.
-            Assert.DoesNotContain("PowerBoost", Enum.GetNames<ExperimentalFeature>());
-            Assert.False(ExperimentalFeatures.IsOn(ExperimentalFeature.QuickLaunch, UpdateChannel.Stable));
-            Assert.True(ExperimentalFeatures.IsOn(ExperimentalFeature.QuickLaunch, UpdateChannel.Experimental));
+            // Power limits that boost came to Stable in 0.2.9; Quick launch, preloading and the launchers' games in 0.3.
+            foreach (var name in new[] { "PowerBoost", "QuickLaunch", "PreloadLaunchers", "LauncherGames" })
+                Assert.DoesNotContain(name, Enum.GetNames<ExperimentalFeature>());
+        }
+
+        [Fact]
+        public void WhatGraduatedWithASwitchIsOffUntilChosen()
+        {
+            var fresh = new Scarlett.Models.ScarlettSettingsData();
+            Assert.False(fresh.QuickLaunch ?? Scarlett.Services.Power.QuickLaunchRules.OnByDefault);
+            Assert.False(fresh.PreloadLaunchers);
         }
 
         [Fact]

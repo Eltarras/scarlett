@@ -64,13 +64,6 @@ namespace Scarlett.Services
         /// </summary>
         EnhancedTrackpad,
         /// <summary>
-        /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
-        /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
-        /// </summary>
-        QuickLaunch,
-        /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
-        PreloadLaunchers,
-        /// <summary>
         /// Games' updates that start by themselves on the charger (Settings → Library → Update games automatically, and a
         /// game's own choice in its Options). Updating by hand isn't part of it.
         /// </summary>
@@ -119,12 +112,6 @@ namespace Scarlett.Services
         /// Off, they run on as before; those already stopped are still let go with their game.
         /// </summary>
         FullSuspend,
-        /// <summary>
-        /// Games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher in the library
-        /// (Library.LauncherGames), each with a switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
-        /// player added by hand stay as they are.
-        /// </summary>
-        LauncherGames,
         /// <summary>
         /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
         /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and

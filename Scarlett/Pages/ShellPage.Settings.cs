@@ -190,7 +190,6 @@ namespace Scarlett.Pages
                     _ = UpdateChannelChangedAsync();
                     Services.Updates.GameUpdates.FollowChannel();
                     GamePresets.FollowChannel();
-                    _ = LibraryService.ForceRefreshAsync(); // games of launchers that are only listed on Experimental
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;

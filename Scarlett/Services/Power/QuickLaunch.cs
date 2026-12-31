@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.Power
 {
     /// <summary>
-    /// Quick launch (Settings → Performance, Experimental channel): from Play until the game is up, the device runs at its
+    /// Quick launch (Settings → Performance): from Play until the game is up, the device runs at its
     /// Turbo level with CPU boost on; then the game's preset or the normal settings are in force. The loading screen begins
     /// and ends it (through <see cref="PowerService"/>), and PowerService.Tick asks at every tick whether it still holds.
     /// Nothing of the limit is saved, so there is nothing to put back: the next tick works it out without the raise. CPU
@@ -20,8 +20,8 @@ namespace Scarlett.Services.Power
         private static volatile bool _boost;
         private static Task _boostWork = Task.CompletedTask;
 
-        /// <summary>The device can do it and the player's channel has it: its row shows.</summary>
-        internal static bool Offered => PowerService.Supported && ExperimentalFeatures.IsOn(ExperimentalFeature.QuickLaunch);
+        /// <summary>The device can do it: its row shows.</summary>
+        internal static bool Offered => PowerService.Supported;
 
         /// <summary>The player's choice, or what it is without one.</summary>
         internal static bool On => SettingsStore.Data.QuickLaunch ?? QuickLaunchRules.OnByDefault;
