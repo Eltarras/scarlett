@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: a button can click a fixed spot in a game.** In a game's **Mouse controls**, a button can now be **Left
+  click on a spot** or **Right click on a spot**, for small on-screen buttons such as Skip, Auto or Log in a visual novel.
+  Set it without leaving the game: hold **Menu**, choose **Set a click spot**, point at the spot and press the button for it.
+  Meanwhile the spots already set show over the game with their buttons. Doing it again moves a spot; **View** removes one, as
+  does **Remove this spot** in the game's **Buttons**, and right after either **View** takes it back. Or choose it in the
+  menu, then press the button once in the game with the pointer on the spot. From then on the button clicks there and the
+  pointer goes back to where it was. The spot goes by the game's window, so it stays right at another resolution, and the
+  button does nothing while the game isn't in front. An earlier version was tried on a ROG Ally X in a visual novel.
+  Contributed by [ofirlik](https://github.com/ofirlik).
 - **Turn Armoury Crate back on as you close Scarlett.** While Scarlett controls performance, Armoury Crate is switched off, and
   it stayed off after Scarlett was closed without a word about it. Now **Close Scarlett?** says so and has a second choice,
   **Close and turn Armoury Crate back on** (one admin prompt). If you decline the prompt, Scarlett stays open and nothing
