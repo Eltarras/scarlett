@@ -228,7 +228,7 @@
       <div class="scroll"><table class="keys">
         <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
         <tbody>
-          <tr><td><code>library.tiles</code></td><td>list of games</td><td>What the picked section lists, in order, with the Recent unlocks and Add tiles where they go. In Emulated it can be the systems (Settings → Library), each with a <code>title</code>, a <code>subtitle</code> and a drawing, until one is opened</td></tr>
+          <tr><td><code>library.tiles</code></td><td>list of games</td><td>What the picked section lists, in order, with the Recent unlocks, Xbox remote play and Add tiles where they go. In Emulated it can be the systems (Settings → Library), each with a <code>title</code>, a <code>subtitle</code> and a drawing, until one is opened</td></tr>
           <tr><td><code>library.sections</code></td><td>value: a list</td><td>The rail's sections, by id</td></tr>
           <tr><td><code>library.section</code></td><td>value: text</td><td>The id of the section picked: <code>installed</code>, <code>allGames</code>, <code>emulated</code>, <code>achievements</code>, <code>apps</code>, <code>downloads</code>, <code>hidden</code></td></tr>
           <tr><td><code>library.counts</code></td><td>value</td><td>How many games or apps each section lists</td></tr>
@@ -244,7 +244,7 @@
         <tbody>
           <tr><td><code>library.section.previous</code>, <code>library.section.next</code></td><td></td><td>Move along the rail</td><td>yes</td></tr>
           <tr><td><code>library.section.select</code></td><td>a place</td><td>Pick a section by its place</td><td>no</td></tr>
-          <tr><td><code>library.open</code></td><td>a game of <code>library.tiles</code></td><td>Open a tile: the game's page, its achievements, a system in Emulated, Recent unlocks, or adding a game, app or emulated game</td><td>yes</td></tr>
+          <tr><td><code>library.open</code></td><td>a game of <code>library.tiles</code></td><td>Open a tile: the game's page, its achievements, a system in Emulated, Recent unlocks, Xbox remote play, or adding a game, app or emulated game</td><td>yes</td></tr>
           <tr><td><code>library.sort.set</code></td><td>a sort</td><td>Sort the list</td><td>yes</td></tr>
           <tr><td><code>library.store.set</code></td><td>a store, or none</td><td>Filter the list by store</td><td>no</td></tr>
           <tr><td><code>library.search</code></td><td>text</td><td>Search the library</td><td>no</td></tr>
@@ -695,7 +695,7 @@
           <tr><td><code>lastPlayed</code></td><td>text</td><td>"Last played" and how long ago, or "Not played yet"</td></tr>
         </tbody>
       </table></div>
-      <p>The Library's tiles are games too. A game's or an app's tile, and an achievements tile, has the game's fields. A title you own in a store but haven't installed has its <code>title</code>, <code>installed</code> (no) and the store's <code>art.cover</code> and <code>art.wide</code>, and the other fields are empty. The extra tiles (Recent unlocks, Add a game, Add an app, Add emulated games) have their <code>title</code> and nothing else.</p>
+      <p>The Library's tiles are games too. A game's or an app's tile, and an achievements tile, has the game's fields. A title you own in a store but haven't installed has its <code>title</code>, <code>installed</code> (no) and the store's <code>art.cover</code> and <code>art.wide</code>, and the other fields are empty. A game that is only on the player's own Xbox (Experimental channel) is like one you own and haven't installed. The extra tiles (Recent unlocks, Xbox remote play, Add a game, Add an app, Add emulated games) have their <code>title</code> and nothing else.</p>
 
       <h3 id="store-game-fields">A store game's fields</h3>
       <div class="scroll"><table class="keys">
