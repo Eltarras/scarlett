@@ -27,13 +27,12 @@ Troubleshooting → Report a problem**.
 - **Games you installed with RecompLauncher are in the library too.** They come with their names, pictures and play time,
   and start through RecompLauncher. For some players the controller does nothing in RecompLauncher itself; we don't know why
   yet. It has a switch under **Settings → Library**. Requested by Vespira on Discord.
-- **Quick launch: more power while a game starts.** A ROG Ally or Legion Go runs at its Turbo level until the game is up,
-  for two minutes at most. The fan can get louder during that time. Off until you turn it on: **Settings → Performance →
-  Quick launch**.
-- **Preload game launchers: the first game doesn't wait for them.** Scarlett starts Steam and other launchers quietly after
-  it starts itself, on the charger only. They use memory while they run: Steam took 1.3 GB on a Legion Go 2. Ubisoft Connect
-  has no quiet start: its window opened there and took the front, and Scarlett then stops starting it ahead. Off until you
-  turn it on: **Settings → Library → Preload game launchers**.
+- **Quick launch: more power while a game starts.** Turn it on under **Settings → Performance**, and a ROG Ally or Legion Go
+  runs at its Turbo level until the game is up, for two minutes at most. The fan can get louder during that time.
+- **Preload game launchers: the first game doesn't wait for them.** Turn it on under **Settings → Library**, and Scarlett
+  starts Steam and other launchers quietly after it starts itself, on the charger only. They use memory while they run:
+  Steam took 1.3 GB on a Legion Go 2. Ubisoft Connect has no quiet start: its window opened there and took the front, and
+  Scarlett then stops starting it ahead.
 - **Scarlett speaks Russian.** **Settings → System → Language**. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
 
@@ -42,7 +41,8 @@ Troubleshooting → Report a problem**.
 - **Sort the Library by date added.** It is under **Sort and filter**. Suggested by JMHC on Reddit.
 - **Older Game Pass and Microsoft Store games are in the library.** Ori and the Blind Forest is one of them. Reported by
   heksesang on Reddit.
-- **Installed Steam demos and playtests are in the library.** Reported by Vespira on Discord.
+- **Installed Steam demos and playtests are in the library.** They were left out before, though they were installed. Reported
+  by Vespira on Discord.
 - **Steam games you don't own should no longer fill the Library.** This needs the Steam sign-in under **Settings →
   Accounts**. Reported by Cryptosporidium96 on Discord.
 - **Games you buy on Steam show up without Refresh library.** The list is read again when you come back to Scarlett or wake
@@ -99,7 +99,8 @@ Troubleshooting → Report a problem**.
   have unlocked. Games that ignore a controller that comes back still need a restart.
 - **ROG Allys: the controller should keep working after you choose who controls the device.** It could stay in Armoury
   Crate's mouse mode. Reported by Pezalski on Discord.
-- **ROG Ally: the controller's settings no longer go missing after a cold start.** Contributed by
+- **ROG Ally: the controller's settings no longer go missing after a cold start.** The triggers, sticks, buttons
+  and stick lights couldn't be set then. Contributed by
   [jagogardiner](https://github.com/jagogardiner).
 - **ROG Allys: trigger actuation always shows.** It is under **Settings → Controller → Adjust triggers, sticks and
   vibration**. Not on the ROG Xbox Ally X20. Reported by nysa on Discord.
@@ -113,7 +114,8 @@ Troubleshooting → Report a problem**.
   picture may flicker once after you leave the game. Tried on a Legion Go 2.
 - **The performance overlay shows only in games.** **Settings → Overlay → Only in games** turns that off. Contributed by
   [eugenebond88](https://github.com/eugenebond88).
-- **The performance overlay can show the time.** **Settings → Overlay → Time**. Suggested by Vincent K. Badguy on Discord.
+- **The performance overlay can show the time.** Turn on **Time** under **Settings → Overlay**; it is off at first.
+  Suggested by Vincent K. Badguy on Discord.
 - **Settings says when the watts you set in Scarlett aren't used.** That is so while Armoury Crate or Legion Space controls
   performance. Reported by J 0 X on Discord.
 - **Stop boosting is in the Game Bar widget too.** Game presets follow the one in Settings until you change it for a game. If
@@ -136,7 +138,7 @@ Troubleshooting → Report a problem**.
   An order of your own stays as it is. Suggested by Online on Discord.
 - **Task View in Xbox mode.** LB and RB move in it, and a game can be chosen there again after going to Scarlett. Reported in
   app reports.
-- **New pictures for the made-up games** in setup, the welcome tour and the previews in Settings.
+- **New pictures for the made-up games.** You see them in setup, the welcome tour and the previews in Settings.
 
 **Windows and other software**
 
@@ -146,7 +148,7 @@ Troubleshooting → Report a problem**.
 - **Choosing Legion Space or Armoury Crate turns it back on when it is switched off.** It takes one admin prompt. Reported by
   nba_xrichyrnx on Discord.
 - **Armoury Crate and Legion Space come back if you uninstall Scarlett.** They stayed switched off. If you gave Scarlett
-  control with 0.2.9 or older, choose Scarlett once more under **Settings → Performance → Performance control** to get this.
+  control with 0.2.9.1 or older, choose Scarlett once more under **Settings → Performance → Performance control** to get this.
   Reported by Mr.ADAO on Discord.
 - **Remove the Game Bar widget before you uninstall Scarlett.** **Settings → Updates and about → Remove the Game Bar
   widget**. Reported by Nekozetsss on Discord and disable18 on Reddit.
