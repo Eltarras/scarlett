@@ -14297,7 +14297,7 @@ X / Y · X / Y
     <comment>EndTiles.cs — the tile at the end of Library → All games that opens the player's PlayStation remote play app. The brand's name, the same in every language</comment>
   </data>
   <data name="RemotePlay" xml:space="preserve">
-    <value>远程同乐</value>
+    <value>远程游玩</value>
     <comment>EndTiles.cs — the small mark on the PlayStation tile, under its name: playing on the console from this device</comment>
   </data>
   <data name="WhichPlayStationApp" xml:space="preserve">
@@ -14337,8 +14337,12 @@ X / Y · X / Y
     <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
   </data>
   <data name="PsRemotePlayDescription" xml:space="preserve">
-    <value>Sony 自己的应用。在其中登录一次，然后选择您的主机。</value>
+    <value>Sony 自己的应用。内置控制器在其中不起作用。在其中登录一次，然后选择您的主机。</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>需要 DualSense 或 DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
   </data>
   <data name="ChiakiDescription" xml:space="preserve">
     <value>由志愿者制作的免费应用。内置控制器可在其中使用。请在该应用中与您的主机配对一次。</value>

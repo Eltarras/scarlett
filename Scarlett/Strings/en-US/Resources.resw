@@ -14427,8 +14427,12 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
   </data>
   <data name="PsRemotePlayDescription" xml:space="preserve">
-    <value>Sony's own app. Sign in to it once, then pick your console there.</value>
+    <value>Sony's own app. The built-in controls don't work in it. Sign in to it once, then pick your console there.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Needs a DualSense or DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
   </data>
   <data name="ChiakiDescription" xml:space="preserve">
     <value>A free app made by volunteers. The built-in controls work in it. Pair it with your console once, in the app.</value>

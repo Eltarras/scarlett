@@ -14321,8 +14321,12 @@ X / Y · X / Y
     <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
   </data>
   <data name="PsRemotePlayDescription" xml:space="preserve">
-    <value>تطبيق Sony نفسها. سجّل الدخول فيه مرة واحدة، ثم اختر جهازك هناك.</value>
+    <value>تطبيق Sony نفسها. لا تعمل عناصر التحكم المدمجة فيه. سجّل الدخول فيه مرة واحدة، ثم اختر جهازك هناك.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>يحتاج إلى DualSense أو DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
   </data>
   <data name="ChiakiDescription" xml:space="preserve">
     <value>تطبيق مجاني من صنع متطوعين. تعمل عناصر التحكم المدمجة فيه. اقرنه بجهازك مرة واحدة من داخل التطبيق.</value>

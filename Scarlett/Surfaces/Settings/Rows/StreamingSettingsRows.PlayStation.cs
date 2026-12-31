@@ -38,7 +38,7 @@ namespace Scarlett.Surfaces
                     IsOn = () => S.PlayStation, Adjust = _ => { S.PlayStation = !S.PlayStation; Changed(); },
                 },
                 PadRow.Section(L10n.Get("App")),
-                PlayStationAppRow(PlayStationApps.Sony, "PsRemotePlayDescription", "PsRemotePlayNeedsItsController"),
+                PlayStationAppRow(PlayStationApps.Sony, "PsRemotePlayDescription", "PsRemotePlayNeeds"),
                 PlayStationAppRow(PlayStationApps.Chiaki, "ChiakiDescription", "NotMadeOrApprovedBySony"),
                 new PadRow { Label = L10n.Get("PlayStationButtonInChiaki"), Glyph = "\uE946", Fact = true, Detail = L10n.Get("PlayStationButtonInChiakiDescription") },
             });

@@ -14039,8 +14039,12 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
   </data>
   <data name="PsRemotePlayDescription" xml:space="preserve">
-    <value>Aplikasi milik Sony sendiri. Masuk sekali di sana, lalu pilih konsol Anda.</value>
+    <value>Aplikasi milik Sony sendiri. Kontrol bawaan tidak berfungsi di dalamnya. Masuk sekali di sana, lalu pilih konsol Anda.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Memerlukan DualSense atau DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
   </data>
   <data name="ChiakiDescription" xml:space="preserve">
     <value>Aplikasi gratis buatan sukarelawan. Kontrol bawaan berfungsi di dalamnya. Pasangkan dengan konsol Anda sekali, di aplikasi itu.</value>

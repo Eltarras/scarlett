@@ -8297,8 +8297,12 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
   </data>
   <data name="PsRemotePlayDescription" xml:space="preserve">
-    <value>La app de la propia Sony. Inicia sesión en ella una vez y elige allí tu consola.</value>
+    <value>La app de la propia Sony. Los controles integrados no funcionan en ella. Inicia sesión en ella una vez y elige allí tu consola.</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Necesita un DualSense o DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
   </data>
   <data name="ChiakiDescription" xml:space="preserve">
     <value>Una app gratuita hecha por voluntarios. Los controles integrados funcionan en ella. Vincúlala con tu consola una vez, en la propia app.</value>
