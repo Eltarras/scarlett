@@ -92,6 +92,16 @@ namespace Scarlett.Services.Streaming
         /// <summary>The consoles again, unless they were read lately. True when they were asked for. Off the UI thread.</summary>
         public async Task<bool> RefreshAsync(CancellationToken ct)
         {
+            // A game's page and the Library may both want them: the second one finds the first one's answer.
+            await _reading.WaitAsync(ct);
+            try { return await ReadAsync(ct); }
+            finally { _reading.Release(); }
+        }
+
+        private readonly SemaphoreSlim _reading = new(1, 1);
+
+        private async Task<bool> ReadAsync(CancellationToken ct)
+        {
             await XboxFriends.SignInReadAsync();
             if (!XboxFriends.SignedIn)
             {
@@ -109,8 +119,9 @@ namespace Scarlett.Services.Streaming
                 {
                     var installed = new Dictionary<string, IReadOnlyList<XboxInstalledApp>>();
                     foreach (var console in consoles)
-                        if (await SendAsync(HttpMethod.Get, XboxConsoleRemote.InstalledPath(console.Id), null, ct) is string apps)
-                            installed[console.Id] = XboxConsoleRemote.ParseInstalled(apps);
+                        if (await SendAsync(HttpMethod.Get, XboxConsoleRemote.InstalledPath(console.Id), null, ct) is string answer
+                            && XboxConsoleRemote.ParseInstalled(answer) is { } apps && XboxConsoleRemote.Tells(console, apps))
+                            installed[console.Id] = apps;
                     found = new XboxConsoles(consoles, installed);
                     DebugLogger.Log($"[Stream] Xbox consoles: {(consoles.Count == 0 ? "none" : string.Join(", ", consoles.Select(c => $"{c.Model} {c.State}")))}; "
                         + $"{installed.Values.Sum(a => a.Count)} installed titles read");

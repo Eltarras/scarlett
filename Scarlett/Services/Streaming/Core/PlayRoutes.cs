@@ -4,7 +4,8 @@ using System.Linq;
 
 namespace Scarlett.Services.Streaming
 {
-    // This file is shared word for word by Scarlett and Scarlett Host, as HostProtocol.cs is.
+    // This file is shared word for word by Scarlett and Scarlett Host, as HostProtocol.cs is: all but StreamTitle.OnConsole,
+    // which only Scarlett has (its own library's; nothing of it is sent to a PC).
 
     /// <summary>Where a title is streamed from. Playing on this device isn't one: that is the game page's own copies, and comes first.</summary>
     public enum PlayRoute
@@ -49,6 +50,9 @@ namespace Scarlett.Services.Streaming
     /// </summary>
     public sealed record StreamTitle(string Name, IReadOnlyList<string> GameKeys, IReadOnlyList<string> XboxProductIds, bool IsGame = true)
     {
+        /// <summary>The game as the player's own consoles had it when last read (ConsoleGames); null when it isn't on one.</summary>
+        public ConsoleGame? OnConsole { get; init; }
+
         /// <summary>The key a title's last-used route is kept under: its first library key, else its name.</summary>
         public string Key => GameKeys.Count > 0 ? GameKeys[0] : "name:" + StreamNames.Key(Name);
 
