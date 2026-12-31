@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
 using Scarlett.Theming;
 using System;
@@ -14,7 +15,7 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// The game page's streaming (Experimental): the one-press Stream button when a route is detected, and Play on…, which
     /// lists playing here and every streaming route, detected or worth trying. The main button stays this device's; it
-    /// streams only when the title has no copy for it (GamePageViewModel). With streaming off none of it is built. A stream
+    /// streams only when the title has no copy for it, or is on the player's Xbox alone (GamePageViewModel). With streaming off none of it is built. A stream
     /// starts through the loading screen like a game (LaunchSurface.Stream).
     /// </summary>
     internal sealed partial class GamePageSurface
@@ -82,7 +83,7 @@ namespace Scarlett.Surfaces
             var state = _model.State;
             _streamButton!.Visibility = GamePageViewModel.ShowsStreamNow(state) ? Visibility.Visible : Visibility.Collapsed;
             _playOnButton!.Visibility = GamePageViewModel.ShowsPlayOn(state) ? Visibility.Visible : Visibility.Collapsed;
-            if (state.Streams?.Quick is not { } quick) return;
+            if (_model.MainRoute is not { } quick) return;
             _streamText.Text = StreamLabel();
             _streamIcon.Glyph = RouteGlyph(quick.Kind);
         }
@@ -90,14 +91,51 @@ namespace Scarlett.Surfaces
         /// <summary>"Stream · Living room": a console may have a long name, which is cut so the row keeps its place.</summary>
         private string StreamLabel()
         {
-            string name = _model.Streams?.Quick is { } quick ? StreamRoutes.Describe(quick) : "";
+            string name = _model.MainRoute is { } quick ? StreamRoutes.Describe(quick) : "";
             return L10n.Format("Stream0", name.Length > 24 ? name[..23].TrimEnd() + "…" : name);
         }
 
         /// <summary>Stream (or the main button, with nothing for this device): the route detected, the one used last first.</summary>
         private void StreamQuick()
         {
-            if (_model.Streams?.Quick is { } quick) StartStream(quick);
+            if (_model.MainRoute is { } quick) StartStream(quick);
+        }
+
+        /// <summary>The page shows the copy on the player's Xbox: there is nothing on this device for ≡ Options.</summary>
+        public bool ShowsConsoleCopy => _model.IsOpen && CurrentCopy?.State == CopyState.OnConsole;
+
+        // ── Remote play without a game ──────────────────────────────────
+
+        /// <summary>The page is only the loading screen of a stream that has no game: it closes when that ends, whatever came of it.</summary>
+        private bool _onlyLoading;
+
+        /// <summary>
+        /// Opens the page as the loading screen of <paramref name="title"/>, with no game behind it (the Library's Xbox remote
+        /// play): only its name, until <see cref="LaunchSurface.Stream"/> fills it in. Closed at once when that starts nothing.
+        /// </summary>
+        public void OpenLoadingOnly(string title, Action start)
+        {
+            _onlyLoading = true;
+            _pageKey = UnifiedStore.Key(title);
+            _artStore = null;
+            _artTitle = title;
+            _model.Open(null, null, null);
+            _host.OpenOverlay(this);
+            _host.RefreshPresentation();
+            GpTitle.Text = title;
+            GpTitle.Visibility = Visibility.Visible;
+            GpLogo.Visibility = Visibility.Collapsed;
+            GpLogo.Source = null;
+            GpArt.Source = null;
+            _bannerSwap++;
+            BeQuiet(false);
+            FitArt();
+            GpBackText.Text = _host.BackLabel;
+            BuildMedia(opening: true);
+            GamePageOverlay.IsHitTestVisible = true;
+            GamePageOverlay.Opacity = 1;
+            start();
+            if (_model.IsOpen && !_host.Launching) Close();
         }
 
         /// <summary>Play on…: this device first (what the main button does), then every route; A starts the one picked.</summary>
@@ -105,7 +143,7 @@ namespace Scarlett.Surfaces
         {
             if (_model.Streams is not { } streams) return;
             var rows = new List<PadRow>();
-            if (CurrentCopy != null)
+            if (CurrentCopy is { State: not CopyState.OnConsole })
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("ThisDevice"), Glyph = "\uE7F8", Detail = GpPrimaryText.Text,
