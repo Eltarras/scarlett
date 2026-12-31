@@ -13897,4 +13897,31 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Steam juga membuka menunya sendiri dengan Home. Untuk mencegahnya, matikan overlay Steam di properti game di Steam.</value>
     <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>Pilihan mana pun membuat Anda keluar dari Mode Xbox dan masuk ke desktop Windows.</value>
+  </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Jika hanya perlu ke desktop sebentar, minimalkan saja.</value>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Minimalkan Scarlett</value>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett tetap ada di bilah tugas. Tombol controller, overlay, dan Quick access tetap berfungsi.</value>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Buka lagi Scarlett dalam layar penuh, di tempat terakhir Anda</value>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Scarlett dibuka di</value>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Desktop: Scarlett dibuka dalam layar penuh tanpa mengaktifkan Mode Xbox, dan Anda bisa meminimalkannya untuk memakai Windows.</value>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Mode Xbox</value>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
 </root>

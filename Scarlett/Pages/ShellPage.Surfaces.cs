@@ -230,6 +230,12 @@ namespace Scarlett.Pages
         /// <summary>Back to the game: give it the screen again and unpause it (over Home, the menu just closes).</summary>
         public void ResumeFromMenu(bool unpause = true) => _gameMenu.ResumeFromMenu(unpause);
 
+        /// <summary>The menu closes and nothing is brought to the front.</summary>
+        internal void CloseMenu() => _gameMenu.HideGameMenu();
+
+        /// <summary>Settings, if open, builds its rows again: what desktop mode offers there changed.</summary>
+        internal void RebuildSettings() => _settings.Rebuild();
+
         internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
 
         /// <summary>A sleep begins (<see cref="GameMenuSurface.CloseForSleep"/>).</summary>
@@ -486,6 +492,8 @@ namespace Scarlett.Pages
 
         DesktopPowerRow IShellHost.DesktopModeRow => Services.DesktopMode.PowerRow;
 
+        bool IShellHost.ReturnsToXboxMode => Services.DesktopMode.ReturnsToXboxMode;
+
         void IShellHost.BackToScarlett(Action? then) => _ = Services.DesktopMode.ReturnAsync(ShellTabs.Home, then);
 
         void IShellHost.CloseScarlett()
@@ -495,12 +503,11 @@ namespace Scarlett.Pages
 
         void IShellHost.GiveBackAndClose(Action close) => _controlSwitchFlow.GiveBackAndClose(close);
 
-        void IShellHost.AskCloseScarlett()
+        void IShellHost.AskCloseScarlett(Action close)
         {
-            IShellHost host = this;
             var app = ControlSwitchFlow.BackOnClose;
-            Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion") + "\n\n" + ControlSwitchFlow.CloseText(app), L10n.Get("CloseScarlett"), host.ExitToDesktop,
-                other: app is { } back ? (ControlSwitchFlow.CloseAndTurnOnText(back), () => host.GiveBackAndClose(host.ExitToDesktop)) : null);
+            Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion") + "\n\n" + ControlSwitchFlow.CloseText(app), L10n.Get("CloseScarlett"), close,
+                other: app is { } back ? (ControlSwitchFlow.CloseAndTurnOnText(back), () => _controlSwitchFlow.GiveBackAndClose(close)) : null);
         }
 
         /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>

@@ -345,20 +345,25 @@ namespace Scarlett.Surfaces
         TimeSpan ResumeTransitionTime { get; }
 
         /// <summary>
-        /// "Switch to desktop mode": Scarlett leaves Xbox mode and stays in the background for Quick access where it may
-        /// (DesktopMode); elsewhere (a living-room PC, the dev modes) it closes, as it always did.
+        /// "Switch to desktop mode" and "Minimize Scarlett": Scarlett leaves Xbox mode if it is on and stays in the
+        /// background, on the taskbar, where it may (DesktopMode); elsewhere (a living-room PC, the dev modes) it closes,
+        /// as it always did.
         /// </summary>
         void ExitToDesktop();
 
-        /// <summary>Scarlett runs in the background on the desktop, its window hidden (DesktopMode.Active).</summary>
+        /// <summary>Scarlett runs in the background on the desktop, its window on the taskbar (DesktopMode.Active).</summary>
         bool InDesktopMode { get; }
 
         /// <summary>What the menu's Power card offers for desktop mode (DesktopModeRules.PowerRow).</summary>
         DesktopPowerRow DesktopModeRow { get; }
 
+        /// <summary>Back to Scarlett leads to Xbox mode, not to Scarlett on the desktop (DesktopMode.ReturnsToXboxMode).</summary>
+        bool ReturnsToXboxMode { get; }
+
         /// <summary>
-        /// Back to Scarlett from desktop mode: Windows is asked to enter Xbox mode, then Scarlett shows at Home and
-        /// <paramref name="then"/> runs. Nothing happens if the user stays on the desktop.
+        /// Back to Scarlett from desktop mode. Where it left Xbox mode, Windows is asked to enter it, then Scarlett shows at
+        /// Home and <paramref name="then"/> runs; nothing happens if the user stays on the desktop. Minimized on the
+        /// desktop, it opens there as it was left.
         /// </summary>
         void BackToScarlett(Action? then);
 
@@ -371,8 +376,11 @@ namespace Scarlett.Surfaces
         /// </summary>
         void GiveBackAndClose(Action close);
 
-        /// <summary>Settings' "Close Scarlett?", with the choice to turn Armoury Crate back on where Scarlett has the device from it.</summary>
-        void AskCloseScarlett();
+        /// <summary>
+        /// Settings' "Close Scarlett?", with the choice to turn Armoury Crate back on where Scarlett has the device from it.
+        /// <paramref name="close"/> is how it closes here: <see cref="CloseScarlett"/> on the desktop, <see cref="ExitToDesktop"/> elsewhere.
+        /// </summary>
+        void AskCloseScarlett(Action close);
 
         void OpenSettings();
 

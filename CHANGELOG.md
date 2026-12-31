@@ -5,6 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett on the desktop, without Xbox mode.** **Settings → System → Scarlett opens in** chooses **Xbox mode** (as
+  before) or **Desktop**: Scarlett then opens full screen on the Windows desktop and doesn't turn Xbox mode on. With Xbox
+  mode off you can minimize it, from the **System** tab of Quick access and the menu, from Settings → System, or as any
+  other app (its taskbar button, Win + D). It keeps running on the taskbar, so the device buttons, button mappings, the
+  overlay and Quick access still work, and it comes back full screen where you left it. Closing it there asks first:
+  **Close Scarlett**, **Minimize Scarlett** or **Cancel**. Closed from the taskbar while it is minimized, it closes at once.
+- **Switch to desktop mode leaves Scarlett on the taskbar.** It had no window at all before, so only Quick access or
+  starting it again brought it back. Coming back still returns to Xbox mode, unless Scarlett opens in Desktop.
+- **Closing Scarlett in Xbox mode no longer starts it again.** Closing it (Alt + F4, or its card in Task View) left Xbox
+  mode on, and Windows then started its home app again. Scarlett now asks: **Close Scarlett** leaves Xbox mode and closes
+  it, **Switch to desktop mode** leaves Xbox mode and keeps it running in the background, so the device buttons and Quick
+  access still work on the desktop, and **Cancel** changes nothing. Closing it a second time closes it. While Scarlett
+  can't ask (first-run setup, the update page, a game starting) it leaves Xbox mode and closes. Signing out, shutting
+  down and updates are as before. Where Scarlett has switched Armoury Crate or Legion Space off, the question also offers to
+  turn it back on, after leaving Xbox mode; if you decline the admin prompt, Scarlett stays on the taskbar.
+- **Quick access over the desktop starts on Back to Scarlett.** With only the desktop behind it, its big button was
+  Resume, which had nothing to resume and only closed it, as B does. It is now **Back to Scarlett** (**Home** while
+  Scarlett isn't in desktop mode), and "Running" is gone from under "Desktop". Over a game or an app Resume is as before.
+- These four are contributed by [eugenebond88](https://github.com/eugenebond88), who tried them on a Legion Go 2. Not tried
+  on another handheld yet, nor how it goes when the device sleeps while Scarlett is minimized.
 - **A Switch Pro Controller has a page of its own in Settings.** While one is connected, it is under Settings → Controller →
   Adjust → Other controllers. **Button layout** can go by where the buttons sit, as on an Xbox controller, instead of by their
   letters: the lower button chooses and the right one goes back. **Home button** can open Scarlett's menu. Steam opens its own
