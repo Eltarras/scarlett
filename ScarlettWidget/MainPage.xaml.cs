@@ -1553,8 +1553,10 @@ namespace ScarlettWidget
                 string way = ours ? WayOn(st) : null;
                 mode.Text = !ours ? Owner(st) : way != null ? WayName(way) : Loc.T(Modes.First(x => x.Id == EditMode(st)).Label);
                 marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
+                // What the limit runs as where the chip follows only the maker's modes, in the app's own words; not there otherwise.
+                string runsAt = ours ? st.Str("runsAt") : null;
                 note.Text = ours
-                    ? (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
+                    ? (runsAt != null ? runsAt + (also.Length > 0 ? " " : "") : "") + (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
                     : Loc.T(OwnerOff(st) ? "Switched off, so nothing controls performance. A shows what you can do."
                         : "In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
                 note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

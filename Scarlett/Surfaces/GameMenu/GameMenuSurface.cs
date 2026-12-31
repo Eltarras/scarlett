@@ -2379,6 +2379,8 @@ namespace Scarlett.Surfaces
             int w = MenuWatts(st);
             string mode = MenuMode(st);
             string name = L10n.Get(MenuModes.First(x => x.Id == mode).Key);
+            // Where the chip follows only the maker's modes, what it runs at takes the name's room: the marks show the mode.
+            if (PowerService.RunsAtLine(w) != null) return PowerService.WithRunsAt($"{w} W", w);
             return w > 0 ? $"{name}  ·  {w} W" : name;
         }
 
@@ -2426,6 +2428,8 @@ namespace Scarlett.Surfaces
         private static string MenuWayLine(JsonObject st, string way)
         {
             int applied = (int)(Num(st, "applied") ?? 0);
+            // The chip follows only the maker's modes: no way moves the limit.
+            if (Num(Obj(st, "dyn"), "standsAt") is double stands) return L10n.Format("PowerWayStands0W", (int)stands);
             if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
@@ -4997,6 +5001,9 @@ namespace Scarlett.Surfaces
                         else if (PowerService.LimitNotHolding is { } notHolding)
                             Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
                                 notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
+                        // Where the chip follows only the maker's modes: what the limit runs as, and why (PowerService.RunsAtText).
+                        else if (PowerService.RunsAtNow(_menuHome) is { } runsAt)
+                            Note(body, runsAt, noteColor, TypeRamp.Body, 0);
                         if (_menuHome)
                         {
                             // Over Home, both defaults (as Settings → Performance has them): what Scarlett sets outside games
@@ -5033,9 +5040,9 @@ namespace Scarlett.Surfaces
                                 {
                                     if (MenuWay(st) is var way && way != PowerWays.ManualId) return MenuWayLabel(st, way, " · ");
                                     int w = MenuWatts(st);
-                                    return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
+                                    return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? " · " + PowerService.WithRunsAt($"{w} W", w) : "");
                                 }, L10n.Format("Silent0WPerformance1WTurbo2WManual", ModeWatts(st0, "silent"), ModeWatts(st0, "perf"), ModeWatts(st0, "turbo")),
-                                note: st => MenuWay(st) is var way && way != PowerWays.ManualId ? MenuWayLine(st, way) : MenuWatts(st) is int w and > 0 ? $"{w} W" : "",
+                                note: st => MenuWay(st) is var way && way != PowerWays.ManualId ? MenuWayLine(st, way) : MenuWatts(st) is int w and > 0 ? PowerService.WithRunsAt($"{w} W", w) : "",
                                 extra: MenuDrawLine,
                                 shortOptions: MenuModeChoices.Select(x => L10n.Get(x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
                             // In Dynamic or Battery life it shows "—" as in a level; stepping it sets Manual watts, back in Manual.

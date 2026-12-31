@@ -941,7 +941,9 @@ namespace Scarlett.Services.Power
 
         /// <summary>"Not set", "Silent · 13 W", "21 W"…: a limit Scarlett writes. While another app has control none is written, so none is shown.</summary>
         /// <param name="source">The power source the limit is for: a level can have other watts plugged in. Null: either.</param>
-        public static string Describe(int watts, PowerSource? source = null)
+        public static string Describe(int watts, PowerSource? source = null) => WithRunsAt(DescribeLimit(watts, source), watts);
+
+        private static string DescribeLimit(int watts, PowerSource? source)
         {
             if (watts <= 0) return L10n.Get("NotSet");
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
@@ -1374,6 +1376,96 @@ namespace Scarlett.Services.Power
             Tick();
         }
 
+        // ── Watts that aren't followed (ROG Xbox Ally) ──────────────────
+
+        /// <summary>Whether the watts are followed, where that is in doubt (<see cref="WattsFollow"/>); null on every other device. Any thread.</summary>
+        private static WattsFollow? Follow => (Backend as AllyPower)?.Follow;
+
+        /// <summary>The chip was found to follow only the maker's modes. Any thread.</summary>
+        internal static bool ModesOnly => Follow?.Route == WattsRoute.ModesOnly;
+
+        /// <summary>The mode a limit runs as while only the modes count, or null: the limit is what it says. Any thread.</summary>
+        internal static (string Name, int Watts)? RunsAs(int watts) =>
+            ModesOnly && ScarlettControl && watts > 0 ? WattsFollow.RunsAs(watts, FanModeByHand, Presets) : null;
+
+        /// <summary>The mode a fan mode chosen by hand holds the device to, or null under Automatic and with the player's own curve.</summary>
+        private static string? FanModeByHand => FanProfiles.Choices.First(c => c.Id == FanProfiles.Normalize(Devices.AllyThermal.Chosen)).Mode is { Length: > 0 } mode ? mode : null;
+
+        /// <summary>"runs at 6 W", beside a limit that runs as a mode with other watts; else null.</summary>
+        internal static string? RunsAtLine(int watts) => RunsAs(watts) is { } mode && mode.Watts != watts ? L10n.Format("RunsAt0W", mode.Watts) : null;
+
+        /// <summary>A limit's text with that beside it: "10 W, runs at 6 W". The text alone where the limit is what it says.</summary>
+        internal static string WithRunsAt(string text, int watts) => RunsAs(watts) is { } mode && mode.Watts != watts ? L10n.Format("LimitRunsAt01", text, mode.Watts) : text;
+
+        /// <summary>
+        /// Why, as a sentence, for a profile with this limit and way: null where the limit is what it says. A way says that it
+        /// can't adjust, and what games run as then (DynamicPowerControl.Standing).
+        /// </summary>
+        internal static string? RunsAtText(int watts, PowerWay way)
+        {
+            if (!ModesOnly || !ScarlettControl) return null;
+            if (way == PowerWay.BatteryLife) return L10n.Get("ModesOnlyBatteryLife");
+            if (way == PowerWay.Dynamic)
+                return RunsAs(WattsFollow.WattsOf("Performance", Presets)) is { } stands ? L10n.Format("ModesOnlyDynamic01", L10n.Get(stands.Name), stands.Watts) : null;
+            if (RunsAs(watts) is not { } mode || mode.Watts == watts) return null;
+            return FanModeByHand != null ? L10n.Format("ModesOnlyFanMode01", watts, mode.Watts) : L10n.Format("ModesOnly012", watts, L10n.Get(mode.Name), mode.Watts);
+        }
+
+        /// <summary>The same for the profile in use now, or over Home (<paramref name="home"/>) for the default limit.</summary>
+        internal static string? RunsAtNow(bool home)
+        {
+            if (!ModesOnly) return null;
+            var game = home ? null : ProfileGame;
+            return RunsAtText(EffectiveWatts(game, Source), DynamicPowerControl.Way(game, Source));
+        }
+
+        private static readonly LimitHold FollowHold = new() { Over = WattsFollow.Margin };
+
+        /// <summary>
+        /// The check of <see cref="WattsFollow"/> has this device now, in place of the one for every device: until it is known
+        /// how the watts are followed nothing is said, and then the card says what a limit runs as. A fan mode chosen by
+        /// hand decides the power too, so it would mislead: the old check runs then.
+        /// </summary>
+        private static bool FollowWatches => Follow != null && (ModesOnly || FanModeByHand == null);
+
+        /// <summary>One look at the chip, on a pool thread, like <see cref="WatchLimit"/>'s.</summary>
+        private static void WatchFollow(AllyPower ally, WattsFollow follow, DrawSample sample, int modeWatts)
+        {
+            LimitVerdict? verdict;
+            bool tells = WattsFollow.Tells(sample.Limit, modeWatts) && WattsFollow.Judges(follow.Route, ally.CurveInForce);
+            lock (FollowHold) verdict = FollowHold.Add(sample with { Eligible = sample.Eligible && tells });
+            if (verdict is not { } found) return;
+            OnUi(() =>
+            {
+                // A verdict about a limit no longer applied, or from before the last step, says nothing.
+                if (found.Limit != WrittenLimit(_applied) || sample.LimitSince != _limitSince || follow.Add(found, ally.PlayersCurveInForce) is not { } step) return;
+                DebugLogger.Log($"[Power] watts check: {step.Say}");
+                if (step.Do == FollowDo.WriteAgain) WattsRouteMoved(follow);
+                else if (step.Do == FollowDo.SendCurveAgain)
+                {
+                    ally.SendCurveAgain();
+                    Reapply();
+                }
+            });
+        }
+
+        /// <summary>The mode's own fan curve couldn't be sent (AllyPower's write thread).</summary>
+        internal static void WattsCurveFailed() => OnUi(() =>
+        {
+            if (Follow is not { } follow || follow.CurveFailed() is not { } say) return;
+            DebugLogger.Log($"[Power] watts check: {say}");
+            WattsRouteMoved(follow);
+        });
+
+        /// <summary>Another route is in use: kept, and the limit written again by it. UI thread.</summary>
+        private static void WattsRouteMoved(WattsFollow follow)
+        {
+            SettingsStore.Data.WattsRoute = follow.Saved;
+            SettingsStore.Data.WattsRouteFor = AllyPower.WattsKey;
+            SettingsStore.Save();
+            Reapply();
+        }
+
         /// <summary>
         /// What a limit does, for the line beside it: "boosts up to 20 W", or "no boost" where it could. "Lenovo's own mode"
         /// where the level in force runs in one and what that uses isn't known (a plugged-in Legion Go). Null where nothing is
@@ -1504,7 +1596,7 @@ namespace Scarlett.Services.Power
                 {
                     string boost = PowerBoost.Said(limits, backend.InUnmeasuredMode, SettingsStore.Data.StopBoosting,
                         chosen: dynamic || idle || _overrideWatts != null, known: MakersLimits(source) != null);
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(target > 0 && Follow is { } follow ? WattsFollow.Suffix(follow.Route, RunsAs(target)) : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }
@@ -1610,9 +1702,19 @@ namespace Scarlett.Services.Power
                     Changed?.Invoke();
                 }
             }
-            if (!eligible)
+            if (FollowWatches)
+            {
+                // Said by the other check, before the fan mode was given back to Automatic.
+                if (LimitNotHolding != null)
+                {
+                    LimitNotHolding = null;
+                    Changed?.Invoke();
+                }
+            }
+            if (!eligible || ModesOnly)
             {
                 lock (Hold) Hold.Reset();
+                lock (FollowHold) FollowHold.Reset();
                 return;
             }
             if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
@@ -1621,12 +1723,21 @@ namespace Scarlett.Services.Power
             int? slow = _appliedLimits.Slow > limit ? _appliedLimits.Slow : null;
             bool onBattery = Source == PowerSource.Battery;
             var since = _limitSince;
+            var follow = FollowWatches ? Follow : null;
+            // A way runs in the highest mode's plan whatever its limit is (AllyPower.ApplyDynamic).
+            int modeWatts = follow == null ? 0 : _appliedDynamic ? Presets[^1].Watts : WattsFollow.RunsAs(limit, ModeFor(limit), Presets).Watts;
             var ui = _gameDispatcher;
             _ = Task.Run(() =>
             {
                 try
                 {
                     var sample = new DrawSample(now, limit, since, true, ApuMeter.Watts(), onBattery ? SystemDrawWatts : null, slow);
+                    if (follow != null && backend is AllyPower ally)
+                    {
+                        // The chip's own reading only: the whole device's says too little about two or three watts.
+                        WatchFollow(ally, follow, sample with { Device = null }, modeWatts);
+                        return;
+                    }
                     LimitVerdict? verdict;
                     lock (Hold) verdict = Hold.Add(sample);
                     if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));

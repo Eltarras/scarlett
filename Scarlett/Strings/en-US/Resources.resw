@@ -3719,6 +3719,34 @@
     <value>boosts up to {0} W</value>
     <comment>Beside a power limit ("7 W"), small: how high the chip may go for a short while; {0} is watts. Short: it shares a line on the Power tile</comment>
   </data>
+  <data name="RunsAt0W" xml:space="preserve">
+    <value>runs at {0} W</value>
+    <comment>Beside a power limit ("10 W"), small, on a ROG Xbox Ally whose chip follows only Armoury Crate's three modes: what the closest mode really uses; {0} is watts. Short: it shares a line on the Power tile, as BoostsUpTo0 does</comment>
+  </data>
+  <data name="LimitRunsAt01" xml:space="preserve">
+    <value>{0}, runs at {1} W</value>
+    <comment>A power limit with what it really runs at beside it: {0} is the limit's text ("10 W"), {1} the watts of the mode it runs as. As RunsAt0W. Short: it is a value on a tile and in a row</comment>
+  </data>
+  <data name="ModesOnly012" xml:space="preserve">
+    <value>This device doesn't follow exact watts, only Armoury Crate's three modes. {0} W runs as {1}, about {2} W.</value>
+    <comment>Power card in Scarlett's menu, Settings → Performance and the Game Bar widget, on a ROG Xbox Ally: why the watts chosen aren't what it runs at. {0} = the watts chosen, {1} = Armoury Crate's mode (Silent, Performance, Turbo), {2} = that mode's watts</comment>
+  </data>
+  <data name="ModesOnlyFanMode01" xml:space="preserve">
+    <value>This device doesn't follow exact watts, and its fan mode sets the power too. With the fan mode chosen, {0} W runs at about {1} W.</value>
+    <comment>As ModesOnly012, while a fan mode is chosen by hand (FanMode): the fan mode is the power mode there. {0} = the watts chosen, {1} = the watts it runs at</comment>
+  </data>
+  <data name="ModesOnlyDynamic01" xml:space="preserve">
+    <value>Dynamic can't adjust the watts on this device: it follows only Armoury Crate's three modes. Games run as {0}, about {1} W.</value>
+    <comment>As ModesOnly012, for a profile on Dynamic (PowerWayDynamic). {0} = Armoury Crate's mode (Performance), {1} = its watts</comment>
+  </data>
+  <data name="ModesOnlyBatteryLife" xml:space="preserve">
+    <value>Battery life can't adjust the watts on this device: it follows only Armoury Crate's three modes. Games run in the one closest to the time you set.</value>
+    <comment>As ModesOnly012, for a profile on Battery life (PowerWayBatteryLife)</comment>
+  </data>
+  <data name="PowerWayStands0W" xml:space="preserve">
+    <value>can't adjust here · runs at {0} W</value>
+    <comment>The line under Dynamic or Battery life on the Power tile, on a ROG Xbox Ally that follows only Armoury Crate's three modes; {0} is the watts it runs at. Short: one line</comment>
+  </data>
   <data name="LenovosOwnMode" xml:space="preserve">
     <value>Lenovo's own mode</value>
     <comment>Beside a power limit ("20 W"), small, on a plugged-in Legion Go: the level runs in Lenovo's own mode, and how high that goes isn't known. Short: it shares a line on the Power tile</comment>

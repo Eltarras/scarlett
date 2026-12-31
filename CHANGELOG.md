@@ -27,6 +27,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **ROG Xbox Ally (the white one): Scarlett checks whether the watts are followed, and says so if they aren't.** This model
+  seems to take Scarlett's watts and then run at its own. In normal play, Scarlett now measures what the chip really uses. If
+  that stays over the limit, it sends the fans' own curve along with the watts, as Armoury Crate does. If that doesn't help
+  either, it uses the closest of Armoury Crate's three modes and shows it: "10 W, runs at 6 W". Dynamic then runs games in
+  Performance, and Battery life in the mode closest to the time you set. Your limits and presets stay as you saved them, and
+  a new BIOS or Scarlett version checks again. Other ROG Allys work as before. Whether the fan curve helps isn't known:
+  nobody has tried this on the device yet. Reported by J 0 X on Discord.
 
 ## 0.2.9.3 (2026-12-31)
 

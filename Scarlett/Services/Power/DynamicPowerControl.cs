@@ -319,6 +319,12 @@ namespace Scarlett.Services.Power
             }
             // Read only for a game that runs: over Home every way is Off whatever they say.
             bool frozen = game != null && QuickResume.IsSuspended(game.Key);
+            if (game != null && !frozen && PowerService.ModesOnly)
+            {
+                Note(game, source, ProfileKey(game, source), way, PowerWayState.Off, WayReason.ModesOnly);
+                Halt();
+                return Standing(ProfileKey(game, source), way, profileWatts);
+            }
             bool frames = game != null && FramesReadable(ask: false);
             // In front: the window the player is playing is one of the game's processes. That sees through Quick access
             // (the sidebar or card in its own window beside a live game: GameSession.PlayerForeground), so the limit keeps
@@ -378,6 +384,28 @@ namespace Scarlett.Services.Power
             if (_shown is not { } shown || shown.Profile != profile || shown.Way != way || shown.State != state) Show(profile, way, state, null, false, null);
             StartSampling();
             return chosen;
+        }
+
+        private static (string Profile, PowerWay Way, DateTime? Until, int Watts)? _standing;
+
+        /// <summary>
+        /// The limit a way stands still at where the chip follows only the maker's modes: Performance's for Dynamic, and for
+        /// Battery life the one it would have started with, whose closest mode then runs. Worked out once per profile and end
+        /// time. UI thread.
+        /// </summary>
+        private static int Standing(string profile, PowerWay way, int profileWatts)
+        {
+            if (way == PowerWay.Dynamic) return WattsFollow.WattsOf("Performance", PowerService.Presets);
+            var until = SettingsStore.Data.BatteryLifeUntilUtc;
+            if (_standing is { } s && s.Profile == profile && s.Way == way && s.Until == until) return s.Watts;
+            var now = DateTime.UtcNow;
+            int floor = PowerService.MinWatts, max = PowerService.MaxWatts;
+            int watts = EnergyWh() is double energy && until is DateTime end
+                ? BatteryLifePlan.Settle(0, BatteryLifePlan.ChipBudget(energy, end - now, SeedRest(now)), floor, max)
+                : Math.Clamp(profileWatts > 0 ? profileWatts : WayRun.StartWatts, floor, max);
+            _standing = (profile, way, until, watts);
+            DebugLogger.Log($"[Power] battery life: stands still at the mode closest to {watts} W");
+            return watts;
         }
 
         /// <summary>
@@ -691,6 +719,8 @@ namespace Scarlett.Services.Power
                 // Dynamic's target can't be reached: the frame rate the game gives at the limit held.
                 ["reach"] = state == PowerWayState.Run ? shown!.Reach : null,
             };
+            // The chip follows only the maker's modes: the watts of the one in force, which no way moves. Not there otherwise.
+            if (PowerService.RunsAs(PowerService.AppliedWatts) is { } mode) o["standsAt"] = mode.Watts;
             if (way != PowerWay.BatteryLife) return o;
             var now = DateTime.UtcNow;
             var left = SettingsStore.Data.BatteryLifeUntilUtc is DateTime until && until > now ? until - now : TimeSpan.Zero;
