@@ -45,6 +45,23 @@ namespace Scarlett.Tests
             Assert.All(tries.Zip(tries.Skip(1)), pair => Assert.True(pair.Second.At - pair.First.At <= 31));
         }
 
+        // Seen in a Windows test PC: at the news of a change nothing was in front yet, and no more news came once the launcher was.
+        [Fact]
+        public void AChangeWithNothingInFrontIsLookedAtAgainUntilItHasSettled()
+        {
+            Assert.True(AheadFront.LookAgain(Nothing, 1));
+            Assert.True(AheadFront.LookAgain(Nothing, 50));
+            Assert.True(AheadFront.LookAgain(Launcher, 50));
+            Assert.True(AheadFront.LookAgain(Home, 1));
+            Assert.False(AheadFront.LookAgain(Home, 3));
+            Assert.False(AheadFront.LookAgain(Other, 3)); // a game or another program: no clock runs beside it
+
+            var front = new AheadFront(home: true);
+            Look(front, 20, Home, input: -20);
+            Assert.Equal(AheadAct.None, Look(front, 29.2, Nothing, input: -20));
+            Assert.Equal(AheadAct.Behind, Look(front, 30.2, Launcher, input: -20));
+        }
+
         [Fact]
         public void WhileItStaysInFrontTheNextTryWaitsASecond()
         {

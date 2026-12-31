@@ -34,8 +34,8 @@ namespace Scarlett.Services
     /// It is the player's from the moment they go to it: through Task View or another program, by something they opened in
     /// Scarlett, by starting a game, or by using it while it is in front. From then on nothing is taken from it any more.
     /// </para>
-    /// One per launcher and start, told of every change of the window in front, and once a second while the launcher's is
-    /// there. Pure: the tests check it.
+    /// One per launcher and start, told of every change of the window in front, and once a second while
+    /// <see cref="LookAgain"/> says so. Pure: the tests check it.
     /// </summary>
     internal sealed class AheadFront
     {
@@ -110,6 +110,18 @@ namespace Scarlett.Services
             _last = at;
             return taken < Gently ? AheadAct.Behind : AheadAct.Minimise;
         }
+
+        /// <summary>
+        /// Whether to look again in <see cref="Again"/>, with no news from Windows: while the launcher is in front, and after a
+        /// change until it has settled. In the middle of a change Windows can say that nothing is in front, and then
+        /// nothing more once the launcher is.
+        /// </summary>
+        /// <param name="looks">How often it was looked since the last change, this time included.</param>
+        internal static bool LookAgain(AheadWindow front, int looks) =>
+            front is AheadWindow.Launcher or AheadWindow.Nothing || looks <= Settling;
+
+        /// <summary>So many more looks after a change.</summary>
+        internal const int Settling = 2;
 
         private AheadAct LeaveIt()
         {
