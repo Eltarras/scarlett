@@ -40,7 +40,10 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
-  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app and Battle.net.
+  On the Experimental channel it also lists the games installed by Ubisoft Connect, the EA app, Battle.net and
+  RecompLauncher.
+  A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
+  **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
   RetroBat, RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
   drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't
@@ -77,6 +80,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Waking from hibernation takes a little longer than waking from standby. While the device hibernates, its screen is
   black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, Scarlett
   says so at the next start and turns Hibernate off.
+  On the Experimental channel, a **Hibernate** button beside Sleep in the menu and Quick access does it once, whatever the
+  setting says. It isn't on ROG Allys yet.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the last game
   each friend played, with that game ready to play or open. Read and answer Xbox messages there; Steam and Epic
   messages are on the Experimental channel. Epic doesn't share who is online, so its friends show when they were last
@@ -92,7 +97,7 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   close a game and adjust performance, display and controller settings. The menu can pause the current game while it
   is open. Over other apps, and over games with the in-game menu off, Command Center opens Quick access, in place of
   Game Bar: a card beside the game, which keeps running, opening on the game's Resume, Home, Suspend and Close game,
-  what else is open and what you played lately, with its achievements and Command Center's tiles on the next tabs.
+  what else is open and what you played lately, with Command Center's tiles and the game's achievements on the next tabs.
   Brightness and volume are sliders down its left side. In Scarlett, Command Center or View opens the same Quick
   access card over Home, on what is open and what you played lately, with Command Center's tiles, controller, sound,
   power and Settings one tab along. Command Center's tiles are a board you can edit: move them, make them wide or
@@ -136,13 +141,14 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Desktop controls.** Outside games the controller works the mouse and keyboard, and a game or app can use them
   too, so a browser added to the Library can be frozen and resumed like any game.
 - **Mouse controls** (Experimental channel). For games made for a mouse: the controller works as mouse and keyboard in
-  that game, with a layout for city builders and one for top-down games to start from. Off until you choose them for a
+  that game, with a layout for city builders and one for top-down games to start from. A button can also click a
+  fixed spot, such as Skip in a visual novel. Off until you choose them for a
   game, and never in games with anti-cheat.
 - **Controllers.** Xbox-compatible controllers, and initial support for the DualSense and DualSense Edge over USB
   or Bluetooth with their own button prompts (button remapping and desktop controls still read Xbox-compatible
   controllers only). With another controller connected, Scarlett can switch the built-in controls off so the other
   one is player 1.
-- **Languages.** English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese and Arabic. Much of
+- **Languages.** English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese, Arabic and Russian. Much of
   the newest text was translated by machine, and corrections are welcome. Arabic is text only for now: the layout
   still runs left to right, and the Command Center widget and the installer stay in English. The widget shows Spanish
   when that is Windows' first language.
@@ -339,6 +345,10 @@ that is not tried on such a device yet. Their own setups are planned for a futur
 | Menu / View | M / V |
 | Search | Ctrl + F |
 
+While a game starts, **B** cancels, and **Y** shows a launcher's window that may need you; **Y** there brings the loading
+screen back. On the Experimental channel, **B** goes to Home and the game keeps starting: on its tile, **A** brings the
+loading screen back and **X** cancels the start. **Y** shows the launcher at any moment.
+
 In lists, **Page Up**, **Page Down**, **Home** and **End** move further at a time. On a handheld with a mouse or its trackpad, a first click
 chooses and a second one opens.
 
@@ -346,8 +356,9 @@ On first launch, setup walks through your device and who controls its power, col
 looks, optional pages, achievement pop-ups, Quick access or Game Bar, automatic updates, artwork, your accounts (Steam,
 Epic and Xbox) and emulated games. It only shows the pages that apply to your device. Then a short guided tour shows you
 around the launcher (hold B to skip it). Installed games appear automatically. Signing in to Steam adds the games you
-own, your friends and your activity, and signing in to Epic adds your owned games and friends. Xbox games use the account
-signed in to the Xbox app; a separate, optional Xbox sign-in in Scarlett adds Xbox friends and achievements.
+own, your friends and your activity (and, if you turn it on, the games your Steam Family shares with you), and signing in
+to Epic adds your owned games and friends. Xbox games use the account signed in to the Xbox app; a separate, optional Xbox sign-in in Scarlett
+adds Xbox friends and achievements.
 
 ### Update
 
@@ -373,10 +384,13 @@ From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
 - your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
+- quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
+  (after 0.2.9; not tried on a handheld yet)
 - playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
   console yet)
 - installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
   launchers yet)
+- games installed by RecompLauncher in the library (after 0.2.9; not tried with the real launcher yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
@@ -387,11 +401,25 @@ From 0.2.9, the Experimental channel adds:
 - Mouse controls per game
 - Steam messages on the Friends page
 - Epic messages on the Friends page
-- Quicker trackpad on the Legion Go 2
-- palm rejection on the Legion Go 2's trackpad, which only counts for now
+- Enhanced trackpad on the Legion Go 2, off until you turn it on (it takes the place of Quicker trackpad after 0.2.9.1;
+  not tried on a handheld yet)
+- with Enhanced trackpad on: trackpad speed, pointer acceleration, a trackball mode, and a choice per game (not tried on a
+  handheld yet)
+- palm rejection on the Legion Go 2's trackpad, which only counts for now and is off until you turn it on (it was on by
+  itself in 0.2.9 and 0.2.9.1)
 - Quick launch: more power while a game starts
 - Preload game launchers: Steam and others started quietly after Scarlett
 - games that update by themselves while you charge (off until you turn it on)
+- ROG Allys: stick lights that take their colours from the screen in games (after 0.2.9; off until you turn it on, not
+  tried on one yet)
+- the back buttons M1 and M2 of a ROG Xbox Ally X20 set in Scarlett (after 0.2.9.2; off until you turn it on, not tried on
+  one yet)
+- Windows updates in Scarlett, and a question before a restart that finishes them (after 0.2.9.2; only the screens have been
+  tried)
+- the loading screen: Home while the game keeps starting, a quieter look with a moving bar and the usual time, whether a
+  Steam game's cloud saves are up to date, and answers to some of Steam's questions (after 0.2.9.2; not tried on a handheld yet)
+- RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
+  launcher yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
   while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
@@ -408,19 +436,36 @@ levels are 6, 15 and 20 W.
 If Scarlett controls performance, first give it back to Armoury Crate or Legion Space: **Settings → Performance →
 Performance control**. Their services are switched off while Scarlett has control. If you skip this, they are switched on
 again a few minutes after the next start or sign-in, provided control was given to a version of Scarlett newer than 0.2.9.1.
+If an older version got it, choose Scarlett there once more. While Windows' Energy saver is on, Windows holds this back until
+it is off again.
 
-If Scarlett is already gone and Armoury Crate won't start or keeps installing itself, open PowerShell as administrator,
-run this, and restart:
+If Scarlett is already gone, open PowerShell as administrator, run the line for your device, and restart.
+
+On a ROG Ally, when Armoury Crate won't start or keeps installing itself:
 
 ```powershell
 'ArmouryCrateSEService', 'ArmouryCrateControlInterface' | ForEach-Object { Set-Service $_ -StartupType Automatic; sc.exe start $_ }
 ```
 
+On a Legion Go, when the Legion L and Legion R buttons do nothing or Legion Space doesn't open:
+
+```powershell
+Set-Service DAService -StartupType Automatic; sc.exe start DAService
+```
+
+If PowerShell can't find `DAService`, Legion Space is missing or very old: install it from Lenovo's support page for your
+device.
+
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
 Remove the screen-off set-up**. Windows can't run Scarlett's clean-up
 when the app is uninstalled, so otherwise a disabled virtual display driver, two scheduled tasks, a folder in
-Program Files and the driver signer's certificate among the trusted publishers stay behind. Then uninstall Scarlett
-from Windows Settings → **Apps → Installed apps**.
+Program Files and the driver signer's certificate among the trusted publishers stay behind.
+
+Windows also leaves the Game Bar widget behind. Remove it first too: **Settings → Updates and about →
+Remove the Game Bar widget**. Then uninstall Scarlett from Windows Settings → **Apps → Installed apps**.
+
+If you already uninstalled Scarlett and the widget is still in Game Bar, uninstall **Scarlett Command Center** in the same
+list.
 
 ## Build from source
 

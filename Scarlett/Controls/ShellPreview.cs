@@ -14,24 +14,19 @@ using System.Collections.Generic;
 
 namespace Scarlett.Controls
 {
-    /// <summary>Illustrates Scarlett's Home layouts and in-game menu with one sample game.</summary>
+    /// <summary>Illustrates Scarlett's Home layouts and in-game menu with the sample games (SampleGames).</summary>
     internal static class ShellPreview
     {
         private const double Width = 540, Height = 304;
-        internal const string GameName = "Trailbound";
-        internal static readonly Uri SampleGameArt = new("ms-appx:///Assets/Onboarding/Trailbound.jpg");
+        /// <summary>The main sample game's picture, for a whole screen.</summary>
+        internal static readonly Uri SampleGameArt = Picture(SampleGames.Wide);
         private static SolidColorBrush Surface => Palette.SharedPaint(Palette.Surface);
         private static SolidColorBrush Stroke => Palette.SharedPaint(Palette.Alpha(Palette.OverlayLight, 0x64));
         private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextSecondary);
         private static SolidColorBrush Green => Palette.AccentBrush;
         private static SolidColorBrush Ink => Palette.SharedPaint(Palette.TextOnAccent);
 
-        // Made-up game art for the sample games and the device photo's backdrop: sample data, not theme colors.
-        private static SolidColorBrush NightCircuitArt => new(ColorHelper.FromArgb(255, 58, 60, 109)); // tokens: local (sample art)
-        private static SolidColorBrush FablewoodArt => new(ColorHelper.FromArgb(255, 58, 90, 72)); // tokens: local (sample art)
-        private static SolidColorBrush FablewoodMenuArt => new(ColorHelper.FromArgb(255, 56, 83, 66)); // tokens: local (sample art)
-        private static SolidColorBrush RedDunesArt => new(ColorHelper.FromArgb(255, 111, 63, 53)); // tokens: local (sample art)
-        private static SolidColorBrush SkylineArt => new(ColorHelper.FromArgb(255, 70, 58, 100)); // tokens: local (sample art)
+        // The device photo's backdrop: sample data, not a theme color.
         private static Windows.UI.Color DeviceGlow => ColorHelper.FromArgb(130, 116, 144, 130); // tokens: local (sample art)
 
         internal static Viewbox Home(string layout, HomeTheme theme, bool gamePass = true, bool store = true, bool friends = true)
@@ -46,7 +41,7 @@ namespace Scarlett.Controls
 
             var spotlight = new Grid { VerticalAlignment = VerticalAlignment.Center };
             var hero = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Left };
-            hero.Children.Add(Label(GameName, TypeRamp.Headline, bold: true));
+            hero.Children.Add(Label(SampleGames.Main, TypeRamp.Headline, bold: true));
             hero.Children.Add(Label(L10n.Get("SuspendedQuickResume"), TypeRamp.BodySmall, Muted));
             hero.Children.Add(Chip(L10n.Get("Resume"), Green, Ink));
             spotlight.Children.Add(hero);
@@ -54,7 +49,7 @@ namespace Scarlett.Controls
             {
                 var panel = new StackPanel { Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
                 panel.Children.Add(Label(L10n.Get("QuickResume"), TypeRamp.Label, Muted, true));
-                panel.Children.Add(GameCard(139, 66, GameName, L10n.Get("Suspended")));
+                panel.Children.Add(GameCard(139, 66, SampleGames.Main, L10n.Get("Suspended")));
                 spotlight.Children.Add(panel);
             }
             Grid.SetRow(spotlight, 1);
@@ -64,7 +59,7 @@ namespace Scarlett.Controls
             {
                 var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
                 strip.Children.Add(Chip(L10n.Get("QuickResume"), Surface));
-                strip.Children.Add(Chip(L10n.Format("0DotSuspended", GameName), Green, Ink));
+                strip.Children.Add(Chip(L10n.Format("0DotSuspended", SampleGames.Main), Green, Ink));
                 Grid.SetRow(strip, 2);
                 content.Children.Add(strip);
             }
@@ -80,10 +75,10 @@ namespace Scarlett.Controls
             var recent = new StackPanel { Spacing = 5 };
             recent.Children.Add(Label(L10n.Get("JumpBackIn"), TypeRamp.BodySmall, Muted, true));
             var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, VerticalAlignment = VerticalAlignment.Bottom };
-            cards.Children.Add(GameCard(row ? restWidth : focusWidth, row ? cardHeight : focusHeight, "Night Circuit", fill: NightCircuitArt));
-            cards.Children.Add(GameCard(restWidth, cardHeight, "Fablewood", fill: FablewoodArt));
-            cards.Children.Add(GameCard(restWidth, cardHeight, "Red Dunes", fill: RedDunesArt));
-            if (!wide) cards.Children.Add(GameCard(restWidth, cardHeight, "Skyline", fill: SkylineArt));
+            cards.Children.Add(GameCard(row ? restWidth : focusWidth, row ? cardHeight : focusHeight, SampleGames.Racing, fill: TileArt(SampleGames.Racing)));
+            cards.Children.Add(GameCard(restWidth, cardHeight, SampleGames.Building, fill: TileArt(SampleGames.Building)));
+            cards.Children.Add(GameCard(restWidth, cardHeight, SampleGames.Space, fill: TileArt(SampleGames.Space)));
+            if (!wide) cards.Children.Add(GameCard(restWidth, cardHeight, SampleGames.Sea, fill: TileArt(SampleGames.Sea)));
             recent.Children.Add(cards);
 
             FrameworkElement shelf = recent;
@@ -91,7 +86,7 @@ namespace Scarlett.Controls
             {
                 var suspended = new StackPanel { Spacing = 5 };
                 suspended.Children.Add(Label(L10n.Get("QuickResume"), TypeRamp.BodySmall, Green, true));
-                suspended.Children.Add(GameCard(focusWidth, focusHeight, GameName, L10n.Get("Suspended")));
+                suspended.Children.Add(GameCard(focusWidth, focusHeight, SampleGames.Main, L10n.Get("Suspended")));
                 var groups = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
                 recent.VerticalAlignment = VerticalAlignment.Bottom;
                 groups.Children.Add(suspended);
@@ -116,7 +111,7 @@ namespace Scarlett.Controls
             content.Children.Add(TabBar(tabs));
 
             var hero = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-            hero.Children.Add(Label(GameName, TypeRamp.Headline, bold: true));
+            hero.Children.Add(Label(SampleGames.Main, TypeRamp.Headline, bold: true));
             var info = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             info.Children.Add(Chip(L10n.Get("Paused"), Surface));
             info.Children.Add(Chip(L10n.Get("Performance17W"), Surface));
@@ -132,7 +127,7 @@ namespace Scarlett.Controls
             var shelf = new StackPanel { Spacing = 5 };
             shelf.Children.Add(Label(L10n.Get("SwitchTo"), TypeRamp.BodySmall, Muted, true));
             var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            cards.Children.Add(GameCard(140, 66, "Fablewood", L10n.Get("Suspended"), FablewoodMenuArt));
+            cards.Children.Add(GameCard(140, 66, SampleGames.Building, L10n.Get("Suspended"), TileArt(SampleGames.Building)));
             cards.Children.Add(GameCard(102, 66, L10n.Get("Home"), fill: Surface));
             shelf.Children.Add(cards);
             Grid.SetRow(shelf, 2);
@@ -145,10 +140,10 @@ namespace Scarlett.Controls
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
             if (suspended)
-                row.Children.Add(GameCard(170, 94, GameName, L10n.Get("Suspended")));
-            row.Children.Add(GameCard(134, 94, "Night Circuit", fill: NightCircuitArt));
-            row.Children.Add(GameCard(134, 94, "Fablewood", fill: FablewoodArt));
-            row.Children.Add(GameCard(134, 94, "Red Dunes", fill: RedDunesArt));
+                row.Children.Add(GameCard(170, 94, SampleGames.Main, L10n.Get("Suspended")));
+            row.Children.Add(GameCard(134, 94, SampleGames.Racing, fill: TileArt(SampleGames.Racing)));
+            row.Children.Add(GameCard(134, 94, SampleGames.Building, fill: TileArt(SampleGames.Building)));
+            row.Children.Add(GameCard(134, 94, SampleGames.Space, fill: TileArt(SampleGames.Space)));
             return Preview(row, L10n.Get(suspended ? "GameRowWithASuspendedGameAtTheFront" : "GameRowWithRecentGames"));
         }
 
@@ -186,7 +181,7 @@ namespace Scarlett.Controls
                 foreach (string glyph in new[] { "\uE768", "\uEC4A", "\uE7FC", "\uE7E8" })
                     tabs.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.Subtitle, Opacity = tabs.Children.Count == 0 ? 1 : 0.55 });
                 column.Children.Add(tabs);
-                column.Children.Add(Label(GameName, TypeRamp.Subtitle, bold: true));
+                column.Children.Add(Label(SampleGames.Main, TypeRamp.Subtitle, bold: true));
                 foreach (var (action, primary) in new[] { (L10n.Get("Resume"), true), (L10n.Get("Suspend"), false), (L10n.Get("CloseGame"), false) })
                 {
                     var row = Chip(action, primary ? Green : Surface, primary ? Ink : null);
@@ -194,7 +189,7 @@ namespace Scarlett.Controls
                     column.Children.Add(row);
                 }
                 // What else is open: one suspended game, the card's width.
-                var open = GameCard(double.NaN, 64, "Fablewood", L10n.Get("Suspended"), FablewoodMenuArt);
+                var open = GameCard(double.NaN, 64, SampleGames.Building, L10n.Get("Suspended"), TileArt(SampleGames.Building));
                 open.Margin = new Thickness(0, 5, 0, 0);
                 column.Children.Add(open);
                 var inside = new Grid();
@@ -292,15 +287,16 @@ namespace Scarlett.Controls
             var root = new Grid { ColumnSpacing = 12 };
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             root.ColumnDefinitions.Add(new ColumnDefinition());
-            var cover = GameCard(130, 198, GameName);
+            // The cover has the name on it already.
+            var cover = GameCard(130, 198, "", fill: Fill(Picture(SampleGames.Cover)));
             root.Children.Add(cover);
             var details = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
-            details.Children.Add(GameCard(290, 130, "", L10n.Get("Banner")));
+            details.Children.Add(GameCard(290, 130, "", L10n.Get("Banner"), Art()));
             details.Children.Add(new Border
             {
                 Background = Surface, BorderBrush = Stroke, BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 8, 12, 8), CornerRadius = Shape.CornerSmall,
-                Child = Label(GameName, TypeRamp.TitleLarge, bold: true),
+                Child = new Image { Source = new BitmapImage(Picture(SampleGames.Logo)), Height = 52, HorizontalAlignment = HorizontalAlignment.Left },
             });
             Grid.SetColumn(details, 1);
             root.Children.Add(details);
@@ -359,7 +355,14 @@ namespace Scarlett.Controls
             return preview;
         }
 
-        private static ImageBrush Art() => new() { ImageSource = new BitmapImage(SampleGameArt), Stretch = Stretch.UniformToFill };
+        private static Uri Picture(string file) => new("ms-appx:///Assets/Onboarding/" + file);
+
+        private static ImageBrush Fill(Uri picture) => new() { ImageSource = new BitmapImage(picture), Stretch = Stretch.UniformToFill };
+
+        private static ImageBrush Art() => Fill(SampleGameArt);
+
+        /// <summary>A sample game's small picture, for a tile of any shape: its subject is in the middle.</summary>
+        internal static ImageBrush TileArt(string game) => Fill(Picture(SampleGames.Tile(game)));
 
         private static Border Chip(string label, Brush background, Brush? foreground = null) => new()
         {
@@ -388,7 +391,7 @@ namespace Scarlett.Controls
             return new Border
             {
                 Width = width, Height = height, CornerRadius = Shape.CornerSmall,
-                BorderBrush = Stroke, BorderThickness = new Thickness(1), Background = fill ?? Art(), Child = content,
+                BorderBrush = Stroke, BorderThickness = new Thickness(1), Background = fill ?? TileArt(SampleGames.Main), Child = content,
             };
         }
 

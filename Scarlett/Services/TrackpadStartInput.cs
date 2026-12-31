@@ -8,18 +8,19 @@ using System.Threading.Tasks;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Quicker trackpad's ears and hand: reads the trackpad's own reports and Windows' pointer movement (raw input), asks
-    /// <see cref="TrackpadStartRules"/> what Windows is leaving out, and sends that as mouse movement. Reading takes nothing
+    /// Enhanced trackpad's ears and hand: reads the trackpad's own reports and Windows' pointer movement (raw input), asks
+    /// <see cref="TrackpadStartRules"/> what Windows is leaving out, and moves the pointer by that. Reading takes nothing
     /// away from Windows. A thread and a window of its own, so both arrive in one queue in the order they happened, and a
     /// busy UI doesn't hold the pointer up. While it is off (<see cref="Set"/>) nothing is registered and the thread sleeps.
     /// Raw input gives the mouse to one window per process, so while this is on it hands movement over Scarlett on to
     /// <see cref="RawMouse"/>, which counts what is sent here as the finger's: it is.
     /// The same reports go to <see cref="PalmWatch"/>, which only counts; for that alone the mouse is left where it is.
-    /// While a game with anti-cheat is suspended nothing is sent: the pointer is put in its new place instead (SetCursorPos,
-    /// which no program gets an event for), only over Scarlett's own screens and only while <see cref="TrackpadPlaceRules"/>
-    /// allows it. Reading is then registered for while Scarlett is in front only, so nothing arrives over anything else.
+    /// Over Scarlett's screens and other programs the pointer is put in its new place (SetCursorPos, which no program gets an
+    /// event for), while <see cref="TrackpadPlaceRules"/> allows it. Only in a game is movement sent. With anti-cheat running
+    /// behind Scarlett, reading is registered for while Scarlett is in front only, so nothing arrives over anything else.
+    /// Trackball mode, on the same thread, is in TrackpadStartInput.Glide.cs.
     /// </summary>
-    internal static class TrackpadStartInput
+    internal static partial class TrackpadStartInput
     {
         /// <summary>The extra information of what is sent here, to tell it from Windows' own movement, which has no device either.</summary>
         internal const uint Mark = 0x5CA21E77;
@@ -35,22 +36,31 @@ namespace Scarlett.Services
         /// <summary>One of Scarlett's windows is in front: set by whoever switches this on.</summary>
         internal static volatile bool ScarlettInFront;
 
-        /// <summary>What placing the pointer goes by; without it nothing is placed. Any thread.</summary>
-        /// <param name="Ticket"><see cref="Ticket"/> from before it was looked at whether the games are suspended.</param>
-        /// <param name="StillSuspended">Look again whether every game with anti-cheat is suspended. Takes a while; not on this thread.</param>
-        /// <param name="IsScreen">A window is one of Scarlett's own screens.</param>
-        /// <param name="PointerHidden">The pointer is hidden and parked: what the finger did is only passed on (<see cref="MouseHeard"/>).</param>
-        /// <param name="Lost">A look no longer found them suspended: nothing is placed any more.</param>
-        internal sealed record PlaceLeave(int Ticket, Func<bool> StillSuspended, Func<IntPtr, bool> IsScreen, Func<bool> PointerHidden, Action Lost);
+        /// <summary>The pointer is hidden and parked over Scarlett: what the finger did is then only passed on (<see cref="MouseHeard"/>). Any thread.</summary>
+        internal static Func<bool>? PointerHidden;
+        /// <summary>A finger landed. Whether its movement has to wait for the next <see cref="Set"/> or <see cref="Looked"/>. On this thread.</summary>
+        internal static Func<bool>? Landed;
+        /// <summary>Movement that waited longer than this is dropped: the pointer would jump well after the finger did.</summary>
+        private const double WaitMs = 250;
 
-        private enum Way { Off, Send, Place }
+        /// <summary>What placing the pointer goes by; without it nothing is placed. Any thread.</summary>
+        /// <param name="Ticket"><see cref="Ticket"/> from before it was looked at what is near.</param>
+        /// <param name="Window">The window that was in front then: over another one nothing is placed, unless it is one of Scarlett's.</param>
+        /// <param name="IsScreen">A window is one of Scarlett's own screens.</param>
+        /// <param name="StillSuspended">With <see cref="TrackpadPlaceNear.Suspended"/>: look again whether every game with anti-cheat is. Takes a while; not on this thread.</param>
+        /// <param name="IsSuspended">A process belongs to a suspended game.</param>
+        /// <param name="Lost">A look no longer found them suspended: nothing is placed over other programs any more.</param>
+        internal sealed record PlaceLeave(int Ticket, IntPtr Window, TrackpadPlaceNear Near, Func<IntPtr, bool> IsScreen,
+            Func<bool>? StillSuspended = null, Func<uint, bool>? IsSuspended = null, Action? Lost = null);
 
         private const uint WmInput = 0x00FF, WmDeviceChange = 0x00FE, WmQuit = 0x0012, WmSet = 0x8001, WmLooked = 0x8002;
         private static readonly object Gate = new();
         private static Thread? _thread;
         private static IntPtr _window;
-        private static volatile bool _count, _quit;
-        private static volatile Way _wanted;
+        private static volatile bool _count, _quit, _inGame, _asking;
+        private static volatile TrackpadWay _wanted;
+        private static bool _wantedEverywhere;
+        private static string _wantedWhere = "";
 
         // Held while the pointer is placed, so that once LettingGo has returned, no more of it comes.
         private static readonly object PlaceGate = new();
@@ -61,37 +71,56 @@ namespace Scarlett.Services
 
         // This thread's only.
         private static WndProc? _proc;
-        private static bool _registered, _everywhere;
-        private static Way _way;
-        private static bool Active => _way != Way.Off;
+        private static bool _registered, _everywhere, _padEverywhere;
+        private static TrackpadWay _way;
+        private static string _where = "";
+        private static bool Active => _way != TrackpadWay.Off;
         private static readonly TrackpadStartRules Rules = new();
         private static readonly TrackpadPlaceCurve Curve = new();
-        private static int _waitX, _waitY, _waitStepsX, _waitStepsY; // to be placed once the look has answered
+        private static int _waitX, _waitY, _waitStepsX, _waitStepsY; // to be placed or sent, once a look has answered
+        private static double? _waitsSince;
+        private static bool _waitHeld;
         private static readonly Dictionary<IntPtr, Pad?> Pads = new();
         private static IntPtr _buffer;
         private static uint _bufferSize;
-        private static int _errors, _touches, _filled, _refused;
+        private static readonly Dictionary<IntPtr, bool> FromController = new(); // a mouse device: it is one of the pad's controllers
+        private static int _errors, _touches, _filled, _refused, _late;
         private static bool _touching, _sentThisTouch;
         private static long _settingsAt = long.MinValue;
-        private static bool _padOn;
+        private static bool _padOn, _settingsInGame, _settingsView;
+        private static volatile bool _readAgain;
+        private static bool _placing; // for this touch, instead of sending: at speeds where what is sent doesn't go as far as Windows' own
 
-        /// <summary>Start or stop sending what Windows leaves out, and counting for palm rejection. Any thread; doing it again changes nothing.</summary>
-        /// <param name="place">Instead of sending, put the pointer in its new place over Scarlett's own screens. Never with <paramref name="send"/>.</param>
-        internal static void Set(bool send, bool count = false, PlaceLeave? place = null)
+        /// <summary>Start or stop moving the pointer by what Windows leaves out, and counting for palm rejection. Any thread; doing it again changes nothing.</summary>
+        /// <param name="place">With <see cref="TrackpadWay.Place"/>: where it may.</param>
+        /// <param name="inGame">A game is in front: where it hides the pointer only movement that is sent means anything to it.</param>
+        /// <param name="where">What is in front, for the log.</param>
+        internal static void Set(TrackpadWay way, bool count = false, PlaceLeave? place = null, bool inGame = false, string where = "")
         {
-            var way = send ? Way.Send : place != null ? Way.Place : Way.Off;
+            _inGame = inGame;
+            if (place == null && way == TrackpadWay.Place) way = TrackpadWay.Off;
             lock (PlaceGate)
             {
                 // A game was let go since it was looked at: that look says nothing any more.
-                _leave = way == Way.Place && place!.Ticket == _ticket ? place : null;
-                if (_leave == null) _confirmedAt = null;
+                _leave = way == TrackpadWay.Place && place!.Ticket == _ticket ? place : null;
+                if (_leave?.Near != TrackpadPlaceNear.Suspended) _confirmedAt = null;
             }
+            // Next to a game with anti-cheat that runs, only while Scarlett is in front.
+            bool everywhere = way == TrackpadWay.Send || (way == TrackpadWay.Place && place!.Near != TrackpadPlaceNear.Running);
             lock (Gate)
             {
-                if ((_wanted == way && _count == count) || _quit) return;
-                (_wanted, _count) = (way, count);
-                if (_window != IntPtr.Zero) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
-                else if ((way != Way.Off || count) && _thread == null)
+                if (_quit) return;
+                bool other = _wanted != way, same = !other && _count == count && _wantedEverywhere == everywhere && _wantedWhere == where, asked = _asking;
+                // The answer before the end of the wait for it: what waited looks at it, and a "no" must not let it out.
+                (_wanted, _count, _wantedEverywhere, _wantedWhere) = (way, count, everywhere, where);
+                _asking = false;
+                if (other) EndGlide(GlideEnd.NotAllowed);
+                if (_window != IntPtr.Zero)
+                {
+                    if (!same) PostMessage(_window, WmSet, IntPtr.Zero, IntPtr.Zero);
+                    if (asked) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
+                }
+                else if ((way != TrackpadWay.Off || count) && _thread == null)
                 {
                     _thread = new Thread(Run) { IsBackground = true, Name = "TrackpadStart" };
                     _thread.Start();
@@ -99,11 +128,22 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>The look <see cref="Landed"/> asked for found nothing new: what waited goes on. Any thread.</summary>
+        internal static void Looked()
+        {
+            lock (Gate)
+            {
+                if (!_asking) return;
+                _asking = false;
+                if (_window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
+            }
+        }
+
         /// <summary>To be read before looking whether the games are suspended, for <see cref="PlaceLeave"/>. Any thread.</summary>
         internal static int Ticket { get { lock (PlaceGate) return _ticket; } }
 
         /// <summary>
-        /// A suspended game is about to run again: when this returns, the pointer isn't placed any more, until
+        /// A suspended game is about to run again: when this returns, the pointer isn't placed any more and doesn't glide, until
         /// <see cref="Set"/> comes with a look from after this. Any thread.
         /// </summary>
         internal static void LettingGo()
@@ -114,6 +154,7 @@ namespace Scarlett.Services
                 _leave = null;
                 _confirmedAt = null;
             }
+            EndGlide(GlideEnd.NotAllowed);
         }
 
         /// <summary>Scarlett is closing.</summary>
@@ -123,7 +164,8 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 _quit = true;
-                (_wanted, _count) = (Way.Off, false);
+                (_wanted, _count) = (TrackpadWay.Off, false);
+                EndGlide(GlideEnd.NotAllowed);
                 if (_window != IntPtr.Zero) PostMessage(_window, WmQuit, IntPtr.Zero, IntPtr.Zero);
             }
             _thread?.Join(300); // its last lines for the log
@@ -151,7 +193,11 @@ namespace Scarlett.Services
                 }
                 Follow();
                 int result;
-                while ((result = GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0) DispatchMessage(ref msg);
+                while ((result = GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0)
+                {
+                    DispatchMessage(ref msg);
+                    if (!Glides()) { result = 0; break; }
+                }
                 if (result < 0) DebugLogger.Log($"[Trackpad] listener ended: GetMessage failed (error {Marshal.GetLastWin32Error()})");
             }
             catch (Exception ex)
@@ -164,6 +210,8 @@ namespace Scarlett.Services
                 if (_registered) Listen(TouchpadPage, Touchpad, false);
                 if (Active) Listen(MousePage, Mouse, false);
                 PalmWatch.Close();
+                CloseGlide();
+                Tally();
                 if (window != IntPtr.Zero) DestroyWindow(window);
                 foreach (var pad in Pads.Values) pad?.Release();
                 Pads.Clear();
@@ -181,7 +229,11 @@ namespace Scarlett.Services
                 if (msg == WmSet) Follow();
                 else if (msg == WmDeviceChange && wParam.ToInt64() == 2 /* gone */ && Pads.Remove(lParam, out var gone)) gone?.Release();
                 else if (msg == WmInput && (_registered || Active)) Read(lParam);
-                else if (msg == WmLooked) Place();
+                else if (msg == WmLooked)
+                {
+                    Waited();
+                    GlideWaited();
+                }
             }
             catch (Exception ex) { if (_errors++ < 3) DebugLogger.Log($"[Trackpad] reading failed: {ex.Message}"); }
             return DefWindowProc(hwnd, msg, wParam, lParam);
@@ -192,47 +244,64 @@ namespace Scarlett.Services
         /// <summary>Bring what is registered in line with what is wanted: the trackpad for any use, the mouse not for counting alone.</summary>
         private static void Follow()
         {
-            var way = _wanted;
-            bool count = _count, read = way != Way.Off || count, everywhere = way == Way.Send || count;
-            if (read != _registered || (read && everywhere != _everywhere))
+            TrackpadWay way;
+            bool count, everywhere;
+            string where;
+            lock (Gate) (way, count, everywhere, where) = (_wanted, _count, _wantedEverywhere, _wantedWhere);
+            if (where != _where || way != _way) Tally();
+            _where = where;
+            bool read = way != TrackpadWay.Off || count, pad = everywhere || count, was = _everywhere;
+            if (read != _registered || (read && pad != _padEverywhere))
             {
-                bool ok = Listen(TouchpadPage, Touchpad, read, everywhere);
+                bool ok = Listen(TouchpadPage, Touchpad, read, pad);
                 if (read && !ok)
                 {
                     DebugLogger.Log($"[Trackpad] the trackpad can't be read (error {Marshal.GetLastWin32Error()})");
                     if (_registered) Listen(TouchpadPage, Touchpad, false);
                 }
                 _registered = read && ok;
-                _everywhere = everywhere;
+                _padEverywhere = pad;
             }
-            if (!_registered) way = Way.Off;
+            if (!_registered) way = TrackpadWay.Off;
+            _everywhere = everywhere;
             PalmWatch.Listen(count);
             if (way == _way)
             {
-                if (_wanted != Way.Off && way == Way.Off) MouseLeft?.Invoke();
-                return;
+                if (_wanted != TrackpadWay.Off && way == TrackpadWay.Off) MouseLeft?.Invoke();
+                // From Scarlett to another program and back: a stroke under way goes on.
+                if (way == TrackpadWay.Off || everywhere == was || Listen(MousePage, Mouse, true, everywhere)) return;
+                way = TrackpadWay.Off; // refused
             }
-            Rules.Reset();
+            Rules.Reset(Now);
+            ForgetGlide();
             _touching = false;
             _settingsAt = long.MinValue;
-            _waitX = _waitY = _waitStepsX = _waitStepsY = 0;
-            if (way != Way.Off)
+            Forget();
+            if (way != TrackpadWay.Off)
             {
                 bool had = Active;
-                bool ok = Listen(MousePage, Mouse, true, everywhere: way == Way.Send);
-                _way = ok ? way : Way.Off;
+                bool ok = Listen(MousePage, Mouse, true, everywhere);
+                _way = ok ? way : TrackpadWay.Off;
                 if (ok) return;
                 DebugLogger.Log($"[Trackpad] the mouse can't be heard (error {Marshal.GetLastWin32Error()}): the pointer isn't moved");
                 if (had) Listen(MousePage, Mouse, false);
             }
             else
             {
-                _way = Way.Off;
+                _way = TrackpadWay.Off;
+                FromController.Clear();
                 Listen(MousePage, Mouse, false);
-                if (_touches > 0) DebugLogger.Log($"[Trackpad] the start of {_filled} of {_touches} touches was filled in{(_refused > 0 ? $"; Windows refused {_refused} movements" : "")}");
-                _touches = _filled = _refused = 0;
             }
             MouseLeft?.Invoke();
+        }
+
+        /// <summary>For the log: how the touches over one program, game or Scarlett went.</summary>
+        private static void Tally()
+        {
+            if (_touches > 0)
+                DebugLogger.Log($"[Trackpad] {(_where.Length > 0 ? _where + ": " : "")}the start of {_filled} of {_touches} touches was filled in"
+                    + (_late > 0 ? $"; {_late} waited too long to be told whether they may be" : "") + (_refused > 0 ? $"; Windows refused {_refused} movements" : ""));
+            _touches = _filled = _refused = _late = 0;
         }
 
         /// <summary>Hear a kind of device, or no longer; <paramref name="everywhere"/>: also while another program is in front.</summary>
@@ -266,7 +335,11 @@ namespace Scarlett.Services
             if (GetRawInputData(handle, RidInput, _buffer, ref size, header) == uint.MaxValue) return;
             uint type = (uint)Marshal.ReadInt32(_buffer);
             var device = Marshal.ReadIntPtr(_buffer, 8);
-            if (type == 0) MouseMoved(device, _buffer + (int)header);
+            if (type == 0)
+            {
+                GlideHeard(device, _buffer + (int)header);
+                MouseMoved(device, _buffer + (int)header);
+            }
             else if (type == 2)
             {
                 if (!Pads.TryGetValue(device, out var pad)) Pads[device] = pad = Pad.Open(device);
@@ -276,8 +349,11 @@ namespace Scarlett.Services
                 for (int i = 0; i < count; i++)
                     if (pad.Read(_buffer + (int)header + 8 + length * i, length, out var fingers))
                     {
-                        if (_count) PalmWatch.Report(fingers, pad.Width, pad.Height, Now);
-                        if (Active) Fingers(fingers);
+                        if (_count) PalmWatch.Report(fingers, pad.Width, pad.Height, Now, heard: Active);
+                        if (!Active) continue;
+                        var glide = GlideTouched(fingers); // a finger stops it before anything else is done
+                        Fingers(fingers);
+                        GlideLifted(glide);
                     }
             }
         }
@@ -287,150 +363,254 @@ namespace Scarlett.Services
             bool place = (Marshal.ReadInt16(mouse) & 0x0001 /* MOUSE_MOVE_ABSOLUTE */) != 0;
             int dx = Marshal.ReadInt32(mouse, 12), dy = Marshal.ReadInt32(mouse, 16);
             uint extra = (uint)Marshal.ReadInt32(mouse, 20);
+            if (_count) PalmWatch.Mouse(device, place, dx, dy, buttons: Marshal.ReadInt16(mouse, 4), extra, Now);
             // Windows' movement for a trackpad has no device. Anything else a program sends in steps looks the same (gyro
             // aiming): then nothing more is sent for the touch, as before this feature.
             if (device == IntPtr.Zero && !place && (dx != 0 || dy != 0) && extra != Mark && !RawMouse.FromTouch(extra)) Rules.WindowsMoved(Now);
+            // The controller itself moves the pointer, as a mouse: this may be the same finger, so the touch is left to that.
+            else if (_touching && device != IntPtr.Zero && (place || dx != 0 || dy != 0) && IsController(device)) Rules.HandOver();
             if (ScarlettInFront && !RawMouse.FromTouch(extra)) MouseHeard?.Invoke(place ? 0 : dx, place ? 0 : dy, place);
         }
 
         private static void Fingers(ReadOnlySpan<PadFinger> fingers)
         {
             bool down = fingers.Length > 0, was = _touching;
-            double now = Now;
+            double now = Now, posted = (uint)GetMessageTime();
             if (down && !was)
             {
                 _touches++;
                 _sentThisTouch = false;
                 ReadSettings();
-                if (_way == Way.Place)
+                if (Landed?.Invoke() == true) _asking = true;
+                if (_way == TrackpadWay.Place || _placing)
                 {
-                    Curve.Land(now);
-                    if (_padOn) LookAgain(now);
+                    if (GetCursorPos(out var at)) Curve.Scale = ScaleOf(MonitorFromPoint(at, 2 /* MONITOR_DEFAULTTONEAREST */));
+                    Curve.Land(now, posted);
                 }
+                if (_way == TrackpadWay.Place && _padOn) LookAgain(now);
             }
             _touching = down;
             if (!_padOn || !Active) return;
+            // The game shows its pointer now, or hides it: what goes on counts for the other of the two, so Windows does the rest.
+            if (_inGame && Rules.AsksForButtons && _settingsInGame && PointerDrawn() == _settingsView) Rules.HandOver();
             bool held = Rules.AsksForButtons && ButtonDown();
             var (x, y) = Rules.Report(fingers, now, held);
-            if (_way == Way.Place)
-            {
-                if (!down && !was) return;
-                var (pixelsX, pixelsY) = Curve.Pixels(x, y, now);
-                (_waitX, _waitY, _waitStepsX, _waitStepsY) = (_waitX + pixelsX, _waitY + pixelsY, _waitStepsX + x, _waitStepsY + y);
-                Place();
-                return;
-            }
+            var (right, below) = (_way == TrackpadWay.Place || _placing) && (down || was) ? Curve.Pixels(x, y, now, posted) : (0, 0);
             if (x == 0 && y == 0) return;
-            if (!GameSession.MoveMouse(x, y, Mark)) { _refused++; return; }
+            if (_waitsSince == null) (_waitsSince, _waitHeld) = (now, held);
+            (_waitX, _waitY, _waitStepsX, _waitStepsY) = (_waitX + right, _waitY + below, _waitStepsX + x, _waitStepsY + y);
+            Waited(); // at once, unless a look hasn't answered yet
+        }
+
+        /// <summary>A screen's scaling, 1 at 100 %.</summary>
+        private static double ScaleOf(IntPtr monitor) => GetDpiForMonitor(monitor, 0 /* MDT_EFFECTIVE_DPI */, out uint dpi, out _) == 0 ? dpi / 96.0 : 1;
+
+        /// <summary>What the finger did, unless a look hasn't answered yet: then it waits for that.</summary>
+        private static void Waited()
+        {
+            if (_asking || _waitsSince is not { } since || (_way == TrackpadWay.Place && Unconfirmed())) return;
+            var (right, below, x, y) = (_waitX, _waitY, _waitStepsX, _waitStepsY);
+            Forget();
+            // Pressed or let go while it waited: it would drag, or fall short of where the drag ended.
+            if (ButtonDown() != _waitHeld) return;
+            if (Now - since > WaitMs) _late++;
+            else Move(right, below, x, y);
+        }
+
+        private static void Forget() => (_waitX, _waitY, _waitStepsX, _waitStepsY, _waitsSince) = (0, 0, 0, 0, null);
+
+        /// <summary>Move the pointer on: sent as movement, or placed.</summary>
+        private static void Move(int right, int below, int x, int y)
+        {
+            if (_wanted != _way) return; // not allowed any more, and this thread hasn't followed yet
+            bool placed = _way == TrackpadWay.Place || _placing;
+            bool? moved = _way == TrackpadWay.Place ? Place(right, below, x, y) : _placing ? PlaceBy(right, below) : GameSession.MoveMouse(x, y, Mark);
+            if (moved == null) return;
+            if (moved == false) { _refused++; return; }
             if (!_sentThisTouch) _filled++;
             _sentThisTouch = true;
+            if (_count && placed) PalmWatch.Placed(Now); // placing makes no movement to be heard
         }
 
         /// <summary>
-        /// A touch began: look whether the games with anti-cheat are still suspended, unless that was just seen. The look goes
-        /// through every process, so not on this thread; what the finger does meanwhile waits for its answer.
+        /// A touch began, or a glide goes on: look whether the games with anti-cheat are still suspended, unless that was just
+        /// seen. The look goes through every process, so not on this thread; what the finger does meanwhile waits for its
+        /// answer. Over Scarlett's own screens there is nothing to ask.
         /// </summary>
-        private static void LookAgain(double now)
+        /// <param name="gliding">The last answer counts until this one is there.</param>
+        private static void LookAgain(double now, bool gliding = false)
         {
             PlaceLeave leave;
             lock (PlaceGate)
             {
-                if (_looking) return; // its answer is for this touch too: a flick can come in pieces
-                (_waitX, _waitY, _waitStepsX, _waitStepsY) = (0, 0, 0, 0);
-                // Seen so lately that it still counts once Windows moves the pointer itself.
-                if (_leave == null || (_confirmedAt is { } at && now - at <= TrackpadPlaceRules.FreshMs / 2)) return;
+                // One under way is for this touch too: a flick can come in pieces.
+                if (_looking || _leave is not { Near: TrackpadPlaceNear.Suspended, StillSuspended: not null }) return;
+                if (!TrackpadPlaceRules.NeedsLook(_confirmedAt is { } at ? now - at : null) || _leave.IsScreen(GetForegroundWindow())) return;
                 leave = _leave;
-                _confirmedAt = null;
+                if (!gliding) _confirmedAt = null;
                 _looking = true;
             }
             Task.Run(() =>
             {
                 bool suspended = false;
-                try { suspended = leave.StillSuspended(); }
+                try { suspended = leave.StillSuspended!(); }
                 catch (Exception ex) { DebugLogger.Log($"[Trackpad] whether the game is still suspended can't be told: {ex.Message}"); }
-                bool lost;
+                bool lost = false;
                 lock (PlaceGate)
                 {
                     _looking = false;
-                    // From when the look began. Another leave since, or none: this answer isn't for it.
-                    if (!ReferenceEquals(_leave, leave)) return;
-                    lost = !suspended;
-                    if (lost) _leave = null;
-                    else _confirmedAt = now;
+                    // From when the look began. A game was let go since, or nothing is placed any more: this answer isn't for that.
+                    if (_leave is { Near: TrackpadPlaceNear.Suspended } && _leave.Ticket == leave.Ticket)
+                    {
+                        lost = !suspended;
+                        if (lost) _leave = _leave with { Near = TrackpadPlaceNear.Running };
+                        _confirmedAt = lost ? null : now;
+                    }
                 }
-                if (lost) leave.Lost();
-                else lock (Gate) if (_window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
+                if (lost) leave.Lost?.Invoke();
+                lock (Gate) if (_window != IntPtr.Zero) PostMessage(_window, WmLooked, IntPtr.Zero, IntPtr.Zero);
             });
         }
 
-        /// <summary>
-        /// Put the pointer where the finger took it, over Scarlett's own screens. Waits while the look hasn't answered; with
-        /// anything else in the way the movement is dropped.
-        /// </summary>
-        private static void Place()
+        /// <summary>Over a program next to suspended games, and the look whether they still are hasn't answered.</summary>
+        private static bool Unconfirmed()
         {
-            if (_way != Way.Place || (_waitX == 0 && _waitY == 0 && _waitStepsX == 0 && _waitStepsY == 0)) return;
-            bool placed = false;
             lock (PlaceGate)
-            {
-                if (_leave != null && _confirmedAt == null && _looking) return;
-                var by = (_waitX, _waitY);
-                var steps = (X: _waitStepsX, Y: _waitStepsY);
-                (_waitX, _waitY, _waitStepsX, _waitStepsY) = (0, 0, 0, 0);
-                if (_leave is not { } leave || ButtonDown()) return; // pressed while this waited: it would drag
-                double? ago = _confirmedAt is { } at ? Now - at : null;
-                var front = GetForegroundWindow();
-                bool screen = leave.IsScreen(front);
-                if (!screen || !GetCursorPos(out var from) || !GetWindowRect(front, out var area)) return;
-                var to = TrackpadPlaceRules.Target((from.X, from.Y), by, area.Left, area.Top, area.Right, area.Bottom);
-                bool over = Over(front, from) && Over(front, new POINT { X = to.X, Y = to.Y });
-                if (!TrackpadPlaceRules.May(new TrackpadPlaceFacts(Leave: true, ago, screen, over))) return;
-                // Hidden in its corner it is brought back by PointerHider, moved on by these steps. Placing makes no movement
-                // to be heard, so it is told either way: a press in the middle of a stroke leaves the pointer alone.
-                placed = leave.PointerHidden() || to == (from.X, from.Y) || SetCursorPos(to.X, to.Y);
-                if (placed && steps != (0, 0)) MouseHeard?.Invoke(steps.X, steps.Y, false);
-            }
-            if (!placed) { _refused++; return; }
-            if (!_sentThisTouch) _filled++;
-            _sentThisTouch = true;
+                return _looking && _confirmedAt == null && _leave is { Near: TrackpadPlaceNear.Suspended } leave && !leave.IsScreen(GetForegroundWindow());
         }
 
-        /// <summary>What is at a point of the screen is this window, or belongs to it (a menu it opened).</summary>
-        private static bool Over(IntPtr screen, POINT at)
+        /// <summary>
+        /// Put the pointer where the finger took it. A press in the middle of a stroke leaves it alone; Scarlett is told of the
+        /// steps, as there is no movement to be heard.
+        /// </summary>
+        /// <returns>Null: it may not be moved there.</returns>
+        private static bool? Place(int right, int below, int stepsX, int stepsY)
         {
-            var window = WindowFromPoint(at);
+            lock (PlaceGate)
+            {
+                if (!GetCursorPos(out var from)) return false;
+                if (MayPlace((from.X, from.Y), (right, below)) is not { } to) return null;
+                // Hidden in its corner it is brought back by PointerHider, moved on by these steps.
+                bool own = ScarlettInFront;
+                if (!(own && PointerHidden?.Invoke() == true) && to != (from.X, from.Y) && !SetCursorPos(to.X, to.Y)) return false;
+                if (own) MouseHeard?.Invoke(stepsX, stepsY, false);
+                return true;
+            }
+        }
+
+        /// <summary>Where the pointer may be put, coming from here and going on by this; null: nowhere. With <see cref="PlaceGate"/> held.</summary>
+        private static (int X, int Y)? MayPlace((int X, int Y) from, (int X, int Y) by)
+        {
+            if (_leave is not { } leave) return null;
+            var front = GetForegroundWindow();
+            var to = (X: from.X + by.X, Y: from.Y + by.Y); // Windows keeps it on the screens
+            var facts = new TrackpadPlaceFacts(leave.Near, ScreenInFront: leave.IsScreen(front), LookedAt: front == leave.Window && front != IntPtr.Zero);
+            if (leave.Near != TrackpadPlaceNear.Nothing)
+            {
+                if (facts.ScreenInFront)
+                {
+                    if (!GetWindowRect(front, out var area)) return null;
+                    to = TrackpadPlaceRules.Target(from, by, area.Left, area.Top, area.Right, area.Bottom);
+                    facts = facts with { OverScreen = Over(front, from) && Over(front, to) };
+                }
+                else facts = facts with
+                {
+                    OverSuspended = leave.IsSuspended is not { } suspended || suspended(ProcessAt(from)) || suspended(ProcessAt(to)),
+                    ConfirmedAgo = _confirmedAt is { } at ? Now - at : null,
+                };
+            }
+            return TrackpadPlaceRules.May(facts) ? to : null;
+        }
+
+        /// <summary>
+        /// Put the pointer of a game further on that shows one, where what is sent doesn't go as far as Windows' own: no
+        /// anti-cheat is near. Windows keeps it on the screens.
+        /// </summary>
+        private static bool PlaceBy(int right, int below) =>
+            (right == 0 && below == 0) || (GetCursorPos(out var from) && SetCursorPos(from.X + right, from.Y + below));
+
+        /// <summary>What is at a point of the screen is this window, or belongs to it (a menu it opened).</summary>
+        private static bool Over(IntPtr screen, (int X, int Y) at)
+        {
+            var window = WindowFromPoint(new POINT { X = at.X, Y = at.Y });
             return window != IntPtr.Zero && (GetAncestor(window, 2 /* GA_ROOT */) == screen || GetAncestor(window, 3 /* GA_ROOTOWNER */) == screen);
+        }
+
+        /// <summary>The process whose window is at a point of the screen; 0: none.</summary>
+        private static uint ProcessAt((int X, int Y) at)
+        {
+            GetWindowThreadProcessId(WindowFromPoint(new POINT { X = at.X, Y = at.Y }), out uint process);
+            return process;
+        }
+
+        /// <summary>The device is a mouse that one of the pad's controllers has as well.</summary>
+        private static bool IsController(IntPtr device)
+        {
+            if (FromController.TryGetValue(device, out bool known)) return known;
+            const uint DeviceName = 0x20000007;
+            uint length = 0;
+            GetRawInputDeviceInfo(device, DeviceName, IntPtr.Zero, ref length);
+            bool ours = false;
+            if (length is > 0 and < 1024)
+            {
+                var text = Marshal.AllocHGlobal(((int)length + 1) * 2);
+                try
+                {
+                    if (GetRawInputDeviceInfo(device, DeviceName, text, ref length) is > 0 and not uint.MaxValue)
+                        ours = TrackpadStartRules.UsbNumbers(Marshal.PtrToStringUni(text)) is { } numbers && Accepts(numbers.Vendor, numbers.Product);
+                }
+                finally { Marshal.FreeHGlobal(text); }
+            }
+            return FromController[device] = ours;
+        }
+
+        /// <summary>The program in front shows a pointer. One Windows leaves out only because a touch screen was used counts as shown.</summary>
+        private static bool PointerDrawn()
+        {
+            var info = new CURSORINFO { cbSize = (uint)Marshal.SizeOf<CURSORINFO>() };
+            return !GetCursorInfo(ref info) || info.flags != 0;
         }
 
         private static bool ButtonDown() => Down(0x01) || Down(0x02) || Down(0x04); // left, right, middle
         private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 
+        /// <summary>Scarlett changed Windows' settings (WindowsTouchpad): the next touch reads them again. Any thread.</summary>
+        internal static void ReadAgain() => _readAgain = true;
+
         /// <summary>The touchpad is on in Windows, and how fast the pointer goes with it and with a mouse.</summary>
         private static void ReadSettings()
         {
             long now = Environment.TickCount64;
-            if (_settingsAt != long.MinValue && now - _settingsAt < SettingsMs) return;
-            _settingsAt = now;
+            bool view = _inGame && !PointerDrawn();
+            if (!_readAgain && _settingsAt != long.MinValue && now - _settingsAt < SettingsMs && _settingsInGame == _inGame && _settingsView == view) return;
+            _readAgain = false; // before reading: a change from here on asks again
+            (_settingsAt, _settingsInGame, _settingsView) = (now, _inGame, view);
             const uint GetTouchpad = 0xAE, GetMouseSpeed = 0x70, GetMouse = 0x03;
             var pad = new int[11];
             pad[0] = 1; // TOUCHPAD_PARAMETERS_V1
             bool read = SystemParametersInfo(GetTouchpad, 44, pad, 0);
             const int Enabled = 0x8, Active = 0x10;
-            _padOn = read && (pad[3] & (Enabled | Active)) == (Enabled | Active);
+            _padOn = _touchpadOn = read && (pad[3] & (Enabled | Active)) == (Enabled | Active);
             var mouse = new int[3];
             var speed = new int[1];
             if (!SystemParametersInfo(GetMouse, 0, mouse, 0) || !SystemParametersInfo(GetMouseSpeed, 0, speed, 0)) _padOn = false;
-            // At a speed that wasn't measured the pointer would jump at the start of a stroke: nothing is sent then.
-            if (_padOn && TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0) is { } factor)
+            // Where what is sent wouldn't go as far as Windows' own movement, the pointer would jump at the start of a stroke.
+            // It is placed then: that has a curve of its own, which needs only the touchpad's speed. A game's view needs none of this.
+            // Without acceleration Windows' own movement is as plain as what is sent, so that fits as it is.
+            bool plain = TrackpadStartSpeed.Plain((pad[4] & TrackpadStartSpeed.FollowsPrecision) != 0, mouse[2] != 0);
+            double? factor = TrackpadStartSpeed.Factor(pad[6], speed[0], mouse[2] != 0, plain, steps: view);
+            _placing = _way == TrackpadWay.Send && factor == null;
+            // Next to suspended games nothing is sent, and a place means nothing to a game's view.
+            if (_padOn && pad[6] is >= 1 and <= 20 && !(_way == TrackpadWay.Place && view))
             {
-                // Placed, the pointer has a curve of its own, which knows the touchpad's speed. It is used at the same speeds.
-                Rules.Speed = _way == Way.Place ? 1 : factor;
+                Rules.Speed = _way == TrackpadWay.Place || _placing ? 1 : factor!.Value;
                 Curve.TouchpadSpeed = pad[6];
+                Curve.Plain = plain ? TrackpadStartSpeed.MouseShare(speed[0]) : null;
             }
             else
             {
                 _padOn = false;
-                Rules.Reset();
+                Rules.Reset(Now);
             }
         }
 
@@ -562,6 +742,7 @@ namespace Scarlett.Services
 
         [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
         [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] private struct CURSORINFO { public uint cbSize, flags; public IntPtr hCursor; public POINT ptScreenPos; }
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential)] private struct RAWINPUTDEVICE { public ushort usUsagePage, usUsage; public uint dwFlags; public IntPtr hwndTarget; }
         [StructLayout(LayoutKind.Sequential)] private struct RAWINPUTHEADER { public uint dwType, dwSize; public IntPtr hDevice, wParam; }
@@ -571,13 +752,18 @@ namespace Scarlett.Services
         private static extern IntPtr CreateWindowEx(uint exStyle, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
         [DllImport("user32.dll")] private static extern IntPtr DefWindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", SetLastError = true)] private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+        [DllImport("user32.dll")] private static extern int GetMessageTime();
         [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG msg);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
         [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CURSORINFO info);
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT point, uint flags);
+        [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT point);
         [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);

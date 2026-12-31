@@ -75,16 +75,19 @@ namespace Scarlett.Services.Power
     internal static class FrameRateLimits
     {
         private static readonly int[] Common = { 30, 40, 45, 60 };
+        // With VRR the screen shows any of them evenly.
+        private static readonly int[] WithVrr = { 30, 40, 45, 50, 60, 70, 80, 90, 100, 120 };
 
         /// <summary>
         /// Off, then 30, 40, 45, 60 and <paramref name="refreshHz"/> inside the driver's range (<paramref name="min"/>..<paramref name="max"/>;
         /// no range known keeps them all), lowest first. A <paramref name="current"/> limit set elsewhere (Adrenalin) is kept
         /// as a step, so stepping starts from it instead of jumping to Off.
         /// </summary>
-        public static List<int> Steps(int min, int max, int refreshHz, int current)
+        /// <param name="vrrCeiling">With VRR: the highest limit that makes sense (VrrRules.Ceiling), in place of the refresh rate and with more steps below it. 0: without VRR.</param>
+        public static List<int> Steps(int min, int max, int refreshHz, int current, int vrrCeiling = 0)
         {
             bool ranged = max > 0 && max >= min;
-            var steps = Common.Append(refreshHz).Append(current)
+            var steps = (vrrCeiling > 0 ? WithVrr.Where(fps => fps < vrrCeiling).Append(vrrCeiling) : Common.Append(refreshHz)).Append(current)
                 .Where(fps => fps > 0 && (!ranged || (fps >= min && fps <= max)))
                 .Distinct().OrderBy(fps => fps).ToList();
             steps.Insert(0, 0);

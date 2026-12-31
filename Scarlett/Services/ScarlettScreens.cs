@@ -5,13 +5,14 @@ using System.Runtime.InteropServices;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Which of Scarlett's windows are its own screens, by window handle: the main window (App.MainHwnd) and the windows
-    /// that take the foreground over a game (the in-game menu, Quick access: GameSurfaceWindow with activating on, which
-    /// adds and removes itself). Any other window of Scarlett's that comes to the front is a dialog Windows shows for it,
-    /// such as File Explorer's picker for adding a program (Add game, Add app, Change program) or a message box. A
-    /// dialog is treated as an app: desktop controls drive it (DesktopControlsService), the mouse pointer isn't hidden or
-    /// parked over it (PointerHider), and Scarlett's own screens don't take the controller's presses behind it
-    /// (ControllerInput). Any thread.
+    /// Which of Scarlett's windows are its own screens, by window handle: the main window (App.MainHwnd) and the
+    /// windows that take the foreground over a game (the in-game menu, Quick access: GameSurfaceWindow with activating
+    /// on, which adds and removes itself), and the loading screen's (LaunchWindows adds it), which a tap puts in front.
+    /// Any other window of Scarlett's that comes to the front is a dialog Windows shows for it, such as File Explorer's
+    /// picker for adding a program (Add game, Add app, Change program) or a message box. A dialog is treated as an app:
+    /// desktop controls drive it (DesktopControlsService), the mouse pointer isn't hidden or parked over it
+    /// (PointerHider), and Scarlett's own screens don't take the controller's presses behind it (ControllerInput). Any
+    /// thread.
     /// </summary>
     internal static class ScarlettScreens
     {

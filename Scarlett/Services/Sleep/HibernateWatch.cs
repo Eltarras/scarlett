@@ -27,6 +27,12 @@ namespace Scarlett.Services.Sleep
             _utcNow = utcNow ?? (() => DateTime.UtcNow);
         }
 
+        /// <summary>
+        /// The plans hold Scarlett's timeout, or did when the last run ended: at start, before <see cref="FoundFailedResume"/>,
+        /// it says that run didn't get to close.
+        /// </summary>
+        public bool UnderWay => Read() is { Failed: false };
+
         /// <summary>A failed resume was found and the player hasn't been told yet.</summary>
         public bool FailureToTell => Read()?.Failed == true;
 

@@ -46,8 +46,8 @@ namespace Scarlett.Services
             EnumWindows((h, _) =>
             {
                 if ((!includeHidden && !IsWindowVisible(h)) || GetWindow(h, 4 /*GW_OWNER*/) != IntPtr.Zero) return true;
-                GetWindowThreadProcessId(h, out uint pid);
-                if (!pids.Contains((int)pid)) return true;
+                // An older Store game's window is the frame around it, also while it waits outside, minimised.
+                if (!pids.Contains(DesktopControlsService.WindowProcessId(h)) || DesktopControlsService.IsStoreAppWindow(h)) return true;
                 GetWindowRect(h, out var r);
                 long area = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
                 if (includeHidden && (r.Right - r.Left < 640 || r.Bottom - r.Top < 360)) return true; // skip helper windows
@@ -81,9 +81,9 @@ namespace Scarlett.Services
         /// <summary>Hold the game's last presented frame while the menu owns input.</summary>
         public static IDisposable? TryFreezeWindow(IntPtr hwnd)
         {
-            GetWindowThreadProcessId(hwnd, out uint pid);
-            if (pid <= 4 || pid == Environment.ProcessId) return null;
-            using var process = OpenProcess(0x0800 | 0x0200, false, pid); // SUSPEND_RESUME | SET_INFORMATION
+            // Never the frame of a Store app: one process of Windows' has those of all Store apps.
+            if (DesktopControlsService.OwnProcessId(hwnd) is not int pid || pid <= 4 || pid == Environment.ProcessId) return null;
+            using var process = OpenProcess(0x0800 | 0x0200, false, (uint)pid); // SUSPEND_RESUME | SET_INFORMATION
             if (process.IsInvalid) return null;
             var status = NtCreateProcessStateChange(out var state, 0x001F0001, IntPtr.Zero, process, 0);
             if (status >= 0)
@@ -161,28 +161,31 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>The process of <see cref="PlayerForeground"/>: the game under the quick menu while it is open.</summary>
-        internal static int ForegroundProcessId
+        /// <summary>
+        /// The process of <see cref="PlayerForeground"/>: the game under the quick menu while it is open, and the app in it
+        /// for the frame Windows puts around a Store app.
+        /// </summary>
+        internal static int ForegroundProcessId => ProcessOf(PlayerForeground);
+
+        // The window last asked about and whether it is a Store app's frame: asked many times a second, and a window never changes its class.
+        private sealed record AskedWindow(IntPtr Window, uint Owner, bool Frame);
+        private static volatile AskedWindow? _asked;
+
+        /// <summary>DesktopControlsService.WindowProcessId, without looking at the window's class again each time.</summary>
+        private static int ProcessOf(IntPtr window)
         {
-            get
-            {
-                GetWindowThreadProcessId(PlayerForeground, out var pid);
-                return (int)pid;
-            }
+            if (window == IntPtr.Zero) return 0;
+            GetWindowThreadProcessId(window, out var owner);
+            if (_asked is not { } asked || asked.Window != window || asked.Owner != owner)
+                _asked = asked = new AskedWindow(window, owner, DesktopControlsService.IsStoreFrame(window));
+            return asked.Frame ? DesktopControlsService.WindowProcessId(window) : (int)owner;
         }
 
         /// <summary>The window really in front, even when that is one of Scarlett's own; none while the focus changes hands.</summary>
         internal static IntPtr ActualForegroundWindow => GetForegroundWindow();
 
         /// <summary>The process of the window really in front, even when that is the quick menu's own (Scarlett).</summary>
-        internal static int ActualForegroundProcessId
-        {
-            get
-            {
-                GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
-                return (int)pid;
-            }
-        }
+        internal static int ActualForegroundProcessId => ProcessOf(GetForegroundWindow());
 
         /// <summary>
         /// Press or release a key, as the mapped keys and desktop controls send them. False when Windows refused it. Sent
@@ -213,7 +216,7 @@ namespace Scarlett.Services
         /// Windows refused it (a game running as administrator doesn't take input from Scarlett). Called a few hundred
         /// times a second while aiming, so it allocates nothing: the one INPUT is passed by reference (it is blittable,
         /// so it is pinned in place, not copied) and its size is worked out once. <paramref name="mark"/> goes with the
-        /// movement as its extra information, for a listener that has to know it again (Quicker trackpad).
+        /// movement as its extra information, for a listener that has to know it again (Enhanced trackpad).
         /// </summary>
         internal static bool MoveMouse(int dx, int dy, uint mark = 0)
         {
@@ -252,9 +255,14 @@ namespace Scarlett.Services
             return ok;
         }
 
+        private static long _pressSentAt;
+        /// <summary>When <see cref="SetMouseButton"/> last pressed (Stopwatch ticks), to tell it from a tap on the trackpad (PalmWatch). Any thread.</summary>
+        internal static long PressSentAt => System.Threading.Volatile.Read(ref _pressSentAt);
+
         /// <summary>A mouse button the desktop controls press: 0 left, 1 right, 2 middle.</summary>
         internal static bool SetMouseButton(int button, bool down)
         {
+            if (down) System.Threading.Volatile.Write(ref _pressSentAt, Stopwatch.GetTimestamp()); // before it can be heard
             uint flags = button switch
             {
                 0 => down ? 0x0002u : 0x0004u, // LEFTDOWN / LEFTUP
@@ -290,8 +298,8 @@ namespace Scarlett.Services
             int asked = 0;
             EnumWindows((h, _) =>
             {
-                GetWindowThreadProcessId(h, out uint pid);
-                if (pids.Contains((int)pid) && IsWindowVisible(h) && PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero)) asked++;
+                if (IsWindowVisible(h) && pids.Contains(DesktopControlsService.WindowProcessId(h))
+                    && !DesktopControlsService.IsStoreAppWindow(h) && PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero)) asked++;
                 return true;
             }, IntPtr.Zero);
             return asked;
@@ -311,7 +319,7 @@ namespace Scarlett.Services
             var window = MainWindow(pids);
             if (window == IntPtr.Zero) window = HomeGameHold.WindowOf(g.Key); // held behind Scarlett: its window may be hidden
             int windowPid = 0;
-            if (window != IntPtr.Zero && GetWindowThreadProcessId(window, out uint owner) != 0 && pids.Contains((int)owner)) windowPid = (int)owner;
+            if (DesktopControlsService.WindowProcessId(window) is int owner && pids.Contains(owner)) windowPid = owner;
             HomeGameHold.LeaveClosing(pids);
             foreach (var pid in pids)
             {

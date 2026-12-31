@@ -49,6 +49,8 @@ namespace Scarlett.Surfaces
             // stick, the rows only mouse movement has are left out.
             bool stickOffered = Services.Devices.Handheld.Current.ControllerConfig?.GyroStick != null;
             bool mouse = !GyroAim.UsesStick(Gyro(), stickOffered);
+            // Whose motion counts, on the Experimental channel: as mouse the tablet's too, which can't move the stick.
+            bool sourceOffered = GyroAimService.SourceChoice && (!mouse || GyroAimService.Motion is { Offered: true });
 
             var rows = new List<PadRow?>
             {
@@ -68,6 +70,20 @@ namespace Scarlett.Surfaces
                     Selected = () => Gyro().Target == GyroTarget.Mouse ? 1 : 0,
                     Choose = index => Change(g => g.Target = index == 1 ? GyroTarget.Mouse : GyroTarget.RightStick),
                 } : null,
+                !sourceOffered ? null : mouse ? new()
+                {
+                    Label = L10n.Get("GyroSource"), Indent = true,
+                    PreviewDetail = L10n.Get("GyroSourceDetail"),
+                    Options = new[] { L10n.Get("GyroSourceAutomatic"), L10n.Get("GyroSourceLeft"), L10n.Get("GyroSourceRight"), L10n.Get("GyroSourceTablet") },
+                    Selected = () => (int)Gyro().Source,
+                    Choose = index => Change(g => g.Source = (GyroSource)index),
+                } : new()
+                {
+                    Label = L10n.Get("GyroSource"), Indent = true,
+                    Options = new[] { L10n.Get("GyroSourceLeft"), L10n.Get("GyroSourceRight") },
+                    Selected = () => Gyro().StickController == GyroStickController.Left ? 0 : 1,
+                    Choose = index => Change(g => g.StickController = index == 0 ? GyroStickController.Left : GyroStickController.Right),
+                },
                 new()
                 {
                     Label = L10n.Get("GyroWhen"), Indent = true,

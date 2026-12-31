@@ -15,6 +15,9 @@ namespace Scarlett.Surfaces
         /// <summary>Check for an update now, or install the one found, with the toasts saying how it goes.</summary>
         void CheckForUpdate();
 
+        /// <summary>Ask whether to restart or shut down to finish Windows' updates (Settings → Updates and about → Windows updates).</summary>
+        void AskToFinishWindowsUpdates();
+
         /// <summary>Repair Scarlett: once confirmed, download the latest verified installer and run it.</summary>
         void RepairScarlett();
 

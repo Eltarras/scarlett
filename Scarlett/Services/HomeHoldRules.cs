@@ -49,6 +49,17 @@ namespace Scarlett.Services
         internal const int AfterScreenOnMs = 10_000;
 
         /// <summary>
+        /// Whose window a program's is, for one that is neither Scarlett's nor a running game's. The full-screen frame of
+        /// Xbox mode's own screens counts as another program, not as a surface passing over Scarlett: Task View is one of
+        /// them, and a game chosen there while it is still frozen doesn't come to the front. The frame looks the same for
+        /// all of those screens (<see cref="XboxTaskViewMark"/>), so a game goes on under Quick settings there too.
+        /// </summary>
+        internal static HomeFront FrontOf(string? process, string? windowClass) =>
+            WidgetPress.IsGameBar(process) ? HomeFront.GameBar
+            : windowClass == DesktopControls.XboxTaskViewClass ? HomeFront.Other
+            : MenuFrontRules.LookUnder(process, windowClass) ? HomeFront.Passing : HomeFront.Other;
+
+        /// <summary>
         /// The focus after going Home: asked for again only while a running game or Game Bar has it. Another app in front
         /// is the player's doing, and a game that is starting takes the screen by right.
         /// </summary>

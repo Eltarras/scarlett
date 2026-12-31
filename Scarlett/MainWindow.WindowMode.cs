@@ -52,7 +52,9 @@ namespace Scarlett
             if (e.KeyStatus.WasKeyDown || !WindowMode.Active && !WindowMode.Offered) return;
             e.Handled = true;
             if (WindowMode.Active) SwitchToFullScreen();
-            else SwitchToWindow();
+            // A start can go on while Home shows: nothing else there would say why the key does nothing.
+            else if (!SwitchToWindow() && ShellPageControl is { Visibility: Visibility.Visible, LoadingScreenShown: false })
+                ShellPageControl.ShowShellToast(L10n.Get("WindowNotNow"));
         }
 
         private void OnXboxModeForWindow(bool on)

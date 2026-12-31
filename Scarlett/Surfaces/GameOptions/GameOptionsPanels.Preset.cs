@@ -41,9 +41,12 @@ namespace Scarlett.Surfaces
             // Changed themselves), as they are, rather than drawing them all a second time on every ←/→.
             bool refreshed = false;
 
-            string Shape() => string.Join(",", editor.Rows().Select(x => x.Row?.ToString() ?? x.Section));
+            // A row greyed out or usable again is built again too.
+            string Shape() => string.Join(",", editor.Rows().Select(x => x.Row?.ToString() ?? x.Section)) + (PowerService.StopBoostingBlocked() != null ? ",-" : "");
             PresetRow? Current() => p.List.Index >= 0 && p.List.Index < rows.Count ? rows[p.List.Index] : null;
             string SwitchDetail() => editor.On ? L10n.Format("GamePresetInForceWhile0", g.Name) : L10n.Format("GamePresetOffDetail0", g.Name);
+            string StopBoostingDetail() => PowerService.StopBoostingBlocked()
+                ?? L10n.Get(editor.StopBoostingFollowsSettings ? "StopBoostingFollowsSettings" : "StopBoostingOwnChoice");
 
             void Build(PresetRow at)
             {
@@ -78,6 +81,8 @@ namespace Scarlett.Surfaces
                 }
                 int at = rows.IndexOf(PresetRow.Switch);
                 if (at >= 0) p.List.SetDetail(at, SwitchDetail());
+                int boosting = rows.IndexOf(PresetRow.StopBoosting);
+                if (boosting >= 0) p.List.SetDetail(boosting, StopBoostingDetail());
                 p.List.RefreshValues();
             }
 
@@ -142,8 +147,10 @@ namespace Scarlett.Surfaces
                         return new PadRow { Label = L10n.Get("Fsr4Upscaling"), Glyph = "", Value = () => editor.Value(r), Adjust = step, Invoke = () => Done(editor.Toggle(r)), Tag = tag, Dimmed = dimmed };
                     case PresetRow.FrameGen:
                         return new PadRow { Label = L10n.Get("FrameGenerationAFMF"), Glyph = "", Value = () => editor.Value(r), Adjust = step, Invoke = () => Done(editor.Toggle(r)), Tag = tag, Dimmed = dimmed };
+                    case PresetRow.StopBoosting when PowerService.StopBoostingBlocked() != null:
+                        return new PadRow { Label = L10n.Get("StopBoosting"), Detail = StopBoostingDetail(), Glyph = "\uE71A", Value = () => L10n.Get("NotAvailable"), Enabled = false };
                     case PresetRow.StopBoosting:
-                        return new PadRow { Label = L10n.Get("StopBoosting"), Glyph = "\uE71A", Value = () => editor.Value(r), Adjust = step, Invoke = () => Done(editor.Toggle(r)), Tag = tag, Dimmed = dimmed };
+                        return new PadRow { Label = L10n.Get("StopBoosting"), Detail = StopBoostingDetail(), Glyph = "\uE71A", Value = () => editor.Value(r), Adjust = step, Invoke = () => Done(editor.Toggle(r)), Tag = tag, Dimmed = dimmed };
                     case PresetRow.CpuBoost:
                         return new PadRow { Label = L10n.Get("CpuBoost"), Glyph = "", Value = () => editor.Value(r), Adjust = step, Invoke = () => Done(editor.Toggle(r)), Tag = tag, Dimmed = dimmed };
                     case PresetRow.FanMode:

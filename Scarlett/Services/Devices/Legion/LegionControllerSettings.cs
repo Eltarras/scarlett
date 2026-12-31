@@ -46,5 +46,13 @@ namespace Scarlett.Services.Devices
         /// changed the gyro, so it is left alone (Legion Space may have set it).
         /// </summary>
         public string? GyroStickOriginal { get; set; }
+        /// <summary>As <see cref="GyroStickOriginal"/>, for the left controller's gyro.</summary>
+        public string? GyroStickOriginalLeft { get; set; }
+        /// <summary>
+        /// Scarlett switched this controller's motion data on, which read as off before, and hasn't switched it off again
+        /// since (LegionMotion).
+        /// </summary>
+        public bool LeftMotionSwitchedOn { get; set; }
+        public bool RightMotionSwitchedOn { get; set; }
     }
 }

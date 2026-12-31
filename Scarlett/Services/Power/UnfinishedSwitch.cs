@@ -20,6 +20,13 @@ namespace Scarlett.Services.Power
         public static bool OemSwitchedOff(IReadOnlyCollection<OemServiceState> services) =>
             services.Count > 0 && services.All(s => s.Installed && s.Disabled && s.Stopped);
 
+        /// <summary>
+        /// The same on a Legion Go, whose Legion Space people also turn off by hand or with other apps: only with Scarlett's own
+        /// helper still there, which the handoff installs and handing back removes, and none of Legion Space's programs running.
+        /// </summary>
+        public static bool LegionSpaceSwitchedOff(IReadOnlyCollection<OemServiceState> services, bool helperLeft, bool running) =>
+            helperLeft && !running && OemSwitchedOff(services);
+
         /// <summary>The setting says the maker's software is in control, but it is switched off.</summary>
         public static bool NothingInControl(bool scarlettControl, bool oemSwitchedOff) => !scarlettControl && oemSwitchedOff;
     }

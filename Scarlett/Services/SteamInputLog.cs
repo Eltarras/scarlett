@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services
@@ -15,17 +14,15 @@ namespace Scarlett.Services
     /// </summary>
     internal sealed class SteamInputLog
     {
-        private readonly string _path;
-        private long _mark;
+        private readonly LogTail _log;
 
-        private SteamInputLog(string path, long mark) { _path = path; _mark = mark; }
+        private SteamInputLog(LogTail log) => _log = log;
 
         /// <summary>The log from its current end, or null when Steam or its log isn't found.</summary>
         public static SteamInputLog? Open()
         {
             if (Library.GameSources.SteamPath() is not { } steam) return null;
-            var path = Path.Combine(steam, "logs", "controller.txt");
-            return Length(path) is long length ? new SteamInputLog(path, length) : null;
+            return LogTail.FromEndOrNull(Path.Combine(steam, "logs", "controller.txt")) is { } log ? new SteamInputLog(log) : null;
         }
 
         /// <summary>
@@ -39,7 +36,7 @@ namespace Scarlett.Services
         /// </summary>
         public bool OpenedSinceMark(Func<ushort, ushort, bool>? builtIn = null)
         {
-            bool opened = SteamInputLogLines.ShowsOpened(ReadNew(), builtIn, out var other);
+            bool opened = SteamInputLogLines.ShowsOpened(_log.ReadNew(), builtIn, out var other);
             // Said, so a built-in controller Steam names by other ids than Scarlett knows shows up in one read of the log.
             if (!opened && other is { } ids)
                 DebugLogger.Log($"[QuickResume] Steam opened controller {ids.Vid:x4}:{ids.Pid:x4} since the mark: not the built-in one, so not counted as it coming back");
@@ -57,36 +54,9 @@ namespace Scarlett.Services
             var activation = new SteamActivation(appId, quiet, limit);
             while (true)
             {
-                if (activation.Read(ReadNew(), sw.Elapsed) is { } result) return result;
+                if (activation.Read(_log.ReadNew(), sw.Elapsed) is { } result) return result;
                 await Task.Delay(200);
             }
-        }
-
-        /// <summary>What Steam wrote since the mark. Steam starts a new file when the log grows large: then from its start.</summary>
-        private string ReadNew()
-        {
-            try
-            {
-                using var fs = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                if (fs.Length < _mark) _mark = 0;
-                if (fs.Length == _mark) return "";
-                fs.Position = _mark;
-                var bytes = new byte[fs.Length - _mark];
-                int read = fs.Read(bytes, 0, bytes.Length);
-                // Up to the last complete line: Steam may be halfway through writing one.
-                int end = Array.LastIndexOf(bytes, (byte)'\n', Math.Max(0, read - 1));
-                if (end < 0) return "";
-                _mark += end + 1;
-                return Encoding.UTF8.GetString(bytes, 0, end + 1);
-            }
-            catch (IOException) { return ""; }
-            catch (UnauthorizedAccessException) { return ""; }
-        }
-
-        private static long? Length(string path)
-        {
-            try { return new FileInfo(path) is { Exists: true } f ? f.Length : null; }
-            catch (Exception) { return null; }
         }
     }
 }

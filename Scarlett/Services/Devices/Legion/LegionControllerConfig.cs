@@ -8,7 +8,8 @@ namespace Scarlett.Services.Devices
     /// controller buttons on the Go and Go 2 (none of these commands is known on the Go S). Gyro aiming as mouse
     /// needs nothing here: on the Go 2 Windows lists the tablet's own gyroscope, which gyro aiming reads, so it follows
     /// the tablet rather than a detached controller. Gyro as right stick is the right controller's own (LegionGyroStick),
-    /// on the Go 2 only, where its commands were found: it follows the right controller, attached or not.
+    /// on the Go 2 only, where its commands were found: it follows that controller, attached or not. Following a controller
+    /// as mouse is LegionMotion's, on the Go and Go 2.
     /// </summary>
     internal sealed class LegionControllerConfig : IControllerConfig
     {
@@ -16,6 +17,7 @@ namespace Scarlett.Services.Devices
         private readonly LegionTouchpad _touchpad = new();
         private readonly LegionBackButtonRemap _backButtons = new();
         private readonly LegionGyroStick _gyroStick = new();
+        private readonly LegionMotion _motion = new();
 
         /// <summary>The Go S, with built-in controls (the Go and Go 2 share their detachable controllers).</summary>
         private static bool GoS => Handheld.Current.Family == HandheldFamily.LegionGoS;
@@ -30,5 +32,6 @@ namespace Scarlett.Services.Devices
         public ITouchpadSwitch? Touchpad => GoS ? null : _touchpad;
         public IBackButtonRemap? BackButtons => GoS ? null : _backButtons;
         public IGyroStick? GyroStick => Power.LegionModel.Current?.Id == "legion-go-2" ? _gyroStick : null;
+        public IControllerMotion? Motion => GoS ? null : _motion;
     }
 }

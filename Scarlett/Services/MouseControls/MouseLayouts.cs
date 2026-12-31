@@ -27,7 +27,7 @@ namespace Scarlett.Services.MouseControls
         public static bool IsWheel(string? function) => function is WheelUp or WheelDown;
 
         /// <summary>Every mouse function and stick mode a game's Mouse controls offer, in the order the settings list them.</summary>
-        public static readonly string[] MouseFunctions = { DesktopMap.LeftClick, DesktopMap.RightClick, DesktopMap.MiddleClick, WheelUp, WheelDown, DesktopMap.SlowPointer };
+        public static readonly string[] MouseFunctions = { DesktopMap.LeftClick, DesktopMap.RightClick, DesktopMap.MiddleClick, ClickSpot.Left, ClickSpot.Right, WheelUp, WheelDown, DesktopMap.SlowPointer };
         public static readonly string[] StickModes = { StickWasd, DesktopMap.StickArrows, DesktopMap.StickPointer, StickAimMode, DesktopMap.StickScroll, DesktopMap.StickNothing };
 
         private const int Escape = 0x1B, Space = 0x20, Tab = 0x09, Delete = 0x2E, LeftCtrl = 0xA2, LeftShift = 0xA0;
@@ -174,7 +174,8 @@ namespace Scarlett.Services.MouseControls
         }
 
         /// <summary>The same function. Compared as stored, so one a later version saved still counts as a change.</summary>
-        internal static bool Same(DesktopFunction a, DesktopFunction b) => a.Key == b.Key && a.Mouse == b.Mouse && a.Action == b.Action;
+        internal static bool Same(DesktopFunction a, DesktopFunction b) => a.Key == b.Key && a.Mouse == b.Mouse && a.Action == b.Action
+            && a.SpotX == b.SpotX && a.SpotY == b.SpotY;
 
         /// <summary>
         /// The key a direction of a <see cref="StickWasd"/> stick holds, as a scan code: the place on the keyboard, not the

@@ -314,8 +314,15 @@ namespace Scarlett.Services
             _prev.UnionWith(now);
         }
 
+        /// <summary>One of Scarlett's screens reads the controller now (Services.AfterStart logs it).</summary>
+        internal static bool Reading => System.Threading.Volatile.Read(ref _frontWatchers) > 0;
+
+        /// <summary>Presses read from a controller for Scarlett's screens since Scarlett started (Power.AfterSwitch logs how many came).</summary>
+        internal static int Presses { get; private set; }
+
         private void Deliver(PadButton button)
         {
+            Presses++;
             if (!_saidFirstPress)
             {
                 // Dates when the controller last worked in Scarlett's screens: one line per start.

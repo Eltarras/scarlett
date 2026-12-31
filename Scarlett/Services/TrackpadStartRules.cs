@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace Scarlett.Services
 {
@@ -8,14 +9,18 @@ namespace Scarlett.Services
     internal readonly record struct PadFinger(int Id, bool Meant, bool Placed, double X, double Y);
 
     /// <summary>
-    /// Quicker trackpad: the start of a stroke that Windows leaves out. Windows holds back the first part of every touch on
+    /// Enhanced trackpad: the start of a stroke that Windows leaves out. Windows holds back the first part of every touch on
     /// a precision touchpad (about 50 ms by the pad's own clock, about 105 ms on a Legion Go 2) and never makes up for it,
     /// so a flick shorter than that moves nothing. While one finger is on the pad and Windows hasn't moved the pointer for
     /// this touch yet, this says how far to move it; from Windows' first movement on it is silent for the rest of the touch.
     /// - It stays one report behind, so nothing Windows is just about to move with is sent as well.
     /// - Nothing before the finger has gone <see cref="StartMm"/>: Windows still takes 2.5 mm for a tap, 2.75 mm no more.
-    /// - Nothing once a second finger is down, for a touch the pad calls a palm, with a mouse button down, or right after a
-    ///   tap (a tap and a drag, a double tap): such a touch stays Windows' until the pad is empty.
+    /// - Nothing once a second finger is down, for a touch the pad calls a palm, or once a mouse button goes down during it:
+    ///   such a touch stays Windows' until the pad is empty.
+    /// - A button that was down before the finger landed is a drag, and Windows leaves out the start of that as well. Not
+    ///   right after a tap: Windows itself then holds the button for about 225 ms, and makes a drag of a finger that lands
+    ///   near the tap meanwhile. For as long as the button is down nothing is sent then; once it is up it is a stroke like
+    ///   any other.
     /// - The Go 2 breaks some flicks into pieces, and Windows starts its wait again at each: a finger landing within
     ///   <see cref="JoinMs"/> of the last one's lift goes on where that left off.
     /// No Windows calls; times are milliseconds on one clock. One thread.
@@ -32,6 +37,7 @@ namespace Scarlett.Services
         internal const double LateMs = 12;
         /// <summary>A finger that stayed longer than this rested; it didn't tap.</summary>
         internal const double TapMs = 350;
+        /// <summary>A button that is down this soon after a tap is taken for the tap's (measured: up again within 230 ms).</summary>
         internal const double AfterTapMs = 500;
 
         private enum Touch { None, Counting, Windows, Left }
@@ -39,6 +45,7 @@ namespace Scarlett.Services
         private Touch _touch;
         private int _id;
         private bool _placed, _passed, _joined;
+        private bool _drag, _afterTap;        // a button was down before the finger; it landed soon after a tap
         private double _x, _y;                // where the finger was last
         private double _wayX, _wayY;          // from the landing, up to the report before
         private double _lateX, _lateY;        // the newest report's part, held back until the next
@@ -64,9 +71,12 @@ namespace Scarlett.Services
             // Another finger alone: the pad broke the stroke into pieces without an empty report between. (What is left of
             // two fingers isn't one: that touch stays Windows'.)
             if (_touch is Touch.Counting or Touch.Windows && fingers.Length == 1 && finger.Id != _id) sent = Lift(now);
-            if (_touch == Touch.None) Land(finger, now);
-            if (fingers.Length > 1 || !finger.Meant || held) _touch = Touch.Left;
-            if (_touch is Touch.Left or Touch.Windows || !finger.Placed) return sent;
+            if (_touch == Touch.None) Land(finger, now, held);
+            // Up once, the button's next press is one during this touch. (Not asked once Windows moves the pointer.)
+            if (!held && _touch == Touch.Counting) _afterTap = _drag = false;
+            if (fingers.Length > 1 || !finger.Meant || (held && !_drag && !_afterTap)) _touch = Touch.Left;
+            // After a tap with its button still down: Windows' drag, or up in a moment. The stroke counts from there.
+            if (_touch is Touch.Left or Touch.Windows || !finger.Placed || _afterTap) return sent;
 
             if (_placed)
             {
@@ -87,15 +97,34 @@ namespace Scarlett.Services
             _touch = Touch.Windows;
         }
 
-        /// <summary>Forget the touch under way. A finger already down when listening starts again counts as just landed.</summary>
-        internal void Reset()
+        /// <summary>Whether Windows moves for this touch can't be told any more: nothing further for it, or it could count twice.</summary>
+        internal void HandOver()
+        {
+            if (_touch == Touch.Counting) _touch = Touch.Left;
+        }
+
+        /// <summary>The USB numbers in a device's name ("\\?\HID#VID_17EF&amp;PID_61EB&amp;MI_02#..."); null without them.</summary>
+        internal static (uint Vendor, uint Product)? UsbNumbers(string? name)
+        {
+            return Number("VID_") is { } vendor && Number("PID_") is { } product ? (vendor, product) : null;
+
+            uint? Number(string before) => name?.IndexOf(before, StringComparison.OrdinalIgnoreCase) is int at and >= 0 && at + 8 <= name.Length
+                && uint.TryParse(name.AsSpan(at + 4, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint number) ? number : null;
+        }
+
+        /// <summary>
+        /// Forget the touch under way. A finger already down when listening starts again counts as just landed, and a button
+        /// already down as a tap's: a tap on another window brings that to the front, which ends up here.
+        /// </summary>
+        internal void Reset(double now)
         {
             _touch = Touch.None;
-            _liftedAt = _tapAt = double.NegativeInfinity;
+            _liftedAt = double.NegativeInfinity;
+            _tapAt = now;
             _joinable = false;
         }
 
-        private void Land(PadFinger finger, double now)
+        private void Land(PadFinger finger, double now, bool held)
         {
             bool soon = now - _liftedAt <= JoinMs;
             _joined = soon && _joinable;
@@ -109,8 +138,10 @@ namespace Scarlett.Services
                 _wayX = _wayY = _owedX = _owedY = 0;
                 _windowsBefore = false;
             }
+            _afterTap = now - _tapAt <= AfterTapMs;
+            _drag = held && (!_joined || _drag); // pressed between two pieces: during the touch
             // A piece of a touch that was left to Windows is left to it too.
-            _touch = !_joined && (soon || now - _tapAt <= AfterTapMs) ? Touch.Left : Touch.Counting;
+            _touch = !_joined && soon ? Touch.Left : Touch.Counting;
         }
 
         private (int X, int Y) Lift(double now)
