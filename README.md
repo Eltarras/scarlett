@@ -411,6 +411,14 @@ From 0.2.9, the Experimental channel adds:
 - games that update by themselves while you charge (off until you turn it on)
 - ROG Allys: stick lights that take their colours from the screen in games (after 0.2.9; off until you turn it on, not
   tried on one yet)
+- the back buttons M1 and M2 of a ROG Xbox Ally X20 set in Scarlett (after 0.2.9.2; off until you turn it on, not tried on
+  one yet)
+- Windows updates in Scarlett, and a question before a restart that finishes them (after 0.2.9.2; only the screens have been
+  tried)
+- the loading screen: Home while the game keeps starting, a quieter look with a moving bar and the usual time, whether a
+  Steam game's cloud saves are up to date, and answers to some of Steam's questions (after 0.2.9.2; not tried on a handheld yet)
+- RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
+  launcher yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
   while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
