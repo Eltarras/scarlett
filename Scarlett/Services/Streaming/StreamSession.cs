@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,19 +14,20 @@ namespace Scarlett.Services.Streaming
 {
     /// <summary>
     /// The stream that is open: Scarlett's own Edge window (<see cref="XboxPlayerWindow"/>), told from the player's browser by
-    /// the profile it runs on, never by its program. It isn't a library game: nothing freezes it, counts its time or takes
+    /// the profile it runs on, never by its program, or the Moonlight in Scarlett's own tools folder (<see cref="Moonlight"/>),
+    /// told from one the player has by where it is. It isn't a library game: nothing freezes it, counts its time or takes
     /// it for the game that is running, but Quick access names and closes it, and what waits for the player to stop playing
     /// waits for it too (<see cref="Open"/>).
     /// </summary>
     internal static class StreamSession
     {
         private const string KeyPrefix = "stream:";
-        private const string EdgeProcess = "msedge";
+        private const string EdgeProcess = "msedge", MoonlightProcess = "Moonlight";
 
         /// <summary>The stream and its window, replaced as one: other threads read it.</summary>
         private sealed record Session(Game Game, IntPtr Window, uint Pid)
         {
-            /// <summary>The window is there and still Edge's: Windows gives a closed window's handle to another in time.</summary>
+            /// <summary>The window is there and still the stream's: Windows gives a closed window's handle to another in time.</summary>
             public bool Alive => GetWindowThreadProcessId(Window, out uint pid) != 0 && pid == Pid;
         }
         private static volatile Session? _session;
@@ -63,12 +65,32 @@ namespace Scarlett.Services.Streaming
             return true;
         }
 
-        // ── Whose Edge ──────────────────────────────────────────────────
+        // ── Whose Edge, whose Moonlight ─────────────────────────────────
 
-        /// <summary>Whether a process is the stream's Edge: Edge, on Scarlett's own profile. Any thread; at once for any other program.</summary>
-        public static bool Owns(int pid, string? path) =>
-            path != null && Path.GetFileNameWithoutExtension(path.AsSpan()).Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase)
-            && XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);
+        /// <summary>
+        /// Whether a process is the stream's: Edge on Scarlett's own profile, or Scarlett's own Moonlight. Any thread; at once
+        /// for any other program.
+        /// </summary>
+        public static bool Owns(int pid, string? path)
+        {
+            if (path == null) return false;
+            var name = Path.GetFileNameWithoutExtension(path.AsSpan());
+            if (name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase)) return OwnEdge(pid);
+            return name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase) && PcHostStreams.On && OwnMoonlight(pid, path);
+        }
+
+        private static bool OwnEdge(int pid) => XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);
+
+        /// <summary>
+        /// The Moonlight started for a stream, held so that its ID stays its own, or any other from Scarlett's tools folder
+        /// (one left by a Scarlett that has closed since). A Moonlight the player installed is somewhere else.
+        /// </summary>
+        private static bool OwnMoonlight(int pid, string? path) =>
+            (_moonlight is { } started && started.Id == pid) || string.Equals(path, Moonlight.Tool.Exe, StringComparison.OrdinalIgnoreCase);
+        private static volatile Process? _moonlight;
+
+        /// <summary>Moonlight was started for the stream being opened.</summary>
+        public static void Started(Process moonlight) => _moonlight = moonlight;
 
         /// <summary>The stream a process belongs to, also one left open by a Scarlett that has closed since; null for any other process.</summary>
         public static Game? Of(int pid)
@@ -77,21 +99,35 @@ namespace Scarlett.Services.Streaming
             try
             {
                 using var process = Process.GetProcessById(pid);
-                if (!process.ProcessName.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase)) return null;
+                string name = process.ProcessName;
+                if (name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase) ? !OwnEdge(pid)
+                    : !name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase) || !OwnMoonlight(pid, ProgramPath(pid))) return null;
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return null; } // gone
-            if (!XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir)) return null;
             return Current ?? Described(KeyPrefix, L10n.Get("Streaming"));
         }
 
-        /// <summary>The stream's own processes: Edge's on Scarlett's profile, never the player's browser. Not for the UI thread in a loop.</summary>
+        /// <summary>The stream's own processes: Edge's on Scarlett's profile and Scarlett's Moonlight, never the player's. Not for the UI thread in a loop.</summary>
         public static List<int> ProcessIds()
         {
             var ids = new List<int>();
             foreach (var process in Process.GetProcessesByName(EdgeProcess))
                 using (process)
-                    if (XboxWebPlayer.UsesProfile(CommandLine(process.Id), XboxPlayerWindow.ProfileDir)) ids.Add(process.Id);
+                    if (OwnEdge(process.Id)) ids.Add(process.Id);
+            foreach (var process in Process.GetProcessesByName(MoonlightProcess))
+                using (process)
+                {
+                    if (Ended(process)) continue;
+                    if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add(process.Id);
+                }
             return ids;
+        }
+
+        /// <summary>It has ended, though Windows still lists it: nothing more can be asked of it, so nothing waits for it.</summary>
+        private static bool Ended(Process process)
+        {
+            try { return process.HasExited; }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
         }
 
         /// <summary>The stream's window, or zero while there's none. Off the UI thread.</summary>
@@ -101,11 +137,30 @@ namespace Scarlett.Services.Streaming
             return pids.Count == 0 ? IntPtr.Zero : GameSession.MainWindow(pids.ToHashSet());
         }
 
+        /// <summary>
+        /// The window with the picture of a Moonlight just started, or zero while there's none: Moonlight first shows how it
+        /// connects, or what went wrong, in a window of its own (Qt's), and then plays in another. Off the UI thread.
+        /// </summary>
+        public static IntPtr PictureWindow(Process moonlight)
+        {
+            var window = IntPtr.Zero;
+            var name = new StringBuilder(64);
+            EnumWindows((hwnd, _) =>
+            {
+                if (GetWindowThreadProcessId(hwnd, out uint pid) == 0 || pid != moonlight.Id || !IsWindowVisible(hwnd)) return true;
+                if (GetClassName(hwnd, name.Clear(), name.Capacity) == 0 || name.ToString().StartsWith("Qt", StringComparison.Ordinal)) return true;
+                if (!GetWindowRect(hwnd, out var at) || at.Right - at.Left < 640 || at.Bottom - at.Top < 360) return true;
+                window = hwnd;
+                return false;
+            }, IntPtr.Zero);
+            return window;
+        }
+
         // ── Watching and closing ────────────────────────────────────────
 
         /// <summary>
         /// Whether the stream is still open, and whose window is in front. A window that is gone is looked for once more: Edge
-        /// may have replaced it. Off the UI thread.
+        /// may have replaced it, and Moonlight may say in another why the stream ended. Off the UI thread.
         /// </summary>
         public static (bool Open, TitleFront Front) Look(bool menuOverGame)
         {
@@ -116,9 +171,15 @@ namespace Scarlett.Services.Streaming
                 var window = FindWindow();
                 open = window != IntPtr.Zero;
                 // Only the stream looked at: another may have been opened meanwhile.
-                Interlocked.CompareExchange(ref _session, open ? SessionFor(last.Game, window) : null, last);
+                if (Interlocked.CompareExchange(ref _session, open ? SessionFor(last.Game, window) : null, last) == last && !open) _ = LetGoAsync();
             }
             return (open, Front(menuOverGame));
+        }
+
+        /// <summary>The player closed the stream: its Moonlight has ended, or is about to, and is not left behind (<see cref="ToolProcess"/>).</summary>
+        private static async Task LetGoAsync()
+        {
+            if (Interlocked.Exchange(ref _moonlight, null) is { } moonlight) await Task.Run(() => Moonlight.EndAsync(moonlight));
         }
 
         private static TitleFront Front(bool menuOverGame)
@@ -132,8 +193,8 @@ namespace Scarlett.Services.Streaming
         }
 
         /// <summary>
-        /// Closes the stream: asks its window to close and, when Edge is still there after a moment (a page may ask first),
-        /// ends its processes. Only Scarlett's own Edge.
+        /// Closes the stream: asks its window to close and, when it is still there after a moment (a page may ask first; Moonlight
+        /// tells the PC), ends its processes. Only Scarlett's own Edge and Moonlight.
         /// </summary>
         public static Task CloseAsync() => Task.Run(async () =>
         {
@@ -143,9 +204,10 @@ namespace Scarlett.Services.Streaming
             {
                 var pids = ProcessIds();
                 _session = null;
-                if (pids.Count == 0) return;
+                if (pids.Count == 0) { await LetGoAsync(); return; }
                 bool asked = GameSession.RequestClose(pids.ToHashSet()) > 0;
-                for (int i = 0; i < 12 && asked && pids.Count > 0; i++)
+                int waits = _moonlight == null ? 12 : 24;
+                for (int i = 0; i < waits && asked && pids.Count > 0; i++)
                 {
                     await Task.Delay(250);
                     pids = ProcessIds();
@@ -154,8 +216,9 @@ namespace Scarlett.Services.Streaming
                 {
                     try { using var process = Process.GetProcessById(pid); process.Kill(); }
                     catch (ArgumentException) { } // gone already
-                    catch (Exception ex) { DebugLogger.Log($"[Stream] couldn't end Edge's process {pid}: {ex.Message}"); }
+                    catch (Exception ex) { DebugLogger.Log($"[Stream] couldn't end process {pid}: {ex.Message}"); }
                 }
+                await LetGoAsync();
                 DebugLogger.Log("[Stream] closed the player window");
             }
             catch (Exception ex) { DebugLogger.Log($"[Stream] closing the player window: {ex.GetType().Name} {ex.Message}"); }
@@ -190,6 +253,27 @@ namespace Scarlett.Services.Streaming
             }
         }
 
+        /// <summary>The program a process runs; null when it can't be read or the process is gone.</summary>
+        private static string? ProgramPath(int pid)
+        {
+            var process = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)pid);
+            if (process == IntPtr.Zero) return null;
+            try
+            {
+                var path = new StringBuilder(1024);
+                int length = path.Capacity;
+                return QueryFullProcessImageName(process, 0, path, ref length) ? path.ToString() : null;
+            }
+            finally { CloseHandle(process); }
+        }
+
+        [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+        private delegate bool WindowVisitor(IntPtr hwnd, IntPtr state);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visit, IntPtr state);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int length);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder path, ref int length);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);

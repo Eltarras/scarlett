@@ -399,6 +399,7 @@ From 0.2.9, the Experimental channel adds:
   (after 0.2.9; not tried on a handheld yet)
 - a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after
   0.2.9.3; not tried with the real launchers yet)
+- playing the games on your gaming PC, from a game's page (after 0.2.9.3; not tried on a device yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it

@@ -13,6 +13,15 @@ namespace Scarlett.Services.Streaming
         public bool XboxCloud { get; set; } = true;
         /// <summary>Remote play from the player's own Xbox. On unless turned off.</summary>
         public bool XboxConsoles { get; set; } = true;
+        /// <summary>The PCs the player paired with (Scarlett Host). A new list for every change: other threads read it.</summary>
+        public List<PairedHost> Hosts { get; set; } = new();
+        /// <summary>What this device calls itself to those PCs: a random ID, made as the first one is paired.</summary>
+        public string? ClientId { get; set; }
+        /// <summary>
+        /// This Scarlett starts a game it is sent scarlett://play/ for (<see cref="StreamLinks"/>), while streaming is on. For
+        /// Scarlett Host on the same PC, which reads it in the settings file: an earlier Scarlett would only open.
+        /// </summary>
+        public bool PlaysLinks => true;
         /// <summary>The route each title was last streamed with (by <see cref="StreamTitle.Key"/>): the one press picks it first.</summary>
         public Dictionary<string, string> LastRoute { get; set; } = new();
     }
