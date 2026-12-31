@@ -86,8 +86,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Rename a game (every installed copy of it). Kept across library refreshes. Store games keep their art, which is
-        /// found by the store's name or ID; a game you added yourself looks for art under its new name.
+        /// Rename a game (every installed copy of it). Kept across library refreshes. Art is looked for under the new name;
+        /// a store's game keeps what it has (<see cref="ArtworkService.Renamed"/>).
         /// </summary>
         private void OpenRename(Game g)
         {
@@ -169,7 +169,7 @@ namespace Scarlett.Surfaces
             name = name?.Trim();
             var before = copies[0].Name;
             LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
-            foreach (var c in copies.Where(c => c.Source is GameSource.Manual or GameSource.Emulated)) ArtworkService.Forget(c); // its art follows its name
+            copies.ForEach(ArtworkService.Renamed); // its art is looked for under the new name
             _host.CloseAllPanels();
             _homeSurface.ForgetHeroArt();
             _host.Rebuild();

@@ -59,6 +59,10 @@ Windows' administrator prompt on a handheld; and the real Lossless Scaling.
   X there or under **Settings → Library → Display**. Suggested by Migu on Discord.
 - **Change a game's cover, banner and logo in one go.** **Options → Change artwork** stays open, marks the picture in use
   and keeps the original one first. Suggested by CowpokeMorgan on Reddit.
+- **Artwork is looked up by the name you gave a game.** **Change artwork** and **Look up details** still searched for the
+  old name of a game you had renamed. If nothing has your name, the old one is tried. For a game you renamed before, choose
+  **Options → Refresh artwork** once. Artwork you picked yourself stays. Not tried on a handheld yet. Reported by Vincent K.
+  Badguy on Discord.
 
 **Handhelds**
 

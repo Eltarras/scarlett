@@ -591,8 +591,8 @@ namespace Scarlett.Surfaces
             {
                 _model.Renamed(_library.EntryFor(copies[0]));
                 GpTitle.Text = _model.Entry.Name;
-                // A hand-added or emulated game's art follows its name: the old name's was just dropped.
-                if (copies.Any(c => c.Source is GameSource.Manual or GameSource.Emulated))
+                // The old name's art was just dropped.
+                if (copies.Any(ArtworkService.FollowsName))
                 {
                     _artTitle = _model.Entry.MatchName is { Length: > 0 } m ? m : _model.Entry.Name;
                     _pageKey = UnifiedStore.Key(_artTitle); // art found for another key than the page's is dropped
