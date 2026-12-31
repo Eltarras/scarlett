@@ -231,10 +231,18 @@ namespace Scarlett.Services.Streaming
                 Bool(c, "remoteManagementEnabled"), Bool(c, "consoleStreamingEnabled")))
             .ToArray();
 
-        public static IReadOnlyList<XboxInstalledApp> ParseInstalled(string json) => (Results(json) ?? [])
+        /// <summary>What a console has installed; null when the answer isn't a list, so a failure doesn't pass for an empty console.</summary>
+        public static IReadOnlyList<XboxInstalledApp>? ParseInstalled(string json) => Results(json)?
             .Select(a => new XboxInstalledApp(Str(a, "oneStoreProductId")?.ToUpperInvariant(), Str(a, "name"),
                 Bool(a, "isGame") || string.Equals(Str(a, "contentType"), "Game", StringComparison.OrdinalIgnoreCase)))
             .ToArray();
+
+        /// <summary>
+        /// Whether a console's list of what it has installed counts: an empty one from a console that isn't on is taken as no
+        /// answer, so its games aren't dropped from the Library for it.
+        /// </summary>
+        public static bool Tells(XboxConsole console, IReadOnlyList<XboxInstalledApp>? installed) =>
+            installed != null && (installed.Count > 0 || console.State == XboxConsoleState.On);
 
         public static string Wake(string consoleId, string sessionId) => Command(consoleId, "Power", "WakeUp", sessionId, new());
 
@@ -266,18 +274,36 @@ namespace Scarlett.Services.Streaming
             if (!title.IsGame) yield break;
             if (consoles == null)
             {
-                if (title.XboxProductIds.Count > 0) yield return new StreamRoute(PlayRoute.XboxConsole, WebTargetId, webName, RouteReach.Attemptable);
+                // The Library may know from last time which consoles have it: they are asked again as the stream starts.
+                if (title.OnConsole is { Consoles.Count: > 0 } kept)
+                    foreach (var console in kept.Consoles)
+                        yield return new StreamRoute(PlayRoute.XboxConsole, console.Id, console.Name, RouteReach.Attemptable, kept.Item.Id.Length > 0 ? kept.Item.Id : null);
+                else if (title.XboxProductIds.Count > 0) yield return new StreamRoute(PlayRoute.XboxConsole, WebTargetId, webName, RouteReach.Attemptable);
                 yield break;
             }
             foreach (var console in consoles.List)
             {
                 var apps = consoles.Installed.GetValueOrDefault(console.Id) ?? [];
                 var app = apps.FirstOrDefault(x => title.HasProduct(x.ProductId))
-                          ?? apps.FirstOrDefault(x => x.IsGame && StreamNames.Same(x.Name, title.Name));
+                          ?? apps.FirstOrDefault(x => x.IsGame && StreamNames.Same(x.Name, title.Name))
+                          ?? OnConsole(title.OnConsole, console.Id, consoles.Installed.ContainsKey(console.Id) ? apps : null);
                 if (app != null || title.XboxProductIds.Count > 0)
                     yield return new StreamRoute(PlayRoute.XboxConsole, console.Id, console.Name,
                         app != null && console.Reachable ? RouteReach.Detected : RouteReach.Attemptable, app?.ProductId);
             }
+        }
+
+        /// <summary>
+        /// The title's copy on a console as the Library has it, where neither its product nor its name here finds it: the
+        /// console calls it something else. From the kept list while the console's own (<paramref name="apps"/>) wasn't answered.
+        /// </summary>
+        private static XboxInstalledApp? OnConsole(ConsoleGame? game, string consoleId, IReadOnlyList<XboxInstalledApp>? apps)
+        {
+            if (game == null || !game.Consoles.Any(c => c.Id == consoleId)) return null;
+            string? product = game.Item.Id.Length > 0 ? game.Item.Id : null;
+            if (apps == null) return new XboxInstalledApp(product, game.ConsoleName, true);
+            return apps.FirstOrDefault(x => x.IsGame && (product != null
+                ? string.Equals(x.ProductId, product, StringComparison.OrdinalIgnoreCase) : StreamNames.Same(x.Name, game.ConsoleName)));
         }
 
         private static IReadOnlyList<JsonElement>? Results(string json)

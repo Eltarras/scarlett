@@ -173,8 +173,9 @@ namespace Scarlett.Services.WindowsUpdates
             windowsSaysSo == true || installed.Any(r => r.Boot == boot);
 
         /// <summary>The restart is asked about once when it is found, then at most once a day (a clock set back asks again).</summary>
-        internal static bool AskDue(bool pending, DateTime? askedAt, DateTime nowUtc) =>
-            pending && (askedAt is not { } at || nowUtc - at >= AskAgainAfter || at - nowUtc > TimeSpan.FromHours(1));
+        /// <param name="leftAlone">Updates are managed or paused on this PC and the restart isn't for one of Scarlett's: never asked.</param>
+        internal static bool AskDue(bool pending, bool leftAlone, DateTime? askedAt, DateTime nowUtc) =>
+            pending && !leftAlone && (askedAt is not { } at || nowUtc - at >= AskAgainAfter || at - nowUtc > TimeSpan.FromHours(1));
 
         /// <summary>Windows' active hours as its settings give them; null when they aren't set or make no sense.</summary>
         internal static (int Start, int End)? ActiveHours(object? start, object? end) =>

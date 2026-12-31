@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Streaming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,6 +18,12 @@ namespace Scarlett.Services.Library
         public List<Game> Games { get; } = new();
         public List<StoreItem> Owned { get; } = new();
         public bool Installed => Games.Count > 0;
+        /// <summary>The same title on the player's own Xbox (Experimental: Streaming); null when it isn't on one. It is never a copy of this device's.</summary>
+        public ConsoleGame? OnConsole { get; set; }
+        /// <summary>There is nothing to play or install here: the title is listed for the player's Xbox alone.</summary>
+        public bool OnConsoleOnly => OnConsole != null && Games.Count == 0 && Owned.Count == 0;
+        /// <summary>The store's record a title that isn't installed has its art from: the first copy owned, or the player's Xbox's.</summary>
+        public StoreItem? StoreArt => Owned.Count > 0 ? Owned[0] : OnConsoleOnly ? OnConsole!.Item : null;
         /// <summary>Not installed, and only there because someone in your Steam Family shares it.</summary>
         public bool FamilyOnly => !Installed && Owned.Count > 0 && Owned.All(o => o.FamilyShared);
         /// <summary>An emulated game (a ROM): its own entry, never grouped with store copies.</summary>
@@ -36,7 +43,8 @@ namespace Scarlett.Services.Library
         public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
         /// <summary>When the first of its installed copies came into the library (unix seconds); 0 when none says, or none is installed.</summary>
         public long DateAdded => Games.Select(AddedDates.Of).Where(at => at > 0).DefaultIfEmpty(0).Min();
-        public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
+        public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source))
+            .Concat(OnConsoleOnly ? new[] { GameSource.Xbox } : Array.Empty<GameSource>()).Distinct();
     }
 
     /// <summary>
@@ -75,8 +83,10 @@ namespace Scarlett.Services.Library
 
     internal static class LibraryCatalog
     {
+        /// <param name="onConsoles">The games on the player's own Xbox: one that is also here stays that one title, which keeps its copies.</param>
         public static List<LibraryEntry> Build(
-            IEnumerable<Game> visibleGames, IEnumerable<Game> hidden, IReadOnlyDictionary<GameSource, List<StoreItem>> owned)
+            IEnumerable<Game> visibleGames, IEnumerable<Game> hidden, IReadOnlyDictionary<GameSource, List<StoreItem>> owned,
+            IReadOnlyList<ConsoleGame>? onConsoles = null)
         {
             var entries = new Dictionary<string, LibraryEntry>();
             LibraryEntry GetOrAdd(string title, string key)
@@ -119,7 +129,27 @@ namespace Scarlett.Services.Library
                 }
             }
 
+            if (onConsoles is { Count: > 0 }) AddConsoleGames(entries, hiddenKeys, onConsoles);
             return entries.Values.ToList();
+        }
+
+        private static void AddConsoleGames(Dictionary<string, LibraryEntry> entries, HashSet<string> hidden, IReadOnlyList<ConsoleGame> games)
+        {
+            // An Xbox game here and on the console has the same product ID, whatever the two are called.
+            var byProduct = new Dictionary<string, LibraryEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in entries.Values)
+                foreach (var id in entry.Games.Where(g => g.Source == GameSource.Xbox).Select(g => g.StoreId)
+                             .Concat(entry.Owned.Where(o => o.Source == GameSource.Xbox).Select(o => o.Id)))
+                    if (id is { Length: > 0 }) byProduct.TryAdd(id, entry);
+            foreach (var game in games)
+            {
+                string key = TitleKey(game.Item.Title), consoleKey = TitleKey(game.ConsoleName);
+                if (key.Length == 0 || hidden.Contains(key) || hidden.Contains(consoleKey)) continue;
+                var entry = (game.Item.Id.Length > 0 ? byProduct.GetValueOrDefault(game.Item.Id) : null)
+                            ?? entries.GetValueOrDefault(key) ?? entries.GetValueOrDefault(consoleKey);
+                if (entry == null) entries.Add(key, entry = new LibraryEntry { Key = key, Name = game.Item.Title, MatchName = game.Item.Title });
+                entry.OnConsole ??= game;
+            }
         }
 
         /// <summary>
@@ -194,7 +224,8 @@ namespace Scarlett.Services.Library
                 : showAllGames || InInstalledView(e));
             if (source is GameSource filter) matches = matches.Where(e => e.Sources.Contains(filter));
 
-            var installedFirst = matches.OrderByDescending(e => e.Installed);
+            // What the player's Xbox has can be played at once: before what has to be installed first.
+            var installedFirst = matches.OrderByDescending(e => e.Installed).ThenByDescending(e => e.OnConsoleOnly);
             var ordered = sort switch
             {
                 LibrarySort.Recent => installedFirst.ThenByDescending(e => e.LastPlayed),

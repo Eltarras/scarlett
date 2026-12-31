@@ -115,6 +115,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private (GameActionTarget Target, string Title)? OptionsTarget()
         {
+            if (_gamePage.ShowsConsoleCopy) return null; // it is on the player's Xbox: nothing of it is here
             object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item
                 ?? (_host.ShowingTab as IOptionsSurface)?.OptionsItem;
             if (focused is Game g) return (new(g, null, null, null), g.Name);
