@@ -191,9 +191,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The controller keeps working on the loading screen after a tap or click on it.** It could turn into a mouse there, with the
   card of Desktop controls over the screen. On the Experimental channel the keyboard's keys keep working there too.
 - **Experimental: a quieter loading screen.** Only the art, the logo and what the start is at, with the screen's buttons at the
-  bottom right for touch too, and the option you are on in white. The bar shows only when Windows or a launcher says how far
-  it is, as with an update; before, it was a guess. From ten seconds on you see how long the start has taken. Themes with
-  their own layout keep it. Not tried on a handheld yet.
+  bottom right for touch too, and the option you are on in white. The bar shows how far an update is when Windows or a
+  launcher says so. Otherwise it fills over the time the game usually takes and waits near the end if this start takes longer;
+  until that time is known, a line keeps moving instead (not with **Reduce motion** on). From ten seconds on you see how long
+  the start has taken. Themes with their own layout keep it. Not tried on a handheld yet.
 - **Experimental: the loading screen knows how long a game usually takes.** After three starts of a game it says "usually about
   25 seconds", and "longer than usual" after twice that. A start with an update, a question or a sleep in it doesn't count.
   **☰** opens **Details**: each step with its time, the power limit, the game's preset and its last starts. The times stay on

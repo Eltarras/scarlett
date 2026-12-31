@@ -191,18 +191,19 @@ namespace Scarlett.Surfaces
             _detailsOpen = false;
             ShowDetails();
             ShowTime(null);
-            ShowBar(null);
+            _bar = new LoadingBar(LoadingTime.Usual(LastStarts(g)));
             HideCard();
             GpHint.Visibility = Visibility.Collapsed;
             ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
-            if (!Quiet) GpStageBar.Value = _model.Progress;
+            ShowBar(start, LaunchDoing.GettingReady);
             _model.Tell(starting);
             _gamePage.Refresh();
             // Asked on the loading screen, before anything is started or suspended.
             bool askedVersion = version == null && versions.Asks;
             if (askedVersion && (version = await AskVersionAsync(start, versions.Choices)) == null) return;
+            if (askedVersion) _bar.Skip(start.Elapsed);
             _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             var hwnd = App.MainHwnd;
             _placement.Open(holdFront: !g.IsApp); // an app must be free to come to the front
@@ -218,6 +219,7 @@ namespace Scarlett.Surfaces
             LaunchMonitor? monitor = null;
             // This game was cancelled a moment ago and is starting all the same: that start is followed on, and no second one sent.
             var going = TakeLeft(g);
+            if (going != null) _bar = new LoadingBar(null); // it began before this Play: its usual time doesn't fit
             var timing = g.IsApp ? null : new LaunchTiming(PowerService.AppliedWatts);
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
@@ -262,6 +264,7 @@ namespace Scarlett.Surfaces
                     bool asked = admin.Waiting;
                     var early = await Task.Run(monitor.Poll);
                     if (!Still() || started.IsCompleted) continue;
+                    ShowBar(start, early.Doing, early.Done);
                     if (asked || admin.Waiting)
                     {
                         if (admin.Waiting)
@@ -300,7 +303,7 @@ namespace Scarlett.Surfaces
                     }
                     _model.Advance(stage.Text, stage.Progress);
                     GpStageText.Text = start.Stage = _model.Stage;
-                    ShowBar(stage.Done);
+                    ShowBar(start, stage.Doing, stage.Done);
                     bool held = monitor.Held || askedVersion || going != null;
                     ShowTime(start, held);
                     ShowCloudSaves(monitor.CloudSaves);
@@ -709,6 +712,7 @@ namespace Scarlett.Surfaces
         {
             _detailsOpen = false;
             if (_details != null) _details.Visibility = Visibility.Collapsed;
+            _barMotion?.Stop();
             _placement.Close();
             _keys?.Hold(Array.Empty<LoadingKey>());
             _launcherAsked = null;

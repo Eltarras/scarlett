@@ -1,0 +1,138 @@
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Hosting;
+using Scarlett.Services;
+using Scarlett.Theming;
+using System;
+using System.Numerics;
+
+namespace Scarlett.Controls
+{
+    /// <summary>
+    /// Draws what <see cref="LoadingBar"/> says on the loading screen's bar. Reported progress is the bar's own value, as
+    /// anywhere else. The time and the moving line are one rectangle over its track that the compositor moves: the UI
+    /// thread only says where to at each look, and nothing is laid out or drawn anew in between.
+    /// </summary>
+    internal sealed class LoadingBarMotion
+    {
+        private const string Place = "RelativeOffsetAdjustment.X";
+        /// <summary>The line's part of the bar, and how long it takes from one end to the other.</summary>
+        private const float LineLength = 0.22f;
+        private const double LineMs = 2400;
+
+        private readonly ProgressBar _bar;
+        private ContainerVisual? _frame;
+        private SpriteVisual? _fill;
+        private CompositionColorBrush? _colour;
+        private RectangleClip? _clip;
+        private ScalarKeyFrameAnimation? _ahead, _across;
+        private LinearEasingFunction? _even;
+        private LoadingBarShows? _moving;
+
+        public LoadingBarMotion(ProgressBar bar)
+        {
+            _bar = bar;
+            _bar.SizeChanged += (_, _) => Fit();
+        }
+
+        /// <summary>Without motion there is no line, and an empty track would say that nothing is done.</summary>
+        public static bool Shows(LoadingBarLook look) => look.Shows != LoadingBarShows.Line || Motion.Scale > 0;
+
+        /// <summary>The bar as it is at this look, going on to where it will be at the next.</summary>
+        public void Show(LoadingBarLook look)
+        {
+            bool reported = look.Shows == LoadingBarShows.Progress;
+            _bar.Value = reported ? look.At : 0;
+            if (reported) { Stop(); return; }
+            // The words above say what goes on. How full the time makes the bar isn't read out as a percentage.
+            AutomationProperties.SetAccessibilityView(_bar, AccessibilityView.Raw);
+            Build();
+            _colour!.Color = (_bar.Foreground as SolidColorBrush)?.Color ?? Palette.OverlayLight;
+            if (look.Shows == LoadingBarShows.Time) Fill(look);
+            else MoveLine(look);
+        }
+
+        /// <summary>Nothing moves any more: the loading screen can't be seen, or is over.</summary>
+        public void Stop()
+        {
+            AutomationProperties.SetAccessibilityView(_bar, AccessibilityView.Content);
+            if (_fill == null || _moving == null) return;
+            _fill.StopAnimation(Place);
+            _fill.IsVisible = false;
+            _moving = null;
+        }
+
+        private void Fill(LoadingBarLook look)
+        {
+            var fill = _fill!;
+            // The first look since it was last seen: straight to where it is. From then on it only goes on from there.
+            bool on = _moving == LoadingBarShows.Time;
+            _moving = LoadingBarShows.Time;
+            if (!on || Motion.Scale <= 0)
+            {
+                fill.StopAnimation(Place);
+                fill.RelativeSizeAdjustment = Vector2.One;
+                At((float)look.At - 1);
+                fill.IsVisible = true;
+            }
+            if (Motion.Scale <= 0) return;
+            if (look.Next <= look.At) { fill.StopAnimation(Place); return; }
+            var ahead = _ahead ??= fill.Compositor.CreateScalarKeyFrameAnimation();
+            ahead.InsertKeyFrame(1, (float)look.Next - 1, _even ??= fill.Compositor.CreateLinearEasingFunction());
+            ahead.Duration = LoadingBar.Ahead; // the time itself, so no theme's motionScale changes it
+            fill.StartAnimation(Place, ahead);
+        }
+
+        private void MoveLine(LoadingBarLook look)
+        {
+            var fill = _fill!;
+            if (look.Still || Motion.Scale <= 0) { Stop(); return; }
+            if (_moving == LoadingBarShows.Line) return;
+            _moving = LoadingBarShows.Line;
+            fill.StopAnimation(Place);
+            fill.RelativeSizeAdjustment = new Vector2(LineLength, 1);
+            At(-LineLength);
+            if (_across == null)
+            {
+                _across = fill.Compositor.CreateScalarKeyFrameAnimation();
+                _across.InsertKeyFrame(0, -LineLength);
+                _across.InsertKeyFrame(1, 1, fill.Compositor.CreateCubicBezierEasingFunction(new(0.45f, 0.1f), new(0.55f, 0.9f)));
+                _across.IterationBehavior = AnimationIterationBehavior.Forever;
+            }
+            _across.Duration = Motion.Scaled(LineMs);
+            fill.StartAnimation(Place, _across);
+            fill.IsVisible = true;
+        }
+
+        private void At(float x) => _fill!.RelativeOffsetAdjustment = new Vector3(x, 0, 0);
+
+        private void Build()
+        {
+            if (_frame != null) return;
+            var compositor = CompositionTarget.GetCompositorForCurrentThread();
+            _frame = compositor.CreateContainerVisual();
+            _frame.Clip = _clip = compositor.CreateRectangleClip();
+            _fill = compositor.CreateSpriteVisual();
+            _fill.Brush = _colour = compositor.CreateColorBrush();
+            _fill.IsVisible = false;
+            _frame.Children.InsertAtTop(_fill);
+            Fit();
+            ElementCompositionPreview.SetElementChildVisual(_bar, _frame);
+        }
+
+        /// <summary>The bar's own size and corners.</summary>
+        private void Fit()
+        {
+            if (_frame == null) return;
+            var size = new Vector2((float)_bar.ActualWidth, (float)_bar.ActualHeight);
+            _frame.Size = size;
+            _clip!.Right = size.X;
+            _clip.Bottom = size.Y;
+            _clip.TopLeftRadius = _clip.TopRightRadius = _clip.BottomLeftRadius = _clip.BottomRightRadius = new Vector2((float)_bar.CornerRadius.TopLeft);
+        }
+    }
+}
