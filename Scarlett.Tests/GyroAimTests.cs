@@ -309,6 +309,71 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void FastTurnsAreNotSmoothedAndFineOnesAreAsBefore()
+        {
+            Assert.Equal(GyroSmoother.TimeConstant, GyroSmoother.TimeConstantAt(10));
+            Assert.Equal(GyroSmoother.TimeConstant, GyroSmoother.TimeConstantAt(GyroSmoother.FineUpTo));
+            Assert.InRange(GyroSmoother.TimeConstantAt(60), 0.0014, 0.0016);
+            Assert.Equal(0, GyroSmoother.TimeConstantAt(GyroSmoother.FastFrom));
+            Assert.Equal(0, GyroSmoother.TimeConstantAt(2000));
+
+            var quick = new GyroSmoother();
+            quick.Next(0, 0, 0, 0.002, true);
+            Assert.Equal((0.0, 200.0, 0.0), quick.Next(0, 200, 0, 0.002, true));   // a fast turn starts at once
+            Assert.Equal((0.0, 0.0, 0.0), quick.Next(0, 0, 0, 0.002, true));       // and stops at once
+
+            GyroSmoother fine = new(), before = new();
+            fine.Next(0, 0, 0, 0.002, true);
+            before.Next(0, 0, 0, 0.002);
+            Assert.Equal(before.Next(0, 20, 0, 0.002), fine.Next(0, 20, 0, 0.002, true));
+        }
+
+        [Fact]
+        public void ALateReadingIsBridgedForLongerWhenQuicker()
+        {
+            // 47 ms is the longest gap seen on a Legion Go 2, 60 ms a little more than that.
+            foreach (var (quicker, stale) in new[] { (false, true), (true, false) })
+            {
+                var output = new GyroOutput { Quicker = quicker };
+                var only = new GyroSample(0, -30, 0, 0);
+                for (int i = 0; i <= 30; i++) output.Tick(only, i * 0.002, Settings());
+                Assert.Equal(stale, output.Stale);
+                for (int i = 31; i <= 45; i++) output.Tick(only, i * 0.002, Settings());
+                Assert.True(output.Stale);
+            }
+        }
+
+        [Fact]
+        public void QuickerTurnsAsFar()
+        {
+            foreach (double speed in new double[] { 5, 45, 300 })
+            {
+                int Total(bool quicker)
+                {
+                    var output = new GyroOutput { Quicker = quicker };
+                    int total = 0;
+                    for (int i = 0; i <= 500; i++) total += output.Tick(new GyroSample(0, -speed, 0, i * 0.002), i * 0.002, Settings()).X;
+                    return total;
+                }
+                Assert.Equal(Total(false), Total(true));
+            }
+        }
+
+        [Fact]
+        public void ATriggerSaysWhenItChanges()
+        {
+            var triggers = new SeparateTriggers();
+            int changes = 0;
+            triggers.Changed += () => changes++;
+            triggers.Report(false, false, 1000);
+            triggers.Report(true, false, 1024);
+            triggers.Report(true, false, 1048);
+            Assert.Equal(1, changes);
+            triggers.Report(false, false, 1072);
+            Assert.Equal(2, changes);
+        }
+
+        [Fact]
         public void NoReadingYetMovesNothing()
         {
             var output = new GyroOutput();

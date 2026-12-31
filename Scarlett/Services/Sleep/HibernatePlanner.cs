@@ -128,6 +128,10 @@ namespace Scarlett.Services.Sleep
             return minutes <= LongAwayMinutes ? minutes : null;
         }
 
+        /// <summary>The Hibernate tile: as Standard does for a sleep Scarlett starts, this once, whatever the setting.</summary>
+        public static HibernatePlan Once { get; } =
+            new(StandardOtherSleepSeconds, SoonSeconds, true, $"asked for: hibernate after {SoonSeconds} s of standby, this once");
+
         /// <summary>
         /// The plan for a sleep starting now, or null when the setting is off. <paramref name="budgetPercent"/>:
         /// Adaptive's budget as saved (see <see cref="BudgetFor"/>).

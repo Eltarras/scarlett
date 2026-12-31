@@ -138,6 +138,46 @@ namespace Scarlett.Tests
         public void AControllerBackUnseenIsReconnected() =>
             Assert.True(ControllerReturnRules.MissedReturn(alreadyBack: true, null));
 
+        // ── Resumed behind the lock screen ──────────────────────────────
+
+        [Fact]
+        public void AGameResumedBehindTheLockScreenIsOwedAReconnect()
+        {
+            Assert.True(Owed(QuickResumeRules.ControllerStep.SwitchOn));
+            Assert.True(Owed(QuickResumeRules.ControllerStep.Reconnect));
+            Assert.False(Owed(QuickResumeRules.ControllerStep.TellWindows));
+            Assert.False(Owed(QuickResumeRules.ControllerStep.Nothing));
+
+            static bool Owed(QuickResumeRules.ControllerStep step) =>
+                ControllerReturnRules.OwedInFront(step, takesReconnect: true, locked: true, returnedInFront: false);
+        }
+
+        [Fact]
+        public void WithoutTheLockScreenOrWithTheControllerBackInFrontNothingIsOwed()
+        {
+            const QuickResumeRules.ControllerStep on = QuickResumeRules.ControllerStep.SwitchOn;
+            Assert.False(ControllerReturnRules.OwedInFront(on, takesReconnect: true, locked: false, returnedInFront: false));
+            Assert.False(ControllerReturnRules.OwedInFront(on, takesReconnect: true, locked: true, returnedInFront: true));
+            Assert.False(ControllerReturnRules.OwedInFront(on, takesReconnect: false, locked: true, returnedInFront: false));
+        }
+
+        [Fact]
+        public void TheReconnectWaitsUntilTheGameStaysInFront()
+        {
+            Assert.Equal(ControllerReturnRules.Wait.On, ControllerReturnRules.WaitForFront(false, true, false, 0));
+            Assert.Equal(ControllerReturnRules.Wait.On, ControllerReturnRules.WaitForFront(false, true, false, ControllerReturnRules.FrontLooks - 1));
+            Assert.Equal(ControllerReturnRules.Wait.Reconnect, ControllerReturnRules.WaitForFront(false, true, false, ControllerReturnRules.FrontLooks));
+        }
+
+        [Fact]
+        public void NoReconnectForAGameFrozenAgainGoneOrGoingToSleep()
+        {
+            // A game must never be suspended while the controller changes for it (Silksong and Haste crashed on that).
+            Assert.Equal(ControllerReturnRules.Wait.Frozen, ControllerReturnRules.WaitForFront(true, true, false, 9));
+            Assert.Equal(ControllerReturnRules.Wait.Gone, ControllerReturnRules.WaitForFront(false, false, false, 9));
+            Assert.Equal(ControllerReturnRules.Wait.On, ControllerReturnRules.WaitForFront(false, true, true, 9));
+        }
+
         [Fact]
         public void AnArrivalRightAfterTheThawIsNotTrusted()
         {

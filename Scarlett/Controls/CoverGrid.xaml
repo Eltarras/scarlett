@@ -31,9 +31,9 @@
                             <Image Source="{x:Bind StoreIcon3.Image, Mode=OneWay}"/>
                         </Border>
                     </StackPanel>
-                    <Border Visibility="{x:Bind BadgeVisibility, Mode=OneWay}" Background="{x:Bind t:Palette.SharedPaintAlpha(t:Palette.Shade, 217)}" CornerRadius="{x:Bind t:Shape.CornerSmall}" Padding="8,3"
+                    <Border Visibility="{x:Bind BadgeVisibility, Mode=OneWay}" Background="{x:Bind BadgeSurface, Mode=OneWay}" CornerRadius="{x:Bind t:Shape.CornerSmall}" Padding="8,3"
                             HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                        <TextBlock Text="{x:Bind Badge, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{x:Bind Badge, Mode=OneWay}" Foreground="{x:Bind BadgeInk, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
                     </Border>
                     <!-- The game has an update -->
                     <Border Visibility="{x:Bind UpdateVisibility, Mode=OneWay}" Background="{x:Bind t:Palette.SharedPaint(t:Palette.Accent)}" CornerRadius="{x:Bind t:Shape.PillCorner(26)}"
@@ -57,8 +57,8 @@
                 </StackPanel>
             </Grid>
         </DataTemplate>
-        <!-- A captioned tile (CoverTileShape.Captioned): one card, its art on top (the plain surface until it is there) and
-             under it the name, a quiet line and a short mark at the right -->
+        <!-- A captioned tile (CoverTileShape.Captioned): one card, its art (or its glyph) on top (the plain surface until it is
+             there) and under it the name, a quiet line and a short mark at the right -->
         <DataTemplate x:Key="CaptionedTemplate" x:DataType="local:CoverItem">
             <Grid Tapped="{x:Bind OnTapped}" DoubleTapped="{x:Bind OnDoubleTapped}" Background="Transparent">
                 <Grid Margin="{x:Bind Inset}" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind Surface, Mode=OneWay}" Opacity="{x:Bind Opacity}">
@@ -66,6 +66,7 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
+                    <FontIcon Glyph="{x:Bind Icon}" FontSize="{x:Bind t:TypeRamp.Headline}" Visibility="{x:Bind IconVisibility}"/>
                     <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Grid Grid.Row="1" Height="{x:Bind CaptionHeight}" Padding="{x:Bind CaptionPadding}" ColumnSpacing="{x:Bind t:Shape.RadiusMedium}">
                         <Grid.ColumnDefinitions>
@@ -73,7 +74,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind Title}" MaxLines="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                            <TextBlock Text="{x:Bind Title}" MaxLines="{x:Bind TitleLines}" TextTrimming="CharacterEllipsis" TextWrapping="{x:Bind TitleWrapping}"
                                        FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
                             <TextBlock Text="{x:Bind Byline}" Visibility="{x:Bind BylineVisibility}" MaxLines="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                        FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextSecondary)}"/>

@@ -228,7 +228,7 @@
       <div class="scroll"><table class="keys">
         <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
         <tbody>
-          <tr><td><code>library.tiles</code></td><td>list of games</td><td>What the picked section lists, in order, with the Recent unlocks and Add tiles where they go</td></tr>
+          <tr><td><code>library.tiles</code></td><td>list of games</td><td>What the picked section lists, in order, with the Recent unlocks and Add tiles where they go. In Emulated it can be the systems (Settings → Library), each with a <code>title</code>, a <code>subtitle</code> and a drawing, until one is opened</td></tr>
           <tr><td><code>library.sections</code></td><td>value: a list</td><td>The rail's sections, by id</td></tr>
           <tr><td><code>library.section</code></td><td>value: text</td><td>The id of the section picked: <code>installed</code>, <code>allGames</code>, <code>emulated</code>, <code>achievements</code>, <code>apps</code>, <code>downloads</code>, <code>hidden</code></td></tr>
           <tr><td><code>library.counts</code></td><td>value</td><td>How many games or apps each section lists</td></tr>
@@ -244,7 +244,7 @@
         <tbody>
           <tr><td><code>library.section.previous</code>, <code>library.section.next</code></td><td></td><td>Move along the rail</td><td>yes</td></tr>
           <tr><td><code>library.section.select</code></td><td>a place</td><td>Pick a section by its place</td><td>no</td></tr>
-          <tr><td><code>library.open</code></td><td>a game of <code>library.tiles</code></td><td>Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game</td><td>yes</td></tr>
+          <tr><td><code>library.open</code></td><td>a game of <code>library.tiles</code></td><td>Open a tile: the game's page, its achievements, a system in Emulated, Recent unlocks, or adding a game, app or emulated game</td><td>yes</td></tr>
           <tr><td><code>library.sort.set</code></td><td>a sort</td><td>Sort the list</td><td>yes</td></tr>
           <tr><td><code>library.store.set</code></td><td>a store, or none</td><td>Filter the list by store</td><td>no</td></tr>
           <tr><td><code>library.search</code></td><td>text</td><td>Search the library</td><td>no</td></tr>
@@ -491,7 +491,7 @@
         <tbody>
           <tr><td><code>launch.stage</code></td><td>The stage the launch is at</td><td>no</td><td>exactly once</td></tr>
           <tr><td><code>launch.progress</code></td><td>The bar</td><td>no</td><td>exactly once</td></tr>
-          <tr><td><code>launch.prompt</code></td><td>A launcher's prompt with its buttons</td><td>yes: all seven actions below. Needs the id <code>prompt</code></td><td>exactly once</td></tr>
+          <tr><td><code>launch.prompt</code></td><td>The card with a question and its options, one below the other</td><td>yes: all seven actions below. Needs the id <code>prompt</code></td><td>exactly once</td></tr>
           <tr><td><code>launch.hint</code></td><td>The hint under them</td><td>no</td><td>exactly once</td></tr>
         </tbody>
       </table></div>
@@ -501,15 +501,18 @@
       <div class="scroll"><table class="keys">
         <thead><tr><th>Action</th><th>What it does</th><th>Required</th></tr></thead>
         <tbody>
-          <tr><td><code>launch.cancel</code></td><td>Stop the launch (<kbd>B</kbd>)</td><td>yes</td></tr>
-          <tr><td><code>launch.prompt.previous</code>, <code>launch.prompt.next</code></td><td>Move between the prompt's buttons</td><td>yes</td></tr>
-          <tr><td><code>launch.prompt.answer</code></td><td>Press the prompt's button picked</td><td>yes</td></tr>
+          <tr><td><code>launch.cancel</code></td><td>Stop the launch (<kbd>B</kbd>; on the Experimental channel <kbd>B</kbd> is <code>launch.home</code>)</td><td>yes</td></tr>
+          <tr><td><code>launch.prompt.previous</code>, <code>launch.prompt.next</code></td><td>Move between the options (up and down)</td><td>yes</td></tr>
+          <tr><td><code>launch.prompt.answer</code></td><td>Answer with the option picked</td><td>yes</td></tr>
           <tr><td><code>launch.window.show</code></td><td>Show the launcher's own window (<kbd>Y</kbd>)</td><td>yes</td></tr>
           <tr><td><code>launch.window.back</code></td><td>Come back to the loading screen from that window</td><td>yes</td></tr>
           <tr><td><code>launch.mouse-controls</code></td><td>Take the offer of Mouse controls on the hint line, then go through their layouts and off (Experimental channel)</td><td>no</td></tr>
+          <tr><td><code>launch.home</code></td><td>Go Home while the game keeps starting (<kbd>B</kbd>, Experimental channel)</td><td>no</td></tr>
+          <tr><td><code>launch.launcher.show</code></td><td>Show the launcher at any moment (<kbd>Y</kbd>, Experimental channel)</td><td>no</td></tr>
+          <tr><td><code>launch.details</code></td><td>Open or close Details, which Scarlett draws at the top right (<kbd>☰</kbd>, Experimental channel)</td><td>no</td></tr>
         </tbody>
       </table></div>
-      <p>All seven are carried by <code>launch.prompt</code>, the screen's one region.</p>
+      <p>All are carried by <code>launch.prompt</code>, the screen's one region.</p>
       <h4><code>when</code></h4>
       <p>A <code>when</code> on a node is refused when the loading screen is drawn.</p>
       <h4>Region ids and own needs</h4>

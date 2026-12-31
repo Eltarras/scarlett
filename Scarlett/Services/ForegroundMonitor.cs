@@ -69,6 +69,9 @@ namespace Scarlett.Services
         /// <summary>The news is being held (UI thread): who is in front right now says nothing.</summary>
         internal static bool Holding => _held > 0;
 
+        /// <summary>Someone wanted to know who is in front while the news is held: <see cref="Release"/> passes one change on.</summary>
+        internal static void AskAgain() { if (_held > 0) _missed = true; }
+
         internal static void Release()
         {
             if (_held == 0 || --_held > 0 || !_missed) return;

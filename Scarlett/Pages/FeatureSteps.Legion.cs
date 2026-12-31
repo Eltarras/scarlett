@@ -91,7 +91,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Where Performance control and Power levels are in Settings, for the hints.</summary>
-        private static string PerformanceSettingsPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Performance"));
+        private static string PerformanceSettingsPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("PerformanceSection"));
 
         // ── Scarlett control ────────────────────────────────────────────
 
@@ -119,7 +119,8 @@ namespace Scarlett.Pages
             }
             else
             {
-                page = Heading(L10n.Get("LegionControlTitle"), L10n.Get(LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
+                page = Heading(L10n.Get("LegionControlTitle"), PowerService.OemInControlText(
+                    LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerLevels"), L10n.Get("LegionControlLevelsDescription")));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlFan"), L10n.Get("LegionControlFanDescription")));
             }

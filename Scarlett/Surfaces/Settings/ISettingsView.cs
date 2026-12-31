@@ -45,7 +45,8 @@ namespace Scarlett.Surfaces
 
         void HideNotice();
 
-        void Ask(string title, string question, string yes, string no, Action then);
+        /// <param name="other">A second way to say yes.</param>
+        void Ask(string title, string question, string yes, string no, Action then, (string Label, Action Run)? other = null);
 
         /// <summary>A box to type in (<see cref="TextEntry"/>); it stays open when <paramref name="save"/> gives false.</summary>
         void Type(string title, string hint, string? current, Func<string?, Task<bool>> save, bool multiline);

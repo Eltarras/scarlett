@@ -32,6 +32,7 @@ namespace Scarlett.Services.Library
                         GameSource.Ubisoft => ScanUbisoft(apps),
                         GameSource.Ea => ScanEa(apps),
                         GameSource.BattleNet => ScanBattleNet(apps, last),
+                        GameSource.RecompLauncher => ScanRecompLauncher(),
                         _ => Enumerable.Empty<Game>(),
                     }).ToList();
                     DebugLogger.Log($"[Library] {launcher.Name}: {found.Count} games");
@@ -97,6 +98,51 @@ namespace Scarlett.Services.Library
                 WorkingDir = Path.GetDirectoryName(exe),
                 Added = InstalledAt(install.Folder),
             });
+        }
+
+        // ── RecompLauncher ──────────────────────────────────────────────────
+
+        private static IEnumerable<Game> ScanRecompLauncher()
+        {
+            if (RecompLauncher() is not var (exe, data)) return Enumerable.Empty<Game>();
+            return RecompLauncherInstalls.Scan(data).Select(install => new Game
+            {
+                Key = "recomplauncher:" + install.Id,
+                Source = GameSource.RecompLauncher,
+                SourceId = install.Id,
+                Name = Clean(install.Name),
+                OriginalName = install.Original == null ? null : Clean(install.Original),
+                InstallDir = install.Folder,
+                LaunchKind = LaunchKind.Exe,
+                LaunchTarget = exe,
+                LaunchArgs = RecompLauncherInstalls.Arguments(install.Id),
+                WorkingDir = Path.GetDirectoryName(exe),
+                LastPlayed = install.LastPlayed,
+                Added = install.Added > 0 ? install.Added : InstalledAt(install.Folder),
+                LocalCover = install.Art?.Cover,
+                LocalLandscape = install.Art?.Wide,
+                LocalHero = install.Art?.Hero,
+                LocalLogo = install.Art?.Logo,
+            });
+        }
+
+        /// <summary>RecompLauncher's program and its data folder, or null when it isn't installed.</summary>
+        private static (string Exe, string Data)? RecompLauncher() =>
+            WindowsApps.LinkProgram(RecompLauncherInstalls.Link) is { } exe
+            && Path.GetFileName(exe).Equals(RecompLauncherInstalls.Program, StringComparison.OrdinalIgnoreCase)
+                ? (exe, RecompLauncherInstalls.DataFolder(exe, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), File.Exists)) : null;
+
+        /// <summary>RecompLauncher is on this PC.</summary>
+        internal static bool HasRecompLauncher => RecompLauncher() != null;
+
+        /// <summary>
+        /// The time played RecompLauncher has for each of its games, by id. Empty while its games aren't listed; null when
+        /// its file can't be read just now.
+        /// </summary>
+        internal static Dictionary<string, long>? RecompLauncherPlaytime()
+        {
+            if (LauncherGames.Of(GameSource.RecompLauncher) is not { } launcher || !LauncherGames.IsOn(launcher) || RecompLauncher() is not var (_, data)) return new();
+            return RecompLauncherInstalls.Playtime(data);
         }
 
         private static long InstalledAt(string folder) => Directory.Exists(folder) ? ToUnix(Directory.GetCreationTimeUtc(folder)) : 0;

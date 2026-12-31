@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Downloads;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +9,8 @@ using Windows.ApplicationModel.Store.Preview.InstallControl;
 namespace Scarlett.Services.Updates
 {
     /// <summary>
-    /// Updates of Xbox and Microsoft Store games, which Windows looks for and installs by itself: read from its own queue.
+    /// Updates of Xbox and Microsoft Store games, which Windows looks for and installs by itself: read from its own queue, or
+    /// asked of Microsoft's Store tool where the player chose that.
     /// Whether such a game starts without its update isn't known, so none counts as needed.
     /// </summary>
     internal static class XboxUpdates
@@ -25,6 +27,30 @@ namespace Scarlett.Services.Updates
             catch (Exception ex) { DebugLogger.Log($"[Xbox] Windows' update queue unavailable: 0x{ex.HResult:X8} {ex.Message}"); }
             return updates;
         }
+
+        /// <summary>
+        /// The updates Microsoft's Store tool finds for these games, by game key, where the player chose it (XboxStoreTool):
+        /// Windows' queue is left alone then. It takes a while (17 seconds were seen) and asks Microsoft, so it runs with a
+        /// check of the stores only. Null when it gave no answer.
+        /// </summary>
+        public static async Task<Dictionary<string, GameUpdate>?> AskToolAsync(IReadOnlyList<Game> games)
+        {
+            var found = StoreToolAnswers.Updates(await XboxStoreTool.AskAsync(TimeSpan.FromMinutes(2), "updates"));
+            if (found == null) return null;
+            return await Task.Run(() =>
+            {
+                var updates = new Dictionary<string, GameUpdate>();
+                foreach (var game in games)
+                    if (game.Source == GameSource.Xbox && found.ContainsKey(game.SourceId))
+                        updates[game.Key] = new(game.Key, GameSource.Xbox, InstalledVersion(game.SourceId), null, 0, Needed: false);
+                return updates;
+            });
+        }
+
+        /// <summary>Those of the updates that are still to do: the game is there, in the version it had when the update was found.</summary>
+        public static Dictionary<string, GameUpdate> StillWaiting(IReadOnlyDictionary<string, GameUpdate> updates, IReadOnlyList<Game> games) =>
+            games.Where(g => updates.TryGetValue(g.Key, out var update) && InstalledVersion(g.SourceId) is { } version && version == update.Installed)
+                .ToDictionary(g => g.Key, g => updates[g.Key]);
 
         /// <summary>
         /// Has Windows look for updates of these games, told only to look. Whether it keeps to that isn't certain, so this is
@@ -61,7 +87,7 @@ namespace Scarlett.Services.Updates
         }
 
         /// <summary>The installed package's version: once it changes, an update the player skipped is over.</summary>
-        private static string? InstalledVersion(string family)
+        internal static string? InstalledVersion(string family)
         {
             try
             {

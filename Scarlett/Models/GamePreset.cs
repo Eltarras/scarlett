@@ -42,9 +42,20 @@ namespace Scarlett.Models
         public PresetValues Values { get; set; } = new();
     }
 
+    /// <summary>What the screen's variable refresh rate (VRR; AMD's FreeSync) goes with. Services.VrrRules has the rules.</summary>
+    public enum Vrr
+    {
+        /// <summary>FreeSync off: the screen keeps the refresh rate chosen.</summary>
+        Off,
+        /// <summary>"VRR" as the refresh rate: FreeSync on, at the highest rate the screen has.</summary>
+        On,
+        /// <summary>FreeSync on below the highest rate, as something other than Scarlett set it: shown as that rate, and left on.</summary>
+        Kept,
+    }
+
     /// <summary>
     /// The settings a game preset holds besides its power and frame rate limits, each one device-wide: the screen's
-    /// resolution and refresh rate, RSR and its sharpness, FSR 4, AFMF, CPU boost, Stop boosting and the fan mode. Also how the normal
+    /// resolution and refresh rate with VRR, RSR and its sharpness, FSR 4, AFMF, CPU boost, Stop boosting and the fan mode. Also how the normal
     /// settings are kept while a preset is in force (<see cref="ScarlettSettingsData.GamePresetNormal"/>). Null: not
     /// held (the device doesn't have it, or it couldn't be read), so nothing is written for it.
     /// </summary>
@@ -54,6 +65,8 @@ namespace Scarlett.Models
         public int? Height { get; set; }
         /// <summary>Hz.</summary>
         public int? RefreshRate { get; set; }
+        /// <summary>Goes with <see cref="RefreshRate"/>. Null in a preset that has a rate: chosen before Scarlett knew VRR.</summary>
+        public Vrr? Vrr { get; set; }
         public bool? Rsr { get; set; }
         /// <summary>RSR's sharpness, on the driver's own scale.</summary>
         public int? RsrSharpness { get; set; }
@@ -61,7 +74,10 @@ namespace Scarlett.Models
         /// <summary>AMD Fluid Motion Frames (the driver's frame generation).</summary>
         public bool? FrameGen { get; set; }
         public bool? CpuBoost { get; set; }
-        /// <summary>Stop boosting (ScarlettSettingsData.StopBoosting): the power limit without a boost above it.</summary>
+        /// <summary>
+        /// Stop boosting (ScarlettSettingsData.StopBoosting): the power limit without a boost above it. Unlike the others, a
+        /// new preset has none of its own and follows Settings until the player chooses it for the game.
+        /// </summary>
         public bool? StopBoosting { get; set; }
         /// <summary>A fan mode id of the device's (IThermalControl.Choices).</summary>
         public string? FanMode { get; set; }

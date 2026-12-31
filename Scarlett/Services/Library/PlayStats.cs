@@ -20,6 +20,7 @@ namespace Scarlett.Services.Library
     /// <item>Epic achievements: from Epic's store API, the way the Epic Games Launcher reads them.</item>
     /// <item>Xbox achievements: from Xbox Live, once you sign in to Xbox in Settings (XboxAchievements.cs).</item>
     /// <item>Epic: total seconds from Epic's playtime service, with the Legendary sign-in Scarlett already uses.</item>
+    /// <item>RecompLauncher: total seconds from its own list of games (Experimental).</item>
     /// <item>Everything else, and any session a launcher doesn't see (Epic games started through Legendary): Scarlett
     /// times it while the game runs, and adds that on top. Sessions the launcher counts are never added, so the
     /// totals don't drift apart.</item>
@@ -34,7 +35,7 @@ namespace Scarlett.Services.Library
 
         /// <summary>Seconds Scarlett timed that no launcher counts, by game key.</summary>
         private static Dictionary<string, long> _own = Load(OwnPath);
-        /// <summary>The launchers' own totals in seconds: "steam:appid" and "epic:AppName".</summary>
+        /// <summary>The launchers' own totals in seconds: "steam:appid", "epic:AppName" and "recomp:id".</summary>
         private static ConcurrentDictionary<string, long> _launcher = new(Load(LauncherPath));
         private static readonly object _lock = new();
 
@@ -76,6 +77,7 @@ namespace Scarlett.Services.Library
         {
             GameSource.Steam => "steam:" + g.SourceId,
             GameSource.Epic => "epic:" + g.SourceId,
+            GameSource.RecompLauncher => "recomp:" + g.SourceId,
             GameSource.Manual when ArtworkService.SteamShortcutAppId(g.LaunchTarget) is string app => "steam:" + app,
             _ => null,
         };
@@ -83,7 +85,7 @@ namespace Scarlett.Services.Library
         /// <summary>Whether the launcher records this session itself (so Scarlett mustn't add it again).</summary>
         private static bool LauncherCounts(Game g, bool viaLegendary) => g.Source switch
         {
-            GameSource.Steam => true,
+            GameSource.Steam or GameSource.RecompLauncher => true,
             GameSource.Epic => !viaLegendary,
             GameSource.Manual => ArtworkService.SteamShortcutAppId(g.LaunchTarget) != null,
             _ => false,
@@ -103,6 +105,15 @@ namespace Scarlett.Services.Library
             // runs), and Epic's when its service can't be reached (offline, signed out).
             if (!steamOk) PlaytimeRules.Keep(fresh, _launcher, "steam:");
             if (!epicOk) PlaytimeRules.Keep(fresh, _launcher, "epic:");
+            await Task.Run(() =>
+            {
+                try
+                {
+                    if (GameSources.RecompLauncherPlaytime() is not { } recomps) PlaytimeRules.Keep(fresh, _launcher, "recomp:");
+                    else foreach (var (id, seconds) in recomps) fresh["recomp:" + id] = seconds;
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Playtime] RecompLauncher read failed: {ex.GetType().Name}"); }
+            });
             _launcher = new ConcurrentDictionary<string, long>(fresh);
             Store(LauncherPath, fresh);
             DebugLogger.Log($"[Playtime] launcher totals: {fresh.Count(k => k.Key.StartsWith("steam:"))} Steam{(steamOk ? "" : " (cached)")}, {fresh.Count(k => k.Key.StartsWith("epic:"))} Epic{(epicOk ? "" : " (cached)")}");

@@ -49,6 +49,7 @@ namespace Scarlett.Surfaces
                     Invoke = Shell.CheckForUpdate },
                 ChannelRow(),
                 .. DriverRows(),
+                .. WindowsUpdateRows(),
                 new() { Label = L10n.Get("InstallUpdatesAutomatically"), Glyph = "",
                     Detail = L10n.Get("InstallUpdatesAutomaticallyDescription"),
                     IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; Saved(nameof(d.AutoUpdate)); } },
@@ -108,6 +109,7 @@ namespace Scarlett.Surfaces
             ReportRow(),
             new() { Label = L10n.Get("RepairScarlett"), Glyph = "", Detail = L10n.Get("RepairScarlettDescription"),
                 Invoke = Shell.RepairScarlett },
+            .. WidgetRows(),
 #if DEBUG
             // Not in releases, so not in the language files.
             new() { Label = "Check friends' messages (read only)", Glyph = "\uE8BD", Value = () => ChatCheck.Result ?? "",
@@ -115,6 +117,30 @@ namespace Scarlett.Surfaces
                 Invoke = CheckMessages },
 #endif
         ];
+
+        /// <summary>
+        /// Remove the Game Bar widget, for before Scarlett is uninstalled: Windows leaves the widget there, and runs nothing
+        /// of Scarlett's then. No row when it isn't installed.
+        /// </summary>
+        private PadRow[] WidgetRows() => ArmouryCrateServices.WidgetInstalled == false ? [] :
+        [
+            new() { Label = L10n.Get("RemoveTheWidget"), Glyph = "\uE74D", Detail = L10n.Get("RemoveTheWidgetDescription"),
+                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("RemoveTheWidgetQuestion"), L10n.Get("Remove"), RemoveWidget) },
+        ];
+
+        private bool _removingWidget;
+
+        private async void RemoveWidget()
+        {
+            if (_removingWidget || Themes.ThemePreview.Holds(Themes.PreviewGate.Install)) return;
+            _removingWidget = true;
+            Host.ShowToast(L10n.Get("RemovingTheWidget"), NoticeKind.Working);
+            bool removed;
+            try { removed = await ArmouryCrateServices.RemoveWidgetAsync(); }
+            finally { _removingWidget = false; }
+            Host.ShowToast(L10n.Get(removed ? "TheWidgetIsRemoved" : "TheWidgetWasntRemoved"), removed ? NoticeKind.Info : NoticeKind.Error);
+            Settings.Rebuild();
+        }
 
 #if DEBUG
         private async void CheckMessages()

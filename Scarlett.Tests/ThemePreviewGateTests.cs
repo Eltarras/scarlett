@@ -32,7 +32,7 @@ namespace Scarlett.Tests
         private static readonly (PreviewGate Gate, string File, string Method)[] Gates =
         [
             // Starting a game: Home, the Library, the game page and search all start through the launch screen.
-            (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "private async void Launch(SteamVersion? picked)"),
+            (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "public async void Launch()"),
             (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.Streaming.cs", "public async void Stream(StreamRoute route, StreamTitle title)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs", "private void QuickStartRecent(string key)"),
@@ -40,7 +40,7 @@ namespace Scarlett.Tests
             // Waking a game: from Home, the game menu, Quick access, the living-room panel, and from outside Scarlett
             // (the Xbox button, a notification, the Quick Resume strip), which all end in ResumeSuspendedAsync.
             (PreviewGate.Resume, "Scarlett/Surfaces/Resume/ResumeTransition.cs", "public async Task ResumeSuspendedAsync(Game g)"),
-            (PreviewGate.Resume, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "private async void Launch(SteamVersion? picked)"),
+            (PreviewGate.Resume, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "public async void Launch()"),
             (PreviewGate.Resume, "Scarlett/Surfaces/Home/HomeSurface.cs", "private async Task PlayByStateAsync(Game g)"),
             (PreviewGate.Resume, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
             (PreviewGate.Resume, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private async void MenuSwitchTo(string key)"),
@@ -101,6 +101,7 @@ namespace Scarlett.Tests
             (PreviewGate.Performance, "Scarlett/Services/CommandCenterBridge.cs", "private static void Execute(JsonObject c)"),
 
             (PreviewGate.ControlSwitch, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "internal async void SwitchControl(string? target)"),
+            (PreviewGate.ControlSwitch, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "internal async void GiveBackAndClose(Action close)"),
             (PreviewGate.ControlSwitch, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "private async void RetakeArmouryCrate()"),
             (PreviewGate.ControlSwitch, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "private async void FinishScarlettControl()"),
             (PreviewGate.ControlSwitch, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "private async void TurnArmouryCrateBackOn()"),
@@ -117,7 +118,7 @@ namespace Scarlett.Tests
             (PreviewGate.SaveSetting, "Scarlett/Controls/PadList.cs", "private void InvokeCurrent()"),
             (PreviewGate.SaveSetting, "Scarlett/Controls/SettingsView.cs", "private void RunExtra()"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Settings/Rows/SettingsRowsBase.cs", "internal static void Saved(string setting)"),
-            (PreviewGate.SaveSetting, "Scarlett/Pages/ShellPage.Panels.cs", "private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null)"),
+            (PreviewGate.SaveSetting, "Scarlett/Pages/ShellPage.Panels.cs", "private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null, (string Label, Action Run)? other = null)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Panels/TextEntry.cs", "internal void Edit(string title, string hint, string? current, Action<string?> save, bool multiline = false)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Panels/TextEntry.cs", "internal void EditKey(string title, string hint, string? current, Func<string?, Task<bool>> save)"),
             (PreviewGate.SaveSetting, "Scarlett/Surfaces/Controller/ControllerPages.cs", "private void ResetLabel(ControllerMapEditor.Label label)"),
@@ -148,6 +149,7 @@ namespace Scarlett.Tests
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.OpenUri(string uri)"),
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.ExitToDesktop()"),
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.CloseScarlett()"),
+            (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "internal async void GiveBackAndClose(Action close)"),
             (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/GameOptions/GameOptionsPanels.cs", "internal void RegisterGameActions()"),
             (PreviewGate.LeaveScarlett, "Scarlett/MainWindow.xaml.cs", "private void RunHoldAction(string action)"),
             (PreviewGate.LeaveScarlett, "Scarlett/MainWindow.xaml.cs", "private void OpenWidget()"),

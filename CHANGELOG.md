@@ -19,6 +19,187 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Store, Game Pass, Friends and a game's own page. Only on the Experimental channel and with the Desktop or living-room
   PC profile.
 - The Living-room PC device profile is now called **Desktop or living-room PC**.
+- **Experimental: a button can click a fixed spot in a game.** In a game's **Mouse controls**, a button can now be **Left
+  click on a spot** or **Right click on a spot**, for small on-screen buttons such as Skip, Auto or Log in a visual novel.
+  Set it without leaving the game: hold **Menu**, choose **Set a click spot**, point at the spot and press the button for it.
+  Meanwhile the spots already set show over the game with their buttons. Doing it again moves a spot; **View** removes one, as
+  does **Remove this spot** in the game's **Buttons**, and right after either **View** takes it back. Or choose it in the
+  menu, then press the button once in the game with the pointer on the spot. From then on the button clicks there and the
+  pointer goes back to where it was. The spot goes by the game's window, so it stays right at another resolution, and the
+  button does nothing while the game isn't in front. An earlier version was tried on a ROG Ally X in a visual novel.
+  Contributed by [ofirlik](https://github.com/ofirlik).
+- **Turn Armoury Crate back on as you close Scarlett.** While Scarlett controls performance, Armoury Crate is switched off, and
+  it stayed off after Scarlett was closed without a word about it. Now **Close Scarlett?** says so and has a second choice,
+  **Close and turn Armoury Crate back on** (one admin prompt). If you decline the prompt, Scarlett stays open and nothing
+  changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
+  earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
+  [ofirlik](https://github.com/ofirlik).
+
+## 0.2.9.3 (2026-12-31)
+
+This experimental build has new features and changes to try before the next stable release. Only the Experimental update
+channel offers it. **Nothing new in it has been confirmed on a real device yet.** It has only run on a Windows test PC, so some
+things can be broken.
+
+Nobody has tried these at all, so please tell us on Discord how they go: the controller right after Windows starts, and
+after a sleep or hibernation, on any handheld; everything for the ROG Allys, including the X20's back buttons; turning
+Legion Space back on, on a real Legion Go; older Xbox games, Steam demos and Steam Family games with a real account; the
+controller in the real RecompLauncher; a real Windows update and the restart after it; real Epic and Xbox games, cloud saves
+and Steam questions on the new loading screen; Windows' administrator prompt on a handheld; and the real Lossless Scaling.
+
+**Starting games**
+
+- **The loading screen gives up less often for no reason.** Updates, questions that wait for you and time asleep no longer
+  count towards its ten minutes. It also keeps its place in front of launchers better, and Cancel now stops a game that
+  waits for another Steam account.
+- **A game that doesn't start says why until you have seen it.** **Try again** is on A. A start you cancelled is watched for
+  up to ten more minutes: if the game comes up all the same, you can play or close it.
+- **Questions before a start look the same everywhere.** One card says what is asked and what is at stake. An Epic game that
+  doesn't start offers what you can do: update, play the version you have, play offline or sign in. If a Windows box has
+  more than buttons, such as a tick box, the card says so and Y shows it.
+- **The controller should keep working on the loading screen after a tap or click on it.** It could turn into a mouse there.
+- **Windows' administrator prompt comes to the front when a game needs it.** It could wait unseen behind the loading screen,
+  and the game never started. Only you can answer it: by touch, trackpad, mouse or keyboard. An Epic game that needs these
+  rights now starts without its launch options. Reported by dionevirto and J 0 X on Discord.
+- **Lossless Scaling isn't restarted at a game's start when nothing needs to change.** Tried with a stand-in only. Reported
+  by Old_Bat_9125 on Reddit for Final Fantasy VII Rebirth; whether this was the cause there isn't known.
+- **Experimental: leave the loading screen without stopping the game.** B goes to Home and the game keeps starting. On its
+  tile, A brings the loading screen back and X cancels the start. Y shows the launcher at any moment. On Stable, B stays
+  Cancel.
+- **Experimental: a quieter loading screen.** Only the art, the logo, what the start is at and a bar. The bar shows how far
+  an update is when Windows or a launcher says so. Otherwise a line keeps moving, and after three starts the bar fills over
+  the time the game usually takes. The screen then says that time too, and **☰** opens **Details**. The times stay on this
+  device. Not tried on a handheld yet.
+- **Experimental: the loading screen says whether a Steam game's cloud saves are up to date.** After you close a game, you
+  only hear about it if the saves didn't reach the cloud. Scarlett only reads this and never changes a save. Suggested by
+  luxh on Reddit.
+- **Experimental: answer some of Steam's questions on the loading screen.** For example when Steam couldn't sync your saves
+  or another PC is still playing. Licenses, keys and which of two saves to keep are still answered in Steam.
+
+**Library**
+
+- **Sort the Library by date added.** It is under **Sort and filter**. Suggested by JMHC on Reddit.
+- **Older Game Pass and Microsoft Store games are in the library.** Ori and the Blind Forest is one of them. Scarlett asks
+  Microsoft's store catalogue once which of your Store apps are games. Reported by heksesang on Reddit.
+- **Installed Steam demos and playtests are in the library.** Reported by Vespira on Discord.
+- **Steam games you don't own should no longer fill the Library.** This needs the Steam sign-in under **Settings →
+  Accounts**; without it, Scarlett can't tell them apart. Reported by Cryptosporidium96 on Discord.
+- **Games from your Steam Family can be in the Library.** Off until you turn it on: **Settings → Library → Show Steam Family
+  games**. Requested by Lightfire32 and mrdmp1 on Reddit, the switch by Cryptosporidium96 on Discord.
+- **Emulated games by system.** **Library → Emulated** can open with a tile for each system. Off until you turn it on, with
+  X there or under **Settings → Library → Display**. Suggested by Migu on Discord.
+- **Change a game's cover, banner and logo in one go.** **Options → Change artwork** stays open, marks the picture in use
+  and keeps the original one first. Suggested by CowpokeMorgan on Reddit.
+- **Artwork is looked up by the name you gave a game.** **Change artwork** and **Look up details** still searched for the
+  old name of a game you had renamed. If nothing has your name, the old one is tried. For a game you renamed before, choose
+  **Options → Refresh artwork** once. Artwork you picked yourself stays. Not tried on a handheld yet. Reported by Vincent K.
+  Badguy on Discord.
+
+**Handhelds**
+
+- **The controller should work right after Windows starts, without a tap on the screen first.** For the first minute after
+  its start, Scarlett comes to the front when nothing, one of Windows' own screens or a launcher that opened by itself is in
+  the way. It never does so over a game, an administrator prompt, the lock screen or a program you opened. If it still
+  happens, a problem report now shows why. Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
+- **The controller after a sleep.** With Windows' lock screen on, Scarlett now waits until you have unlocked before it
+  reconnects the controller for the resumed game. Games that ignore a controller that comes back still need a restart.
+- **Original ROG Ally: the built-in controller after hibernation.** Scarlett can now see when it is missing there, and
+  switches it off and on again, as on the newer Allys. Reported by Zpgttdorothy on Discord.
+- **Choosing Legion Space or Armoury Crate turns it back on when it is switched off.** It takes one admin prompt. After
+  Scarlett was deleted without giving control back, choosing it did nothing and Legion L and Legion R stayed dead. The
+  README has the repair for a Legion Go that Scarlett is already gone from. Reported by nba_xrichyrnx on Discord.
+- **Settings says when the watts you set in Scarlett aren't used.** That is so while Armoury Crate or Legion Space controls
+  performance, and it says how to change it. Reported by J 0 X on Discord.
+- **Stop boosting is in the Game Bar widget too.** It says why when it can't be used. Game presets follow the one in
+  Settings until you change it for a game. If you had chosen "off" for one game on purpose, please choose it once more.
+  Reported by J 0 X on Discord.
+- **The performance overlay can show the time.** Turn on **Time** under **Settings → Overlay**. Suggested by Vincent K.
+  Badguy on Discord.
+- **The log shows when Windows doesn't finish hibernating.** This doesn't fix it: the cause isn't known yet. Until then,
+  **Settings → Sleep → Hibernate → Off** avoids it. Reported by KingMonke90 on Discord for a ROG Xbox Ally X20.
+- **Experimental: set M1 and M2 on a ROG Xbox Ally X20 in Scarlett.** Each can be a controller button, a key or a key
+  combination. Off until you turn it on: **Settings → Controller → Back buttons and reset**. What you set for them in
+  Armoury Crate stops working while it is on. Reported by Monster on Discord.
+
+**Desktop and Windows**
+
+- **It is easier to find how to close Scarlett.** Switch to desktop mode now says where: Quick access → **System → Close
+  Scarlett**. Closing also says what happens to suspended games. Reported by Sami on Discord.
+- **Desktop controls stay off in RecompLauncher.** It works with the controller by itself. Found while looking into a report
+  by Vespira on Discord.
+- **Experimental: for when the controller does nothing in RecompLauncher.** Scarlett can press RecompLauncher's own keys for
+  it: **Settings → Desktop controls → Controller presses its keys**, off at first. We don't know yet why it does nothing for
+  some players, so this may not solve it. Reported by Vespira on Discord.
+- **Experimental: Windows updates in Scarlett.** They are under **Settings → Updates and about → Windows updates**. Nothing
+  installs by itself, during a game or on battery. When a restart is needed, Home asks at most once a day, and Scarlett
+  never restarts by itself. **Only the screens have been tried, with made-up updates.**
+
+## 0.2.9.2 (2026-12-29)
+
+This experimental build has new features and fixes to try before the next stable release. Only the Experimental update channel
+offers it. Most of it has been tried only on a Windows test PC, not on a real handheld, so some things can be broken. Please
+tell us on Discord how it goes.
+
+- **Steam's license and other questions no longer wait unseen behind the loading screen.** Before the first start of some
+  games, Steam shows a license you have to accept, and it draws it inside its own main window, where Scarlett didn't
+  notice it. Scarlett now sees in Steam's log that Steam is waiting, says what for (a license, which version, cloud saves
+  or something else) and shows the right window at a press. You read and accept the license in Steam yourself, and the
+  controller works there even with desktop controls off: the left stick moves the pointer, the right stick scrolls, A
+  chooses and Y goes back to Scarlett. When Steam has your answer, the loading screen comes back. If you cancel, you are
+  soon back on the game's page, which says the license wasn't accepted. Before you install such a game, its page says that
+  Steam may ask. Checked against the logs of a real license, not tried with one yet. Reported by CowpokeMorgan on Reddit.
+- **Scarlett asks for the version again with a current Steam.** In December, Steam began to keep its list of games in 256
+  small files instead of one, and Scarlett no longer found it. Besides the version question, that took away game names in
+  your language and the offer of Mouse controls. Both the old and the new form are read now.
+- **Home runs at its normal refresh rate while a game waits behind it.** With a game preset that sets a lower refresh rate,
+  such as 30 Hz, Home stayed at the game's rate too and felt sluggish. On a handheld's own screen, Scarlett now goes back
+  to the normal rate while you are on Home and sets the game's again when you return to it. A Legion Go 2's screen
+  often stayed at the game's rate after that, also when the game was suspended or closed. Scarlett now notices and frees it
+  by switching to another resolution and straight back, so the picture may flicker once, a few seconds after you leave
+  the game, and can sit a little too high for a second or two. Tried on a Legion Go 2 with Forza Horizon 6 at 30 and
+  60 Hz: the screen came free every time.
+- **Experimental: Enhanced trackpad on the Legion Go 2.** Windows leaves out the start of every stroke on the trackpad, so a
+  short flick can do nothing. Scarlett now adds what is missing everywhere: on its own screens, on the desktop, in other
+  programs and in games. It takes the place of Quicker trackpad and is off until you turn it on, also if you had Quicker
+  trackpad on: **Settings → Controller → Adjust vibration and touchpad → Enhanced trackpad**.
+  In games it stays off where there is anti-cheat, where Scarlett can't check for it, and in streams; any other game can have
+  it turned off under **Options → Controls**. While a game with anti-cheat is running, it works on Scarlett's own screens
+  only. While one is suspended, it also works on the desktop, in programs and in games that show a pointer. It stays off over
+  programs that run as administrator. Settings and Quick access say when it is off and why.
+  With it on, there are three more choices. **Trackpad speed** goes from 1 to 10. **Pointer acceleration** off moves the
+  pointer the same distance however fast your finger is, also for a connected mouse. **Trackball**, off at first, lets the
+  pointer glide on after a flick until it slows down or you touch the trackpad; a short tap to stop it also clicks. Each game
+  has its own Trackball. Speed and acceleration change Windows' own settings while Scarlett runs, need Windows 11 24H2 or
+  newer, and go back to yours when Scarlett closes.
+  **Palm rejection by Scarlett** is now off until you turn it on, also if you had it on. It still holds nothing back: it only
+  writes to the log what each touch looked like.
+  All of this is on the Experimental channel only and tested only with a made-up trackpad in a virtual machine: not with a
+  real trackpad, in a real game or after a real sleep. If the trackpad misbehaves, turn it off in the same place.
+- **Experimental: quicker gyro aiming as a mouse.** Movement is sent the moment a reading or the hold button arrives, fast
+  turns are no longer smoothed, and a reading that comes late no longer stops the view. Slow, fine aiming is as smooth as
+  before. On the Experimental channel only, on every handheld with gyro aiming. Not tried on a handheld yet.
+- **Experimental: choose which controller moves the right stick on a Legion Go 2.** With **Use gyro as right stick**,
+  **Gyro source** offers the left or the right controller; the right one stays the default. On the Experimental channel
+  only. Not tried on a handheld yet.
+- **Xbox games can install through Microsoft's own Store tool** (Experimental channel). Scarlett normally asks Windows itself to
+  install Xbox and Game Pass games, through a part of Windows that Microsoft means for its own apps. If Windows ever refuses
+  that, Microsoft's Store tool now takes over, but only before a download has begun. To always use the tool, turn on
+  **Settings → Library → Use Microsoft's Store tool**, under Xbox. With it you can't pause a download, you cancel one in the
+  Microsoft Store, and updates don't show while a game starts. Tried with a free app from the Microsoft Store; not tried with a
+  Game Pass game yet. Suggested by miaz and Rael on Discord.
+- **ROG Allys: the controller should keep working in Scarlett after you choose who controls the device.** Switching between
+  Scarlett and Armoury Crate could leave the controls in Armoury Crate's mouse mode, or another window in front of Scarlett,
+  and its screens then get nothing from the controller. Scarlett now sets the controls back to a gamepad after a switch and
+  comes back to the front by itself. During first setup, and on the ROG Xbox Ally X20 at any time, it does so only when it
+  sees the sticks moving the mouse pointer, because changing the mode may reset the buttons you set in Armoury Crate. Not
+  tried on an X20 yet. Reported by Pezalski on Discord.
+- **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, as the Legion Go 2's does, **VRR** is at
+  the top of the Refresh rate list in Quick access and the in-game menu, and in game presets. The screen then follows the
+  game's frames at its highest refresh rate, and the frame rate limit has more steps, up to 141 on a 144 Hz screen. The Game
+  Bar widget has VRR too. Nothing changes until you choose. A fixed rate turns VRR off, also if you had it on in AMD's own
+  software before. What a game preset changed is put back when the game ends or Scarlett closes. If the graphics driver
+  refuses, Scarlett tells you. Experimental channel only. Turning it on and off worked in a test on a Legion Go 2; it hasn't
+  been tried in a game yet. In a dark scene some screens can flicker with VRR; choose a fixed rate then.
 - **The performance overlay shows only in games.** It stayed on screen over the desktop and other apps too. It now shows
   over games from your library, games streamed from your Xbox or Xbox Cloud Gaming, and any other game that is full screen.
   **Settings → Overlay → Only in games** turns that off, for a game in a window that isn't in your library. Changed in Quick
@@ -30,6 +211,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   goes for Legion Space on a Legion Go. If you gave Scarlett control with an older version, choose Scarlett once more under
   **Settings → Performance → Performance control** to get this (one admin prompt). Not tried on a handheld yet. Reported by
   Mr.ADAO on Discord.
+- **Remove the Game Bar widget before you uninstall Scarlett.** The widget is an app of its own, and Windows left it in Game
+  Bar when Scarlett was uninstalled. **Settings → Updates and about → Remove the Game Bar widget** takes it away. Where
+  Scarlett took over from Armoury Crate or Legion Space, it also goes by itself, a few minutes after the next start or
+  sign-in once Scarlett is gone; if you gave Scarlett control with an older version, choose Scarlett once more under
+  **Performance control** to get this. Already uninstalled Scarlett? Uninstall **Scarlett Command Center** in Windows
+  Settings → **Apps → Installed apps**. Not tried on a handheld yet. Reported by Nekozetsss on Discord and disable18 on
+  Reddit.
 - **Change artwork shows all of SteamGridDB's art for a game.** It stopped at the first 50 images, and at 12 after a search.
   It now shows up to 500, with covers in every size SteamGridDB has, and its joke art. Animated art is still left out.
   The first ones show at once, and the rest come in below them.
@@ -39,22 +227,62 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Use your own image as a game's art.** Change artwork → a cover, banner, logo or tile → **Use my own image** (X) opens
   your Pictures folder, or any other, with the controller. Scarlett keeps a copy, so you can move or delete the original.
   Reset all to default takes it off again. Requested by ByrGod on Discord.
+- **Move a title between Games and Apps.** Scarlett goes by what Steam calls a title, or by how you added it, and that can
+  put a program among your games or a game among your apps. **≡ Options → Move to Apps** or **Move to Games** moves it, and
+  it stays there after a restart or a library refresh. Move it back and Scarlett decides again. An app isn't on Home and has
+  no time played, game preset, Quick Resume or save backups; what a game had of those is kept for when you move it back. A
+  store's game keeps its art, its updates and Uninstall as an app. Emulated games can't be moved. Suggested by Reba on
+  Discord.
+- **Games you buy on Steam show up without Refresh library.** Scarlett read the list of games you own when it started, and a
+  handheld that sleeps rather than restarts doesn't start it again for days. Now the list is also read again when you come
+  back to Scarlett or wake the device there, at most every 15 minutes, and never while a game is running. It needs your
+  Steam sign-in in Scarlett (**Settings → Accounts**). Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
 - **Living-room PC: Scarlett no longer stays over the desktop when Windows leaves Xbox mode.** Leaving Xbox mode with
   Windows' own switch or shortcut left Scarlett full screen over the desktop, even with Start Scarlett at sign-in off. It
   now goes to the background: the menu button (View + Menu, or the Xbox button) opens Quick access there, with **Back to
   Scarlett** and **Close Scarlett**, and starting Scarlett again shows it on the desktop, without turning Xbox mode on. Close
   Scarlett in Scarlett's own menu still closes it. Not tried on a PC yet. Reported by KI FUSEDGHOST on Discord.
+- **A game can be chosen in Xbox mode's Task View again after going to Scarlett.** Scarlett holds a running game still while
+  Scarlett is in front, and kept holding it when Task View came up, so the game chosen there didn't come back; only going
+  through the Library worked. Now the game goes on as soon as Task View opens. It also goes on under Windows' Quick settings
+  in Xbox mode, which Scarlett can't tell from Task View. Not tried on a handheld yet. Reported in an app report.
 - **ROG Allys: keep the stick lights dark while asleep.** The controller lights the sticks by itself while the device
   sleeps, which can look like flashing. Turn off **Settings → System → Lights → Lights while asleep** to keep them dark, on
   battery and plugged in. They then stay dark while the device starts up or is turned off too. On by default, so nothing
   changes until you turn it off. Not tried on a handheld yet. Suggested by KingMonke90 on Discord.
+- **Scarlett says when a game can't be suspended because it runs as administrator,** and how to turn that off. It only said
+  that Windows didn't allow it. When Scarlett can't tell, it still says that. Reported by sgbuslover1234 on Discord.
+- **ROG Allys: stick lights that match the screen** (Experimental channel). Turn on **Settings → System → Lights → Match the
+  screen in games**, and in your library's games the lights take their colours from the picture: each stick from its half,
+  or both in one colour. They follow calmly, about half a second behind, never brighter than the Brightness you chose, and
+  a limit that can't be turned off keeps them from flashing with the picture. Outside games, below 20% battery and with
+  Energy saver on, they show the lights you chose. Nothing is put into the game, and no picture is saved or sent. If the
+  controller has trouble while the lights change, the setting turns itself off and says so. Off by default. Not tried on a
+  handheld yet; the Legion Go line-up doesn't have it. Suggested by Vincent K. Badguy and King26 on Discord.
+- **Report a problem sends everything you wrote.** What you added was cut off after 200 characters. The report now carries
+  up to 4,000, with names, addresses and keys taken out of all of it as before. Found through app reports that ended in the
+  middle of a sentence.
 - **Suspended games give their memory back again after a sleep.** A game in Quick Resume is moved out of memory when you
   suspend it, but its memory could come back while it was still suspended: on a Legion Go 2, three suspended games held
   7.5 GB again the next day. Scarlett now checks now and then, and moves it out again. Not tried on a handheld yet.
+- **LB and RB move in Task View in Xbox mode.** They did nothing there; now they go left and right, as the D-pad does. This
+  works when Task View was opened with Scarlett (a hold shortcut, the View button or a widget button), like the other
+  buttons there. Not tried on a handheld yet. Reported in an app report.
 - **Suspended games stop completely** (Experimental channel). Some games keep a few threads of their own running while they
-  are suspended: Forza Horizon 6 used a quarter of a processor core and 100 to 190 MB of memory that way. Scarlett now stops
-  those too, and starts them again when you resume. Games with anti-cheat Scarlett knows still aren't suspended at all. Not
-  tried with a real game yet.
+  are suspended. Scarlett now stops those too, and starts them again when you resume. Games with anti-cheat Scarlett knows
+  still aren't suspended at all.
+- **Forza Horizon 6 is left out of that** (Experimental channel). In test builds that stopped it completely too, it closed
+  a few seconds after you resumed it, once it had been suspended for about a minute or longer. A few of its threads now run
+  on while it is suspended, as in 0.2.9.1, which takes about a fifth of a processor core. Those threads also brought 100 to
+  190 MB of memory back. Scarlett now clears that up to twice a second while the screen is on, which left about 14 MB on
+  average. On a Legion Go 2 that stayed awake, it came back after 6 and after 12 minutes at its title screen, and after
+  2 minutes in the game. Forza can still close after the device has been asleep.
+- **Xbox Ally and Ally X: Scarlett checks that the controller is back after hibernation.** After a sleep that went on to
+  hibernate, the buttons and sticks could stay dead until Windows was restarted: the controller said it was on again, but
+  Windows didn't have it. Scarlett now looks, disconnects and reconnects the controller when it is missing, and keeps
+  trying a few times. A controller that takes longer than ten seconds to answer after waking is no longer given up on
+  until Scarlett's next start, on the ROG Ally too. Not tried on a handheld yet. Contributed by
+  [EddyArellanes](https://github.com/EddyArellanes). Reported by hupo224 on Reddit, and probably by f3zz3h.
 - **Legion Go 2: suspended games get the controller back after sleep, with Switch controller mode on.** The controller
   disconnects at every sleep, and some games, Silksong for one, ignore it afterwards if they were frozen when it came
   back. **Settings → Sleep → Switch controller mode (experimental)** covered only the game in front as the device went to
@@ -64,6 +292,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   resume it. The setting could also stop working until Scarlett restarted, after the controllers were taken off and put
   back on; that is fixed too. Megabonk may still not take the controller back if you suspended it before the sleep. Not
   tried on a handheld yet.
+- **Experimental: Hibernate, next to Sleep.** The full menu and Quick access have a Hibernate button between Sleep and Restart.
+  It saves everything in memory to the drive and turns the power off, so the battery doesn't drain. It starts at once, without
+  asking, and closes none of your suspended games. A handheld sleeps for about a minute first and then turns off. It works
+  whatever **Settings → Sleep → Hibernate** is set to, and doesn't change that setting. Running downloads are paused and go on
+  when you're back. If your device couldn't come back from its last hibernate, Scarlett asks before it does it again. The
+  button is only there when Windows can hibernate, and not on ROG Allys yet: on some, the controller may not come back after
+  hibernation, and that has to be fixed first. On the Experimental channel only, and not tried on a handheld yet. Suggested by
+  Sami on Discord.
 - **Experimental: your installed Ubisoft Connect, EA app and Battle.net games are in the library.** Scarlett finds them by
   itself and starts them through their launcher, which has to be installed and signed in. **Settings → Library** has a
   switch for each. A game Steam, Epic or Xbox installed is listed once, as theirs, and one you already added yourself stays
@@ -72,22 +308,57 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controls stay off, as most are online games, and a game Scarlett doesn't know how to start yet is left out. Installing
   games and showing the ones you own but haven't installed are not in yet. On the Experimental channel only, and not tried
   with the real launchers yet. Requested by yannak93 on Reddit.
+- **Experimental: the games you installed with RecompLauncher are in the library.** Scarlett finds them by itself, with
+  their names, pictures and play time from RecompLauncher, and starts them through it, so its set-up, cloud saves and
+  achievements still work. A release with several games shows each of them. Uninstall opens RecompLauncher's own question.
+  Scarlett downloads no games and only lists what is installed. RecompLauncher is a beta that changes often: if an update of
+  it changes its list of games, they leave the library until Scarlett knows the new one, and the rest of the library stays
+  as it is. **Settings → Library** has a switch for it. On the Experimental channel only, and not tried with the real
+  RecompLauncher yet. Requested by Vespira on Discord.
 - **Experimental: Rockstar's games on Epic, like GTA V, can be played.** They start through Rockstar's own launcher, which only
   accepts a game the Epic Games Launcher has in its own list, so one Scarlett had downloaded never started. New ones are now
-  installed by Epic's launcher: Scarlett says why and opens it for you. For one you already downloaded, Play explains it and
+  installed by Epic's launcher: Scarlett says why and opens it for you. The game's page then says **Epic is installing this**
+  until it is done, and opens Epic's launcher, which shows how far it is. For one you already downloaded, Play explains it and
   offers **Hand over to Epic**, also under **≡ Options**: Scarlett writes the record Epic needs, and you choose **Scan for
   installed games** in Epic's settings. Your game files aren't moved, changed or deleted, and you can take it back until Epic
   has the game. From then on Epic starts, updates and uninstalls it, from Scarlett as before. The handover is on the
   Experimental channel only, and not tried with Epic's launcher yet.
+- **A game's page is up to date when you come back to Scarlett.** If a game finished installing in another program while its
+  page was open behind it, the page still offered to install it until you left it.
 - **ROG Allys: trigger actuation always shows.** Scarlett only showed it when the controller said it supports calibration,
   which some may not say though they take it. **Left** and **Right trigger actuation** (what G-Helper calls the trigger's
   outer dead zone) are under **Settings → Controller → Adjust triggers, sticks and vibration**, in the LT and RT menus, and
   on Quick access's Controller tab. On a controller that doesn't confirm it, Scarlett says so beside the setting, and
   trigger dead zones set in G-Helper or Armoury Crate stay until you set one in Scarlett. Not on the ROG Xbox Ally X20,
   whose controller Scarlett can't set yet. Not tried on a ROG Ally yet. Reported by nysa on Discord.
+- **ROG Ally: the controller's settings no longer go missing after a cold start.** With Armoury Crate and G-Helper not
+  running, the original ROG Ally's controller didn't answer Scarlett after a full shutdown. The trigger, stick and
+  vibration settings were missing, and Scarlett couldn't set the buttons or the stick lights either. Scarlett now sends
+  the controller ASUS's greeting first, and again if it stops answering. An earlier version of this was tried on a ROG
+  Ally Z1 Extreme; sleep and the other Allys weren't. Contributed by [jagogardiner](https://github.com/jagogardiner).
 - **Quick access leaves the Achievements tab out for a game without achievements.** It said "This game has no achievements
   to show". The full in-game menu does the same. The tab stays while Scarlett doesn't know yet, when the list couldn't be
   read, and when you need to sign in to see it. Not tried on a handheld yet. Suggested by Online on Discord.
+- **Performance comes before Achievements in the in-game menus.** The tabs in the full in-game menu are now Game, Performance,
+  Achievements, Controller and System, and the same in Quick access, where Performance is called Command Center. If you put
+  the tabs in an order of your own (**Settings → In game → Arrange tabs**), it stays as it is. Not tried on a handheld yet.
+  Suggested by Online on Discord.
+- **Scarlett speaks Russian.** Every text in the app has a Russian translation: **Settings → System → Language**. The
+  Command Center widget and the installer stay in English. Contributed by
+  [atrishchenkov](https://github.com/atrishchenkov).
+- **Lossless Scaling could be switched off right after it came on.** Its shortcut switches scaling both on and off, and
+  Scarlett pressed it without looking when it had just started Lossless Scaling. With Auto Scale on in Lossless Scaling,
+  that press could stop the scaling again. Scarlett now looks first and leaves a game whose own profile has Auto Scale to
+  Lossless Scaling. If scaling goes off by itself in the first minute, as when the game changes its window or loses the
+  front, Scarlett presses again, twice at most, and not after you switch it off yourself. Not tried with the real
+  Lossless Scaling yet. Looked into after a report by Old_Bat_9125 on Reddit; whether it was the cause there isn't known.
+- **The game stays in view while Lossless Scaling starts.** Turning frame generation on or changing it restarts Lossless
+  Scaling, and its window used to open over the game for a moment. Scarlett now starts it minimized, also when it scales a
+  game as it starts, and the game keeps the front. A window that opens all the same is minimized at once. **Open Lossless
+  Scaling** still shows its window. Not tried with the real Lossless Scaling yet.
+- **New pictures for the made-up games.** Setup, the welcome tour and the previews in Settings show five invented games:
+  Lanternmoor, Tarmac Nine, Lowfathom, Far Perigee and Cogsprout. Each has art of its own, made for Scarlett, where most of
+  them were plain coloured tiles before.
 
 ## 0.2.9.1 (2026-12-26)
 

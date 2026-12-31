@@ -21,7 +21,8 @@ namespace Scarlett.Services
         public static string Function(DesktopFunction function) => DesktopMap.KindOf(function) switch
         {
             DesktopFunctionKind.Key => ControllerMap.KeyName(function.Key),
-            DesktopFunctionKind.Mouse => Mouse(function.Mouse!),
+            DesktopFunctionKind.Mouse => ClickSpot.Is(function.Mouse) && ClickSpot.Of(function) == null
+                ? L10n.Format("MouseSpotNotSet0", Mouse(function.Mouse!)) : Mouse(function.Mouse!),
             DesktopFunctionKind.Action => ControllerMap.ActionName(function.Action!),
             _ => L10n.Get("Nothing"),
         };
@@ -34,6 +35,8 @@ namespace Scarlett.Services
             DesktopMap.LeftClick => L10n.Get("DesktopMouseLeftClick"),
             DesktopMap.RightClick => L10n.Get("DesktopMouseRightClick"),
             DesktopMap.MiddleClick => L10n.Get("DesktopMouseMiddleClick"),
+            ClickSpot.Left => L10n.Get("MouseSpotLeft"),
+            ClickSpot.Right => L10n.Get("MouseSpotRight"),
             MouseLayouts.WheelUp => L10n.Get("MouseWheelUp"),
             MouseLayouts.WheelDown => L10n.Get("MouseWheelDown"),
             _ => L10n.Get("DesktopMouseSlowPointer"),

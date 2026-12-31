@@ -57,10 +57,12 @@ namespace Scarlett.Services
         /// </summary>
         EpicChat,
         /// <summary>
-        /// Legion Go 2: Settings → Controller → Quicker trackpad, the start of a stroke that Windows leaves out
-        /// (TrackpadStart). Off, the trackpad is read by nobody and nothing is sent, whatever was chosen.
+        /// Legion Go 2: Settings → Controller → Enhanced trackpad, the start of a stroke that Windows leaves out
+        /// (TrackpadStart), added on Scarlett's own screens, in Windows and in other programs; in games only with mouse
+        /// controls. Off, the trackpad isn't read for it and nothing is sent, whatever was chosen. With it Trackpad speed and
+        /// Pointer acceleration, which change Windows' own settings (WindowsTouchpad); off, those are given back.
         /// </summary>
-        QuickerTrackpad,
+        EnhancedTrackpad,
         /// <summary>
         /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
         /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
@@ -118,8 +120,8 @@ namespace Scarlett.Services
         /// </summary>
         FullSuspend,
         /// <summary>
-        /// Games installed by Ubisoft Connect, the EA app and Battle.net in the library (Library.LauncherGames), each with a
-        /// switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
+        /// Games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher in the library
+        /// (Library.LauncherGames), each with a switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
         /// player added by hand stay as they are.
         /// </summary>
         LauncherGames,
@@ -135,6 +137,78 @@ namespace Scarlett.Services
         /// in. Off, Scarlett is only ever full screen, whatever was chosen.
         /// </summary>
         Window,
+        /// <summary>
+        /// Xbox games installed and updated by Microsoft's own Store tool (Downloads.XboxStoreTool): by choice under Settings →
+        /// Library → Xbox, or by itself where Windows refuses Scarlett. Off, only Scarlett's own way is there, whatever was
+        /// chosen.
+        /// </summary>
+        XboxStoreTool,
+        /// <summary>
+        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
+        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
+        /// </summary>
+        StickLightsMatchScreen,
+        /// <summary>
+        /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
+        /// there; Settings → Sleep → Hibernate isn't part of it.
+        /// </summary>
+        HibernateTile,
+        /// <summary>
+        /// Gyro aiming's Gyro source: which controller moves the right stick (Legion Go 2), and as mouse the controllers or
+        /// the tablet (Legion Go and Go 2). Off, the right controller moves the stick and the mouse follows the tablet,
+        /// whatever was chosen.
+        /// </summary>
+        GyroSource,
+        /// <summary>
+        /// Gyro as mouse with less delay: sent as a reading or the hold button arrives, no smoothing in fast turns, late
+        /// readings bridged for longer (GyroOutput.Quicker). Off, it works as in 0.2.9.
+        /// </summary>
+        QuickerGyro,
+        /// <summary>
+        /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
+        /// Off, FreeSync is neither read nor written, other than to put back what a preset changed; a preset's VRR is its
+        /// highest refresh rate.
+        /// </summary>
+        VariableRefreshRate,
+        /// <summary>
+        /// ROG Xbox Ally X20: Settings → Controller → M1 and M2 from Scarlett (Devices.AllyRemapping), off until turned on.
+        /// Off, nothing is written to its controller's mapping, other than to put M1 and M2 back once if Scarlett had them.
+        /// The other Allys' buttons are on both channels.
+        /// </summary>
+        X20BackButtons,
+        /// <summary>
+        /// Settings → Updates and about → Windows updates (WindowsUpdateService): what Windows Update offers, installed when
+        /// chosen, and an optional restart, asked about on Home and in the power menu. Off, Windows isn't asked about its
+        /// updates or a restart, and the power menu is as before.
+        /// </summary>
+        WindowsUpdates,
+        /// <summary>
+        /// Steam games with Steam Cloud: the loading screen's line about the cloud saves, and the notice when their upload
+        /// failed after the game closed (Library.SteamCloudSaves). Off, Steam's cloud log isn't read.
+        /// </summary>
+        CloudSaveStatus,
+        /// <summary>
+        /// The loading screen's buttons: B goes Home and the game keeps starting (its tile says so, and X there cancels), Y
+        /// shows the launcher at any moment, going to another program counts as B, and a keyboard reaches the screen while it
+        /// covers another program (Surfaces.LaunchSurface). Off, B cancels and Y shows only a window that may need the player.
+        /// </summary>
+        LoadingScreenButtons,
+        /// <summary>
+        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, the time since Play,
+        /// and a bar for reported progress, the game's usual time or only that something goes on (LoadingBar). Off, the bar
+        /// shows a rough guess at each step.
+        /// </summary>
+        LoadingScreenLook,
+        /// <summary>
+        /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
+        /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.
+        /// </summary>
+        LoadingScreenAnswers,
+        /// <summary>
+        /// Settings → Desktop controls → Controller presses its keys, for RecompLauncher (AppKeys), off until turned
+        /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
+        /// </summary>
+        ControllerAsAppKeys,
     }
 
     internal static partial class ExperimentalFeatures

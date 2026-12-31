@@ -29,6 +29,16 @@ namespace Scarlett.Tests
 
         private static double UnderTitle(GamePageFit fit) => fit.ButtonsTop - (fit.TitleTop + GamePageFit.AroundLogo + fit.LogoHeight);
 
+        [Theory]
+        [InlineData(720)]
+        [InlineData(655)]
+        [InlineData(576)]
+        public void ALineUnderTheButtonsKeepsClearOfTheDescription(double height)
+        {
+            const double Note = 28;
+            Assert.True(Room(GamePageFit.For(Places, height, 0, downloading: false, note: Note), height, 0) >= Note + GamePageFit.Gap - 0.01);
+        }
+
         [Fact]
         public void ThePlacesAreTheLayouts()
         {

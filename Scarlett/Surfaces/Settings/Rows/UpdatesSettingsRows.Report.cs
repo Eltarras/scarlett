@@ -87,6 +87,8 @@ namespace Scarlett.Surfaces
                 var scrubber = new ReportScrubber(ReportFactsReader.PersonalWords());
                 var draft = await Task.Run(() =>
                 {
+                    // How the last sleeps went is in Windows' log, not in Scarlett's.
+                    if (category == ProblemCategory.Power) Services.Sleep.Hibernation.LogWindowsRecords("a problem report");
                     string[] log;
                     try { log = DebugLogger.TailLines(ProblemReport.MaxLogLines); }
                     catch (IOException ex)

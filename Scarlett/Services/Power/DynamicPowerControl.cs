@@ -806,7 +806,7 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Power] dynamic: the driver's frame rate limit not read: {ex.Message}"); }
         }
 
-        /// <summary>The screen's refresh rate (0: unknown), read at most every <see cref="ContextMs"/> (one display call). Any thread.</summary>
+        /// <summary>The screen's refresh rate, with VRR a little below it (0: unknown), read at most every <see cref="ContextMs"/> (one display call). Any thread.</summary>
         private static int RefreshHz()
         {
             long now = Environment.TickCount64;
@@ -814,7 +814,7 @@ namespace Scarlett.Services.Power
             if (at != long.MinValue && now - at < ContextMs) return Volatile.Read(ref _hz);
             Volatile.Write(ref _hzAt, now);
             int hz = 0;
-            try { hz = CommandCenterBridge.CurrentRefreshHz(); }
+            try { hz = ScreenRates.FastestNow(CommandCenterBridge.CurrentRefreshHz()); }
             catch { }
             Volatile.Write(ref _hz, hz);
             return hz;
