@@ -20,20 +20,14 @@ namespace Scarlett.Tests
         // ── The switches ────────────────────────────────────────────────────
 
         [Fact]
-        public void NoneIsListedOnStable()
-        {
-            Assert.All(LauncherGames.All, launcher => Assert.False(LauncherGames.IsOn(launcher, UpdateChannel.Stable, Array.Empty<string>())));
-        }
-
-        [Fact]
-        public void EachIsOnByDefaultOnExperimentalAndHasItsOwnSwitch()
+        public void EachIsOnByDefaultAndHasItsOwnSwitch()
         {
             foreach (var launcher in LauncherGames.All)
             {
-                Assert.True(LauncherGames.IsOn(launcher, UpdateChannel.Experimental, Array.Empty<string>()));
-                Assert.False(LauncherGames.IsOn(launcher, UpdateChannel.Experimental, new[] { launcher.Name }));
+                Assert.True(LauncherGames.IsOn(launcher, Array.Empty<string>()));
+                Assert.False(LauncherGames.IsOn(launcher, new[] { launcher.Name }));
                 Assert.All(LauncherGames.All.Where(other => other != launcher),
-                    other => Assert.True(LauncherGames.IsOn(other, UpdateChannel.Experimental, new[] { launcher.Name })));
+                    other => Assert.True(LauncherGames.IsOn(other, new[] { launcher.Name })));
             }
         }
 
@@ -43,8 +37,8 @@ namespace Scarlett.Tests
             var steam = Installed(GameSource.Steam, "1", @"C:\Steam\A");
             var games = LauncherGames.All.Select(launcher => Installed(launcher.Source, "1", null)).Prepend(steam).ToList();
 
-            Assert.Equal(games, LauncherGames.Allowed(games, UpdateChannel.Experimental, Array.Empty<string>()));
-            Assert.Same(steam, Assert.Single(LauncherGames.Allowed(games, UpdateChannel.Stable, Array.Empty<string>())));
+            Assert.Equal(games, LauncherGames.Allowed(games, Array.Empty<string>()));
+            Assert.Same(steam, Assert.Single(LauncherGames.Allowed(games, LauncherGames.All.Select(launcher => launcher.Name).ToArray())));
         }
 
         [Fact]

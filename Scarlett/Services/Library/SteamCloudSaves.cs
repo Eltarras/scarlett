@@ -17,8 +17,6 @@ namespace Scarlett.Services.Library
         /// <summary>The log of each game started since Scarlett opened, by its id for others (<see cref="GameInfo.IdFor"/>), until its end was looked at.</summary>
         private static readonly Dictionary<string, SteamCloudLog> Followed = new();
 
-        private static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.CloudSaveStatus);
-
         /// <summary>Call once. The notice is given on a pool thread.</summary>
         public static void Start(Action<string, NoticeKind> notice) =>
             HostEvents.Bus.Subscribe<GameExited>(e =>
@@ -36,7 +34,7 @@ namespace Scarlett.Services.Library
         {
             string id = GameInfo.IdFor(game.Key);
             lock (Followed) Followed.Remove(id);
-            if (!On || game.Source != GameSource.Steam || GameSources.SteamPath() is not { } steam) return null;
+            if (game.Source != GameSource.Steam || GameSources.SteamPath() is not { } steam) return null;
             var tail = LogTail.FromEnd(Path.Combine(steam, "logs", "cloud_log.txt"));
             var log = new SteamCloudLog(game.SourceId, tail.ReadNew, () => tail.StartedAnew,
                 () => SteamAppInfo.All(steam).GetValueOrDefault(game.SourceId)?.HasCloud == true);
@@ -59,7 +57,7 @@ namespace Scarlett.Services.Library
                     if (Followed.GetValueOrDefault(id) != log) return;
                     Followed.Remove(id);
                 }
-                if (upload != CloudUpload.Failed || !On) return;
+                if (upload != CloudUpload.Failed) return;
                 DebugLogger.Log($"[Cloud] {name}: its saves didn't reach Steam's cloud after it closed");
                 notice(L10n.Format("CloudSavesOf0NotUploaded", name), NoticeKind.Error);
             }

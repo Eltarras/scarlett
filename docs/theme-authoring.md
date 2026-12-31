@@ -1137,8 +1137,8 @@ Drawn inside the game page's `gamepage.launch`.
 
 | Part | What it is | Takes the cursor | Its own buttons run |
 | --- | --- | --- | --- |
-| `launch.stage` | the stage line, and under it at times small ones: how long the start has taken (Experimental channel) and the game's Steam Cloud saves | no | |
-| `launch.progress` | the bar. On the Experimental channel it shows only while something says how far it is | no | |
+| `launch.stage` | the stage line, and under it at times small ones: how long the start has taken and the game's Steam Cloud saves | no | |
+| `launch.progress` | the bar: reported progress, the game's usual time, or a line that keeps moving. It is hidden when a start failed | no | |
 | `launch.prompt` | the card with a question: a launcher's prompt relayed, what Steam asks, or which version to play. Its options stand below each other and scroll when there are many | yes | all actions below |
 | `launch.hint` | the line about a launcher's window, or the offer of Mouse controls | no | |
 

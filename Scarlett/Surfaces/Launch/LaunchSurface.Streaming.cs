@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Streaming a title from the game page, or remote play without one from the Library (Experimental): the same loading screen as a
+    /// Streaming a title from the game page, or remote play without one from the Library: the same loading screen as a
     /// game's, over a way of its own. There is no launcher to watch and no library game: a console is made ready and Xbox's web player
     /// is opened (XboxPlayerWindow), or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), or the player's own
     /// PlayStation app is opened (PlayStationRemote), and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
@@ -34,7 +34,7 @@ namespace Scarlett.Surfaces
 
         public async void Stream(StreamRoute route, StreamTitle title)
         {
-            if (_launching || !_gamePage.IsOpen || !StreamRoutes.On || ThemePreview.Holds(PreviewGate.Launch)) return;
+            if (_launching || !_gamePage.IsOpen || ThemePreview.Holds(PreviewGate.Launch)) return;
             // Remote play without a game, on Xbox's own page, is named by its title alone: it is the route's name too.
             bool playStation = route.Kind == PlayRoute.PlayStation; // named by the app, which is what is open
             string name = playStation ? route.TargetName : title.Name == route.TargetName ? title.Name : L10n.Format("Game0On1", title.Name, StreamRoutes.Describe(route));

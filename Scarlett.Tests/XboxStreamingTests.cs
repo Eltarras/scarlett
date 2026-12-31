@@ -334,6 +334,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void PcStreamingStaysOnTheExperimentalChannelWithoutTheXbox()
+        {
+            // Streaming from an Xbox is on both channels; everything of a PC's asks for its own feature first.
+            Assert.Contains("public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PcStreaming);", Source("Services", "Streaming", "PcHostStreams.cs"));
+            var routes = Source("Services", "Streaming", "StreamRoutes.cs");
+            Assert.Contains("if (PcHostStreams.On) routes.AddRange(Pcs.RoutesFor(title));", routes);
+            Assert.Contains("pcs ? LookAsync(\"PCs\", Pcs.RefreshAsync, cts.Token)", routes);
+            Assert.Contains("pcs = PcHostStreams.On;", routes);
+            Assert.Contains(".. PcHostStreams.On ? PcRows() : [],", Source("Surfaces", "Settings", "Rows", "StreamingSettingsRows.cs"));
+            Assert.Contains("PcHostStreams.On && OwnMoonlight(pid, path)", Source("Services", "Streaming", "StreamSession.cs"));
+            var link = Source("App.xaml.cs");
+            link = link[link.IndexOf("public static void PlayFromLink(string key)", StringComparison.Ordinal)..];
+            Assert.InRange(link.IndexOf("if (!Services.Streaming.PcHostStreams.On)", StringComparison.Ordinal), 0, link.IndexOf("w.PlayGame(key)", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void NothingIsLookedUpBeforeAGamesPageOrTheSettingsAreOpen()
         {
             var callers = Directory.EnumerateFiles(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett"), "*.cs", SearchOption.AllDirectories)

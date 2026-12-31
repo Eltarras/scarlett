@@ -804,9 +804,9 @@ namespace Scarlett.Layout
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
                     // Offered on the hint line for a game without controller support; the game's options have it too.
                     Optional("launch.mouse-controls"),
-                    // B and Y while the loading screen's buttons are on (Experimental): Home, and the launcher at any moment.
+                    // B and Y but for a stream: Home, and the launcher at any moment.
                     Optional("launch.home"), Optional("launch.launcher.show"),
-                    // ☰ in the quieter look (Experimental): what the start went through.
+                    // ☰ in the quieter look: what the start went through.
                     Optional("launch.details"),
                 },
                 Part("launch.stage"), Part("launch.progress"),

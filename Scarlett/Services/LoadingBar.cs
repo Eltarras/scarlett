@@ -18,7 +18,7 @@ namespace Scarlett.Services
     internal readonly record struct LoadingBarLook(LoadingBarShows Shows, double At = 0, double Next = 0, bool Still = false);
 
     /// <summary>
-    /// The bar of the loading screen's quieter look (<see cref="ExperimentalFeature.LoadingScreenLook"/>) during one start.
+    /// The bar of the loading screen's quieter look during one start.
     /// Reported progress comes first. Otherwise a game whose usual time is known fills the bar over that time, and any other
     /// has the moving line. No WinUI here.
     /// </summary>
