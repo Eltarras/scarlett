@@ -43,7 +43,7 @@ namespace Scarlett.Surfaces
         {
             if (!Quiet)
             {
-                _barMotion?.Stop(); // the look was switched off since the last start
+                _barMotion?.Stop(); // a stream, after a start with the quieter look
                 GpStageBar.Value = _model.Progress;
                 GpStageBar.Visibility = _stageShown ? Visibility.Visible : Visibility.Collapsed;
                 return;

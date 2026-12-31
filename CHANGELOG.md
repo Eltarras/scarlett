@@ -93,11 +93,11 @@ problem**.
 
 - **B on the loading screen goes Home now, and the game keeps starting.** To cancel the start, press **X** on the game's tile
   there. **A** on it brings the loading screen back. Before, B cancelled. The game comes to the front when it is up, unless you
-  went to another program. **Y** shows the launcher at any moment, not only when it may need you.
-- **The loading screen's bar goes by real progress.** It follows an update when Windows or a launcher says how far it is, and
-  after three starts it fills over the time the game usually takes. Until then a line moves along it. You also see how long it
-  has been and what is usual, and **☰** opens **Details**. The times stay on this device. What the screen costs in battery
-  hasn't been measured on a handheld yet.
+  went to another program. **Y** now also shows the launcher when it hasn't asked for anything.
+- **The loading screen's bar no longer guesses.** It shows an update's real progress, and after three starts of a game it fills
+  over the time that game usually takes. Until then a line moves along it. The screen is cleaner, and says how long the start
+  has taken and what is usual. **☰** opens **Details**, with what the start went through. The times stay on this device. What
+  the screen costs in battery hasn't been measured on a handheld yet.
 - **The loading screen says whether a Steam game's cloud saves are up to date.** After you close a game, you only hear about it
   if the saves didn't reach the cloud. Scarlett only reads this and never changes a save. Suggested by luxh on Reddit.
 - **Steam's license and other questions no longer wait unseen behind the loading screen.** Scarlett says what Steam asks and
