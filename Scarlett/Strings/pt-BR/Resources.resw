@@ -13943,4 +13943,8 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>Configurações de som do Windows</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Também conta os jogos da Steam jogados nos seus outros dispositivos</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
 </root>

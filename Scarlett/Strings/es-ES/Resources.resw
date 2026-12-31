@@ -8095,4 +8095,5 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Ajustes de sonido de Windows</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve"><value>También cuenta los juegos de Steam jugados en tus otros dispositivos</value></data>
 </root>

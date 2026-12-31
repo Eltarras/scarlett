@@ -13837,4 +13837,8 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Pengaturan Suara Windows</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Termasuk game Steam yang dimainkan di perangkat Anda yang lain</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
 </root>

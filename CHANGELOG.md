@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Recently played in the Library counts your other Steam devices.** With Steam signed in to Scarlett, a game you played on
+  another PC or a Steam Deck moves up in the Library's **Recently played** here too, and Steam games you haven't installed
+  are sorted the same way after the installed ones. It uses whichever is later, the time Steam has or the one on this
+  device, and offline it uses what Steam said last. Home's order and the time on a game's page stay those of this device.
+  Not tried with a real account yet. Suggested by luxh on Reddit.
 - **Choose where the sound goes on a handheld.** Under the volume slider in Quick access and the in-game menu is a new button.
   It shows what the sound plays through now: speakers, headphones or a TV. It opens a list of every audio output and
   microphone, whether it is connected by Bluetooth, USB or a dock. A pick switches at once and the list stays open, so you can

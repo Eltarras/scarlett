@@ -14287,4 +14287,8 @@ Menu · M    View · V</value>
     <value>Настройки звука Windows</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Учитываются и игры Steam, в которые вы играли на других устройствах</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
 </root>

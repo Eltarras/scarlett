@@ -14135,4 +14135,8 @@ X / Y · X / Y
     <value>Windows 声音设置</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>也包括您在其他设备上玩过的 Steam 游戏</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
 </root>

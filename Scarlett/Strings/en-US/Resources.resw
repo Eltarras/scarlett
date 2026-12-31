@@ -14225,4 +14225,8 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>Windows sound settings</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Also counts Steam games played on your other devices</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
 </root>
