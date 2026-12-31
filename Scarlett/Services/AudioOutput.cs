@@ -6,30 +6,14 @@ namespace Scarlett.Services
 {
     internal static class AudioOutput
     {
-        internal static string? Current => DefaultId(0);
+        private static string? Current => DefaultId(0);
 
-        /// <summary>
-        /// The name of the device the sound plays through now, whether or not <see cref="List"/> has it: a device
-        /// Windows just switched to can be missing from the enumeration a picker was built from.
-        /// </summary>
-        internal static string? CurrentName
-        {
-            get
-            {
-                var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-                try
-                {
-                    if (enumerator.GetDefaultAudioEndpoint(0, 0, out var endpoint) < 0) return null;
-                    try { return DeviceName(endpoint); }
-                    finally { Marshal.ReleaseComObject(endpoint); }
-                }
-                finally { Marshal.ReleaseComObject(enumerator); }
-            }
-        }
+        /// <summary>The devices and the default one's ID, for <see cref="AudioDeviceChoice"/>.</summary>
+        internal static (IReadOnlyList<AudioDevice> Devices, string? Current) Read() => (List(), Current);
 
-        internal static IReadOnlyList<(string Id, string Name)> List()
+        private static IReadOnlyList<AudioDevice> List()
         {
-            var outputs = new List<(string, string)>();
+            var outputs = new List<AudioDevice>();
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
             try
             {
@@ -43,7 +27,7 @@ namespace Scarlett.Services
                         try
                         {
                             if (device.GetId(out string id) >= 0)
-                                outputs.Add((id, DeviceName(device) ?? $"Audio output {index + 1}"));
+                                outputs.Add(new(id, DeviceName(device) ?? $"Audio output {index + 1}", AudioDevice.KindOf(FormFactor(device))));
                         }
                         finally { Marshal.ReleaseComObject(device); }
                     }
@@ -79,6 +63,20 @@ namespace Scarlett.Services
             finally { Marshal.ReleaseComObject(properties); }
         }
 
+        /// <summary>Windows' form factor of the endpoint (EndpointFormFactor); 10, unknown, when it doesn't say.</summary>
+        private static uint FormFactor(IMMDevice device)
+        {
+            if (device.OpenPropertyStore(0, out var properties) < 0) return 10;
+            try
+            {
+                var key = new PropertyKey { Format = new Guid("1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E"), Id = 0 };
+                int result = properties.GetValue(ref key, out var value);
+                try { return result >= 0 && value.Kind == 19 ? value.Number : 10; } // VT_UI4
+                finally { PropVariantClear(ref value); }
+            }
+            finally { Marshal.ReleaseComObject(properties); }
+        }
+
         internal static void Select(string id)
         {
             // Windows does not publish a setter in MMDevice. PolicyConfig is optional, with a Sound Settings
@@ -93,6 +91,10 @@ namespace Scarlett.Services
                 int result = policy.SetDefaultEndpoint(id, 1); // multimedia
                 if (result < 0 && !string.IsNullOrEmpty(previous)) policy.SetDefaultEndpoint(previous, 0);
                 Marshal.ThrowExceptionForHR(result);
+                // The default for calls as well: a headset switched to for the game is the one its voice chat plays in
+                // too. Not worth failing the switch for.
+                result = policy.SetDefaultEndpoint(id, 2); // communications
+                if (result < 0) DebugLogger.Log($"[Audio] the default for calls stayed as it was: 0x{result:X8}");
             }
             finally { Marshal.ReleaseComObject(client); }
         }
@@ -143,6 +145,7 @@ namespace Scarlett.Services
         {
             [FieldOffset(0)] public ushort Kind;
             [FieldOffset(8)] public IntPtr Pointer;
+            [FieldOffset(8)] public uint Number;
         }
 
         [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropVariant value);

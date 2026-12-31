@@ -20,6 +20,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **Choose where the sound goes on a handheld.** Under the volume slider in Quick access and the in-game menu is a new button.
+  It shows what the sound plays through now: speakers, headphones or a TV. It opens a list of every audio output and
+  microphone, whether it is connected by Bluetooth, USB or a dock. A pick switches at once and the list stays open, so you can
+  choose both. A headset that connects or goes shows by itself, and without a microphone the list says so. Suggested by
+  [Y2KSurvivor](https://github.com/ibanezbass), who built the same choice for living-room PCs. Not tried on a handheld yet.
+- **Switching audio devices is more reliable in Quick settings on living-room PCs.** Pressing left and right quickly could end
+  on the wrong device. The device you choose is now also the one for calls and voice chat, and a PC without a microphone
+  says so instead of showing nothing.
 
 ## 0.2.9.3 (2026-12-31)
 

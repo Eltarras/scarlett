@@ -10,8 +10,8 @@ namespace Scarlett.Tests
         [Fact]
         public void VolumeIsAloneWhereTheScreenHasNoBrightnessToSet()
         {
-            Assert.Equal(new[] { LevelSlider.Brightness, LevelSlider.Volume }, LevelSliders.For(livingRoom: false, brightness: true));
-            Assert.Equal(new[] { LevelSlider.Volume }, LevelSliders.For(livingRoom: false, brightness: false));
+            Assert.Equal(new[] { LevelSlider.Brightness, LevelSlider.Volume, LevelSlider.AudioDevices }, LevelSliders.For(livingRoom: false, brightness: true));
+            Assert.Equal(new[] { LevelSlider.Volume, LevelSlider.AudioDevices }, LevelSliders.For(livingRoom: false, brightness: false));
             Assert.Equal(new[] { LevelSlider.Volume }, LevelSliders.For(livingRoom: true, brightness: true));
         }
 
@@ -26,9 +26,22 @@ namespace Scarlett.Tests
             Assert.False(levels.Move(-1));
             Assert.True(levels.Move(+1));
             Assert.Equal(LevelSlider.Volume, levels.At);
+            Assert.True(levels.Move(+1));
+            Assert.Equal(LevelSlider.AudioDevices, levels.At);
             Assert.False(levels.Move(+1));
             levels.Leave();
             Assert.False(levels.Focused);
+        }
+
+        [Fact]
+        public void TheDevicesButtonIsNeverHeld()
+        {
+            var levels = Both();
+            levels.Enter(LevelSlider.AudioDevices);
+            levels.Hold();
+            Assert.False(levels.Held);
+            Assert.True(levels.Move(-1));
+            Assert.Equal(LevelSlider.Volume, levels.At);
         }
 
         [Fact]
@@ -66,7 +79,7 @@ namespace Scarlett.Tests
             var levels = Both();
             levels.Enter(LevelSlider.Volume);
             levels.Hold();
-            Assert.False(levels.Show(LevelSliders.For(livingRoom: false, brightness: true))); // the same two
+            Assert.False(levels.Show(LevelSliders.For(livingRoom: false, brightness: true))); // the same
             Assert.True(levels.Held);
 
             // An external screen without a brightness: the volume stays as it is.

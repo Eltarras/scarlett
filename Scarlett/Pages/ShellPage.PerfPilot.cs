@@ -302,6 +302,7 @@ namespace Scarlett.Pages
                 return;
             }
             await Seg($"{prefix}-levels-move {round}", async () => { for (int i = 0; i < 2; i++) { await Press(PadButton.Up, 1, 250); await Press(PadButton.Down, 1, 250); } });
+            if (_gameMenu.WalkLevelsAt == "AudioDevices") await Press(PadButton.Up, 1, 250); // no brightness here: the volume is over the devices' button
             DebugLogger.Log($"[Frame] {prefix}-levels {round}: on {_gameMenu.WalkLevelsAt}");
             if (volume is double v && _gameMenu.WalkLevelsAt == "Volume")
             {
