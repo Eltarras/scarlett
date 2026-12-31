@@ -75,9 +75,8 @@ namespace Scarlett.Services.Streaming
         {
             if (path == null) return false;
             var name = Path.GetFileNameWithoutExtension(path.AsSpan());
-            bool edge = name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase);
-            if ((!edge && !name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase)) || !StreamRoutes.On) return false;
-            return edge ? OwnEdge(pid) : OwnMoonlight(pid, path);
+            if (name.Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase)) return OwnEdge(pid);
+            return name.Equals(MoonlightProcess, StringComparison.OrdinalIgnoreCase) && PcHostStreams.On && OwnMoonlight(pid, path);
         }
 
         private static bool OwnEdge(int pid) => XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);
@@ -96,7 +95,7 @@ namespace Scarlett.Services.Streaming
         /// <summary>The stream a process belongs to, also one left open by a Scarlett that has closed since; null for any other process.</summary>
         public static Game? Of(int pid)
         {
-            if (!StreamRoutes.On || pid <= 4) return null;
+            if (pid <= 4) return null;
             try
             {
                 using var process = Process.GetProcessById(pid);

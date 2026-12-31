@@ -6,8 +6,6 @@ namespace Scarlett.Services.ScreenLights
     /// <summary>What decides whether the lights follow the screen now.</summary>
     internal readonly record struct ScreenLightsState
     {
-        /// <summary>The Experimental channel has it (ExperimentalFeature.StickLightsMatchScreen).</summary>
-        public bool Offered { get; init; }
         public bool SafeStart { get; init; }
         /// <summary>The lights for the power source now (LightsBySource): null while Scarlett leaves them alone.</summary>
         public StickLighting? Lighting { get; init; }
@@ -41,7 +39,6 @@ namespace Scarlett.Services.ScreenLights
         /// <summary>Why the lights don't follow the screen now (for the log), or null when they do.</summary>
         internal static string? WhyNot(in ScreenLightsState s)
         {
-            if (!s.Offered) return "not on this channel";
             if (s.SafeStart) return "a safe start";
             if (!s.Supported) return "not on this controller";
             if (s.Lighting is not { On: true, MatchScreen: true }) return "switched off";

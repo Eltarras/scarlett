@@ -9,8 +9,8 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Library → Streaming (Experimental: ExperimentalFeature.Streaming): Xbox Cloud Gaming, remote play from the
-    /// consoles on the player's Xbox account, and the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs).
+    /// Settings → Library → Streaming: Xbox Cloud Gaming, remote play from the consoles on the player's Xbox account, and on the
+    /// Experimental channel the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs).
     /// </summary>
     internal sealed partial class StreamingSettingsRows : SettingsRowsBase
     {
@@ -24,7 +24,6 @@ namespace Scarlett.Surfaces
 
         private IReadOnlyList<PadRow> Rows()
         {
-            if (!StreamRoutes.On) return Array.Empty<PadRow>();
             if (!_listening)
             {
                 _listening = true;
@@ -56,7 +55,7 @@ namespace Scarlett.Surfaces
                     IsOn = () => S.XboxConsoles, Adjust = _ => { S.XboxConsoles = !S.XboxConsoles; Changed(); },
                     Note = () => S.XboxConsoles ? ConsolesNote() : null,
                 },
-                .. PcRows(),
+                .. PcHostStreams.On ? PcRows() : [],
             ];
         }
 
