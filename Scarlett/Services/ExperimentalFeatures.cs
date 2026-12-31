@@ -92,21 +92,15 @@ namespace Scarlett.Services
         /// </summary>
         WindowsPower,
         /// <summary>
-        /// ROG Allys: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
-        /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
-        /// </summary>
-        FanCurve,
-        /// <summary>
         /// Settings → Library → Save backups and the same row in the Options of a game added by hand. Off, nothing of it is
         /// shown, Ludusavi is neither downloaded nor run, and copies already made stay where they are.
         /// </summary>
         SaveBackups,
         /// <summary>
-        /// Streaming a game from the player's own Xbox (remote play) or Xbox Cloud Gaming (Streaming.StreamRoutes): the game
-        /// page's Stream button and Play on…, and Settings → Library → Streaming. Off, none of it is built, looked up on the
-        /// network or started.
+        /// Streaming from the player's own gaming PC, which isn't in Scarlett yet: Settings → Library → Streaming says that it
+        /// is coming. Off, that line isn't there. Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
         /// </summary>
-        Streaming,
+        PcStreaming,
         /// <summary>
         /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
         /// Off, they run on as before; those already stopped are still let go with their game.
@@ -146,12 +140,6 @@ namespace Scarlett.Services
         /// readings bridged for longer (GyroOutput.Quicker). Off, it works as in 0.2.9.
         /// </summary>
         QuickerGyro,
-        /// <summary>
-        /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
-        /// Off, FreeSync is neither read nor written, other than to put back what a preset changed; a preset's VRR is its
-        /// highest refresh rate.
-        /// </summary>
-        VariableRefreshRate,
         /// <summary>
         /// ROG Xbox Ally X20: Settings → Controller → M1 and M2 from Scarlett (Devices.AllyRemapping), off until turned on.
         /// Off, nothing is written to its controller's mapping, other than to put M1 and M2 back once if Scarlett had them.

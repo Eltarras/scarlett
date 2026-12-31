@@ -27,9 +27,6 @@ namespace Scarlett.Services
         /// <summary>FreeSync as the driver has it now (null: no VRR here).</summary>
         private static bool? Now() => AmdGraphics.Read().FreeSync is { Supported: true } sync ? sync.On : null;
 
-        /// <summary>The same for putting it back, which is still done after a switch to the Stable channel.</summary>
-        private static bool? NowToPutBack() => AmdGraphics.FreeSyncToPutBack() is { Supported: true } sync ? sync.On : null;
-
         /// <summary>What a state of the driver's stands for in the list, at a refresh rate and resolution.</summary>
         internal static Vrr? Live(AmdGraphics.Sync sync, int w, int h, int hz) => !sync.Supported ? null
             : VrrRules.Live(true, sync.On, hz, GamePresetEdits.Rates(CommandCenterBridge.DisplayModes(), w, h).LastOrDefault());
@@ -172,7 +169,7 @@ namespace Scarlett.Services
             {
                 var kept = SettingsStore.Data.FreeSyncBefore;
                 if (only is bool one && (!kept.TryGetValue(main.Id, out bool before) || before != one)) return false;
-                (var next, answer) = FreeSyncKept.PutBack(kept, main.Id, NowToPutBack(), on => AmdGraphics.AskFreeSync(on, background: true));
+                (var next, answer) = FreeSyncKept.PutBack(kept, main.Id, Now(), on => AmdGraphics.AskFreeSync(on, background: true));
                 if (next.ContainsKey(main.Id)) _notBack.Add(main.Id); // turned down, or it can't be told how it is now
                 else _notBack.Remove(main.Id);
                 save = !ReferenceEquals(next, kept);
@@ -188,7 +185,7 @@ namespace Scarlett.Services
         internal static void NoteBack()
         {
             if (SettingsStore.Data.FreeSyncBefore.Count == 0 || GamePresets.GamePresetInForce || AmdGraphics.IsPending(AmdGraphics.FreeSyncName)) return;
-            bool? now = NowToPutBack();
+            bool? now = Now();
             Note((kept, screen) => kept.TryGetValue(screen, out bool before) && before == now ? FreeSyncKept.Without(kept, screen) : kept);
         }
 

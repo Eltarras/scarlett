@@ -12,14 +12,14 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The game page's streaming (Experimental): the one-press Stream button when a route is detected, and Play on…, which
+    /// The game page's streaming: the one-press Stream button when a route is detected, and Play on…, which
     /// lists playing here and every streaming route, detected or worth trying. The main button stays this device's; it
-    /// streams only when the title has no copy for it (GamePageViewModel). With streaming off none of it is built. A stream
+    /// streams only when the title has no copy for it (GamePageViewModel). A stream
     /// starts through the loading screen like a game (LaunchSurface.Stream).
     /// </summary>
     internal sealed partial class GamePageSurface
     {
-        /// <summary>The two buttons; null until the first page shown with streaming on.</summary>
+        /// <summary>The two buttons; null until the first page shown.</summary>
         private Border? _streamButton, _playOnButton;
         private TextBlock _streamText = null!;
         private FontIcon _streamIcon = null!;
@@ -59,7 +59,7 @@ namespace Scarlett.Surfaces
         /// <summary>A game's page opened: what it can be streamed from is looked up, when that wasn't done lately.</summary>
         private void LookForStreams()
         {
-            if (StreamRoutes.On && StreamTitles.From(_model.Entry, _model.Product) is { IsGame: true }) StreamRoutes.RefreshSoon();
+            if (StreamTitles.From(_model.Entry, _model.Product) is { IsGame: true }) StreamRoutes.RefreshSoon();
         }
 
         /// <summary>Something new was found (another thread): the open page offers what it has now.</summary>
@@ -71,13 +71,8 @@ namespace Scarlett.Surfaces
         /// <summary>The title's routes as last found, given to the model, and the two buttons as it then lists them. Part of <see cref="Refresh"/>.</summary>
         private void ShowStreams()
         {
-            bool on = StreamRoutes.On;
-            if (_streamButton == null || _playOnButton == null)
-            {
-                if (!on) return;
-                BuildStreamButtons();
-            }
-            var title = on ? StreamTitles.From(_model.Entry, _model.Product) : null;
+            if (_streamButton == null || _playOnButton == null) BuildStreamButtons();
+            var title = StreamTitles.From(_model.Entry, _model.Product);
             _model.ShowStreams(StreamRoutes.For(title), title == null ? null : StreamRoutes.LastUsed(title));
             var state = _model.State;
             _streamButton!.Visibility = GamePageViewModel.ShowsStreamNow(state) ? Visibility.Visible : Visibility.Collapsed;

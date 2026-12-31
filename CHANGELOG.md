@@ -13,9 +13,9 @@ loading screen. If you used the experimental builds 0.2.9.1 to 0.2.9.3, you know
 **Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: Quick
 launch, Preload game launchers and Home's refresh rate on a Legion Go 2, EA and Battle.net games on a ROG Xbox Ally X, a
 Switch Pro Controller of another make, and an earlier version of the ROG Ally fix for a cold start. Nobody has told us yet
-about Ubisoft Connect, older Xbox games, Steam demos, Steam Family games, the controller after a start, a sleep or a
-hibernation, or the rest of what is new for the ROG Allys. If something is off, use **Settings → Updates and about →
-Troubleshooting → Report a problem**.
+about VRR in a game, a fan curve of their own, a game streamed from an Xbox or its cloud, Ubisoft Connect, older Xbox games,
+Steam demos, Steam Family games, the controller after a start, a sleep or a hibernation, or the rest of what is new for the
+ROG Allys. If something is off, use **Settings → Updates and about → Troubleshooting → Report a problem**.
 
 **New on Stable**
 
@@ -27,6 +27,24 @@ Troubleshooting → Report a problem**.
 - **Games you installed with RecompLauncher are in the library too.** They come with their names, pictures and play time,
   and start through RecompLauncher. For some players the controller does nothing in RecompLauncher itself; we don't know why
   yet. It has a switch under **Settings → Library**. Requested by Vespira on Discord.
+- **Play games from your own Xbox or from Xbox Cloud Gaming.** A game that is on your console or in the cloud catalog has a
+  **Stream** button on its page, and **Play on…** lists every place you can play it. Scarlett opens Xbox's own player full
+  screen in a Microsoft Edge window apart from your browser; you sign in to Xbox there the first time, and cloud games need
+  a Game Pass plan that has them. For your consoles, sign in to Xbox under **Settings → Accounts** too. Scarlett then wakes
+  the console and starts the game. **Settings → Library → Streaming** turns either off. Nobody has told us yet how a stream
+  runs on a handheld or with a real console. Requested by Psychological-Let330 on Reddit.
+- **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, **VRR** is at the top of the Refresh
+  rate list in Quick access, the in-game menu, game presets and the Game Bar widget, and the screen follows the game's
+  frames. It may already be marked there: many handhelds have it on. Nothing changes until you choose. **A fixed rate now
+  turns VRR off, and it stays off, also without Scarlett, until you choose VRR again.** What a game preset changed is put
+  back when the game ends or Scarlett closes. Switching it worked in a test on a Legion Go 2, but it hasn't been tried in a
+  game. If a dark scene flickers, choose a fixed rate.
+- **ROG Ally: set your own fan curve.** Choose **Custom** as the fan mode under **Settings → Performance** and shape the
+  curve in **Fan curve** below it, on models whose firmware has fan curves. Until you do, the fan mode stays as it is. The
+  curve is for both fans and for every game set to Custom. From 60 °C there is a lowest speed that rises with the
+  temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. The curve stays in
+  use after you close Scarlett, like the other fan modes: choose **Automatic** first if you don't want that. Scarlett has to
+  control performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
 - **Quick launch: more power while a game starts.** Turn it on under **Settings → Performance**, and a ROG Ally or Legion Go
   runs at its Turbo level until the game is up, for two minutes at most. The fan can get louder during that time.
 - **Preload game launchers: the first game doesn't wait for them.** Off until you turn it on under **Settings → Library**.
@@ -158,9 +176,8 @@ Troubleshooting → Report a problem**.
 - **Report a problem sends everything you wrote.** It was cut off after 200 characters.
 - **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** 0 now means no animation.
 
-**Still on the Experimental channel only:** the new loading screen, Windows updates, Xbox and cloud streaming, save backups,
-VRR, Enhanced trackpad, fan curves, stick lights that match the screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3
-below; you get them with **Settings → Updates and about → Update channel → Experimental**.
+**Still on the Experimental channel only:** the new loading screen, Windows updates, save backups, Enhanced trackpad, stick
+lights that match the screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings → Updates and about → Update channel → Experimental**.
 
 ## 0.2.9.3 (2026-12-31)
 
