@@ -20,6 +20,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **A problem report about power says what Windows does at a nearly empty battery.** Windows has its own setting to sleep,
+  hibernate or shut down then, also on the charger, and every handheld can come with other values. The log now has them, and
+  what Windows did when the battery last got that low. Scarlett only reads this and changes nothing. For the reports that a
+  handheld sleeps at 5%, by SpaceAgeSanta, King26 and C on Discord and jagogardiner on GitHub.
 
 ## 0.2.9.3 (2026-12-31)
 

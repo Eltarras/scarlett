@@ -31,15 +31,27 @@ namespace Scarlett.Services.Sleep
 
         private static readonly Kind[] Standby =
         {
-            new("Microsoft-Windows-Kernel-Power", 506, "standby begins", "Reason"),
-            new("Microsoft-Windows-Kernel-Power", 507, "standby ends", "Reason", "DurationInUs", "EnergyDrain"),
+            new("Microsoft-Windows-Kernel-Power", 506, "standby begins", "Reason", "BatteryRemainingCapacityOnEnter", "BatteryFullChargeCapacityOnEnter"),
+            new("Microsoft-Windows-Kernel-Power", 507, "standby ends", "Reason", "DurationInUs", "EnergyDrain", "PowerStateAc", "BatteryRemainingCapacityOnExit"),
+        };
+
+        /// <summary>The battery got down to a level a power plan names, which is when Windows itself puts the device to sleep, hibernates it or shuts it down.</summary>
+        private static readonly Kind[] LowBattery =
+        {
+            new("Microsoft-Windows-Kernel-Power", 524, "the battery reached a level in the power plan (action 2 is sleep, 3 hibernate, 4 to 6 shut down)", "Index",
+                "RemainingPercentage", "IsAcOnline", "PowerPolicyAction", "PowerPolicyBatteryLevel", "IsPowerPolicyEnabled", "IsPowerActionCallIgnored"),
+        };
+
+        private static readonly Kind[] Charger =
+        {
+            new("Microsoft-Windows-Kernel-Power", 105, "the charger went in or out", "AcOnline", "RemainingCapacity", "FullChargeCapacity"),
         };
 
         /// <summary>
         /// The queries, newest events first. By number and not by time: the clock can be wrong after the battery was empty.
-        /// Standby has its own, as its many events would push the rare ones out.
+        /// Standby and the charger have their own, as their many events would push the rare ones out, and so has the low battery.
         /// </summary>
-        public static IReadOnlyList<string> Queries { get; } = new[] { Query(Ends, 24), Query(Standby, 12) };
+        public static IReadOnlyList<string> Queries { get; } = new[] { Query(Ends, 24), Query(Standby, 12), Query(LowBattery, 6), Query(Charger, 8) };
 
         private static string Query(Kind[] kinds, int count) =>
             "qe System /q:\"*[System[" + string.Join(" or ", kinds.GroupBy(k => k.Provider).Select(g =>
@@ -66,7 +78,7 @@ namespace Scarlett.Services.Sleep
                 var system = root.Element(ns + "System")!;
                 string provider = (string?)system.Element(ns + "Provider")?.Attribute("Name") ?? "";
                 int id = int.Parse(system.Element(ns + "EventID")!.Value, CultureInfo.InvariantCulture);
-                if (Ends.Concat(Standby).FirstOrDefault(k => k.Provider == provider && k.Id == id) is not { } kind) return null;
+                if (Ends.Concat(Standby).Concat(LowBattery).Concat(Charger).FirstOrDefault(k => k.Provider == provider && k.Id == id) is not { } kind) return null;
                 long number = long.TryParse(system.Element(ns + "EventRecordID")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out long n) ? n : 0;
                 var time = DateTime.Parse((string)system.Element(ns + "TimeCreated")!.Attribute("SystemTime")!, CultureInfo.InvariantCulture,
                     DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
