@@ -543,15 +543,11 @@ namespace Scarlett.Services.Power
 
             // The maker's software is the backend's to switch; the third-party apps ride along in the same prompt.
             var (others, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
-            // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
-            // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
-            // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript). Not when
-            // Scarlett has the device already (its helper is renewed): that prompt says nothing else changes.
-            string accessRun = FpsSetup.NewRun();
-            string access = scarlett && !ScarlettControl ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
+            // The frame counter's and the power button's access is a change of its own (AdminItem.Access): this prompt says
+            // that it hands the device over, so that is all it does.
             // And the maker's software comes back by itself should Scarlett be uninstalled while it has the device.
             string giveBack = MakerReturn.HandoffScript(scarlett, apps, owner);
-            string script = string.Join("\n", new[] { others, access, giveBack }.Where(part => part.Length > 0));
+            string script = string.Join("\n", new[] { others, giveBack }.Where(part => part.Length > 0));
             bool makerOn = !scarlett && into.Maker;
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
@@ -568,7 +564,6 @@ namespace Scarlett.Services.Power
                 ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep)))
             {
                 if (renews) DebugLogger.Log("[Power] the helper was not renewed (the admin prompt was declined, or the handoff failed)");
-                if (access.Length > 0) FpsService.HandoffEnded(accessRun, finished: false);
                 WatchAfterSwitch("did not switch", wasInFront, controls: null, makerOn: false);
                 return false;
             }
@@ -604,11 +599,6 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.ControlGivenBackOnClose = false; // set after this by a switch that closes Scarlett
             SettingsStore.Save();
             Backend?.ControlChanged();
-            if (access.Length > 0)
-            {
-                Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
-                FpsService.HandoffEnded(accessRun, finished: true);
-            }
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back. The
             // CPU / GPU balance works whoever has control, so it stays; what others left there goes as Scarlett takes over
             // (not as it renews its helper or takes back what it already had).

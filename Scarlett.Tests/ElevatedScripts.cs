@@ -64,7 +64,6 @@ namespace Scarlett.Tests
             foreach (bool grant in new[] { false, true })
             {
                 yield return new("PowerButtonAccess.cs", $"the set-up, power button {(grant ? "too" : "left")}", PowerButtonAccess.SetupScript(Sid, grant, run: "a1b2c3d4"));
-                yield return new("PowerButtonAccess.cs", $"the handoff's part, power button {(grant ? "too" : "left")}", PowerButtonAccess.HandoffScript(Sid, grant, run: "a1b2c3d4"));
             }
             yield return new("PowerButtonAccess.cs", "the permission", PowerButtonAccess.GrantScript());
             yield return new("PowerButtonAccess.cs", "the permission taken back", PowerButtonAccess.RevokeScript());
@@ -90,7 +89,6 @@ namespace Scarlett.Tests
             string hash = PanelOffSetupScript.Sha256(body);
             yield return new("PanelOffSetupScript.cs", "the screen-off set-up", Without(body, PanelOffSetupScript.SwitchScript));
             yield return new("PanelOffSetupScript.cs", "the screen-off set-up's start", PanelOffSetupScript.SetupScript(@"C:\LocalState\setup.ps1", hash)!);
-            yield return new("PanelOffSetupScript.cs", "the screen-off set-up riding along", PanelOffSetupScript.RideAlongScript(@"C:\LocalState\setup.ps1", hash)!);
             yield return new("PanelOffSetupScript.cs", "the screen-off removal", PanelOffSetupScript.RemoveScript());
             yield return new("PanelOffSetupScript.cs", "the screen-off switch", PanelOffSetupScript.SwitchScript);
 

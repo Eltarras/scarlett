@@ -94,10 +94,10 @@ namespace Scarlett.Services.Sleep
             Wanted(state) && enhancedSleep && UsesDownloadMode(downloadMode);
 
         /// <summary>
-        /// The set-up rides along in Enhanced sleep's own admin prompt (one prompt, not two) when download mode is in
-        /// use and the set-up would change something.
+        /// Listed with Enhanced sleep's own set-up, behind the same prompt, when download mode is in use and the set-up would
+        /// change something.
         /// </summary>
-        public static bool RideAlong(PanelOffSetupState state, string? downloadMode) => Wanted(state) && UsesDownloadMode(downloadMode);
+        public static bool GoesWithSleep(PanelOffSetupState state, string? downloadMode) => Wanted(state) && UsesDownloadMode(downloadMode);
 
         private static bool UsesDownloadMode(string? downloadMode) =>
             SleepModeDecision.DownloadModeFor(downloadMode) != SleepModeDecision.DownloadModeOff;

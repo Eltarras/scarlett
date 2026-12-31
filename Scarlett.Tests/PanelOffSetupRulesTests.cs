@@ -96,8 +96,8 @@ namespace Scarlett.Tests
         [InlineData(PanelOffSetupState.NotSetUp, "off", false)]
         [InlineData(PanelOffSetupState.SetUp, "on", false)]
         [InlineData(PanelOffSetupState.NotOffered, "on", false)]
-        public void RidesAlongOnlyWhenWantedAndUsed(object state, string downloadMode, bool rides) =>
-            Assert.Equal(rides, R.RideAlong((PanelOffSetupState)state, downloadMode));
+        public void GoesWithSleepOnlyWhenWantedAndUsed(object state, string downloadMode, bool rides) =>
+            Assert.Equal(rides, R.GoesWithSleep((PanelOffSetupState)state, downloadMode));
 
         [Fact]
         public void WhatARunSays()

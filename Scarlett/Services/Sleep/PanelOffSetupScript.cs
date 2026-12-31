@@ -160,7 +160,7 @@ namespace Scarlett.Services.Sleep
         /// the failed step's code in its <c>Code</c> (<see cref="PanelOffSetupStep"/>; 0 when done). It never exits and
         /// never throws out, and records its outcome under <see cref="MarkerKey"/>. With the switch script, the Windows
         /// calls and the settings file in it, it is far longer than a command line can carry, so the app writes it to a
-        /// file and runs it through <see cref="SetupScript"/> or <see cref="RideAlongScript"/>, which check it. Null when
+        /// file and runs it through <see cref="SetupScript"/>, which checks it. Null when
         /// an input isn't safe to put in a script.
         /// </summary>
         /// <param name="sourceFolder">The app's own Assets\VirtualDisplay. Only the verified copies are used.</param>
@@ -178,16 +178,6 @@ namespace Scarlett.Services.Sleep
         /// <param name="bodySha256">The body's SHA-256 (<see cref="Sha256"/>), taken from the text in the app.</param>
         public static string? SetupScript(string bodyFile, string bodySha256) =>
             Loader(bodyFile, bodySha256) is { } loader ? loader + "\nexit $scarlettPanelRun.Code\n" : null;
-
-        /// <summary>
-        /// The set-up as a part of another elevated script: it never throws out, never ends the script and never
-        /// changes its exit code (its own outcome is recorded in the registry, under <see cref="MarkerKey"/>). Null
-        /// when the path or the hash can't go into a script.
-        /// </summary>
-        public static string? RideAlongScript(string bodyFile, string bodySha256) =>
-            Loader(bodyFile, bodySha256) is { } loader
-                ? "# Download mode's screen-off set-up, riding along: never part of this script's result.\n" + loader
-                : null;
 
         /// <summary>
         /// Reads the body into memory once, checks those very bytes against the hash the app took of the text, and only
