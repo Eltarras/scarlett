@@ -48,9 +48,9 @@
       <li><h3>Open Scarlett Host on the PC</h3><p>Download <strong>ScarlettHost-x64.exe</strong> from its <a href="https://github.com/Eltarras/scarlett-host/releases">newest release on GitHub</a> and open it. It is one file, with nothing to install. It is signed with Scarlett's own certificate, which Windows doesn't know, so Windows warns the first time: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p></li>
       <li><h3>Work down its window</h3><p>Each line has one button, and says when it is done.</p>
         <ul>
-          <li><strong>Streaming → Set up</strong> downloads and installs <a href="https://github.com/SunshineStream/Sunshine">Sunshine</a>, the free program that sends the picture. Windows asks for your approval.</li>
+          <li><strong>Streaming → Set up</strong> downloads and installs <a href="https://github.com/SunshineStream/Sunshine">Sunshine</a>, the free program that sends the picture, and <a href="https://github.com/nefarius/ViGEmBus">ViGEmBus</a>, the driver that lets games on the PC see the handheld's controller. Windows asks for your approval once. The driver is free and signed, but no longer developed; one that is there already is left alone.</li>
           <li><strong>Network → Allow</strong> lets handhelds on your home network through Windows Firewall. Windows asks for your approval again.</li>
-          <li><strong>Controller → Get it…</strong> opens the page of ViGEmBus, the driver that lets games on the PC see the handheld's controller. Install it, then restart the PC.</li>
+          <li><strong>Controller → Install</strong> is there only when the PC has Sunshine but not that driver, and installs it.</li>
           <li><strong>Start with Windows</strong> is up to you. With it on, the PC is ready whenever you're signed in.</li>
         </ul></li>
       <li><h3>Pair the handheld</h3><p>In Scarlett, go to <strong>Settings → Library → Streaming → Pair with a PC</strong> and choose your PC. The PC shows a six-digit PIN: type it on the handheld.</p></li>
@@ -64,7 +64,7 @@
     <ul>
       <li><strong>The handheld doesn't find the PC.</strong> Look at the PC's window: every line but Start with Windows should be ready. Both have to be on the same network, and not on a guest Wi-Fi.</li>
       <li><strong>No picture came.</strong> Sunshine takes up to a minute after the PC starts. Wait, then try again.</li>
-      <li><strong>The controller does nothing in the game.</strong> The Controller line says whether the driver is there. Restart the PC after installing it.</li>
+      <li><strong>The controller does nothing in the game.</strong> The Controller line says whether the driver is there and runs. If it does, restart the PC once.</li>
       <li><strong>Still stuck?</strong> Ask on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</li>
     </ul>
 
@@ -72,7 +72,7 @@
     <p>Only devices on your home network that you paired with a PIN shown on the PC. A paired handheld can use the PC as if it sat at it, so pair only your own, and forget one you sell or lose. Nothing goes through a server of ours. <a href="https://github.com/Eltarras/scarlett-host#how-it-is-kept-safe">How it is kept safe</a> has the details, and the code is open.</p>
 
     <h2 id="remove">Remove it again</h2>
-    <p>In Scarlett Host's window choose <strong>Remove Scarlett Host…</strong>, then delete the file. Uninstall Sunshine and ViGEmBus in Windows' Settings if you don't use them for anything else. On the handheld, forgetting the last PC also removes Moonlight.</p>
+    <p>In Scarlett Host's window choose <strong>Remove Scarlett Host…</strong>, then delete the file. Uninstall Sunshine and ViGEm Bus Driver in Windows' Settings if you don't use them for anything else. On the handheld, forgetting the last PC also removes Moonlight.</p>
   </article>
 </main>
 
