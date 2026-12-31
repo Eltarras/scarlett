@@ -719,8 +719,8 @@ namespace Scarlett.Services.Power
                 // Dynamic's target can't be reached: the frame rate the game gives at the limit held.
                 ["reach"] = state == PowerWayState.Run ? shown!.Reach : null,
             };
-            // The chip follows only the maker's modes: the watts of the one in force, which no way moves. Not there otherwise.
-            if (PowerService.RunsAs(PowerService.AppliedWatts) is { } mode) o["standsAt"] = mode.Watts;
+            // The chip follows only the maker's modes: the watts it stands at, which no way moves. Not there otherwise.
+            if (PowerService.StandsAt(way) is int stands) o["standsAt"] = stands;
             if (way != PowerWay.BatteryLife) return o;
             var now = DateTime.UtcNow;
             var left = SettingsStore.Data.BatteryLifeUntilUtc is DateTime until && until > now ? until - now : TimeSpan.Zero;

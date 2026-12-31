@@ -2429,7 +2429,7 @@ namespace Scarlett.Surfaces
         {
             int applied = (int)(Num(st, "applied") ?? 0);
             // The chip follows only the maker's modes: no way moves the limit.
-            if (Num(Obj(st, "dyn"), "standsAt") is double stands) return L10n.Format("PowerWayStands0W", (int)stands);
+            if (PowerService.StandsAt(PowerWays.Parse(way)) is int stands) return L10n.Format("PowerWayStands0W", stands);
             if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
@@ -5002,8 +5002,19 @@ namespace Scarlett.Surfaces
                             Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
                                 notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
                         // Where the chip follows only the maker's modes: what the limit runs as, and why (PowerService.RunsAtText).
-                        else if (PowerService.RunsAtNow(_menuHome) is { } runsAt)
-                            Note(body, runsAt, noteColor, TypeRamp.Body, 0);
+                        // It follows the limit, the way and the fan mode chosen in this same menu.
+                        else if (PowerService.ModesOnly)
+                        {
+                            Note(body, PowerService.RunsAtNow(_menuHome) ?? "", noteColor, TypeRamp.Body, 0);
+                            var runsAt = (TextBlock)body.Children[^1];
+                            void Say(string? text)
+                            {
+                                runsAt.Text = text ?? "";
+                                runsAt.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
+                            }
+                            Say(PowerService.RunsAtNow(_menuHome));
+                            _menuReadouts.Add(st => Say(PowerService.RunsAtText(MenuWatts(st), PowerWays.Parse(MenuWay(st)))));
+                        }
                         if (_menuHome)
                         {
                             // Over Home, both defaults (as Settings → Performance has them): what Scarlett sets outside games

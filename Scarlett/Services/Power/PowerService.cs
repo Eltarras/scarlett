@@ -1398,6 +1398,17 @@ namespace Scarlett.Services.Power
         internal static string WithRunsAt(string text, int watts) => RunsAs(watts) is { } mode && mode.Watts != watts ? L10n.Format("LimitRunsAt01", text, mode.Watts) : text;
 
         /// <summary>
+        /// The watts a game runs at in a way that can't move the limit, or null where it can. Dynamic's are known before a game
+        /// runs; Battery life's are those of the mode in force. Any thread.
+        /// </summary>
+        internal static int? StandsAt(PowerWay way) => way switch
+        {
+            PowerWay.Manual => null,
+            PowerWay.Dynamic => RunsAs(WattsFollow.WattsOf("Performance", Presets))?.Watts,
+            _ => RunsAs(AppliedWatts)?.Watts,
+        };
+
+        /// <summary>
         /// Why, as a sentence, for a profile with this limit and way: null where the limit is what it says. A way says that it
         /// can't adjust, and what games run as then (DynamicPowerControl.Standing).
         /// </summary>
