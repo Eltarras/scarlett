@@ -329,6 +329,7 @@ namespace Scarlett.Services.Library
         internal static string? XboxId(StoreGame? product, LibraryEntry? entry) =>
             (entry?.Games.FirstOrDefault(g => g.Source == GameSource.Xbox && !string.IsNullOrWhiteSpace(g.StoreId))?.StoreId
              ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Id.Length > 0)?.Id
+             ?? (entry is { OnConsoleOnly: true, OnConsole.Item.Id: { Length: > 0 } console } ? console : null)
              ?? product?.Offers.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Item is { Id.Length: > 0 })?.Item?.Id)?.Trim().ToUpperInvariant();
 
         /// <summary>The GOG product ID of a copy the page knows about.</summary>

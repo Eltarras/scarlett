@@ -801,19 +801,24 @@ namespace Scarlett.Surfaces
             _rowTapSelected = false;
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
+            if (OnCancel(at))
+            {
+                PointTile(_model.Index);
+                HomeInput(PadButton.X);
+                return;
+            }
             bool mouse = MouseChoice.Opens(e.PointerDeviceType);
             int index = mouse ? TileWithMouse(at) : TileAt(at);
             if (index < 0) return;
             if (mouse)
             {
-                bool cancels = OnCancel(index, at);
                 PointTile(index);
-                HomeInput(cancels ? PadButton.X : PadButton.A);
+                HomeInput(PadButton.A);
                 return;
             }
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
-            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(OnCancel(index, at) ? PadButton.X : PadButton.A);
+            else if (_model.Index == index && !_model.HeroFromQuickResume) HomeInput(PadButton.A);
             else
             {
                 _model.Run(HomeViewModel.Select, index);
@@ -1447,7 +1452,6 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
-                if (tile == _startTile) PlaceCancel(i == _model.Index && rowHasCursor);
                 if (tile.Badge != null)
                     tile.Badge.MaxWidth = Math.Max(0, tile.Compact.Width - RunBadgeInset * 2 * _tileScale);
                 if (tile.Glow != null)
@@ -1479,6 +1483,7 @@ namespace Scarlett.Surfaces
                     _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
             }
             _scrollTarget = ScrollStop(_scrollTarget);
+            PlaceCancel(rowHasCursor, RowLeft + focusLeft - _scrollTarget);
 
             MoveHomeRow(rowHasCursor, focusLeft, focusWidth);
         }

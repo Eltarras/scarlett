@@ -45,6 +45,7 @@ namespace Scarlett.Layout.Rendering
             LibraryViewModel.RecentUnlocksTag => L10n.Get("RecentUnlocks"),
             LibraryViewModel.AddAppTag => L10n.Get("AddAnApp"),
             LibraryViewModel.AddEmulatedTag => L10n.Get("AddEmulatedGames"),
+            LibraryViewModel.RemotePlayTag => L10n.Get("XboxRemotePlay"),
             _ => L10n.Get("AddAGame"),
         }, count => L10n.Format(count == 1 ? "OneGame" : "GameCount", count));
 

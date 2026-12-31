@@ -193,7 +193,7 @@ namespace Scarlett.Tests
 
         /// <summary>The consoles above, the game list of these on each named.</summary>
         private static XboxConsoles Consoles(params string[] withGames) =>
-            new(XboxConsoleRemote.ParseConsoles(ConsolesJson)!, withGames.ToDictionary(id => id, _ => XboxConsoleRemote.ParseInstalled(InstalledJson)));
+            new(XboxConsoleRemote.ParseConsoles(ConsolesJson)!, withGames.ToDictionary(id => id, _ => XboxConsoleRemote.ParseInstalled(InstalledJson)!));
 
         [Fact]
         public void ConsolesAreReadWithTheirStateAndModel()
@@ -214,13 +214,13 @@ namespace Scarlett.Tests
             Assert.Null(XboxConsoleRemote.ParseConsoles("<html>"));
             Assert.Null(XboxConsoleRemote.ParseConsoles("""{"status":{"errorCode":"Unauthorized"}}"""));
             Assert.Empty(XboxConsoleRemote.ParseConsoles("""{"result":[]}""")!);
-            Assert.Empty(XboxConsoleRemote.ParseInstalled("<html>"));
+            Assert.Null(XboxConsoleRemote.ParseInstalled("<html>"));
         }
 
         [Fact]
         public void InstalledAppsKeepTheirProductAndWhetherTheyAreGames()
         {
-            var apps = XboxConsoleRemote.ParseInstalled(InstalledJson);
+            var apps = XboxConsoleRemote.ParseInstalled(InstalledJson)!;
 
             Assert.Equal(new[] { "9NKX70BBCDRN", null, "9WZDNCRFJ3TJ" }, apps.Select(a => a.ProductId));
             Assert.Equal(new[] { true, true, false }, apps.Select(a => a.IsGame));

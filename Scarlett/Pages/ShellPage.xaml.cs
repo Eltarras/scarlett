@@ -410,6 +410,7 @@ namespace Scarlett.Pages
             if (first)
             {
                 _ = _libraryFeed.LoadOwnedAsync();
+                Services.Streaming.XboxConsoleShelf.LoadSoon();
                 // Pictures of this device for Controller settings, downloaded once in the background.
                 DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
                 CommandCenterBridge.Start(DispatcherQueue);
@@ -1390,6 +1391,7 @@ namespace Scarlett.Pages
 
         private static async Task OpenUriAsync(string uri)
         {
+            if (!uri.StartsWith("http", StringComparison.OrdinalIgnoreCase)) PreloadLaunchers.PlayerOpens();
             try { await Launcher.LaunchUriAsync(new Uri(uri)); }
             catch (Exception ex) { DebugLogger.Log($"[Shell] open {uri} failed: {ex.Message}"); }
         }
