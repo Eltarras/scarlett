@@ -14155,4 +14155,44 @@ X / Y · X / Y
     <value>在 {0} 中已关闭：Scarlett 无法检查它是否带有反作弊。</value>
     <comment>InGameSettingsRows.cs</comment>
   </data>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Switch Pro 手柄</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
+  </data>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>按键布局以及 Home 键的作用。</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
+  </data>
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>按键布局</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>按字母时，标有 A 的按键用于选择。Xbox 则按按键所在位置：下方按键用于选择，右侧按键用于返回。</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
+    <value>用于 Scarlett 的界面和控制。游戏和 Steam 使用各自的布局。</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>按字母</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
+  </data>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
+  </data>
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Home 键</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>在游戏中轻按可打开 Scarlett 的菜单，再按一次关闭。在其他画面上则打开 Quick access。</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
+    <value>按 Home 时 Steam 也会打开自己的菜单。若要避免，请在 Steam 的游戏属性中关闭 Steam 叠加界面。</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
 </root>

@@ -13963,4 +13963,44 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>Desligado em {0}: o Scarlett não consegue verificar se tem anti-cheat.</value>
     <comment>InGameSettingsRows.cs</comment>
   </data>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Controle Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
+  </data>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>O layout dos botões e o que Home faz.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
+  </data>
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Layout dos botões</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Por letra, o botão que diz A escolhe. Xbox segue a posição dos botões: o de baixo escolhe e o da direita volta.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
+    <value>Para as telas e os controles do Scarlett. Os jogos e o Steam usam o próprio layout.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Por letra</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
+  </data>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
+  </data>
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Botão Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Um toque em um jogo abre o menu do Scarlett e outro o fecha. Sobre qualquer outra coisa, abre o Acesso rápido.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
+    <value>O Steam também abre o próprio menu com Home. Para evitar isso, desative a sobreposição do Steam nas propriedades do jogo no Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
 </root>

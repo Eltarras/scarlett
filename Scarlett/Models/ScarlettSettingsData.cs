@@ -255,6 +255,16 @@ namespace Scarlett.Models
         /// saved before it existed read as on.
         /// </summary>
         public bool BuiltInControlsOffForOtherController { get; set; } = true;
+        /// <summary>
+        /// A Switch Pro Controller's A, B, X and Y go by where they sit, as on an Xbox pad, not by their letters (SwitchPro).
+        /// Only where Scarlett reads the controller itself: games and Steam have their own setting.
+        /// </summary>
+        public bool SwitchProXboxLayout { get; set; }
+        /// <summary>
+        /// A tap of a Switch Pro Controller's Home button opens Scarlett's menu, as a device's menu button does. Off until
+        /// turned on: Steam opens its own menu on the same press while its overlay is on, and Scarlett can't stop that.
+        /// </summary>
+        public bool SwitchProHomeMenu { get; set; }
         /// <summary>Gyro aiming (see <see cref="GyroSettings"/>): the default, off until turned on, and games with their own.</summary>
         public GyroSettings DefaultGyro { get; set; } = new();
         public Dictionary<string, GyroSettings> GameGyro { get; set; } = new();

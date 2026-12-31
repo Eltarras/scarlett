@@ -13857,4 +13857,44 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
     <comment>InGameSettingsRows.cs</comment>
   </data>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Switch Pro Controller</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
+  </data>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>Tata letak tombolnya dan fungsi tombol Home.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
+  </data>
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Tata letak tombol</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Menurut huruf, tombol bertuliskan A untuk memilih. Xbox mengikuti posisi tombol: tombol bawah untuk memilih dan tombol kanan untuk kembali.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
+    <value>Untuk layar dan kontrol Scarlett. Game dan Steam memakai tata letaknya sendiri.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Menurut huruf</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
+  </data>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
+  </data>
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Tombol Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Satu ketukan dalam game membuka menu Scarlett, dan satu ketukan lagi menutupnya. Di atas hal lain, Quick access terbuka.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
+    <value>Steam juga membuka menunya sendiri dengan Home. Untuk mencegahnya, matikan overlay Steam di properti game di Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
 </root>

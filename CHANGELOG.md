@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A Switch Pro Controller has a page of its own in Settings.** While one is connected, it is under Settings → Controller →
+  Adjust → Other controllers. **Button layout** can go by where the buttons sit, as on an Xbox controller, instead of by their
+  letters: the lower button chooses and the right one goes back. **Home button** can open Scarlett's menu. Steam opens its own
+  menu on the same press; turning off the Steam overlay in the game's properties stops that. Games and Steam keep their own layout.
 - **Experimental: hide the mouse pointer in games.** Some games leave the pointer on the screen while you play with the
   controller. With **Settings → In game → Hide the mouse pointer in games** on, it disappears once you use the controller and
   the pointer has been still for a second, and comes back as soon as you move the mouse or use the trackpad. Scarlett changes
