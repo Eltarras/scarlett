@@ -33,8 +33,9 @@ namespace Scarlett.Surfaces
             {
                 CopyState.Installed => 0,
                 CopyState.Owned => 1,
-                CopyState.GamePass => gamePassFirst ? 2 : 5,
-                _ => copy.Offer?.Price != null ? 3 : 4,
+                CopyState.OnConsole => 2,
+                CopyState.GamePass => gamePassFirst ? 3 : 6,
+                _ => copy.Offer?.Price != null ? 4 : 5,
             }).ThenBy(copy => copy.Offer?.Price ?? 0).ToList();
 
         /// <summary>

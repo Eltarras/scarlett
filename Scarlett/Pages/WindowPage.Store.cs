@@ -500,6 +500,7 @@ namespace Scarlett.Pages
                 { State: CopyState.Owned, Item: { } own } when EpicHandovers.EpicInstalls(own) => L10n.Get("EpicIsInstalling"),
                 { State: CopyState.Owned, Item.FamilyShared: true } => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                 { State: CopyState.Owned } => L10n.Get("InYourLibraryNotInstalled"),
+                { State: CopyState.OnConsole } => L10n.Format("InstalledOnConsole0NotHere", picked.Console!.Everywhere),
                 { State: CopyState.GamePass } => L10n.Get("IncludedWithYourGamePassMembership"),
                 { State: CopyState.NotOwned } when copies.FirstOrDefault(copy => copy.State == CopyState.NotOwned && copy.Offer?.Price != null)?.Offer is { PriceText: { } lowest } offer =>
                     L10n.Format("LowestPrice0On1", UnifiedStore.PriceLabel(lowest), UnifiedStore.StoreName(offer.Source)),
@@ -537,6 +538,7 @@ namespace Scarlett.Pages
         {
             CopyState.Installed => L10n.Get("Installed"),
             CopyState.Owned => L10n.Get(copy.Item?.FamilyShared == true ? "FamilyLibrary" : "Owned"),
+            CopyState.OnConsole => L10n.Format("OnConsole0", copy.Console!.Where),
             CopyState.GamePass => L10n.Get("Included"),
             _ => UnifiedStore.PriceLabel(copy.Offer?.PriceText),
         };
@@ -601,6 +603,7 @@ namespace Scarlett.Pages
                         if (ThemePreview.Holds(PreviewGate.Buy)) return;
                         string store = UnifiedStore.StoreName(copy.Source);
                         Say(L10n.Format("OpeningCheckoutOn0", store), NoticeKind.Info);
+                        if (!checkout.StartsWith("http", StringComparison.OrdinalIgnoreCase)) PreloadLaunchers.PlayerOpens();
                         if (!await Launcher.LaunchUriAsync(new Uri(checkout))) Say(L10n.Format("CouldnTOpen0", store), NoticeKind.Error);
                         break;
                 }
@@ -616,6 +619,7 @@ namespace Scarlett.Pages
             // Once Epic's launcher is at it, the launcher is where to look.
             if (EpicHandovers.EpicInstalls(item) && EpicHandovers.LauncherInstalled)
             {
+                PreloadLaunchers.PlayerOpens();
                 if (!await Launcher.LaunchUriAsync(new Uri(EpicHandovers.LauncherLink))) Say(L10n.Format("CouldnTOpen0", L10n.Get("EpicGamesLauncher")), NoticeKind.Error);
                 return;
             }

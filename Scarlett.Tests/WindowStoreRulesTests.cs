@@ -50,12 +50,12 @@ namespace Scarlett.Tests
         private static GameCopy Copy(GameSource source, CopyState state, decimal? price = null) => new(source, state, null, null, Offer(source, price));
 
         [Theory]
-        [InlineData(false, "Installed,Owned,5,20,none,GamePass")]
-        [InlineData(true, "Installed,Owned,GamePass,5,20,none")]
+        [InlineData(false, "Installed,Owned,OnConsole,5,20,none,GamePass")]
+        [InlineData(true, "Installed,Owned,OnConsole,GamePass,5,20,none")]
         public void WhatYouHaveComesFirstThenThePagesOwnWay(bool gamePassFirst, string expected)
         {
             GameCopy[] copies = [Copy(GameSource.Xbox, CopyState.GamePass), Copy(GameSource.Gog, CopyState.NotOwned), Copy(GameSource.Steam, CopyState.NotOwned, 20),
-                Copy(GameSource.Epic, CopyState.NotOwned, 5), Copy(GameSource.Epic, CopyState.Owned), Copy(GameSource.Steam, CopyState.Installed)];
+                Copy(GameSource.Epic, CopyState.NotOwned, 5), Copy(GameSource.Xbox, CopyState.OnConsole), Copy(GameSource.Epic, CopyState.Owned), Copy(GameSource.Steam, CopyState.Installed)];
             Assert.Equal(expected, string.Join(",", WindowStoreRules.Order(copies, gamePassFirst)
                 .Select(c => c.State == CopyState.NotOwned ? c.Offer!.Price is { } price ? price.ToString() : "none" : c.State.ToString())));
         }
