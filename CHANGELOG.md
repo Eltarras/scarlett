@@ -83,10 +83,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the console. **When Scarlett is open** in its **≡ Options** still changes that, and a choice
   you made there stays. Not tried with the real app or a console yet.
-- **"Cancel start" no longer covers the game's logo.** While a game starts and you are on Home, the label with X is now
-  beside the game's tile, above the next one, instead of on its picture. It goes by every Home style, language and text size;
-  only where there is no room beside the tile, as with very large text next to portrait covers, it stays in the tile's
-  corner.
 - **A problem report about power says what Windows does at a nearly empty battery.** Windows has its own setting to sleep,
   hibernate or shut down then, also on the charger, and every handheld can come with other values. The log now has them, and
   what Windows did when the battery last got that low. Scarlett only reads this and changes nothing. For the reports that a
