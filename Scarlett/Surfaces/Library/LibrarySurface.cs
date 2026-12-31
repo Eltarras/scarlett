@@ -11,6 +11,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Services.Streaming;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -426,7 +427,7 @@ namespace Scarlett.Surfaces
         {
             get
             {
-                var now = EndTiles.Shown(LauncherGames.Tiles, RemotePlayShows).ToList();
+                var now = EndTiles.Shown(LauncherGames.Tiles, RemotePlayShows, PlayStationRemote.TileShows).ToList();
                 return now.SequenceEqual(_shownEndTiles) ? _shownEndTiles : _shownEndTiles = now;
             }
         }
@@ -436,6 +437,7 @@ namespace Scarlett.Surfaces
         private void OpenEndTile(EndTile tile)
         {
             if (tile == EndTiles.RemotePlay) OpenRemotePlay();
+            else if (tile == EndTiles.PlayStation) OpenPlayStation();
             else OpenLauncher(tile.Store!.Value);
         }
 
@@ -1094,7 +1096,7 @@ namespace Scarlett.Surfaces
             },
             LibraryViewModel.RecentUnlocksTag => new CoverItem { Title = L10n.Get("RecentUnlocks"), Icon = "", Tag = tile.Tag },
             LibraryViewModel.AddAppTag => new CoverItem { Title = L10n.Get("AddAnApp"), Icon = "", Tag = tile.Tag },
-            _ when EndTiles.Of(tile.Tag) is { } end => new CoverItem { Title = end.Title(L10n.Get), Icon = end.Icon, Tag = tile.Tag },
+            _ when EndTiles.Of(tile.Tag) is { } end => new CoverItem { Title = end.Title(L10n.Get), Badge = end.Badge is { } badge ? L10n.Get(badge) : "", Icon = end.Icon, Tag = tile.Tag },
             LibraryViewModel.AddEmulatedTag => new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "", Tag = tile.Tag },
             _ => new CoverItem { Title = L10n.Get("AddAGame"), Icon = "", Tag = tile.Tag },
         };

@@ -389,6 +389,8 @@ From 0.2.9, the Experimental channel adds:
   (after 0.2.9; not tried on a handheld yet)
 - playing the games on your gaming PC or your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not
   tried on a device yet)
+- a PlayStation tile in All games that opens PS Remote Play or chiaki-ng, whichever is installed (after 0.2.9.3; not tried
+  with the real apps or a console yet)
 - installed games from Ubisoft Connect, the EA app and Battle.net in the library (after 0.2.9; not tried with the real
   launchers yet)
 - a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after

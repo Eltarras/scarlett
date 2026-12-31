@@ -1338,7 +1338,7 @@ A game's fields:
 The Library's tiles are games too: a game's or an app's, a title's (the copy played last; a title only owned in a store
 has its name, `installed` false and the store's cover and wide art), an achievements tile's game. A game that is only
 on the player's own Xbox (Experimental channel) is like one only owned. The Recent unlocks, launcher
-("More in Ubisoft Connect"), Xbox remote play and Add tiles have only their `title`.
+("More in Ubisoft Connect"), Xbox remote play, PlayStation and Add tiles have only their `title`.
 
 A store game's fields (a game in the Store's or Game Pass's rows, featured block or search results; a View all tile
 isn't one):

@@ -247,6 +247,7 @@ namespace Scarlett.Services.Library
                 _games = LauncherGames.Allowed(_games);
                 NoteAdded(_games);
                 LauncherGames.FindTiles();
+                Streaming.PlayStationRemote.Find();
                 TitleKinds.Apply(_games, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(_games);
                 ApplyLearnedPrograms(_games);
@@ -274,6 +275,7 @@ namespace Scarlett.Services.Library
                 var sw = Stopwatch.StartNew();
                 var epicInstalling = EpicHandovers.Unfinished;
                 var (scanned, otherTiles) = await Task.Run(() => (GameSources.ScanAll(_games), LauncherGames.FindTiles()));
+                _ = Task.Run(Streaming.PlayStationRemote.Find); // its tile follows by itself (PlayStationRemote.Changed)
                 GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 TitleKinds.Apply(scanned, SettingsStore.Data.TitlesMoved);
                 GameNames.Apply(scanned);

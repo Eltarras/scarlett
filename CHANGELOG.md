@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: open your PlayStation from the Library.** With Sony's PS Remote Play or chiaki-ng installed, **All games**
+  ends with a **PlayStation** tile that opens the app full screen. It isn't paused when you open Scarlett's menu, you can close
+  it from Quick access, and you're back at Home once it closes. With both apps installed, Scarlett asks once which to use.
+  **Settings → Library → Streaming → PlayStation remote play** turns the tile off, changes the app, says what each one needs and
+  opens the download page of one you don't have. PS Remote Play needs a DualSense or DualShock 4; chiaki-ng also works with the
+  built-in controls, and isn't made or approved by Sony. You pair the console and sign in inside the app: Scarlett only keeps
+  the switch and which app you picked. Not tried with the real apps or a console yet.
 - **Experimental: play the games on your gaming PC from Scarlett.** When a game is installed on your PC, its page has a
   **Stream** button, and **Play on…** lists the PC beside your console and the cloud. The PC runs Scarlett Host, a small
   free program. **Settings → Library → Streaming → Pair with a PC** finds it; type the six-digit PIN the PC shows.
