@@ -19,8 +19,14 @@ namespace Scarlett.Services
         /// <summary>
         /// Close Scarlett: what stops working, and with games in Quick Resume (<paramref name="suspendedGames"/>) that they wait
         /// for the next start. Frozen games outlive Scarlett, but nothing else can wake them, and they don't outlive a restart.
+        /// Last, beside the answer that changes it: that Armoury Crate stays off (<paramref name="appStaysOff"/>).
         /// </summary>
-        public static IReadOnlyList<string> Close(bool suspendedGames) =>
-            suspendedGames ? ["CloseScarlettDescription", "CloseScarlettSuspendedGames"] : ["CloseScarlettDescription"];
+        public static IReadOnlyList<string> Close(bool suspendedGames, bool appStaysOff = false)
+        {
+            var texts = new List<string> { "CloseScarlettDescription" };
+            if (suspendedGames) texts.Add("CloseScarlettSuspendedGames");
+            if (appStaysOff) texts.Add("ArmouryCrateStaysOffWhenClosed");
+            return texts;
+        }
     }
 }

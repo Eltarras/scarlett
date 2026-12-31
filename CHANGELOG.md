@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Turn Armoury Crate back on as you close Scarlett.** While Scarlett controls performance, Armoury Crate is switched off, and
+  it stayed off after Scarlett was closed without a word about it. Now **Close Scarlett?** says so and has a second choice,
+  **Close and turn Armoury Crate back on** (one admin prompt). If you decline the prompt, Scarlett stays open and nothing
+  changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
+  earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
+  [ofirlik](https://github.com/ofirlik).
+
 ## 0.2.9.3 (2026-12-31)
 
 This experimental build has new features and changes to try before the next stable release. Only the Experimental update

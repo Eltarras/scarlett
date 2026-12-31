@@ -8409,6 +8409,22 @@ X / Y · X / Y
     <value>تتوقف أزرار وحدة التحكم والوصول السريع عن العمل حتى تفتح Scarlett مرة أخرى.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>يبقى Armoury Crate متوقفًا ما لم تُعد تشغيله.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>إغلاق وإعادة تشغيل Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>أعدت تشغيله عند إغلاق Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>لن يسأل Scarlett مجددًا عند بدء تشغيله.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>سطح المكتب</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

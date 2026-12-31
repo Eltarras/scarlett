@@ -4660,6 +4660,22 @@ Menu · M    View · V</value>
     <value>I tasti del controller e Quick access smettono di funzionare finché Scarlett non viene riaperto.</value>
   
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment></data>  
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>Armoury Crate resta disattivato se non lo riattivi.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Chiudi e riattiva Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>Lo hai riattivato quando hai chiuso Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>Scarlett non lo chiederà più all’avvio.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
 <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
   

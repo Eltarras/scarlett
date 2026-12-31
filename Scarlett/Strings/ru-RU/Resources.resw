@@ -8503,6 +8503,22 @@ Menu · M    View · V</value>
     <value>Кнопки геймпада и быстрый доступ перестанут работать, пока вы снова не откроете Scarlett.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>Armoury Crate останется выключенным, если вы не включите его снова.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Закрыть и снова включить Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>Вы включили его снова, когда закрывали Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>Scarlett больше не будет спрашивать при запуске.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Рабочий стол</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>

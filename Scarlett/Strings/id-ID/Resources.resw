@@ -6649,6 +6649,22 @@
   <data name="CloseScarlettDescription" xml:space="preserve">
     <value>Tombol controller dan Quick access berhenti berfungsi sampai Scarlett dibuka lagi.</value>
   </data>
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>Armoury Crate tetap nonaktif kecuali kamu mengaktifkannya kembali.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Tutup dan aktifkan kembali Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>Kamu mengaktifkannya kembali saat menutup Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>Scarlett tidak akan bertanya lagi saat dijalankan.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
   </data>
