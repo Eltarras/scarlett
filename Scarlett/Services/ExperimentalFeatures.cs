@@ -190,8 +190,9 @@ namespace Scarlett.Services
         /// </summary>
         LoadingScreenButtons,
         /// <summary>
-        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, a bar only where
-        /// something says how far it is, and the time since Play. Off, the bar shows a rough guess at each step.
+        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, the time since Play,
+        /// and a bar for reported progress, the game's usual time or only that something goes on (LoadingBar). Off, the bar
+        /// shows a rough guess at each step.
         /// </summary>
         LoadingScreenLook,
         /// <summary>

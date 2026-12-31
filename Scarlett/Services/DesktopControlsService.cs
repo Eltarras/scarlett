@@ -790,7 +790,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>The window covers its monitor exactly, with no caption (DesktopControls.CoversMonitor).</summary>
-        private static bool FullScreen(IntPtr hwnd)
+        internal static bool FullScreen(IntPtr hwnd)
         {
             if (!GetWindowRect(hwnd, out var r) || !MonitorBounds(hwnd, out var m)) return false;
             bool caption = (GetWindowLong(hwnd, -16 /*GWL_STYLE*/) & 0x00C00000 /*WS_CAPTION*/) == 0x00C00000;

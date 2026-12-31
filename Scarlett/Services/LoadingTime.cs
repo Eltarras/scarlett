@@ -24,9 +24,6 @@ namespace Scarlett.Services
         /// <summary>So many starts are kept for each game, and so many it takes to call their middle one usual.</summary>
         internal const int Starts = 3;
 
-        /// <summary>The bar shows. In the quieter look only for progress that something reported; it never stands for a guess.</summary>
-        public static bool Bar(bool quiet, double? done) => !quiet || done != null;
-
         /// <summary>The time since Play, "0:14"; nothing for the first ten seconds.</summary>
         public static string Line(TimeSpan elapsed) => elapsed < From ? "" : OngoingStart.Time(elapsed);
 

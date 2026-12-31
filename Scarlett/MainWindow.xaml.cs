@@ -374,6 +374,22 @@ namespace Scarlett
             if (!_behindRecheck.IsRunning) _behindRecheck.Start();
         }
 
+        /// <summary>The first minute after Scarlett's start: the front, the keyboard focus and what the log says about them (AfterStart).</summary>
+        internal void WatchStart() => AfterStart.Watch(DispatcherQueue, FrontTaken, () => ShellPageControl.GiveMissingKeyboardFocus());
+
+        /// <summary>Why Scarlett doesn't ask for the front just now, whatever is in it; null when nothing speaks against it.</summary>
+        private string? FrontTaken()
+        {
+            if (_shuttingDown) return "Scarlett is closing";
+            if (_paceResetting || ForegroundMonitor.Holding) return "Scarlett's window is being restored";
+            if (DesktopMode.Active) return "desktop mode";
+            if (Services.Sleep.SleepCoordinator.Active) return "the device is going to sleep";
+            if (ShellPageControl.LaunchUnderWay) return "a game is starting";
+            if (PowerService.Playing) return "a game is running";
+            if (ShellPageControl.GameMenuOpen || ShellPageControl.QuickMenuOpen) return "Scarlett's menu is open";
+            return DesktopControlsService.WindowProcessId(LaunchMonitor.Foreground) == Environment.ProcessId ? "another of Scarlett's windows" : null;
+        }
+
         /// <summary>
         /// The window was activated (WM_ACTIVATE, WM_ACTIVATEAPP): look at who is in front, in case WinUI's Activated
         /// and the foreground event both stay quiet. Only while Scarlett reads itself as behind; queued, so the look
@@ -928,6 +944,7 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
+            AfterStart.Stop();
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
             GamePresets.Changed -= OnPresetSwitched;

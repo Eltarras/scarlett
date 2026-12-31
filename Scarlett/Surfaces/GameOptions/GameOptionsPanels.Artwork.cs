@@ -87,10 +87,11 @@ namespace Scarlett.Surfaces
             // What was searched for stays when going to another kind: the game chosen has the art for that one too.
             string? currentSearch = null;
             SgdbGame? currentGame = null;
+            bool foundName = false; // "Use original game" was chosen: the game goes by the name it was found under
             int searchRequest = 0;
             var sources = new Dictionary<string, string>(StringComparer.Ordinal); // a picture's source, also for one picked before
             var kindMarks = new List<Action>(); // each kind in the strip, drawn as the one shown or not
-            void EditSearch() => OpenArtworkSearch(currentSearch ?? g.LookupName, query => _ = SearchAsync(query));
+            void EditSearch() => OpenArtworkSearch(currentSearch ?? (foundName ? g.FoundName : g.LookupName), query => _ = SearchAsync(query));
             searchButton.Click += (_, _) => EditSearch();
             ownButton.Click += (_, _) => ChooseOwn();
             p.ExtraInput = b =>
@@ -163,6 +164,7 @@ namespace Scarlett.Surfaces
             // knows which is theirs: they choose, and get all of that game's art. The likeliest one's loads meanwhile.
             async Task SearchAsync(string? query)
             {
+                foundName = query == null;
                 if (query == null) { await LoadChoicesAsync(null); return; }
                 int request = StartLooking(query);
                 var games = new List<SgdbGame>();
@@ -213,7 +215,7 @@ namespace Scarlett.Surfaces
                     // SteamGridDB's art comes a page at a time: the first shows at once, the rest goes below it. Leaving the
                     // loop (another search, another game or kind chosen, the picker closed) stops the asking.
                     bool first = true;
-                    await foreach (var (choices, sgdb) in ArtworkService.GetChoicesAsync(g, of, game?.Name ?? query, game?.Id))
+                    await foreach (var (choices, sgdb) in ArtworkService.GetChoicesAsync(g, of, game?.Name ?? query, game?.Id, foundName))
                     {
                         if (request != searchRequest || !_host.IsPanelOpen(p)) return;
                         found |= choices.Count > 0;

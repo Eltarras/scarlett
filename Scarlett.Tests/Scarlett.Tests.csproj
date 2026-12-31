@@ -103,6 +103,7 @@
     <Compile Include="../Scarlett/Services/LaunchPlacement.cs" Link="Services/LaunchPlacement.cs" />
     <Compile Include="../Scarlett/Services/StartSteps.cs" Link="Services/StartSteps.cs" />
     <Compile Include="../Scarlett/Services/LoadingTime.cs" Link="Services/LoadingTime.cs" />
+    <Compile Include="../Scarlett/Services/LoadingBar.cs" Link="Services/LoadingBar.cs" />
     <Compile Include="../Scarlett/Services/LoadingKeyRules.cs" Link="Services/LoadingKeyRules.cs" />
     <Compile Include="../Scarlett/Surfaces/Launch/OngoingStart.cs" Link="Surfaces/OngoingStart.cs" />
     <Compile Include="../Scarlett/Services/LaunchTiming.cs" Link="Services/LaunchTiming.cs" />
@@ -252,6 +253,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperBacklog.cs" Link="Devices/LegionHelperBacklog.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/SwitchFront.cs" Link="Power/SwitchFront.cs" />
+    <Compile Include="../Scarlett/Services/StartFront.cs" Link="Services/StartFront.cs" />
     <Compile Include="../Scarlett/Services/Power/MouseMode.cs" Link="Power/MouseMode.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />

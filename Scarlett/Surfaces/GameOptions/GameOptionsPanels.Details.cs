@@ -105,7 +105,12 @@ namespace Scarlett.Surfaces
 
             string? currentSearch = null;
             int searchRequest = 0;
-            void EditSearch() => OpenArtworkSearch(currentSearch ?? g.LookupName, query => _ = LoadResultsAsync(query), L10n.Get("LookUpDetails"));
+            bool foundName = false; // "Use original game" was chosen: the game goes by the name it was found under
+            void EditSearch() => OpenArtworkSearch(currentSearch ?? (foundName ? g.FoundName : g.LookupName), query =>
+            {
+                foundName = query == null;
+                _ = LoadResultsAsync(query);
+            }, L10n.Get("LookUpDetails"));
             searchButton.Click += (_, _) => EditSearch();
             p.ExtraInput = b =>
             {
@@ -129,7 +134,8 @@ namespace Scarlett.Surfaces
                 currentSearch = query;
                 p.Title = query ?? g.Name;
                 grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("LookingForGames"));
-                var results = await GameMetadataService.SearchAsync(query ?? g.LookupName);
+                var results = await GameMetadataService.SearchAsync(query ?? (foundName ? g.FoundName : g.LookupName));
+                if (results.Count == 0 && query == null && !foundName && g.LookupName != g.FoundName) results = await GameMetadataService.SearchAsync(g.FoundName);
                 if (request != searchRequest || !_host.IsPanelOpen(p)) return;
                 var items = new List<CoverItem>();
                 foreach (var result in results)
