@@ -1117,8 +1117,10 @@ namespace Scarlett
         {
             if (!DeviceButtonApplies(code))
             {
-                DebugLogger.Log($"[AllyButtons] button {code}: its map doesn't apply (Scarlett in control: {PowerService.ScarlettControl}, "
-                    + $"third-party app: {PowerService.ThirdPartyHasButtons}, device: {ControllerMap.DeviceFamily?.ToString() ?? "none"})");
+                // The Allys' chip sends codes of its own every few seconds, with no button behind them.
+                if (layer != null || !AllyButtonGestures.IsNoiseCode(code))
+                    DebugLogger.Log($"[AllyButtons] button {code}: its map doesn't apply (Scarlett in control: {PowerService.ScarlettControl}, "
+                        + $"third-party app: {PowerService.ThirdPartyHasButtons}, device: {ControllerMap.DeviceFamily?.ToString() ?? "none"})");
                 OnAllyButton(code);
                 return;
             }

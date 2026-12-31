@@ -104,6 +104,13 @@ namespace Scarlett.Services
             code is 0 or ArmouryCratePress or ArmouryCrateLongPress or ArmouryCrateLongPressEnd or LibraryPress or CommandCenterPress or PaddlesDefault
                 or X20ActionPress or X20ActionHold;
 
+        /// <summary>
+        /// Codes the ROG controllers send on their own, with no button behind them: Linux's hid-asus drops the same five, for
+        /// the Allys too, as sent in normal operation for no known reason. 236 (0xEC) comes every four seconds for minutes on
+        /// some Allys (players' logs, December 2026).
+        /// </summary>
+        internal static bool IsNoiseCode(byte code) => code is 0xEA or 0xEC or 0x02 or 0x8A or 0x9E;
+
         // When the last hold signal of each button arrived (raised or ignored as a repeat); null: no hold going on.
         private long? _libraryHoldAt, _commandCenterHoldAt;
 
