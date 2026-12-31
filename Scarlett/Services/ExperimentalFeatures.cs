@@ -127,11 +127,6 @@ namespace Scarlett.Services
         /// </summary>
         XboxStoreTool,
         /// <summary>
-        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
-        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
-        /// </summary>
-        StickLightsMatchScreen,
-        /// <summary>
         /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
         /// there; Settings → Sleep → Hibernate isn't part of it.
         /// </summary>
@@ -153,29 +148,6 @@ namespace Scarlett.Services
         /// The other Allys' buttons are on both channels.
         /// </summary>
         X20BackButtons,
-        /// <summary>
-        /// Settings → Updates and about → Windows updates (WindowsUpdateService): what Windows Update offers, installed when
-        /// chosen, and an optional restart, asked about on Home and in the power menu. Off, Windows isn't asked about its
-        /// updates or a restart, and the power menu is as before.
-        /// </summary>
-        WindowsUpdates,
-        /// <summary>
-        /// Steam games with Steam Cloud: the loading screen's line about the cloud saves, and the notice when their upload
-        /// failed after the game closed (Library.SteamCloudSaves). Off, Steam's cloud log isn't read.
-        /// </summary>
-        CloudSaveStatus,
-        /// <summary>
-        /// The loading screen's buttons: B goes Home and the game keeps starting (its tile says so, and X there cancels), Y
-        /// shows the launcher at any moment, going to another program counts as B, and a keyboard reaches the screen while it
-        /// covers another program (Surfaces.LaunchSurface). Off, B cancels and Y shows only a window that may need the player.
-        /// </summary>
-        LoadingScreenButtons,
-        /// <summary>
-        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, the time since Play,
-        /// and a bar for reported progress, the game's usual time or only that something goes on (LoadingBar). Off, the bar
-        /// shows a rough guess at each step.
-        /// </summary>
-        LoadingScreenLook,
         /// <summary>
         /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
         /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.

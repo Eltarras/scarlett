@@ -119,15 +119,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## 0.3.0 (2026-12-31)
 
-Everything Stable gets since 0.2.9: more games in the library, faster starts, and fixes for controllers, sleep and the
-loading screen. If you used the experimental builds 0.2.9.1 to 0.2.9.3, you know most of it.
+Everything Stable gets since 0.2.9: more games in the library, faster starts, a loading screen you can leave, and fixes for
+controllers and sleep. If you used the experimental builds 0.2.9.1 to 0.2.9.3, you know most of it.
 
-**Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: Quick
-launch, Preload game launchers and Home's refresh rate on a Legion Go 2, EA and Battle.net games on a ROG Xbox Ally X, a
-Switch Pro Controller of another make, and an earlier version of the ROG Ally fix for a cold start. Nobody has told us yet
-about VRR in a game, a fan curve of their own, a game streamed from an Xbox or its cloud, Ubisoft Connect, older Xbox games,
-Steam demos, Steam Family games, the controller after a start, a sleep or a hibernation, or the rest of what is new for the
-ROG Allys. If something is off, use **Settings → Updates and about → Troubleshooting → Report a problem**.
+**Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: VRR in
+a game, an Xbox stream, the controller after a sleep with a suspended game, Quick launch, Preload game launchers and Home's
+refresh rate on a Legion Go 2, EA and Battle.net games on a ROG Xbox Ally X, a Switch Pro Controller of another make, and an
+earlier version of the ROG Ally fix for a cold start. Nobody has told us yet about a fan curve of their own, a real Windows
+update and its restart, Ubisoft Connect, older Xbox games, Steam demos, Steam Family games, the controller right after Windows
+starts or after a hibernation, or the rest of what is new for the ROG Allys. If something is off, use **Settings → Updates and
+about → Troubleshooting → Report a problem**.
 
 **New on Stable**
 
@@ -143,20 +144,26 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
   **Stream** button on its page, and **Play on…** lists every place you can play it. Scarlett opens Xbox's own player full
   screen in a Microsoft Edge window apart from your browser; you sign in to Xbox there the first time, and cloud games need
   a Game Pass plan that has them. For your consoles, sign in to Xbox under **Settings → Accounts** too. Scarlett then wakes
-  the console and starts the game. **Settings → Library → Streaming** turns either off. Nobody has told us yet how a stream
-  runs on a handheld or with a real console. Requested by Psychological-Let330 on Reddit.
+  the console and starts the game. **Settings → Library → Streaming** turns either off. Tried on a Legion Go 2, not on
+  other handhelds yet. Requested by Psychological-Let330 on Reddit.
 - **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, **VRR** is at the top of the Refresh
   rate list in Quick access, the in-game menu, game presets and the Game Bar widget, and the screen follows the game's
   frames. It may already be marked there: many handhelds have it on. Nothing changes until you choose. **A fixed rate now
   turns VRR off, and it stays off, also without Scarlett, until you choose VRR again.** What a game preset changed is put
-  back when the game ends or Scarlett closes. Switching it worked in a test on a Legion Go 2, but it hasn't been tried in a
-  game. If a dark scene flickers, choose a fixed rate.
+  back when the game ends or Scarlett closes. Tried in a game on a Legion Go 2, not on other handhelds yet. If a dark scene
+  flickers, choose a fixed rate.
 - **ROG Ally: set your own fan curve.** Choose **Custom** as the fan mode under **Settings → Performance** and shape the
   curve in **Fan curve** below it, on models whose firmware has fan curves. Until you do, the fan mode stays as it is. The
   curve is for both fans and for every game set to Custom. From 60 °C there is a lowest speed that rises with the
   temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. The curve stays in
   use after you close Scarlett, like the other fan modes: choose **Automatic** first if you don't want that. Scarlett has to
   control performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
+- **ROG Allys: stick lights that match the screen.** Turn on **Settings → System → Lights → Match the screen in games**, and in
+  your library's games each stick takes the colours of its half of the picture, or both take one colour. They never get brighter
+  than you chose, and a limit you can't turn off keeps them from flashing with the picture. Outside games, below 20% battery and with Energy saver on, they show
+  the lights you chose. No picture is saved or sent. If the controller has trouble meanwhile, the setting turns itself off and
+  says so. Off by default, and not on the Legion Go line-up. Not tried on a ROG Ally yet. Suggested by Vincent K. Badguy and
+  King26 on Discord.
 - **Quick launch: more power while a game starts.** Turn it on under **Settings → Performance**, and a ROG Ally or Legion Go
   runs at its Turbo level until the game is up, for two minutes at most. The fan can get louder during that time.
 - **Preload game launchers: the first game doesn't wait for them.** Off until you turn it on under **Settings → Library**.
@@ -165,6 +172,14 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
   stayed for 11 minutes. A launcher that comes to the front by itself should now go behind Scarlett each time, and one that
   kept its window open isn't started ahead again until you have opened it yourself. That has run on a Windows test PC with a
   stand-in, not on a handheld yet.
+- **Windows updates in Scarlett.** **Settings → Updates and about → Windows updates** lists what Windows offers and installs
+  what you choose. Nothing installs by itself, during a game or on battery, and optional updates are never part of **Install
+  all**. Scarlett looks once a day and mentions a new update once; where updates are paused or managed by an organization, it
+  doesn't. No real update has been installed through it yet, only the screens have been tried with made-up ones.
+- **Home may ask you to restart for a Windows update.** This is new for everybody. It asks at most once a day, never during a
+  game or while one starts, and names the suspended games the restart would close. You can ignore it: **Later** is the first
+  choice, and Scarlett never restarts by itself. While an update waits, **Restart** and **Shut down** in the menu offer to
+  finish it, and **Shut down** can still leave it for later. Turning off **Update messages** turns the question off too.
 - **Scarlett speaks Russian.** **Settings → System → Language**. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
 
@@ -202,6 +217,15 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
 
 **Starting games**
 
+- **B on the loading screen goes Home now, and the game keeps starting.** To cancel the start, press **X** on the game's tile
+  there. **A** on it brings the loading screen back. Before, B cancelled. The game comes to the front when it is up, unless you
+  went to another program. **Y** now also shows the launcher when it hasn't asked for anything.
+- **The loading screen's bar no longer guesses.** It shows an update's real progress, and after three starts of a game it fills
+  over the time that game usually takes. Until then a line moves along it. The screen is cleaner, and says how long the start
+  has taken and what is usual. **☰** opens **Details**, with what the start went through. The times stay on this device. What
+  the screen costs in battery hasn't been measured on a handheld yet.
+- **The loading screen says whether a Steam game's cloud saves are up to date.** After you close a game, you only hear about it
+  if the saves didn't reach the cloud. Scarlett only reads this and never changes a save. Suggested by luxh on Reddit.
 - **Steam's license and other questions no longer wait unseen behind the loading screen.** Scarlett says what Steam asks and
   shows its window at a press. You answer in Steam itself. Reported by CowpokeMorgan on Reddit.
 - **Scarlett asks which version of a Steam game to play.** Some games come in more than one, such as Batman: Arkham Origins.
@@ -288,8 +312,9 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
 - **Report a problem sends everything you wrote.** It was cut off after 200 characters.
 - **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** 0 now means no animation.
 
-**Still on the Experimental channel only:** the new loading screen, Windows updates, save backups, Enhanced trackpad, stick
-lights that match the screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings → Updates and about → Update channel → Experimental**.
+**Still on the Experimental channel only:** save backups, Enhanced trackpad, answering some of Steam's questions on the
+loading screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings → Updates and about →
+Update channel → Experimental**.
 
 ## 0.2.9.3 (2026-12-31)
 

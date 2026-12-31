@@ -67,10 +67,10 @@ namespace Scarlett.Surfaces
         /// <param name="mouseControlsOffered">The hint offers Mouse controls for the game: X takes them, and then goes through the layouts.</param>
         /// <param name="press">Does what an action does, by its ID, once the model has moved its own state.</param>
         /// <param name="leaves">
-        /// B goes Home and the start goes on, and Y always shows the launcher (<see cref="ExperimentalFeature.LoadingScreenButtons"/>).
-        /// Otherwise B cancels, and Y shows only a window that may need the player.
+        /// B goes Home and the start goes on, and Y always shows the launcher.
+        /// Otherwise (a stream) B cancels, and Y shows only a window that may need the player.
         /// </param>
-        /// <param name="details">☰ opens and closes Details (<see cref="ExperimentalFeature.LoadingScreenLook"/>).</param>
+        /// <param name="details">☰ opens and closes Details.</param>
         public LaunchViewModel(Func<LaunchPromptInfo?> prompt, Func<bool> windowShown, Func<bool> windowOffered, Func<bool> mouseControlsOffered,
             Func<string, bool> press, Func<bool>? leaves = null, Func<bool>? details = null)
         {
