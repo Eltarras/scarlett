@@ -33,13 +33,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 Everything Stable gets since 0.2.9: more games in the library, faster starts, a loading screen you can leave, and fixes for
 controllers and sleep. If you used the experimental builds 0.2.9.1 to 0.2.9.3, you know most of it.
 
-**Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: VRR
-in a game, an Xbox stream, the controller after a sleep with a suspended game, Quick launch, Preload game launchers and Home's
+**Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: VRR in
+a game, an Xbox stream, the controller after a sleep with a suspended game, Quick launch, Preload game launchers and Home's
 refresh rate on a Legion Go 2, EA and Battle.net games on a ROG Xbox Ally X, a Switch Pro Controller of another make, and an
-earlier version of the ROG Ally fix for a cold start. Nobody has told us yet about a fan curve of their own, Ubisoft Connect,
-older Xbox games, Steam demos, Steam Family games, the controller right after Windows starts or after a hibernation, or the
-rest of what is new for the ROG Allys. If something is off, use **Settings → Updates and about → Troubleshooting → Report a
-problem**.
+earlier version of the ROG Ally fix for a cold start. Nobody has told us yet about a fan curve of their own, a real Windows
+update and its restart, Ubisoft Connect, older Xbox games, Steam demos, Steam Family games, the controller right after Windows
+starts or after a hibernation, or the rest of what is new for the ROG Allys. If something is off, use **Settings → Updates and
+about → Troubleshooting → Report a problem**.
 
 **New on Stable**
 
@@ -83,6 +83,14 @@ problem**.
   stayed for 11 minutes. A launcher that comes to the front by itself should now go behind Scarlett each time, and one that
   kept its window open isn't started ahead again until you have opened it yourself. That has run on a Windows test PC with a
   stand-in, not on a handheld yet.
+- **Windows updates in Scarlett.** **Settings → Updates and about → Windows updates** lists what Windows offers and installs
+  what you choose. Nothing installs by itself, during a game or on battery, and optional updates are never part of **Install
+  all**. Scarlett looks once a day and mentions a new update once; where updates are paused or managed by an organization, it
+  doesn't. No real update has been installed through it yet, only the screens have been tried with made-up ones.
+- **Home may ask you to restart for a Windows update.** This is new for everybody. It asks at most once a day, never during a
+  game or while one starts, and names the suspended games the restart would close. You can ignore it: **Later** is the first
+  choice, and Scarlett never restarts by itself. While an update waits, **Restart** and **Shut down** in the menu offer to
+  finish it, and **Shut down** can still leave it for later. Turning off **Update messages** turns the question off too.
 - **Scarlett speaks Russian.** **Settings → System → Language**. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
 
@@ -215,9 +223,9 @@ problem**.
 - **Report a problem sends everything you wrote.** It was cut off after 200 characters.
 - **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** 0 now means no animation.
 
-**Still on the Experimental channel only:** Windows updates, save backups, Enhanced trackpad, answering some of Steam's
-questions on the loading screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings →
-Updates and about → Update channel → Experimental**.
+**Still on the Experimental channel only:** save backups, Enhanced trackpad, answering some of Steam's questions on the
+loading screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings → Updates and about →
+Update channel → Experimental**.
 
 ## 0.2.9.3 (2026-12-31)
 

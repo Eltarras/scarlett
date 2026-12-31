@@ -78,11 +78,13 @@
       <li>Store icons come from the Steam, Xbox, Epic and GOG websites.</li>
     </ul>
 
-    <h3 id="drivers">Driver updates</h3>
+    <h3 id="drivers">Driver and Windows updates</h3>
     <ul>
       <li>On a supported ASUS ROG Ally or Lenovo Legion Go, Scarlett asks <strong>ASUS</strong> or <strong>Lenovo</strong> for the device's driver list about once a day, and when you open the Drivers page. The request carries your device's model code (ASUS) or machine type (Lenovo). No serial number is read or sent. Your BIOS version and installed drivers are compared on your device.</li>
       <li>The same check asks <strong>Windows Update</strong> for drivers. Windows does this exchange with Microsoft itself.</li>
       <li>A newer driver is downloaded when you choose to install it, or ahead of time while the device is on the charger, on a connection that isn't metered and with no game running. Installing always waits for you. Downloads come only from ASUS's or Lenovo's own download servers, and are used only if their fingerprint and signer match.</li>
+      <li><strong>Windows updates:</strong> Scarlett asks <strong>Windows Update</strong> which updates this PC is offered about once a day, and when you open the Windows updates page or choose to check. Where updates are paused or managed, it doesn't ask by itself. Windows does this exchange with Microsoft itself; Scarlett only gives its own name. Updates are downloaded and installed by Windows when you choose them.</li>
+      <li><strong>The restart check:</strong> Scarlett asks Windows, on your device, whether an update waits for a restart. It keeps when it last looked and asked you, and the names of updates it told you about or that wait for a restart, in its settings file. Nothing of this is sent anywhere.</li>
     </ul>
 
     <h3 id="themes">Themes and plugins</h3>
