@@ -40,6 +40,43 @@ namespace Scarlett.Services
         /// <param name="arrivalBeforeThaw">As in <see cref="Decide"/>.</param>
         internal static bool MissedReturn(bool alreadyBack, TimeSpan? arrivalBeforeThaw) => alreadyBack && !CameBackRunning(arrivalBeforeThaw);
 
+        /// <summary>
+        /// The game was resumed behind the lock screen, so its controller came back, or would have been reconnected, while
+        /// it had no focus: reconnect once it is in front. On a Go 2 (2026-12-30) both reconnects went out behind the lock
+        /// screen, Steam gave the controller to its desktop layout each time, and nothing was tried once the game was in front.
+        /// </summary>
+        /// <param name="takesReconnect">As in <see cref="QuickResumeRules.AfterResume"/>.</param>
+        /// <param name="locked">The lock screen was in front right before the controller step, or is after it.</param>
+        /// <param name="returnedInFront">As in <see cref="Decide"/>.</param>
+        internal static bool OwedInFront(QuickResumeRules.ControllerStep step, bool takesReconnect, bool locked, bool returnedInFront) =>
+            step is QuickResumeRules.ControllerStep.SwitchOn or QuickResumeRules.ControllerStep.Reconnect
+            && takesReconnect && locked && !returnedInFront;
+
+        /// <summary>How often the wait for a game behind the lock screen looks at what is in front.</summary>
+        internal static readonly TimeSpan FrontLook = TimeSpan.FromMilliseconds(500);
+
+        /// <summary>Looks in a row that must find the game in front: one alone can catch it in passing while Windows unlocks.</summary>
+        internal const int FrontLooks = 2;
+
+        internal enum Wait
+        {
+            On,
+            /// <summary>In front, and the device in use: reconnect.</summary>
+            Reconnect,
+            /// <summary>Suspended again: no controller change may be made for it now.</summary>
+            Frozen,
+            Gone,
+        }
+
+        /// <param name="asleep">Enhanced sleep's flow is running: it switches the controller itself.</param>
+        /// <param name="looksInFront">Looks in a row that found the game in front.</param>
+        internal static Wait WaitForFront(bool suspended, bool alive, bool asleep, int looksInFront)
+        {
+            if (suspended) return Wait.Frozen;
+            if (!alive) return Wait.Gone;
+            return !asleep && looksInFront >= FrontLooks ? Wait.Reconnect : Wait.On;
+        }
+
         internal enum Return
         {
             /// <summary>The controller came back with the game running in front: nothing to do.</summary>

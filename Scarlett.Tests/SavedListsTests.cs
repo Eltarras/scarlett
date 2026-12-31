@@ -31,7 +31,9 @@ namespace Scarlett.Tests
         public void EveryValueOfALibraryGameSurvives()
         {
             AssertSurvives(ScarlettJsonContext.Default.ListGame, new List<Game> { SavedValues.Changed<Game>(), SavedValues.Off<Game>() });
-            Assert.Empty(SavedValues.LeftOut(typeof(Game)));
+            // Kept elsewhere and given to the games again at every start and scan: the first in a file of its own (added.json,
+            // AddedDates), the second by the player's names in the settings (GameNames).
+            Assert.Equal(["Game.FirstAdded", "Game.Renamed"], SavedValues.LeftOut(typeof(Game)).Order());
         }
 
         [Fact]

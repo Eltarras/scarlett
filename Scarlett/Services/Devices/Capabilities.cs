@@ -235,7 +235,8 @@ namespace Scarlett.Services.Devices
         bool ReconnectsEveryGame => false;
         /// <summary>
         /// The controller is connected with its gamepad now, whatever <see cref="IsOff"/> says: a Legion's comes back from
-        /// a standby in Xbox mode by itself, so <see cref="TurnOn"/> then connects nothing. Takes a few milliseconds.
+        /// a standby in Xbox mode by itself, and so does the original ROG Ally's, so <see cref="TurnOn"/> then connects
+        /// nothing. Takes a few milliseconds.
         /// </summary>
         bool AlreadyBack => false;
         /// <summary>

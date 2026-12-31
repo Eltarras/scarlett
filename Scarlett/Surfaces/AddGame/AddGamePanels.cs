@@ -77,6 +77,9 @@ namespace Scarlett.Surfaces
                 // A Steam shortcut to a Steam game that's installed is already in the library as that game.
                 foreach (var g in LibraryService.Games.Concat(LibraryService.Apps).Where(g => g.Source == GameSource.Steam))
                     already.Add("steam://rungameid/" + g.SourceId);
+                // The same for a Store app that is in the library as an Xbox game.
+                foreach (var g in LibraryService.Games.Concat(LibraryService.Apps).Where(g => g.Source == GameSource.Xbox))
+                    already.Add(g.LaunchTarget);
                 var rows = new List<PadRow>(top) { PadRow.Section(L10n.Format("InstalledPrograms0", t.Result.Count)) };
                 foreach (var prog in t.Result)
                 {

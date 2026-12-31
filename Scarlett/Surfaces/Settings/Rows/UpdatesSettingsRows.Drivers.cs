@@ -1,6 +1,7 @@
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Drivers;
+using Scarlett.Services.WindowsUpdates;
 using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
@@ -413,7 +414,7 @@ namespace Scarlett.Surfaces
             DriverInstallBlock.OnBattery => L10n.Get("DriverBlockedOnBattery"),
             DriverInstallBlock.BatteryLow => L10n.Format("DriverBlockedBatteryLow0", DriverMatching.MinBatteryPercent),
             DriverInstallBlock.Downloading => L10n.Get("DriverBlockedDownloading"),
-            DriverInstallBlock.Busy => L10n.Get("DriverBlockedBusy"),
+            DriverInstallBlock.Busy => L10n.Get(WindowsUpdateService.Installing ? "WindowsUpdateBlockedBusy" : "DriverBlockedBusy"),
             _ => null,
         };
     }

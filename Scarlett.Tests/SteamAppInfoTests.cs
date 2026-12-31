@@ -44,7 +44,10 @@ namespace Scarlett.Tests
             /// <param name="launch">Its launch list, by the program each entry starts.</param>
             public CacheFile App(int id, string name, string? type, string? japanese = null, params string[] launch) => App(id, name, type, japanese, license: false, launch);
 
-            public CacheFile App(int id, string name, string? type, string? japanese, bool license, params string[] launch)
+            public CacheFile App(int id, string name, string? type, string? japanese, bool license, params string[] launch) => App(id, name, type, japanese, license, parent: null, launch);
+
+            /// <param name="cloud">It has the store's Steam Cloud mark; and when Steam hides its status, what it says for that.</param>
+            public CacheFile App(int id, string name, string? type, string? japanese, bool license, string? parent, string[] launch, bool cloud = false, int? hides = null)
             {
                 using var body = new MemoryStream();
                 using var w = new BinaryWriter(body);
@@ -54,6 +57,7 @@ namespace Scarlett.Tests
                 Entry(w, 0, "common");
                 Entry(w, 1, "name"); Text(w, name);
                 if (type != null) { Entry(w, 1, "type"); Text(w, type); }
+                if (parent != null) { Entry(w, 1, "parent"); Text(w, parent); }
                 if (japanese != null)
                 {
                     Entry(w, 0, "name_localized");
@@ -67,6 +71,10 @@ namespace Scarlett.Tests
                     Entry(w, 1, "id"); Text(w, id + "_eula_0");
                     w.Write(new byte[] { 8, 8 });
                 }
+                Entry(w, 0, "category");
+                Entry(w, 2, "category_2"); w.Write(1); // single-player
+                if (cloud) { Entry(w, 2, "category_23"); w.Write(1); }
+                w.Write((byte)8);
                 Entry(w, 7, "store_asset_mtime"); w.Write(1765900000L);
                 w.Write((byte)8);
                 if (launch.Length > 0)
@@ -82,6 +90,10 @@ namespace Scarlett.Tests
                     }
                     w.Write(new byte[] { 8, 8 });
                 }
+                Entry(w, 0, "ufs");
+                Entry(w, 2, "quota"); w.Write(1000000);
+                if (hides is int value) { Entry(w, 2, "hidecloudui"); w.Write(value); }
+                w.Write((byte)8);
                 w.Write(new byte[] { 8, 8 }); // the ends of appinfo and the whole
                 w.Flush();
                 _index.Add((id, (int)_apps.Length, (int)body.Length));
@@ -149,6 +161,37 @@ namespace Scarlett.Tests
             var apps = Read(new CacheFile(version).App(480, "Spacewar", "game", null, license: true).App(620, "Portal 2", "game").Bytes());
             Assert.True(apps["480"].HasLicense);
             Assert.False(apps["620"].HasLicense);
+        }
+
+        [Theory]
+        [InlineData(V28)]
+        [InlineData(V29)]
+        [InlineData(Split)]
+        public void ADemoAndAPlaytestKnowTheirFullGame(uint version)
+        {
+            CacheFile file = new(version);
+            foreach (var (id, name, type) in new[] { (2941730, "Bloodthief Demo", "Demo"), (3098230, "Mithrall Playtest", "Beta"), (3000010, "Bloodthief Soundtrack", "Music") })
+                file.App(id, name, type, null, license: false, parent: "2533600", launch: Array.Empty<string>());
+            var apps = Read(file.App(2533600, "Bloodthief", "Game").Bytes());
+
+            // None of them is a game of its own: the list of owned games leaves them out.
+            Assert.Equal((false, true, false, "2533600"), (apps["2941730"].IsGame, apps["2941730"].IsDemo, apps["2941730"].IsPlaytest, apps["2941730"].FullGame));
+            Assert.Equal((false, false, true, "2533600"), (apps["3098230"].IsGame, apps["3098230"].IsDemo, apps["3098230"].IsPlaytest, apps["3098230"].FullGame));
+            Assert.Equal((false, false, false, (string?)null), (apps["3000010"].IsGame, apps["3000010"].IsDemo, apps["3000010"].IsPlaytest, apps["3000010"].FullGame));
+            Assert.Equal((true, false, false, (string?)null), (apps["2533600"].IsGame, apps["2533600"].IsDemo, apps["2533600"].IsPlaytest, apps["2533600"].FullGame));
+        }
+
+        [Theory]
+        [InlineData(V29)]
+        [InlineData(Split)]
+        public void AGameHasCloudSavesByItsStorePageUnlessSteamHidesThem(uint version)
+        {
+            var apps = Read(new CacheFile(version)
+                .App(504230, "Celeste", "game", null, false, null, [], cloud: true)
+                .App(322170, "Geometry Dash", "game", null, false, null, [], cloud: true, hides: 1)
+                .App(480, "Spacewar", "game", null, false, null, [], cloud: true, hides: 0)
+                .App(620, "Only storage", "game").Bytes());
+            Assert.Equal((true, false, true, false), (apps["504230"].HasCloud, apps["322170"].HasCloud, apps["480"].HasCloud, apps["620"].HasCloud));
         }
 
         private Dictionary<string, SteamAppInfo.App> Read(byte[] file, params string[] wanted)

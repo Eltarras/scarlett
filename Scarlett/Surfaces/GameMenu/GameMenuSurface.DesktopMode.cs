@@ -47,10 +47,11 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Close Scarlett, after the menu's question: in desktop mode it closes for good (<paramref name="desktopMode"/>),
-        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it.
+        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it. With games in Quick
+        /// Resume the question says what becomes of them (<see cref="DesktopQuestions.Close"/>).
         /// </summary>
         private void MenuAskCloseScarlett(bool desktopMode) =>
-            AskInMenu(L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlettDescription"), L10n.Get("CloseScarlett"), () =>
+            AskInMenu(L10n.Get("CloseScarlettQuestion"), string.Join(" ", DesktopQuestions.Close(QuickResume.HasSuspendedGames).Select(L10n.Get)), L10n.Get("CloseScarlett"), () =>
             {
                 if (_menuHome) HideGameMenu();
                 else ResumeFromMenu(unpause: false);

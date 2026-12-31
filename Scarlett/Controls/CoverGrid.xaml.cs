@@ -76,6 +76,11 @@ namespace Scarlett.Controls
         /// <summary>A captioned tile: the short mark at the right of its caption ("Installed"); empty for none.</summary>
         public string Mark { get; init; } = "";
         public Visibility BylineVisibility => Byline.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>A captioned tile: how many lines its name may take; two only without a <see cref="Byline"/>, whose room it takes.</summary>
+        public int TitleLines { get; init; } = 1;
+        public TextWrapping TitleWrapping => TitleLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        /// <summary>A glow in its art's colour behind it. A captioned tile whose picture is only a drawing goes without.</summary>
+        internal bool Glows { get; init; } = true;
         /// <summary>A captioned tile's caption, under its art.</summary>
         public double CaptionHeight => Metrics.CoverGrid.CaptionHeight;
         /// <summary>Room at the caption's sides, as wide as a card's insets.</summary>
@@ -100,7 +105,9 @@ namespace Scarlett.Controls
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
         /// <summary>A name shown for want of a cover stays above the store icons in the corner, which covered its end.</summary>
         public Thickness TitleMargin => new(10, 10, 10, StoreVisibility0 == Visibility.Visible ? 38 : 10);
-        public Visibility TitleVisibility => Shaped && _art != null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility TitleVisibility => (Shaped || TitleWithoutArtOnly) && _art != null ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>The name goes once the art is in: for art shown whole, or see-through (a logo), which doesn't cover it.</summary>
+        internal bool TitleWithoutArtOnly { get; init; }
         private string _badge = "";
         public string Badge
         {
@@ -113,6 +120,21 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(BadgeVisibility)));
             }
         }
+        private bool _marked;
+        /// <summary>The badge in the accent colour: the one tile among the others that is in use.</summary>
+        public bool Marked
+        {
+            get => _marked;
+            set
+            {
+                if (_marked == value) return;
+                _marked = value;
+                PropertyChanged?.Invoke(this, new(nameof(BadgeSurface)));
+                PropertyChanged?.Invoke(this, new(nameof(BadgeInk)));
+            }
+        }
+        public Brush BadgeSurface => _marked ? Palette.SharedPaint(Palette.Accent) : Palette.SharedPaintAlpha(Palette.Shade, 217);
+        public Brush BadgeInk => Palette.SharedPaint(_marked ? Palette.TextOnAccent : Palette.Text);
         private bool _hasUpdate;
         /// <summary>A cover's mark for a game with an update.</summary>
         public bool HasUpdate
@@ -162,9 +184,8 @@ namespace Scarlett.Controls
                 PropertyChanged?.Invoke(this, new(nameof(Art)));
                 if (shown == (value != null)) return;
                 if (Shape == CoverTileShape.Icon) PropertyChanged?.Invoke(this, new(nameof(IconMarkVisibility)));
-                if (!Shaped) return;
-                PropertyChanged?.Invoke(this, new(nameof(Surface)));
-                PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+                if (Shaped || TitleWithoutArtOnly) PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+                if (Shaped) PropertyChanged?.Invoke(this, new(nameof(Surface)));
             }
         }
 
@@ -773,7 +794,7 @@ namespace Scarlett.Controls
         // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none. A captioned tile's
         // glow takes its art's colour and lies behind the whole card, caption included.
         private static string? GlowArt(CoverItem item) =>
-            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
+            item.Glows && item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
 
         // Games that aren't installed keep their glow at rest.
         private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;

@@ -393,9 +393,9 @@
             <Grid x:Name="GpArtLayer">
                 <Grid x:Name="GpArtHost" VerticalAlignment="Top">
                     <Image x:Name="GpArt" Stretch="UniformToFill" VerticalAlignment="Top"/>
-                    <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
+                    <Rectangle x:Name="GpArtFade" Fill="{x:Bind s:BannerFit.Fade()}"/>
                 </Grid>
-                <Rectangle>
+                <Rectangle x:Name="GpSideShade">
                     <Rectangle.Fill>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                             <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 240)}" Offset="0"/>
@@ -489,15 +489,22 @@
             <!-- Launching: the page becomes the loading screen. Its stage, bar, prompt and hint go where Scarlett Default's
                  layouts/launch.json puts them, drawn into GpLaunch (Layout/LaunchLayout.cs). -->
             <Grid x:Name="GpLaunch" Visibility="Collapsed">
-                <TextBlock x:Name="GpStageText" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
+                <StackPanel x:Name="GpStageBlock" Spacing="4">
+                    <TextBlock x:Name="GpStageText" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
+                    <TextBlock x:Name="GpTimeText" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextStrong)}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>
+                    <TextBlock x:Name="GpCloudText" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>
+                </StackPanel>
                 <ProgressBar x:Name="GpStageBar" Height="6" Minimum="0" Maximum="1" Foreground="{x:Bind t:Palette.Paint(t:Palette.OverlayLight)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 51)}"/>
                 <Border x:Name="GpPromptCard" Visibility="Collapsed" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Surface, 242)}" CornerRadius="{x:Bind t:Shape.CornerXL}" Padding="22,18"
                         BorderBrush="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 51)}" BorderThickness="1">
                     <StackPanel Spacing="10">
                         <TextBlock x:Name="GpPromptOwner" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}"/>
                         <TextBlock x:Name="GpPromptTitle" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}" TextWrapping="WrapWholeWords"/>
-                        <TextBlock x:Name="GpPromptText" FontSize="{x:Bind t:TypeRamp.BodyLarge}" TextWrapping="WrapWholeWords" MaxLines="8" TextTrimming="CharacterEllipsis"/>
-                        <StackPanel x:Name="GpPromptButtons" Orientation="Horizontal" Spacing="10" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="GpPromptText" FontSize="{x:Bind t:TypeRamp.BodyLarge}" TextWrapping="WrapWholeWords" MaxLines="6" TextTrimming="CharacterEllipsis"/>
+                        <!-- Below each other; more than fit scroll with the cursor. The room around them is for its ring. -->
+                        <ScrollViewer x:Name="GpPromptScroll" Margin="-4,2,-4,-4" MaxHeight="268" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                            <StackPanel x:Name="GpPromptButtons" Spacing="8" Margin="4"/>
+                        </ScrollViewer>
                     </StackPanel>
                 </Border>
                 <TextBlock x:Name="GpHint" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>

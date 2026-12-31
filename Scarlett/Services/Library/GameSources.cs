@@ -146,11 +146,12 @@ namespace Scarlett.Services.Library
             return Directory.EnumerateFiles(dir, name, SearchOption.AllDirectories).FirstOrDefault();
         }
 
-        // ── Xbox / Microsoft Store (GDK games) ─────────────────────────────
+        // ── Xbox / Microsoft Store ─────────────────────────────────────────
 
         private static IEnumerable<Game> ScanXbox()
         {
             var pm = new Windows.Management.Deployment.PackageManager();
+            var unknown = new List<string>();
             foreach (var pkg in pm.FindPackagesForUser(string.Empty))
             {
                 string? path;
@@ -161,45 +162,12 @@ namespace Scarlett.Services.Library
                 }
                 catch { continue; }
                 var cfgPath = path == null ? null : Path.Combine(path, "MicrosoftGame.config");
-                if (cfgPath == null || !File.Exists(cfgPath)) continue;
+                if (cfgPath == null) continue;
 
                 Game? game = null;
                 try
                 {
-                    var visuals = XDocument.Load(cfgPath).Root?.Element("ShellVisuals");
-                    // The config's name can be a resource reference ("ms-resource:…"); Windows resolves the package's.
-                    var configName = visuals?.Attribute("DefaultDisplayName")?.Value;
-                    if (string.IsNullOrWhiteSpace(configName) || configName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
-                        configName = pkg.DisplayName;
-                    var name = Clean(configName ?? "");
-                    if (name.Length == 0 || name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = pkg.Id.Name;
-                    if (XboxPackageNames.IsAddOn(name, pkg.Id.Name)) continue;
-
-                    var entry = pkg.GetAppListEntries().FirstOrDefault();
-                    if (entry == null) continue;
-
-                    string? Asset(string attr)
-                    {
-                        var rel = visuals?.Attribute(attr)?.Value;
-                        if (string.IsNullOrEmpty(rel)) return null;
-                        var full = Path.Combine(path!, rel);
-                        return File.Exists(full) ? full : null;
-                    }
-
-                    game = new Game
-                    {
-                        Key = "xbox:" + pkg.Id.FamilyName,
-                        Source = GameSource.Xbox,
-                        SourceId = pkg.Id.FamilyName,
-                        Name = name,
-                        InstallDir = path,
-                        LaunchKind = LaunchKind.Aumid,
-                        LaunchTarget = entry.AppUserModelId,
-                        StoreId = XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value?.Trim(),
-                        Added = ToUnix(pkg.InstalledDate.UtcDateTime),
-                        LocalHero = Asset("SplashScreenImage"),
-                        LocalLandscape = Asset("SplashScreenImage"),
-                    };
+                    game = File.Exists(cfgPath) ? XboxGame(pkg, path!, cfgPath) : OlderStoreGame(pkg, path!, unknown);
                 }
                 catch (Exception ex)
                 {
@@ -207,6 +175,70 @@ namespace Scarlett.Services.Library
                 }
                 if (game != null) yield return game;
             }
+            StoreApps.Ask(unknown);
+        }
+
+        /// <summary>A game made for today's Xbox app (GDK), which describes itself in its MicrosoftGame.config; null for an add-on.</summary>
+        private static Game? XboxGame(Windows.ApplicationModel.Package pkg, string path, string cfgPath)
+        {
+            var visuals = XDocument.Load(cfgPath).Root?.Element("ShellVisuals");
+            // The config's name can be a resource reference ("ms-resource:…"); Windows resolves the package's.
+            var configName = visuals?.Attribute("DefaultDisplayName")?.Value;
+            if (string.IsNullOrWhiteSpace(configName) || configName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                configName = pkg.DisplayName;
+
+            string? Asset(string attr)
+            {
+                var rel = visuals?.Attribute(attr)?.Value;
+                if (string.IsNullOrEmpty(rel)) return null;
+                var full = Path.Combine(path, rel);
+                return File.Exists(full) ? full : null;
+            }
+
+            var game = PackagedGame(pkg, path, configName, XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value?.Trim());
+            if (game == null) return null;
+            game.LocalHero = Asset("SplashScreenImage");
+            game.LocalLandscape = Asset("SplashScreenImage");
+            return game;
+        }
+
+        /// <summary>
+        /// An older game from the Microsoft Store (UWP), which looks like any other app: a game when the Store's catalogue
+        /// says so (<see cref="StoreApps"/>). One it hasn't been asked about yet goes to <paramref name="unknown"/>.
+        /// </summary>
+        private static Game? OlderStoreGame(Windows.ApplicationModel.Package pkg, string path, List<string> unknown)
+        {
+            string family = pkg.Id.FamilyName;
+            if (!StoreAppKinds.MayBeGame(family, pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.Store, pkg.IsOptional)) return null;
+            if (StoreApps.Known(family) is not { } answer)
+            {
+                unknown.Add(family);
+                return null;
+            }
+            if (!answer.Game || PackagedGame(pkg, path, pkg.DisplayName, answer.ProductId) is not { } game) return null;
+            game.OlderStoreGame = true;
+            return game;
+        }
+
+        private static Game? PackagedGame(Windows.ApplicationModel.Package pkg, string path, string? shownName, string? storeId)
+        {
+            var name = Clean(shownName ?? "");
+            if (name.Length == 0 || name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = pkg.Id.Name;
+            if (XboxPackageNames.IsAddOn(name, pkg.Id.Name)) return null;
+            var entry = pkg.GetAppListEntries().FirstOrDefault();
+            if (entry == null) return null;
+            return new Game
+            {
+                Key = "xbox:" + pkg.Id.FamilyName,
+                Source = GameSource.Xbox,
+                SourceId = pkg.Id.FamilyName,
+                Name = name,
+                InstallDir = path,
+                LaunchKind = LaunchKind.Aumid,
+                LaunchTarget = entry.AppUserModelId,
+                StoreId = storeId,
+                Added = ToUnix(pkg.InstalledDate.UtcDateTime),
+            };
         }
 
         // ── Epic Games ──────────────────────────────────────────────────────

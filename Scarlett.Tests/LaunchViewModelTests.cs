@@ -12,7 +12,7 @@ namespace Scarlett.Tests
         private sealed class Harness
         {
             public LaunchPromptInfo? Prompt;
-            public bool WindowShown, WindowOffered, MouseControlsOffered;
+            public bool WindowShown, WindowOffered, MouseControlsOffered, Leaves, Details;
             public readonly List<string> Pressed = new();
             public readonly LaunchViewModel Model;
 
@@ -22,7 +22,7 @@ namespace Scarlett.Tests
                 {
                     Pressed.Add(id);
                     return true;
-                });
+                }, () => Leaves, () => Details);
             }
 
             /// <summary>A prompt comes up, as the view relays it.</summary>
@@ -45,10 +45,28 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "launch.progress", "launch.prompt", "launch.prompt.button", "launch.stage", "launch.window" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
-                new[] { "launch.cancel", "launch.mouse-controls", "launch.prompt.answer", "launch.prompt.next", "launch.prompt.previous", "launch.window.back",
+                new[] { "launch.cancel", "launch.details", "launch.home", "launch.launcher.show", "launch.mouse-controls", "launch.prompt.answer", "launch.prompt.next", "launch.prompt.previous", "launch.window.back",
                     "launch.window.show" },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(new[] { "offered", "shown" }, new[] { LaunchViewModel.WindowOffered, LaunchViewModel.WindowShown });
+        }
+
+        /// <summary>An option was picked, and the launcher hasn't shown yet that it got it: B and Y go on working, nothing else does.</summary>
+        [Fact]
+        public void NothingCanBePickedWhileAnAnswerIsOnItsWay()
+        {
+            var h = new Harness { WindowOffered = true, Leaves = true };
+            h.Relay(Dialog("Play anyway", "Cancel") with { Start = 1 });
+            Assert.Equal(1, h.Model.PromptIndex);
+            Assert.Equal(LaunchViewModel.Answer, h.Model.ActionFor(PadButton.A));
+            h.Relay(h.Prompt! with { OnItsWay = 0 });
+            foreach (var press in new[] { PadButton.A, PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right }) Assert.Null(h.Model.ActionFor(press));
+            foreach (var action in new[] { LaunchViewModel.Answer, LaunchViewModel.NextButton, LaunchViewModel.PreviousButton }) Assert.False(h.Model.Run(action));
+            h.Model.Pick(0);
+            Assert.Equal(1, h.Model.PromptIndex);
+            Assert.Empty(h.Pressed);
+            Assert.Equal(LaunchViewModel.ShowWindow, h.Model.ActionFor(PadButton.Y));
+            Assert.Equal(LaunchViewModel.GoHome, h.Model.ActionFor(PadButton.B));
         }
 
         [Fact]
@@ -63,6 +81,20 @@ namespace Scarlett.Tests
             // A launcher's window above the loading screen has the controller.
             h.WindowShown = true;
             Assert.Null(h.Model.ActionFor(PadButton.X));
+        }
+
+        [Fact]
+        public void MenuOpensDetailsOnlyWhereTheLookHasIt()
+        {
+            var h = new Harness();
+            Assert.Null(h.Model.ActionFor(PadButton.Menu)); // Stable: as before
+            Assert.False(h.Model.Run(LaunchViewModel.Details));
+            h.Details = true;
+            Assert.True(h.Model.Press(PadButton.Menu));
+            Assert.Equal(new[] { LaunchViewModel.Details }, h.Pressed);
+            // A launcher's window above the loading screen has the controller.
+            h.WindowShown = true;
+            Assert.Null(h.Model.ActionFor(PadButton.Menu));
         }
 
         [Fact]
@@ -100,6 +132,41 @@ namespace Scarlett.Tests
 
             Assert.True(h.Model.Press(PadButton.B));
             Assert.Equal(new[] { LaunchViewModel.Cancel }, h.Pressed);
+        }
+
+        [Fact]
+        public void OnStableTheNewActionsDoNothing()
+        {
+            var h = new Harness();
+            Assert.False(h.Model.Run(LaunchViewModel.GoHome));
+            Assert.False(h.Model.Run(LaunchViewModel.ShowLauncher));
+            h.WindowOffered = true;
+            Assert.Equal((LaunchViewModel.ShowWindow, LaunchViewModel.Cancel), (h.Model.ActionFor(PadButton.Y), h.Model.ActionFor(PadButton.B)));
+            Assert.Empty(h.Pressed);
+        }
+
+        [Fact]
+        public void WithTheNewButtonsBGoesHomeAndYShowsTheLauncherAtAnyMoment()
+        {
+            var h = new Harness { Leaves = true };
+            Assert.True(h.Model.Press(PadButton.B));
+            Assert.True(h.Model.Press(PadButton.Y));
+            Assert.Equal(new[] { LaunchViewModel.GoHome, LaunchViewModel.ShowLauncher }, h.Pressed);
+            // A window that may need the player is the one Y shows; Y in it comes back, and B there is the launcher's.
+            h.WindowOffered = true;
+            Assert.Equal(LaunchViewModel.ShowWindow, h.Model.ActionFor(PadButton.Y));
+            h.WindowShown = true;
+            Assert.Equal(LaunchViewModel.BackToLoading, h.Model.ActionFor(PadButton.Y));
+            Assert.Null(h.Model.ActionFor(PadButton.B));
+        }
+
+        [Fact]
+        public void BGoesHomeFromAQuestionTooAndAIsOnlyForItsOptions()
+        {
+            var h = new Harness { Leaves = true };
+            Assert.Null(h.Model.ActionFor(PadButton.A));
+            h.Relay(Dialog("Yes", "No"));
+            Assert.Equal((LaunchViewModel.GoHome, LaunchViewModel.Answer), (h.Model.ActionFor(PadButton.B), h.Model.ActionFor(PadButton.A)));
         }
 
         [Fact]
@@ -256,6 +323,62 @@ namespace Scarlett.Tests
                 h.WindowShown = true;
                 h.Model.Tell(before);
             }));
+        }
+
+        [Fact]
+        public void TheOptionsBelowEachOtherArePickedWithUpAndDown()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Yes", "No"));
+            Assert.Null(h.Model.ActionFor(PadButton.Up));
+            Assert.True(h.Model.Press(PadButton.Down));
+            Assert.Equal(1, h.Model.PromptIndex);
+            Assert.Null(h.Model.ActionFor(PadButton.Down));
+            Assert.True(h.Model.Press(PadButton.Up));
+            Assert.Equal(0, h.Model.PromptIndex);
+        }
+
+        [Fact]
+        public void AQuestionWhereEveryOptionLosesSomethingStartsOnNone()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Local Save", "Cloud Save") with { Start = -1 });
+            Assert.Equal(-1, h.Model.PromptIndex);
+            Assert.Null(h.Model.FocusId);
+            // A press of A, meant for something else, answers nothing.
+            Assert.Null(h.Model.ActionFor(PadButton.A));
+            Assert.False(h.Model.Run(LaunchViewModel.Answer));
+            Assert.Null(h.Model.ActionFor(PadButton.Up));
+            Assert.True(h.Model.Press(PadButton.Down));
+            Assert.Equal(0, h.Model.PromptIndex);
+            Assert.Equal(LaunchViewModel.Answer, h.Model.ActionFor(PadButton.A));
+        }
+
+        [Fact]
+        public void AQuestionStartsOnTheOptionItNames()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Play anyway", "Cancel") with { Start = 1 });
+            Assert.Equal(1, h.Model.PromptIndex);
+        }
+
+        [Fact]
+        public void ATapPicksTheOptionTapped()
+        {
+            var h = new Harness();
+            h.Relay(Dialog("Yes", "No"));
+            h.Model.Pick(1);
+            Assert.Equal(1, h.Model.PromptIndex);
+            h.Model.Pick(2);
+            Assert.Equal(1, h.Model.PromptIndex);
+        }
+
+        [Fact]
+        public void TheTickBoxIsTheLastOptionAndOnlyWhereThereIsOne()
+        {
+            var versions = Dialog("Cogsprout", "Safe Mode", "Always start the one I pick") with { Ticked = false };
+            Assert.Equal(new[] { false, false, true }, new[] { versions.IsTick(0), versions.IsTick(1), versions.IsTick(2) });
+            Assert.False(Dialog("Yes", "No").IsTick(1));
         }
 
         [Fact]

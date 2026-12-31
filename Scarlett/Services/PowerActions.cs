@@ -264,8 +264,56 @@ namespace Scarlett.Services
 
         public static void ShutDown() => Shutdown("/s /hybrid /t 0");
 
+        /// <summary>
+        /// Restarts or shuts down so that Windows installs the updates that wait for it. A shut-down is a full one: the usual
+        /// one (<see cref="ShutDown"/>) keeps Windows' core for a fast start, which leaves updates waiting. Nothing is forced:
+        /// a program that doesn't close can still hold it up, as with <see cref="Restart"/>. False when Windows refused because
+        /// others are signed in to this PC.
+        /// </summary>
+        internal static bool FinishUpdates(bool restart)
+        {
+#if DEBUG
+            if (Pretended(restart ? "restart with the updates" : "shut down with the updates")) return true;
+#endif
+            // SHUTDOWN_RESTART or SHUTDOWN_POWEROFF, with SHUTDOWN_INSTALL_UPDATES; a planned operating system update.
+            uint flags = (restart ? 0x4u : 0x8u) | 0x40u;
+            uint error = 0;
+            try
+            {
+                EnableShutdownPrivilege();
+                error = InitiateShutdown(null, null, 0, flags, 0x80020011);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] finishing updates: {ex.Message}");
+                error = uint.MaxValue;
+            }
+            DebugLogger.Log($"[Power] {(restart ? "restart" : "shut down")} with updates: {(error == 0 ? "on its way" : $"error {error}")}");
+            const uint alreadyGoing = 1115, othersSignedIn = 1191;
+            if (error is 0 or alreadyGoing) return true;
+            if (error == othersSignedIn) return false;
+            Shutdown(restart ? "/r /t 0" : "/s /t 0");
+            return true;
+        }
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint InitiateShutdown(string? machine, string? message, uint gracePeriod, uint flags, uint reason);
+
+#if DEBUG
+        /// <summary>While Windows' updates are only pretended (WindowsUpdateService.Pretend.cs) nothing here may restart the PC it is looked at on.</summary>
+        private static bool Pretended(string what)
+        {
+            if (!WindowsUpdates.WindowsUpdateService.Pretending) return false;
+            DebugLogger.Log($"[Dev] would {what}");
+            return true;
+        }
+#endif
+
         private static void Shutdown(string args)
         {
+#if DEBUG
+            if (Pretended($"run shutdown {args}")) return;
+#endif
             DebugLogger.Log($"[Power] shutdown {args}");
             Process.Start(new ProcessStartInfo("shutdown.exe", args) { CreateNoWindow = true, UseShellExecute = false });
         }

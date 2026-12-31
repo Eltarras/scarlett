@@ -5,7 +5,8 @@ using System.Linq;
 namespace Scarlett.Services
 {
     /// <summary>A launcher's own window while a game starts: its program, when it was first seen, and how long it must be up before it may be offered.</summary>
-    internal readonly record struct LauncherWindow(IntPtr Hwnd, uint Pid, DateTime Seen, TimeSpan Wait);
+    /// <param name="Progress">It only says that the launcher is at work (<see cref="LauncherQuestion.IsProgress"/>): nothing to do in it.</param>
+    internal readonly record struct LauncherWindow(IntPtr Hwnd, uint Pid, DateTime Seen, TimeSpan Wait, bool Progress = false);
 
     /// <summary>Which of the launchers' windows the loading screen offers to show (Y).</summary>
     internal static class LauncherWindows
@@ -17,14 +18,15 @@ namespace Scarlett.Services
         /// The window to offer, null for none yet. A program is offered once a window of its has been up long enough; what
         /// is shown is the newest window of those programs: a question one asks in a window of its own (Steam's "Play
         /// anyway" when it can't sync) opens after the main windows, and Y must not show a main window over it.
-        /// Of windows first seen together, those already open when the launch began, the topmost is taken.
+        /// Of windows first seen together, those already open when the launch began, the topmost is taken. A progress window
+        /// ("Launching...") is never offered.
         /// </summary>
         /// <param name="windows">In Windows' order, the topmost first.</param>
         public static IntPtr? ToOffer(IReadOnlyList<LauncherWindow> windows, DateTime now)
         {
-            var programs = windows.Where(w => now - w.Seen > w.Wait).Select(w => w.Pid).ToHashSet();
+            var programs = windows.Where(w => !w.Progress && now - w.Seen > w.Wait).Select(w => w.Pid).ToHashSet();
             if (programs.Count == 0) return null;
-            return windows.Where(w => programs.Contains(w.Pid) && now - w.Seen > Settled)
+            return windows.Where(w => !w.Progress && programs.Contains(w.Pid) && now - w.Seen > Settled)
                 .OrderByDescending(w => w.Seen).First().Hwnd;
         }
     }
@@ -100,7 +102,9 @@ namespace Scarlett.Services
         Switcher,
         /// <summary>A launcher's window, or the window the loading screen offers.</summary>
         Launcher,
-        /// <summary>Anything else: Scarlett, the game, another program.</summary>
+        /// <summary>A program that has nothing to do with the start.</summary>
+        Program,
+        /// <summary>Anything else: Scarlett, the game, what Windows shows for a moment.</summary>
         Other,
     }
 
@@ -120,11 +124,15 @@ namespace Scarlett.Services
 
         private bool _fromSwitcher;
 
+        /// <summary>At the last look the player had just gone to a program that has nothing to do with the start, from a switcher.</summary>
+        public bool WentElsewhere { get; private set; }
+
         public static bool IsSwitcher(string windowClass) => Switchers.Contains(windowClass, StringComparer.Ordinal);
 
         /// <summary>One look, at every poll. True when the player has just gone to the launcher from a switcher.</summary>
         public bool Went(LaunchFront front)
         {
+            WentElsewhere = _fromSwitcher && front == LaunchFront.Program;
             if (front == LaunchFront.Nothing) return false;
             bool went = _fromSwitcher && front == LaunchFront.Launcher;
             _fromSwitcher = front == LaunchFront.Switcher;

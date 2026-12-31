@@ -84,7 +84,9 @@ namespace Scarlett.Services.Power
         private static ControlAppState LegionSpaceState()
         {
             bool running = LegionSpace.Running;
-            return new(ControlSoftware.LegionSpace, "Legion Space", running || LegionSpace.Installed, running, Scripted: true, Maker: true);
+            bool installed = LegionSpace.Installed;
+            return new(ControlSoftware.LegionSpace, "Legion Space", running || installed, running, Scripted: true, Maker: true,
+                Off: installed && LegionSpace.ServiceOff());
         }
 
         // ── G-Helper ────────────────────────────────────────────────────

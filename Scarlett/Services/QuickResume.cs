@@ -57,6 +57,8 @@ namespace Scarlett.Services
         private static (IntPtr Window, long At) _lastBuiltInArrival;
         // When the built-in controller last arrived, whatever was in front (Stopwatch timestamp; 0: never). UI thread.
         private static long _lastBuiltInReturn;
+        // Resumed behind the lock screen, by key: the controller is reconnected once they are in front (ReconnectInFront). UI thread.
+        private static readonly Dictionary<string, SuspendedGame> _reconnectInFront = new();
 
         private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _watch;
 
@@ -157,25 +159,41 @@ namespace Scarlett.Services
         /// app is the game brought to the front and the controller reconnected once more. Without Steam's log, or for a
         /// game without Steam (<paramref name="steamApp"/> null), once.
         /// <paramref name="afterFirst"/> runs after the first reconnect (the game is uncovered and unpaused).
+        /// Behind the lock screen a reconnect does nothing for the game (Steam gives the controller to its own desktop
+        /// layout) and takes the controller away from whoever unlocks with it, so a controller that is there is left alone:
+        /// <see cref="ReconnectInFront"/> does it later. With <paramref name="mayRaise"/> false the game is never brought to
+        /// the front for a second try: the player has left it.
+        /// True when it was put off because of the lock screen, so the game is still owed a reconnect.
         /// </summary>
-        private static async Task ReconnectController(SuspendedGame entry, string? steamApp, IntPtr hwnd, SteamInputLog? log, Func<Task> afterFirst)
+        private static async Task<bool> ReconnectController(SuspendedGame entry, string? steamApp, IntPtr hwnd, SteamInputLog? log, Func<Task> afterFirst, bool mayRaise = true)
         {
+            if (BehindLockScreen(hwnd) && await Task.Run(ControllerThere))
+            {
+                DebugLogger.Log($"[QuickResume] the lock screen is in front, not {entry.Name}: no controller reconnect yet");
+                return true;
+            }
             if (log == null && steamApp != null) DebugLogger.Log($"[QuickResume] Steam's controller log not found: reconnecting the controller for {entry.Name} once, unchecked");
             for (int attempt = 1; ; attempt++)
             {
                 if (attempt > 1)
                 {
-                    if (!AnyAlive(entry)) { DebugLogger.Log($"[QuickResume] {entry.Name} ended; no more controller reconnects for it"); return; }
+                    if (!AnyAlive(entry)) { DebugLogger.Log($"[QuickResume] {entry.Name} ended; no more controller reconnects for it"); return false; }
                     if (hwnd != IntPtr.Zero && !GameSession.IsForeground(hwnd))
                     {
+                        bool locked = BehindLockScreen(hwnd);
+                        if (locked || !mayRaise)
+                        {
+                            DebugLogger.Log($"[QuickResume] {(locked ? $"the lock screen is in front, not {entry.Name}" : $"{entry.Name} isn't in front any more")}: no second reconnect now");
+                            return locked;
+                        }
                         LaunchMonitor.BringToFront(hwnd);
                         await Task.Delay(400);
                     }
                 }
                 bool reconnected = await ReconnectOnce(entry);
                 if (attempt == 1) await afterFirst();
-                if (!reconnected) { NudgeDevices(entry); return; }
-                if (log == null || steamApp == null) return;
+                if (!reconnected) { NudgeDevices(entry); return false; }
+                if (log == null || steamApp == null) return false;
 
                 var waited = Stopwatch.StartNew();
                 var result = await log.WaitForActivationAsync(steamApp, SteamQuiet, SteamSettleLimit);
@@ -183,24 +201,83 @@ namespace Scarlett.Services
                 {
                     case SteamActivation.Outcome.Took:
                         DebugLogger.Log($"[QuickResume] Steam Input took the controller for {entry.Name} {waited.ElapsedMilliseconds} ms after reconnect {attempt}");
-                        return;
+                        return false;
                     case SteamActivation.Outcome.OtherApp:
                         DebugLogger.Log($"[QuickResume] Steam Input took the controller for app {result.App}, not {entry.Name} ({steamApp}), after reconnect {attempt}");
                         break;
                     case SteamActivation.Outcome.Settled:
                         DebugLogger.Log($"[QuickResume] the controller settled in Steam {waited.ElapsedMilliseconds} ms after reconnect {attempt}, with no activation for {entry.Name} ({steamApp}) yet; not reconnecting again");
-                        return;
+                        return false;
                     default:
                         DebugLogger.Log($"[QuickResume] no activation for {entry.Name} ({steamApp}) in Steam's log {SteamSettleLimit.TotalSeconds:0} s after reconnect {attempt}; not reconnecting again");
-                        return;
+                        return false;
                 }
                 if (!QuickResumeRules.ReconnectAgain(result.Outcome, attempt))
                 {
                     DebugLogger.Log($"[QuickResume] gave up reconnecting the controller for {entry.Name} after {attempt} tries");
-                    return;
+                    return false;
                 }
             }
         }
+
+        /// <summary>
+        /// The game was resumed behind the lock screen (a wake with sign-in on): the controller came back, or would have been
+        /// reconnected, while the game had no focus, which Steam Input needs. Wait until the player has unlocked and the
+        /// game is in front, however long that takes, then reconnect once. UI thread.
+        /// </summary>
+        private static async Task ReconnectInFront(SuspendedGame entry, string? steamApp, IntPtr hwnd)
+        {
+            _reconnectInFront[entry.Key] = entry;
+            DebugLogger.Log($"[QuickResume] {entry.Name} was resumed behind the lock screen: the controller is reconnected once it is in front");
+            try
+            {
+                for (int looks = 0; ;)
+                {
+                    await Task.Delay(ControllerReturnRules.FrontLook);
+                    // Resumed again since, which looks after the controller itself.
+                    if (!_reconnectInFront.TryGetValue(entry.Key, out var latest) || !ReferenceEquals(latest, entry)) return;
+                    looks = GameInFront() ? looks + 1 : 0;
+                    switch (ControllerReturnRules.WaitForFront(IsSuspended(entry.Key), AnyAlive(entry), Sleep.SleepCoordinator.Active, looks))
+                    {
+                        case ControllerReturnRules.Wait.On:
+                            continue;
+                        case ControllerReturnRules.Wait.Frozen:
+                            _missedDevices[entry.Key] = true; // still owed, at its next resume
+                            DebugLogger.Log($"[QuickResume] {entry.Name} was suspended again before it was in front: the controller reconnect waits for its next resume");
+                            return;
+                        case ControllerReturnRules.Wait.Gone:
+                            DebugLogger.Log($"[QuickResume] {entry.Name} ended before it was in front: no controller reconnect");
+                            return;
+                    }
+                    DebugLogger.Log($"[QuickResume] {entry.Name} is in front after the lock screen: reconnecting the controller");
+                    if (!await ReconnectController(entry, steamApp, hwnd, steamApp != null ? SteamInputLog.Open() : null, () => Task.CompletedTask, mayRaise: false)) return;
+                    looks = 0; // locked again before it could be done
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[QuickResume] reconnecting the controller for {entry.Name} after the lock screen failed: {ex.Message}"); }
+            finally { if (_reconnectInFront.TryGetValue(entry.Key, out var last) && ReferenceEquals(last, entry)) _reconnectInFront.Remove(entry.Key); }
+
+            // Any window of the game: it may have made a new one since.
+            bool GameInFront()
+            {
+                var front = LaunchMonitor.Foreground;
+                if (front == IntPtr.Zero) return false;
+                if (front == hwnd) return true;
+                GetWindowThreadProcessId(front, out uint pid);
+                return pid != 0 && entry.Pids.Contains((int)pid);
+            }
+        }
+
+        /// <summary>The lock screen or Windows' secure desktop is in front, or nothing is, as between the two.</summary>
+        private static bool BehindLockScreen(IntPtr hwnd)
+        {
+            var front = LaunchMonitor.Foreground;
+            return front == IntPtr.Zero || (front != hwnd && MenuFront.Unavailable(front, out _));
+        }
+
+        /// <summary>The built-in gamepad is connected now, so the lock screen has it. Takes a few milliseconds.</summary>
+        private static bool ControllerThere() =>
+            Handheld.Current.ControllerPower is { } power && (power.AlreadyBack || power.WindowsGamepad?.GamepadPresent() == true);
 
         /// <summary>
         /// Reconnect the built-in controller once: restart only the gamepad (<see cref="GamepadRestart"/>), when that is
@@ -310,6 +387,8 @@ namespace Scarlett.Services
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
         internal static bool HasSuspendedGames => Snapshot().Any(GameAlive);
         internal static int SuspendedCount => Snapshot().Count(GameAlive);
+        /// <summary>The suspended games that are still there: what a restart ends.</summary>
+        internal static IReadOnlyList<SuspendedGame> AliveGames() => Snapshot().Where(GameAlive).ToList();
 
         public static bool IsSuspended(string key)
         {
@@ -430,7 +509,7 @@ namespace Scarlett.Services
             uint windowPid = 0;
             if (top != IntPtr.Zero)
             {
-                GetWindowThreadProcessId(top, out windowPid);
+                windowPid = (uint)DesktopControlsService.WindowProcessId(top);
                 if ((GetWindowLong(top, -20 /*GWL_EXSTYLE*/) & 0x8 /*WS_EX_TOPMOST*/) != 0)
                 {
                     SetWindowPos(top, (IntPtr)(-2) /*HWND_NOTOPMOST*/, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x4000 /*NOSIZE|NOMOVE|NOACTIVATE|ASYNCWINDOWPOS*/);
@@ -507,10 +586,8 @@ namespace Scarlett.Services
             var held = HeldPids(exceptKey: g.Key);
             var mine = pids.Where(pid => !held.Contains(pid)).Select(pid => (Pid: pid, Start: StartTicks(pid))).Where(p => p.Start != 0).ToArray();
             if (mine.Length == 0) return null;
-            uint window = 0;
-            var top = GameSession.MainWindow(mine.Select(p => p.Pid).ToHashSet());
-            if (top != IntPtr.Zero) GetWindowThreadProcessId(top, out window);
-            var owner = Array.Find(mine, p => p.Pid == (int)window);
+            int window = DesktopControlsService.WindowProcessId(GameSession.MainWindow(mine.Select(p => p.Pid).ToHashSet()));
+            var owner = Array.Find(mine, p => p.Pid == window);
             return new SleepTarget(g, inFront, mine.Select(p => p.Pid).ToArray(), mine.Select(p => p.Start).ToArray(),
                 mine.Select(p => PowerService.DescribeProcess(p.Pid).Path).ToArray(), owner.Pid, owner.Start);
         }
@@ -683,11 +760,19 @@ namespace Scarlett.Services
         /// asked to quit, so they save) until the reserve is met. Waits for each to end, so the next game doesn't start
         /// while the old one is still reading its memory back and saving. Called before launching a game. UI thread.
         /// </summary>
-        public static async Task MakeRoomAsync()
+        /// <returns>The games that were closed for it.</returns>
+        public static async Task<IReadOnlyList<string>> MakeRoomAsync()
         {
+            var closed = new List<string>();
             GamesChanged(); // one is about to start
             Prune();
-            await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), CloseSuspendedAsync, DebugLogger.Log);
+            await QuickResumeRules.MakeRoomAsync(Snapshot(), () => Task.Run(FreeCommit), async entry =>
+            {
+                bool gone = await CloseSuspendedAsync(entry);
+                if (gone) closed.Add(entry.Name);
+                return gone;
+            }, DebugLogger.Log);
+            return closed;
         }
 
         /// <summary>
@@ -695,7 +780,7 @@ namespace Scarlett.Services
         /// when it didn't end in time (still saving, or asking "Are you sure?"): it is then frozen again and goes back to
         /// Quick Resume, so it never keeps running unseen behind the next game.
         /// </summary>
-        private static async Task<bool> CloseSuspendedAsync(SuspendedGame entry)
+        internal static async Task<bool> CloseSuspendedAsync(SuspendedGame entry)
         {
             if (!Remove(entry)) return true;
             var sw = Stopwatch.StartNew();
@@ -772,6 +857,7 @@ namespace Scarlett.Services
             }
             var sw = Stopwatch.StartNew();
             FrozenGameTrace.Stopped(entry, "resumed");
+            _reconnectInFront.Remove(entry.Key); // this resume looks after the controller
             bool missedDevices = _missedDevices.Remove(entry.Key, out bool reconnect);
             // Marked before unfreezing: whatever Steam logs from here on, the game is running for.
             var steamLog = reconnect ? SteamInputLog.Open() : null;
@@ -844,10 +930,12 @@ namespace Scarlett.Services
                 }
                 var step = QuickResumeRules.AfterResume(switchedOff: controllerOff, missed: missedDevices, reconnect: reconnect,
                     takesReconnect: steamApp != null || everyGame, stillThere: () => hwnd != IntPtr.Zero || AnyAlive(entry));
+                bool locked = false, putOff = false;
                 if (step == QuickResumeRules.ControllerStep.SwitchOn)
                 {
                     // The game took the controller going away while it ran, before sleep; now it gets it back, running.
                     await Settle("switching the controller on");
+                    locked = BehindLockScreen(hwnd);
                     var on = Stopwatch.StartNew();
                     bool alreadyBack = false;
                     await Task.Run(() =>
@@ -862,7 +950,7 @@ namespace Scarlett.Services
                     if (ControllerReturnRules.MissedReturn(alreadyBack, beforeThaw))
                     {
                         DebugLogger.Log($"[QuickResume] the controller had come back by itself {(beforeThaw is { } ms ? $"{ms.TotalMilliseconds:0} ms before {entry.Name} was unfrozen" : $"unseen while {entry.Name} was frozen")}: reconnecting");
-                        await ReconnectController(entry, steamApp, hwnd, steamLog, Release);
+                        putOff = await ReconnectController(entry, steamApp, hwnd, steamLog, Release);
                     }
                 }
                 else if (step == QuickResumeRules.ControllerStep.Reconnect)
@@ -871,6 +959,7 @@ namespace Scarlett.Services
                     // Unity games (Silksong, Haste) crashed inside Windows.Gaming.Input when the reset came about half a
                     // second after unfreezing, on top of the reconnect queued from the sleep.
                     if (!SawArrival()) await Settle("reconnecting the controller");
+                    locked = BehindLockScreen(hwnd);
                     // The controller may have come back on its own meanwhile, with the game running: then no reset. After a
                     // short standby it does, about a second after wake, and the reset only made it connect two more times.
                     bool inFront = SawArrival();
@@ -890,14 +979,17 @@ namespace Scarlett.Services
                             break;
                         case ControllerReturnRules.Return.SteamLate:
                             DebugLogger.Log($"[QuickResume] Steam's log shows the controller found after {entry.Name} was unfrozen, but it came back {arrivalBeforeThaw.GetValueOrDefault().TotalMilliseconds:0} ms before that: reconnecting");
-                            await ReconnectController(entry, steamApp, hwnd, steamLog, Release);
+                            putOff = await ReconnectController(entry, steamApp, hwnd, steamLog, Release);
                             break;
                         default:
-                            await ReconnectController(entry, steamApp, hwnd, steamLog, Release);
+                            putOff = await ReconnectController(entry, steamApp, hwnd, steamLog, Release);
                             break;
                     }
                 }
                 else if (step == QuickResumeRules.ControllerStep.TellWindows) NudgeDevices(entry);
+                if (putOff || ControllerReturnRules.OwedInFront(step, takesReconnect: steamApp != null || everyGame,
+                        locked: locked || BehindLockScreen(hwnd), returnedInFront: SawArrival()))
+                    _ = ReconnectInFront(entry, steamApp, hwnd);
 
                 TimeSpan? ArrivalBeforeThaw() => _lastBuiltInReturn != 0 ? Stopwatch.GetElapsedTime(_lastBuiltInReturn, thawAt) : null;
                 bool SawArrival() => hwnd != IntPtr.Zero && _lastBuiltInArrival.Window == hwnd && _lastBuiltInArrival.At >= focusAttempt;

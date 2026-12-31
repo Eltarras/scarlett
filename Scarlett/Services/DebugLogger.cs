@@ -73,6 +73,25 @@ namespace Scarlett.Services
             if (message.StartsWith("[CRASH", StringComparison.Ordinal)) Flush();
         }
 
+        /// <summary>
+        /// Logs a line and gets it, with everything before it, onto the drive before returning: for the few lines that must
+        /// survive the device stopping dead (a hibernate that hangs). Not for the UI thread.
+        /// </summary>
+        internal static void LogToDisk(string message)
+        {
+            Log(message);
+            Flush();
+            lock (Gate)
+            {
+                try
+                {
+                    using var file = new FileStream(LogFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                    file.Flush(flushToDisk: true);
+                }
+                catch { /* logging must never break the app */ }
+            }
+        }
+
         /// <summary>Writes everything logged so far before returning.</summary>
         internal static void Flush() => Drain();
 

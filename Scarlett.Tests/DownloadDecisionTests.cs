@@ -11,12 +11,22 @@ namespace Scarlett.Tests
         // It has started the game: what it logged on the way doesn't matter.
         [InlineData(0, "[cli] WARNING: Login failed once, trying again", null)]
         [InlineData(1, "[cli] INFO: Logging in...\n[cli] INFO: Checking for updates...\n[cli] ERROR: Game is out of date, please update or launch with update check skipping!", LegendaryRefusal.OutOfDate)]
-        [InlineData(1, "[cli] INFO: Logging in...\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignIn)]
-        [InlineData(1, "Traceback (most recent call last):\n  File \"legendary\\core.py\", line 218, in _login\nValueError: No saved credentials", LegendaryRefusal.SignIn)]
+        [InlineData(1, "[cli] INFO: Logging in...\n[Core] ERROR: HTTP request for login failed: ConnectionError(), please try again later.\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignIn)]
+        [InlineData(1, "[Core] ERROR: Stored credentials are no longer valid! Please login again.\n[cli] ERROR: Login failed, cannot continue!", LegendaryRefusal.SignedOut)]
+        [InlineData(1, "Traceback (most recent call last):\n  File \"legendary\\core.py\", line 218, in _login\nValueError: No saved credentials", LegendaryRefusal.SignedOut)]
         [InlineData(1, "[cli] ERROR: Game Salt is not currently installed!", LegendaryRefusal.Other)]
         [InlineData(1, null, LegendaryRefusal.Other)]
         internal void WhyAGameDidntStart(int code, string? output, LegendaryRefusal? expected) =>
             Assert.Equal(expected, LegendaryLaunchCheck.Read(code, output));
+
+        [Theory]
+        [InlineData("Traceback (most recent call last):\n  File \"subprocess.py\", line 1456, in _execute_child\nOSError: [WinError 740] The requested operation requires elevation", true)]
+        [InlineData("OSError: [WinError 740] Der angeforderte Vorgang erfordert erhöhte Rechte", true)]
+        [InlineData("FileNotFoundError: [WinError 2] The system cannot find the file specified", false)]
+        [InlineData("[cli] INFO: 740 MB", false)]
+        [InlineData(null, false)]
+        public void AGameThatNeedsAdministratorRightsIsKnownByWindowsError(string? output, bool expected) =>
+            Assert.Equal(expected, LegendaryLaunchCheck.NeedsAdministrator(output));
     }
 
     public sealed class LegendaryInstallCheckTests

@@ -25,9 +25,9 @@ namespace Scarlett.Surfaces
         internal static bool OwnedDue(long? sinceReadMs, bool signedIn, bool playing) =>
             signedIn && !playing && !(sinceReadMs < OwnedAgainAfterMs);
 
-        /// <summary>The same games by the same names: nothing in the Library needs laying out again.</summary>
+        /// <summary>The same games by the same names, owned or shared as before: nothing in the Library needs laying out again.</summary>
         internal static bool SameGames(IReadOnlyList<StoreItem>? before, IReadOnlyList<StoreItem> now) =>
-            before != null && before.Select(i => (i.Id, i.Title)).SequenceEqual(now.Select(i => (i.Id, i.Title)));
+            before != null && before.Select(i => (i.Id, i.Title, i.FamilyShared)).SequenceEqual(now.Select(i => (i.Id, i.Title, i.FamilyShared)));
 
         public static Task ManualAsync(Func<Task> scanInstalled, Func<bool, Task> loadOwned) =>
             Task.WhenAll(scanInstalled(), loadOwned(true));

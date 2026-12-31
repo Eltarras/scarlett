@@ -40,6 +40,11 @@ namespace Scarlett.Models
         /// known until it has run.
         /// </summary>
         public List<string> OnGames { get; set; } = new();
+        /// <summary>
+        /// Apps (the same form) that take the controller themselves, in which it presses their keys instead
+        /// (Services.AppKeys, Experimental): chosen by the player, never by Scarlett. Counts whatever the switches above say.
+        /// </summary>
+        public List<string> KeysIn { get; set; } = new();
         /// <summary>The layout card was shown once, the first time desktop controls switched on.</summary>
         public bool IntroShown { get; set; }
         /// <summary>
@@ -57,7 +62,7 @@ namespace Scarlett.Models
         {
             Enabled = Enabled, SwitchAutomatically = SwitchAutomatically, PointerSpeed = PointerSpeed, ScrollSpeed = ScrollSpeed, LeftStick = LeftStick, RightStick = RightStick,
             Map = Copy(Map), OffApps = new List<string>(OffApps ?? new()), OnApps = new List<string>(OnApps ?? new()),
-            OnGames = new List<string>(OnGames ?? new()), IntroShown = IntroShown,
+            OnGames = new List<string>(OnGames ?? new()), KeysIn = new List<string>(KeysIn ?? new()), IntroShown = IntroShown,
             AimAssistStrength = AimAssistStrength, AimAssist = AimAssist, AimAssistOutline = AimAssistOutline,
         };
 
