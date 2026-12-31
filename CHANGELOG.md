@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **PS Remote Play keeps running while Scarlett is open.** If you add Sony's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the console. **When Scarlett is open** in its **≡ Options** still changes that, and a choice
+  you made there stays. Not tried with the real app or a console yet.
 - **"Cancel start" no longer covers the game's logo.** While a game starts and you are on Home, the label with X is now
   beside the game's tile, above the next one, instead of on its picture. It goes by every Home style, language and text size;
   only where there is no room beside the tile, as with very large text next to portrait covers, it stays in the tile's
