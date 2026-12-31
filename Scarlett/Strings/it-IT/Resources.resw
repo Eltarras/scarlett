@@ -4660,6 +4660,22 @@ Menu · M    View · V</value>
     <value>I tasti del controller e Quick access smettono di funzionare finché Scarlett non viene riaperto.</value>
   
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment></data>  
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>Armoury Crate resta disattivato se non lo riattivi.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Chiudi e riattiva Armoury Crate</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>Lo hai riattivato quando hai chiuso Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>Scarlett non lo chiederà più all’avvio.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
 <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
   
@@ -8292,6 +8308,86 @@ Menu · M    View · V</value>
   <data name="MouseFunctionLayout0" xml:space="preserve">
     <value>{0} (layout)</value>
     <comment>ControllerPages.GameControls.cs</comment>
+  </data>
+  <data name="MouseSpotLeft" xml:space="preserve">
+    <value>Clic sinistro in un punto</value>
+    <comment>DesktopMapNames.cs — a button clicks one saved place in the game with the left mouse button</comment>
+  </data>
+  <data name="MouseSpotRight" xml:space="preserve">
+    <value>Clic destro in un punto</value>
+    <comment>DesktopMapNames.cs — the same with the right mouse button</comment>
+  </data>
+  <data name="MouseSpotDetail" xml:space="preserve">
+    <value>Nel gioco, punta il punto e premi il pulsante una volta per salvarlo. Per cambiarlo in seguito, tieni premuto Menu nel gioco e scegli Imposta un punto di clic.</value>
+    <comment>ControllerPages.Desktop.cs — how to set the spot; "the button" is the controller button being set</comment>
+  </data>
+  <data name="MouseSpotNotSet0" xml:space="preserve">
+    <value>{0} (non impostato)</value>
+    <comment>DesktopMapNames.cs — {0} is "Left click on a spot"; no spot has been set yet</comment>
+  </data>
+  <data name="MouseSpotSaved0" xml:space="preserve">
+    <value>Salvato. {0} ora fa clic qui</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button</comment>
+  </data>
+  <data name="MouseSpotOutside" xml:space="preserve">
+    <value>Prima sposta il puntatore sul gioco</value>
+    <comment>DesktopControlsService.cs — a message over the game: the pointer was outside its window</comment>
+  </data>
+  <data name="MouseSpotIsClick0" xml:space="preserve">
+    <value>{0} è il tuo clic del mouse. Premi un altro pulsante</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is the controller button that is the left mouse click, which can't get a spot this way</comment>
+  </data>
+  <data name="MouseSpotSet" xml:space="preserve">
+    <value>Imposta un punto di clic</value>
+    <comment>DesktopControlsService.cs — a choice on the layout card over a game: pick a place and the button that clicks it</comment>
+  </data>
+  <data name="MouseSpotPoint" xml:space="preserve">
+    <value>Punta il punto, poi premi il pulsante da usare</value>
+    <comment>DesktopControlsService.cs — a message over the game after "Set a click spot"</comment>
+  </data>
+  <data name="MouseSpotCancelled" xml:space="preserve">
+    <value>Annullato. Nessun punto impostato</value>
+    <comment>DesktopControlsService.cs — a message over the game: setting a click spot was cancelled</comment>
+  </data>
+  <data name="MouseSpotPointRemove" xml:space="preserve">
+    <value>Premi un pulsante per rimuovere il suo punto</value>
+    <comment>DesktopControlsService.cs — a message over the game after View was pressed while setting a click spot</comment>
+  </data>
+  <data name="MouseSpotNone0" xml:space="preserve">
+    <value>{0} non ha alcun punto. Premi un altro pulsante</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button that clicks no spot, pressed to remove one</comment>
+  </data>
+  <data name="MouseSpotNoneYet" xml:space="preserve">
+    <value>Ancora nessun punto da rimuovere. Puntane uno e premi un pulsante</value>
+    <comment>DesktopControlsService.cs — a message over the game: View was pressed to remove a click spot, and the game has none</comment>
+  </data>
+  <data name="MouseSpotRemoved01" xml:space="preserve">
+    <value>Rimosso. {0} torna a: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it does now, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotViewUndo" xml:space="preserve">
+    <value>Ripristina</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: takes back the click spot just set or removed. Short</comment>
+  </data>
+  <data name="MouseSpotViewRemove" xml:space="preserve">
+    <value>Rimuovi un punto</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: removes a click spot instead of setting one. Short</comment>
+  </data>
+  <data name="MouseSpotUndone01" xml:space="preserve">
+    <value>Modifica annullata. {0} torna a: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game after View took a change back; {0} is a controller button, {1} what it does again, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotSavedWas01" xml:space="preserve">
+    <value>Salvato. {0} ora fa clic qui (prima: {1})</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it did before, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotRemove" xml:space="preserve">
+    <value>Rimuovi questo punto</value>
+    <comment>ControllerPages.Desktop.cs — under a button's click on a spot: take the spot away</comment>
+  </data>
+  <data name="MouseSpotRemoveDetail0" xml:space="preserve">
+    <value>Il pulsante torna alla funzione del layout: {0}</value>
+    <comment>ControllerPages.Desktop.cs — {0} is what the button does in the game's layout, such as "Space"</comment>
   </data>
   <data name="MouseWheelUp" xml:space="preserve">
     <value>Rotellina su</value>
@@ -12926,6 +13022,14 @@ Menu · M    View · V</value>
   <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
     <value>Non è su questo dispositivo, ma puoi giocarci in streaming</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>Su {0}</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>Installato su {0}, non su questo dispositivo</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
   </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>Lo streaming Xbox si apre in Microsoft Edge, ma Edge non è installato. Installalo e riprova.</value>

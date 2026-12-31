@@ -60,7 +60,15 @@ namespace Scarlett.Surfaces
         {
             var hidden = LibraryCatalog.NotListedAsOwned(LibraryService.Hidden, LibraryService.Apps);
             var visible = LibraryService.Games.Where(g => !LibraryService.IsHidden(g));
-            return LibraryCatalog.Build(visible, hidden, SettingsStore.Data.ShowSteamFamilyGames ? _owned : LibraryCatalog.WithoutFamily(_owned));
+            return LibraryCatalog.Build(visible, hidden, SettingsStore.Data.ShowSteamFamilyGames ? _owned : LibraryCatalog.WithoutFamily(_owned),
+                Services.Streaming.XboxConsoleShelf.Current.Games);
+        }
+
+        /// <summary>The player's Xbox has other games, or they come and go with its settings: the titles are grouped again.</summary>
+        public void ConsolesChanged()
+        {
+            _entries = null;
+            OwnedChanged?.Invoke();
         }
 
         // ── Owned games ─────────────────────────────────────────────────

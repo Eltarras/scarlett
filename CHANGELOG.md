@@ -5,6 +5,29 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
+  on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
+  are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
+  here stays one tile that plays here. They stay listed while the console is off. **All games** also ends with an **Xbox remote
+  play** tile that wakes your console and opens it at its Home; with several consoles it asks which. Both follow **Settings →
+  Library → Streaming → Xbox remote play**, and an account without a console shows neither. Not tried with a real Xbox yet.
+  Reported by Pezalski on Discord.
+- **Experimental: a button can click a fixed spot in a game.** In a game's **Mouse controls**, a button can now be **Left
+  click on a spot** or **Right click on a spot**, for small on-screen buttons such as Skip, Auto or Log in a visual novel.
+  Set it without leaving the game: hold **Menu**, choose **Set a click spot**, point at the spot and press the button for it.
+  Meanwhile the spots already set show over the game with their buttons. Doing it again moves a spot; **View** removes one, as
+  does **Remove this spot** in the game's **Buttons**, and right after either **View** takes it back. Or choose it in the
+  menu, then press the button once in the game with the pointer on the spot. From then on the button clicks there and the
+  pointer goes back to where it was. The spot goes by the game's window, so it stays right at another resolution, and the
+  button does nothing while the game isn't in front. An earlier version was tried on a ROG Ally X in a visual novel.
+  Contributed by [ofirlik](https://github.com/ofirlik).
+- **Turn Armoury Crate back on as you close Scarlett.** While Scarlett controls performance, Armoury Crate is switched off, and
+  it stayed off after Scarlett was closed without a word about it. Now **Close Scarlett?** says so and has a second choice,
+  **Close and turn Armoury Crate back on** (one admin prompt). If you decline the prompt, Scarlett stays open and nothing
+  changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
+  earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
+  [ofirlik](https://github.com/ofirlik).
+
 ## 0.3.0 (2026-12-31)
 
 Everything Stable gets since 0.2.9: more games in the library, faster starts, and fixes for controllers, sleep and the

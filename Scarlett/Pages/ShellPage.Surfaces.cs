@@ -420,6 +420,8 @@ namespace Scarlett.Pages
 
         void IShellHost.Stream(StreamRoute route, StreamTitle title) => _launch.Stream(route, title);
 
+        void IShellHost.StreamWithoutPage(StreamRoute route, StreamTitle title) => _gamePage.OpenLoadingOnly(title.Name, () => _launch.Stream(route, title));
+
         void IShellHost.StartGame(Game game)
         {
             _gamePage.OpenGame(game);
@@ -489,6 +491,16 @@ namespace Scarlett.Pages
         void IShellHost.CloseScarlett()
         {
             if (!ThemePreview.Holds(PreviewGate.LeaveScarlett)) Services.DesktopMode.Quit();
+        }
+
+        void IShellHost.GiveBackAndClose(Action close) => _controlSwitchFlow.GiveBackAndClose(close);
+
+        void IShellHost.AskCloseScarlett()
+        {
+            IShellHost host = this;
+            var app = ControlSwitchFlow.BackOnClose;
+            Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion") + "\n\n" + ControlSwitchFlow.CloseText(app), L10n.Get("CloseScarlett"), host.ExitToDesktop,
+                other: app is { } back ? (ControlSwitchFlow.CloseAndTurnOnText(back), () => host.GiveBackAndClose(host.ExitToDesktop)) : null);
         }
 
         /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>

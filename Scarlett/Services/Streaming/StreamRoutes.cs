@@ -11,7 +11,8 @@ namespace Scarlett.Services.Streaming
     /// Every streaming route Scarlett knows of (Experimental: ExperimentalFeature.Streaming). The game page asks
     /// <see cref="For"/> when it shows a title and again whenever <see cref="Changed"/> says something new was found; the
     /// route a title was last streamed with is kept (<see cref="Remember"/>) so its one press picks it first. Nothing is read
-    /// before a game's page or the Streaming settings are opened (<see cref="RefreshSoon"/>).
+    /// before a game's page or the Streaming settings are opened (<see cref="RefreshSoon"/>), or the Library for the consoles
+    /// (<see cref="XboxConsoleShelf"/>).
     /// </summary>
     internal static class StreamRoutes
     {
@@ -62,6 +63,13 @@ namespace Scarlett.Services.Streaming
                 Interlocked.Exchange(ref _looking, 0);
                 if (read.Contains(true)) Changed?.Invoke();
             });
+        }
+
+        /// <summary>The consoles alone, for the Library (<see cref="XboxConsoleShelf.LookSoon"/>). Off the UI thread.</summary>
+        public static async Task ReadConsolesAsync()
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            if (await LookAsync("consoles", Consoles.RefreshAsync, cts.Token)) Changed?.Invoke();
         }
 
         private static async Task<bool> LookAsync(string what, Func<CancellationToken, Task<bool>> look, CancellationToken ct)

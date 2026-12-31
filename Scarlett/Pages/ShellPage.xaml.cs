@@ -410,6 +410,7 @@ namespace Scarlett.Pages
             if (first)
             {
                 _ = _libraryFeed.LoadOwnedAsync();
+                Services.Streaming.XboxConsoleShelf.LoadSoon();
                 // Pictures of this device for Controller settings, downloaded once in the background.
                 DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
                 CommandCenterBridge.Start(DispatcherQueue);
@@ -563,6 +564,7 @@ namespace Scarlett.Pages
             _ = _controlSwitchFlow.CheckArmouryCrateAsync();
             _ = _controlSwitchFlow.CheckGHelperControllerModeAsync();
             _ = _controlSwitchFlow.CheckUnfinishedSwitchAsync();
+            _ = _controlSwitchFlow.CheckGivenBackAsync();
             _ = TellFailedHibernateAsync();
             // The first time: the start marker's ten seconds, the theme toast, safe mode's page (ShellPage.Recovery.cs).
             OnShellStarted();

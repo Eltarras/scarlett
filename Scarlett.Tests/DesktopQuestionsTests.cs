@@ -26,5 +26,13 @@ namespace Scarlett.Tests
             Assert.Equal(["CloseScarlettDescription"], DesktopQuestions.Close(suspendedGames: false));
             Assert.Equal(["CloseScarlettDescription", "CloseScarlettSuspendedGames"], DesktopQuestions.Close(suspendedGames: true));
         }
+
+        [Fact]
+        public void ClosingSaysBothWhenGamesAreSuspendedAndArmouryCrateStaysOff()
+        {
+            Assert.Equal(["CloseScarlettDescription", "ArmouryCrateStaysOffWhenClosed"], DesktopQuestions.Close(suspendedGames: false, appStaysOff: true));
+            Assert.Equal(["CloseScarlettDescription", "CloseScarlettSuspendedGames", "ArmouryCrateStaysOffWhenClosed"],
+                DesktopQuestions.Close(suspendedGames: true, appStaysOff: true));
+        }
     }
 }

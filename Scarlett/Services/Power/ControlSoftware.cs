@@ -170,6 +170,18 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// The app to offer to turn back on as Scarlett closes: the one the device goes back to
+        /// (<paramref name="target"/>), while Scarlett has the device and that app is off. Null when there is nothing to
+        /// offer: another app has the device, it runs anyway, it was removed, or Scarlett can't start it.
+        /// </summary>
+        public static ControlAppState? BackOnClose(bool scarlettControl, bool supported, IReadOnlyList<ControlAppState> apps, string target)
+        {
+            if (!scarlettControl || !supported) return null;
+            foreach (var app in apps) if (app.Id == target) return app is { Installed: true, Scripted: true, Running: false } ? app : null;
+            return null;
+        }
+
+        /// <summary>
         /// The apps first-run setup's Device control page offers beside Scarlett: the ones Settings lists
         /// (<see cref="Choices"/>), then <paramref name="owner"/> (<see cref="Owner"/>) when it runs but isn't one of
         /// them (Handheld Companion), so the app that has the device can always be kept.
