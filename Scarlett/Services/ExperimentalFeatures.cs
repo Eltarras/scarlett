@@ -156,6 +156,12 @@ namespace Scarlett.Services
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>
         ControllerAsAppKeys,
+        /// <summary>
+        /// Library → All games ends with a tile for Ubisoft Connect, the EA app and Battle.net that opens the launcher
+        /// (Library.LauncherGames.WithTile), and Settings → Accounts says they need no sign-in. Off, neither is there. Their
+        /// installed games are listed on both channels.
+        /// </summary>
+        LauncherTiles,
     }
 
     internal static partial class ExperimentalFeatures
