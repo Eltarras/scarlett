@@ -130,7 +130,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The group and the trace rules may have changed outside the setup (a device-control handoff carries both): read
+        /// The group and the trace rules may have changed outside the setup (behind one prompt with others: AdminChanges.SetUpAsync): read
         /// the group again next time, and ask again whether this account may trace.
         /// </summary>
         internal static void ForgetMembership()

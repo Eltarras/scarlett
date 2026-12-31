@@ -9099,22 +9099,6 @@ X / Y · X / Y
     <value>تعذّرت إزالة إعداد إطفاء الشاشة بالكامل.</value>
     <comment>PanelOffSetup.cs — the removal didn't finish</comment>
   </data>
-  <data name="PanelOffTitle" xml:space="preserve">
-    <value>يمكن لوضع التنزيل إطفاء الشاشة</value>
-    <comment>FeatureSteps.cs — update screen page title</comment>
-  </data>
-  <data name="PanelOffBody" xml:space="preserve">
-    <value>حتى الآن، كان وضع التنزيل يعرض شاشة سوداء بأدنى سطوع. بإعداد لمرة واحدة، يطفئ الشاشة تمامًا بينما تستمر التنزيلات.</value>
-    <comment>FeatureSteps.cs — update screen page body</comment>
-  </data>
-  <data name="PanelOffWhat" xml:space="preserve">
-    <value>ما الذي سيتم تثبيته</value>
-    <comment>FeatureSteps.cs — benefit heading</comment>
-  </data>
-  <data name="PanelOffWhatDescription" xml:space="preserve">
-    <value>برنامج تشغيل شاشة افتراضية (Virtual Display Driver، مفتوح المصدر). يبقيه Scarlett متوقفًا إلا أثناء إظلام الشاشة في وضع التنزيل.</value>
-    <comment>FeatureSteps.cs — benefit text; “Virtual Display Driver” is the project's name, not translated</comment>
-  </data>
   <data name="PanelOffApproval" xml:space="preserve">
     <value>موافقة واحدة</value>
     <comment>FeatureSteps.cs — benefit heading</comment>
@@ -9122,14 +9106,6 @@ X / Y · X / Y
   <data name="PanelOffApprovalDescription" xml:space="preserve">
     <value>يطلب Windows موافقة المسؤول مرة واحدة.</value>
     <comment>FeatureSteps.cs — benefit text</comment>
-  </data>
-  <data name="PanelOffFlicker" xml:space="preserve">
-    <value>قد تومض الشاشة مرة واحدة أثناء الإعداد.</value>
-    <comment>FeatureSteps.cs — muted line under the benefits</comment>
-  </data>
-  <data name="PanelOffLater" xml:space="preserve">
-    <value>يمكنك إعداده لاحقًا في {0} ← وضع التنزيل.</value>
-    <comment>FeatureSteps.cs — hint; {0} is the Settings place, e.g. Settings → Sleep</comment>
   </data>
   <data name="PanelOffApprovePrompt" xml:space="preserve">
     <value>وافق على مطالبة المسؤول ليتمكن وضع التنزيل من إطفاء الشاشة…</value>
@@ -11847,24 +11823,6 @@ X / Y · X / Y
   <data name="SystemButtonSetupRestartRemovedQuestion0" xml:space="preserve">
     <value>إعادة التشغيل الآن لإكمال الإزالة؟ بعدها يفتح {0} Game Bar من جديد.</value>
   </data>
-  <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>حاليًا يأخذ Windows {0} ويفتح Game Bar. يمكن لـ Scarlett منع Windows من أخذه ليفتح الوصول السريع، أو ما تعيّنه في {1}. يعمل أثناء تشغيل Scarlett.</value>
-  </data>
-  <data name="SystemButtonPageWhat" xml:space="preserve">
-    <value>ما الذي يتغيّر</value>
-  </data>
-  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
-    <value>يثبّت هذا HidHide، وهو برنامج تشغيل مجاني من Nefarius، ويخفي وحدة تحكم هذا الجهاز عن شريط مهام Windows والإعدادات السريعة فقط. تحتفظ بها الألعاب وSteam وScarlett. يمكنك إزالته في أي وقت من {0}.</value>
-  </data>
-  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
-    <value>يعدّ هذا HidHide، الموجود بالفعل على هذا الجهاز، لإخفاء وحدة التحكم عن شريط مهام Windows والإعدادات السريعة فقط. تحتفظ بها الألعاب وSteam وScarlett. يمكنك إزالته في أي وقت من {0}.</value>
-  </data>
-  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
-    <value>يطلب Windows موافقة المسؤول مرة واحدة، ثم تكمل إعادة التشغيل ذلك. يمكنك إعادة التشغيل لاحقًا.</value>
-  </data>
-  <data name="SystemButtonPageLater0" xml:space="preserve">
-    <value>يمكنك إعداده لاحقًا في {0}.</value>
-  </data>
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}: يبقى مع Windows ويفتح Game Bar حتى يتم إعداده أدناه.</value>
   </data>
@@ -14291,8 +14249,124 @@ X / Y · X / Y
     <value>تتيح الموافقة نفسها لـ Scarlett متابعة زر الطاقة.</value>
     <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
   </data>
-  <data name="ApprovalAlsoScreenOff" xml:space="preserve">
-    <value>كما تثبّت برنامج تشغيل شاشة افتراضية وتجعل الجهة الموقّعة عليه موثوقة، ليتمكن وضع التنزيل من إطفاء الشاشة.</value>
-    <comment>ApprovalTexts.cs — after the text of Enhanced sleep's set-up</comment>
+  <data name="AdminPlanTitle" xml:space="preserve">
+    <value>موافقة واحدة لكل شيء</value>
+    <comment>FeatureSteps.AdminSetup.cs — title of the page before the one administrator prompt (setup, update screen, Settings)</comment>
+  </data>
+  <data name="AdminPlanDescription" xml:space="preserve">
+    <value>ما اخترته يحتاج إلى هذه التغييرات في Windows. يطلب Windows الموافقة مرة واحدة. أوقف ما لا تريده.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title in first-run setup</comment>
+  </data>
+  <data name="AdminPlanUpdateDescription" xml:space="preserve">
+    <value>شيء تستخدمه بالفعل لم يكتمل إعداده في Windows. يطلب Windows الموافقة مرة واحدة. أوقف ما لا تريده.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title on the update screen</comment>
+  </data>
+  <data name="AdminPlanListDescription" xml:space="preserve">
+    <value>يحتاج هذا إلى أكثر من تغيير في Windows. يطلب Windows الموافقة مرة واحدة على ما بقي قيد التشغيل.</value>
+    <comment>ApprovalList.cs — about the list, in Settings</comment>
+  </data>
+  <data name="AdminPlanSetUp" xml:space="preserve">
+    <value>إعداد</value>
+    <comment>ApprovalList.cs — button that asks Windows for what is on; the count stands beside it</comment>
+  </data>
+  <data name="AdminPlanSetUp0" xml:space="preserve">
+    <value>إعداد ({0})</value>
+    <comment>FeatureSteps.AdminSetup.cs — the same as a button. {0} = how many are on</comment>
+  </data>
+  <data name="AdminPlanPromptHint" xml:space="preserve">
+    <value>سيعرض Windows الاسم «Windows PowerShell». المس «نعم» هناك.</value>
+    <comment>FeatureSteps.AdminSetup.cs — said before the prompt; the program name is what Windows shows</comment>
+  </data>
+  <data name="AdminPlanNothingOn" xml:space="preserve">
+    <value>كل شيء متوقف</value>
+    <comment>ApprovalList.cs — why Set up can't be pressed</comment>
+  </data>
+  <data name="AdminPlanLeftOut" xml:space="preserve">
+    <value>إذا تركته</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndo" xml:space="preserve">
+    <value>للتراجع عنه</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndoPlace0" xml:space="preserve">
+    <value>يمكنك إزالته من {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = a place in Settings, "Settings → System → Administrator set-up"</comment>
+  </data>
+  <data name="AdminPlanNeedsRestart" xml:space="preserve">
+    <value>يتطلب إعادة تشغيل</value>
+    <comment>AdminSetupSettingsRows.cs — after the line about a change</comment>
+  </data>
+  <data name="AdminControlLeft0" xml:space="preserve">
+    <value>يبقى {0} هو المتحكم.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = Armoury Crate or another control app</comment>
+  </data>
+  <data name="AdminAccessLeftCounter" xml:space="preserve">
+    <value>لا يعرض عداد الإطارات شيئًا.</value>
+    <comment>AdminSetupSettingsRows.cs — without the access</comment>
+  </data>
+  <data name="AdminScreenOffLeft" xml:space="preserve">
+    <value>يعرض وضع التنزيل شاشة سوداء بأدنى سطوع بدلًا من ذلك.</value>
+    <comment>AdminSetupSettingsRows.cs — without the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyLeft" xml:space="preserve">
+    <value>يوقف Scarlett ذراع التحكم بالكامل ويشغلها، لذا قد يُصدر Windows صوت التوصيل مرتين.</value>
+    <comment>AdminSetupSettingsRows.cs — without the gamepad tasks</comment>
+  </data>
+  <data name="AdminSystemButtonLeft0" xml:space="preserve">
+    <value>يستمر {0} في فتح Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminPlanAllDone" xml:space="preserve">
+    <value>تم إعداد كل شيء</value>
+    <comment>FeatureSteps.AdminSetup.cs — everything asked for is set up</comment>
+  </data>
+  <data name="AdminPlanSomeDone01" xml:space="preserve">
+    <value>تم إعداد {0} من {1}</value>
+    <comment>FeatureSteps.AdminSetup.cs — {0} = how many worked, {1} = how many were asked for</comment>
+  </data>
+  <data name="AdminPlanSomeFailedDescription" xml:space="preserve">
+    <value>أُعيد ما لم ينجح إلى ما كان عليه. ولا تتأثر البقية. يمكنك المحاولة مرة أخرى أو المتابعة.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "2 of 3 set up"</comment>
+  </data>
+  <data name="AdminPlanNothingChanged" xml:space="preserve">
+    <value>لم يتغير شيء</value>
+    <comment>FeatureSteps.AdminSetup.cs — title when the prompt was refused or blocked</comment>
+  </data>
+  <data name="AdminPlanDeclined" xml:space="preserve">
+    <value>لم يتغير شيء. حاول مرة أخرى أو اختر «ليس الآن».</value>
+    <comment>FeatureSteps.AdminSetup.cs — the prompt was answered with No</comment>
+  </data>
+  <data name="AdminPlanDeclinedDescription" xml:space="preserve">
+    <value>لم يحصل Windows على موافقتك. يعمل كل شيء كما كان.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" after a No</comment>
+  </data>
+  <data name="AdminPlanBlockedDescription" xml:space="preserve">
+    <value>حظره Windows أو برنامج الحماية لديك. يعمل كل شيء كما كان.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" when a security program stopped it</comment>
+  </data>
+  <data name="AdminPlanStateFailed" xml:space="preserve">
+    <value>لم ينجح</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change</comment>
+  </data>
+  <data name="AdminPlanStateLeftOut" xml:space="preserve">
+    <value>تم تركه</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change that was switched off</comment>
+  </data>
+  <data name="AdminPlanLater0" xml:space="preserve">
+    <value>يمكنك أيضًا إعداده لاحقًا في {0}.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the result when something didn't work. {0} = Settings</comment>
+  </data>
+  <data name="AdminPlanNotSetUp0" xml:space="preserve">
+    <value>لم ينجح: {0}</value>
+    <comment>ControlSwitchFlow.cs — toast. {0} = the changes that didn't work</comment>
+  </data>
+  <data name="SetupApprovalLater" xml:space="preserve">
+    <value>قبل أن يطلب Windows الموافقة، تعرض صفحة لاحقة كل تغيير.</value>
+    <comment>FeatureSteps.cs — on setup's Enhanced sleep page</comment>
+  </data>
+  <data name="SetupControlLater" xml:space="preserve">
+    <value>إذا اخترت Scarlett، تعرض صفحة لاحقة ما سيتغير قبل أن يطلب Windows الموافقة.</value>
+    <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
 </root>

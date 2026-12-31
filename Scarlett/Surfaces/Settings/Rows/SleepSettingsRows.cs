@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Services;
+using Scarlett.Services.AdminSetup;
 using Scarlett.Services.Sleep;
 using Scarlett.Theming;
 using System;
@@ -211,8 +212,8 @@ namespace Scarlett.Surfaces
             var daemon = PowerButtonService.DaemonState;
             if (state == PowerButtonAccessState.NeedsSetup)
                 yield return new() { Label = L10n.Get("SetUpEnhancedSleep"), Glyph = "\uE7EF", Indent = true,
-                    Detail = ApprovalTexts.WithSleep(L10n.Get(Services.Devices.Handheld.Current.PowerButton?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription")),
-                    Invoke = () => OpenEnhancedSleepGuide(startSetup: true) };
+                    Detail = L10n.Get(Services.Devices.Handheld.Current.PowerButton?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription"),
+                    Invoke = SetUpEnhancedSleep };
             else if (state == PowerButtonAccessState.NeedsSignOut)
                 yield return Fact("EnhancedSleepSignOutNeeded", "EnhancedSleepSetUpSignOut");
             else if (state == PowerButtonAccessState.Ready && daemon == PowerButtonDaemonState.Listening)
@@ -254,11 +255,52 @@ namespace Scarlett.Surfaces
                     Settings.Rebuild();
                     // The guide walks the player through what is left, over Settings; Settings closed meanwhile, the
                     // setup still starts, with its toasts.
-                    if (Settings.Active != null && EnhancedSleepGuide.Opens(state, daemon)) OpenEnhancedSleepGuide(startSetup: true);
+                    if (Settings.Active != null && EnhancedSleepGuide.Opens(state, daemon)) SetUpEnhancedSleep();
                     else if (state == PowerButtonAccessState.NeedsSetup) RunEnhancedSleepSetup();
                 }
                 catch (Exception ex) { DebugLogger.Log("[Sleep] after switching Enhanced sleep: " + ex.Message); }
             });
+        }
+
+        /// <summary>What the list before the set-up left on, and isn't done yet: the guide's set-up runs all of it. Null: only the access.</summary>
+        private IReadOnlyList<AdminItem>? _sleepItems;
+
+        /// <summary>
+        /// Enhanced sleep's set-up as the player starts it: where download mode's screen-off is missing too, the two are
+        /// listed first and share the prompt; otherwise the guide opens and asks at once.
+        /// </summary>
+        private void SetUpEnhancedSleep()
+        {
+            _sleepItems = null;
+            var items = !PanelOffSetup.GoesWithSleep ? Array.Empty<AdminItem>()
+                : AdminPlan.Concerned(AdminChanges.AllMissing(), AdminItem.Access, AdminItem.ScreenOff);
+            if (items.Count == 0) { OpenEnhancedSleepGuide(startSetup: true); return; }
+            ApprovalList.Open(Settings, L10n.Get("EnhancedSleep"), items, [], chosen =>
+            {
+                if (!chosen.Contains(AdminItem.Access)) { RunPanelOffSetup(); return; }
+                _sleepItems = chosen;
+                OpenEnhancedSleepGuide(startSetup: true);
+            });
+        }
+
+        /// <summary>
+        /// The access and the screen-off behind one prompt. The access is announced as its own set-up announces it; the
+        /// screen-off has a toast when it didn't work. What isn't done stays for the guide's Retry.
+        /// </summary>
+        private async System.Threading.Tasks.Task RunSleepItemsAsync(IReadOnlyList<AdminItem> items)
+        {
+            if (await AdminChanges.SetUpAsync(items) is not { } outcomes) return;
+            var access = outcomes[AdminItem.Access];
+            var again = AdminPlan.Result(outcomes).Again;
+            _sleepItems = again.Count > 1 ? again : null;
+            PowerButtonAccessService.Announce(access switch
+            {
+                AdminOutcome.Done => PowerButtonAccessResult.Done,
+                AdminOutcome.Declined => PowerButtonAccessResult.Declined,
+                _ => PowerButtonAccessResult.Failed,
+            }, access == AdminOutcome.Done && PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup ? PowerButtonAccessState.Ready : PowerButtonAccessService.State);
+            if (access == AdminOutcome.Done && outcomes[AdminItem.ScreenOff] != AdminOutcome.Done)
+                _dispatcher.TryEnqueue(() => Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.Failed), NoticeKind.Error));
         }
 
         /// <summary>Counts the switch's presses, so an earlier press's wait for the daemon gives way to the latest.</summary>
@@ -276,7 +318,8 @@ namespace Scarlett.Surfaces
             else Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), NoticeKind.Working);
             try
             {
-                if (await PowerButtonAccessService.SetupAsync() == null && !GuideOpen) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"));
+                if (_sleepItems is { Count: > 1 } items) await RunSleepItemsAsync(items);
+                else if (await PowerButtonAccessService.SetupAsync() == null && !GuideOpen) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"));
             }
             catch (Exception ex)
             {

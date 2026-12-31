@@ -87,19 +87,12 @@ namespace Scarlett.Services.Sleep
         public static bool Wanted(PanelOffSetupState state) => state is PanelOffSetupState.NotSetUp or PanelOffSetupState.NeedsUpdate;
 
         /// <summary>
-        /// The update screen's page: for people who already use download mode (Enhanced sleep on, Download mode not off)
-        /// where the set-up is missing or out of date. Everyone else meets the set-up when they turn Enhanced sleep on.
-        /// </summary>
-        public static bool AskOnUpdate(PanelOffSetupState state, bool enhancedSleep, string? downloadMode) =>
-            Wanted(state) && enhancedSleep && UsesDownloadMode(downloadMode);
-
-        /// <summary>
         /// Listed with Enhanced sleep's own set-up, behind the same prompt, when download mode is in use and the set-up would
         /// change something.
         /// </summary>
         public static bool GoesWithSleep(PanelOffSetupState state, string? downloadMode) => Wanted(state) && UsesDownloadMode(downloadMode);
 
-        private static bool UsesDownloadMode(string? downloadMode) =>
+        public static bool UsesDownloadMode(string? downloadMode) =>
             SleepModeDecision.DownloadModeFor(downloadMode) != SleepModeDecision.DownloadModeOff;
 
         /// <summary>

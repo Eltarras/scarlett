@@ -80,17 +80,6 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(PanelOffSetupState.NotSetUp, true, "on", true)]
-        [InlineData(PanelOffSetupState.NeedsUpdate, true, "charger", true)]
-        [InlineData(PanelOffSetupState.NotSetUp, true, null, true)]
-        [InlineData(PanelOffSetupState.NotSetUp, true, "off", false)]
-        [InlineData(PanelOffSetupState.NotSetUp, false, "on", false)]
-        [InlineData(PanelOffSetupState.SetUp, true, "on", false)]
-        [InlineData(PanelOffSetupState.NotOffered, true, "on", false)]
-        public void TheUpdateScreenAsksPeopleWhoUseDownloadMode(object state, bool enhancedSleep, string? downloadMode, bool asks) =>
-            Assert.Equal(asks, R.AskOnUpdate((PanelOffSetupState)state, enhancedSleep, downloadMode));
-
-        [Theory]
         [InlineData(PanelOffSetupState.NotSetUp, "on", true)]
         [InlineData(PanelOffSetupState.NeedsUpdate, "charger", true)]
         [InlineData(PanelOffSetupState.NotSetUp, "off", false)]
