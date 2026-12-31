@@ -12707,6 +12707,14 @@
     <value>Tidak ada di perangkat ini, tetapi Anda bisa memainkannya lewat streaming</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
   </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>Di {0}</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>Terpasang di {0}, tidak di perangkat ini</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
+  </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>Streaming Xbox dibuka di Microsoft Edge, dan Edge belum terinstal. Instal lalu coba lagi.</value>
     <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>

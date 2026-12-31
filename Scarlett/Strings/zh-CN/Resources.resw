@@ -13005,6 +13005,14 @@ X / Y · X / Y
     <value>此设备上没有，但可以串流游玩</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
   </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>在 {0} 上</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>已安装在 {0} 上，此设备上没有</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
+  </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>Xbox 串流需要在 Microsoft Edge 中打开，但未安装 Edge。请安装后重试。</value>
     <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>

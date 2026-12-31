@@ -13092,6 +13092,14 @@
     <value>Not on this device, but you can stream it</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
   </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>On {0}</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>Installed on {0}, not on this device</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
+  </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>Xbox streaming opens in Microsoft Edge, and Edge isn't installed. Install it and try again.</value>
     <comment>LaunchSurface.Streaming.cs — error when a stream is started without Microsoft Edge</comment>
