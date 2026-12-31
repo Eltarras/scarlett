@@ -89,8 +89,11 @@ namespace Scarlett.Pages
             }
         }
 
-        /// <summary>The page is only for someone who needs it: something on the list starts on.</summary>
-        internal bool WantsAdminSetup => AdminPlan.Needed(AdminLines());
+        /// <summary>
+        /// The page is only for someone who needs it: something on the list starts on. On the update screen it stays once it has
+        /// run, so the page count doesn't shrink behind the player and Back shows how it went.
+        /// </summary>
+        internal bool WantsAdminSetup => _adminOutcomes != null || AdminPlan.Needed(AdminLines());
 
         /// <summary>
         /// The update screen may record the page as offered: not while nothing is known yet of where the screen-off's set-up
@@ -207,7 +210,8 @@ namespace Scarlett.Pages
 
             var go = _host.AddAction(L10n.Get("Continue"), () =>
             {
-                _adminOutcomes = null;
+                // Setup starts the list anew when it comes back here: an answer before it may be another by then.
+                if (_setup) _adminOutcomes = null;
                 _host.Next();
             }, primary: true);
             if (again.Count > 0) _host.AddAction(L10n.Get("TryAgain"), () => _ = SetUpAdminAsync(again, Array.Empty<ToggleSwitch>()));
