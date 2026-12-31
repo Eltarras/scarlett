@@ -316,6 +316,7 @@ namespace Scarlett.Pages
         private void OnPreviewKey(object sender, KeyRoutedEventArgs e)
         {
             if (e.Key is >= VirtualKey.GamepadA and <= VirtualKey.GamepadRightThumbstickLeft) { e.Handled = true; return; }
+            if (_question != null) return; // the open question's keys, not the page's behind it
             if (e.Key != VirtualKey.F || !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
             e.Handled = true;
             SearchBox.Focus(FocusState.Keyboard);
