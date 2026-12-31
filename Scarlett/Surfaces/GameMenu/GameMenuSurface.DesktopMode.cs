@@ -47,16 +47,23 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Close Scarlett, after the menu's question: in desktop mode it closes for good (<paramref name="desktopMode"/>),
-        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it.
+        /// elsewhere (a living-room PC, the dev modes) the old desktop mode path, which only ever closed it. With games in Quick
+        /// Resume the question says what becomes of them (<see cref="DesktopQuestions.Close"/>).
         /// </summary>
-        private void MenuAskCloseScarlett(bool desktopMode) =>
-            AskInMenu(L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlettDescription"), L10n.Get("CloseScarlett"), () =>
+        private void MenuAskCloseScarlett(bool desktopMode)
+        {
+            Action close = desktopMode ? _host.CloseScarlett : _host.ExitToDesktop;
+            void Leave(Action then)
             {
                 if (_menuHome) HideGameMenu();
                 else ResumeFromMenu(unpause: false);
-                if (desktopMode) _host.CloseScarlett();
-                else _host.ExitToDesktop();
-            });
+                then();
+            }
+            // Scarlett has the device from Armoury Crate, which stays off when Scarlett closes: say so, and offer it back.
+            var app = ControlSwitchFlow.BackOnClose;
+            AskInMenu(L10n.Get("CloseScarlettQuestion"), ControlSwitchFlow.CloseText(app), L10n.Get("CloseScarlett"), () => Leave(close),
+                other: app is { } back ? (ControlSwitchFlow.CloseAndTurnOnText(back), () => Leave(() => _host.GiveBackAndClose(close))) : null);
+        }
 
         /// <summary>
         /// A suspended row of the Resume list after Back to Scarlett: woken behind the resume screen as Home's Resume does (a game

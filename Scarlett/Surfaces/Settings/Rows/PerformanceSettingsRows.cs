@@ -93,7 +93,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The normal settings, for Home and games without a preset (performance.power): under Scarlett's control each
         /// power source's way and its value as a game preset's editor shows them, and the frame rate limit where the
-        /// driver has one; under Armoury Crate the modes, as the View-button System panel shows them. Then the power
+        /// driver has one; while another app has control, that it decides the watts and Scarlett's aren't used. Then the power
         /// levels, Stop boosting, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
         /// </summary>
         private PadRow[] PerformancePowerRows()
@@ -104,8 +104,8 @@ namespace Scarlett.Surfaces
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get(ways ? "NormalSettingsSection" : "Power")),
-                ways ? NormalPowerRow(PowerSource.Battery) : DefaultPowerRow(PowerSource.Battery, stepper: true),
-                ways ? NormalPowerRow(PowerSource.Plugged) : DefaultPowerRow(PowerSource.Plugged, stepper: true),
+                ways ? NormalPowerRow(PowerSource.Battery) : OtherAppPowerRow(PowerSource.Battery),
+                ways ? NormalPowerRow(PowerSource.Plugged) : OtherAppPowerRow(PowerSource.Plugged),
             };
             if (frameLimit != null) rows.Add(frameLimit);
             if (PowerService.BoostWaitsForHelper) rows.Add(BoostWaitsRow());
@@ -170,6 +170,8 @@ namespace Scarlett.Surfaces
             int Current()
             {
                 if (PowerService.ScarlettControl) return 0;
+                // Switched off: nothing is in control, so nothing is ticked, and choosing it turns it on.
+                if (PowerService.NothingInControl) return -1;
                 string owner = PowerService.ControlOwner.Id;
                 for (int i = 0; i < choices.Count; i++)
                     if (choices[i].Id == owner) return i + 1;
@@ -198,6 +200,8 @@ namespace Scarlett.Surfaces
                     if (ToTurnOff(i) is { Count: > 0 } off)
                         preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", ControlSwitchFlow.JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 }
+                else if (i > 0 && PowerService.NothingInControl && choices[i - 1].Id == PowerService.ControlOwner.Id)
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlSwitchedOffNow"), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 return preview;
             }
             return new()
@@ -206,16 +210,17 @@ namespace Scarlett.Surfaces
                 Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
                     : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
                 // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
-                Enabled = PowerService.Supported || PowerService.ScarlettControl,
+                Enabled = PowerService.Supported || PowerService.ScarlettControl || PowerService.NothingInControl,
                 ChoiceList = true,
                 Options = options,
                 Selected = Current,
-                Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
-                Note = () => PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus)
+                Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftwareShown,
+                Note = () => PowerService.NothingInControl ? L10n.Format("NothingInControlNote0", PowerService.OemSoftware)
+                    : PowerService.HelperNeedsRenewal ? L10n.Get("LegionHelperRenewNote") : ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus)
                     ?? (MakerReturn.TaskMissing ? PowerService.Oem(L10n.Get("MakerReturnNote")) : null),
                 // SwitchControl rebuilds Settings once the change is through.
                 Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
-                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal)
+                ChooseAgain = i => HelperRenewal.ChooseAgain(i, ToTurnOff(i).Count > 0, PowerService.HelperNeedsRenewal, i > 0 && choices[i - 1].Off)
                     || (i == 0 && MakerReturn.TaskMissing),
                 PreviewOption = OptionPreview,
             };
@@ -401,7 +406,7 @@ namespace Scarlett.Surfaces
             if (ShowDeviceControl())
             {
                 int others = PowerService.ControlStatus.AlsoRunning.Count;
-                parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware) + (others > 0 ? $" +{others}" : ""));
+                parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftwareShown) + (others > 0 ? $" +{others}" : ""));
             }
             var rsr = AmdGraphics.Read().Rsr;
             if (rsr.Supported) parts.Add(L10n.Get(rsr.On ? "RsrOn" : "RsrOff"));
@@ -673,22 +678,17 @@ namespace Scarlett.Surfaces
                 };
         }
 
-        private static PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
+        /// <summary>
+        /// A power source's row while another app (Armoury Crate, Legion Space) controls performance. Scarlett writes no
+        /// limit and switches none of that app's modes then, so nothing can be chosen here: it names the app and says the
+        /// watts set in Scarlett aren't used. Those stay saved for when Scarlett has control again.
+        /// </summary>
+        private static PadRow OtherAppPowerRow(PowerSource source) => new()
         {
-            Stepper = stepper,
-            Label = (source == PowerSource.Battery ? L10n.Get("DefaultOnBattery") : L10n.Get("DefaultPluggedIn"))
-                + (PowerService.ScarlettControl ? "" : L10n.Get("ModeSuffix")),
-            Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,
+            Label = L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
-            Enabled = PowerService.Supported,
-            Value = () => PowerService.Describe(PowerService.DefaultWatts(source), source) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
-            // SetDefaultWatts saves the limit; Home, whose hero shows it, follows the change (setting.changed).
-            Adjust = dir =>
-            {
-                PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir));
-                HostEvents.SettingChanged(source == PowerSource.Battery
-                    ? nameof(ScarlettSettingsData.DefaultWattsBattery) : nameof(ScarlettSettingsData.DefaultWattsPlugged));
-            },
+            Value = () => PowerService.OemSoftwareShown,
+            Blocked = () => L10n.Format(PowerService.NothingInControl ? "NothingInControlInSettings0" : "PowerSetByOtherApp0", PowerService.OemSoftware),
         };
     }
 }

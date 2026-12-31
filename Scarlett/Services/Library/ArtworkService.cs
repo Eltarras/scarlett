@@ -21,8 +21,8 @@ namespace Scarlett.Services.Library
     /// </summary>
     public enum ArtKind { Cover, Landscape, Hero, Logo, Square, Icon }
 
-    /// <summary>One artwork option offered in the artwork picker.</summary>
-    public sealed record ArtChoice(string Label, string ThumbUrl, string Url, bool CropToFill = false);
+    /// <summary>What became of a pick: in use now, not (it couldn't be downloaded or read), or another was made meanwhile.</summary>
+    public enum ArtPickResult { InUse, Failed, Overtaken }
 
     /// <summary>
     /// What became of SteamGridDB in an artwork search: asked, not asked (no API key), or asked without an answer (the key
@@ -87,6 +87,8 @@ namespace Scarlett.Services.Library
         private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> SteamTitleMatches = new();
         private static readonly ConcurrentDictionary<string, Lazy<Task<Dictionary<string, string>?>>> XboxImages = new();
         private static readonly Lazy<ConcurrentDictionary<string, string>> ArtOverrides = new(LoadOverrides);
+        /// <summary>The picks being applied, by <see cref="OverrideKey"/>: only the last one made counts.</summary>
+        private static readonly LatestAsked Picks = new();
         private static int _filesChanged;
 
         /// <summary>
@@ -295,7 +297,12 @@ namespace Scarlett.Services.Library
                 var legacyPick = LegacyCachePath(game, kind);
                 if (File.Exists(legacyPick)) return legacyPick;
             }
+            return await GetOriginalAsync(game, kind);
+        }
 
+        /// <summary>The art a game has without a pick, also while one is in use: what the artwork picker shows as the original.</summary>
+        internal static async Task<string?> GetOriginalAsync(Game game, ArtKind kind)
+        {
             var file = CachePath(game, kind);
             if (File.Exists(file)) return file;
             // (Not for an app with a corrected icon: a tile from before is in its old colours.)
@@ -360,16 +367,33 @@ namespace Scarlett.Services.Library
         /// The first answer has every source, with SteamGridDB's first page; each one after it, only that site's next page.
         /// Stop reading to stop the asking.
         /// </summary>
+        /// <param name="search">What the player searched for; null for the game's own art, by its ID or its names.</param>
         /// <param name="sgdbGame">The SteamGridDB game the player chose for the search (<see cref="FindSgdbGamesAsync"/>).</param>
-        public static async IAsyncEnumerable<ArtChoices> GetChoicesAsync(Game game, ArtKind kind, string? search = null, int? sgdbGame = null)
+        /// <param name="foundName">Without a search: leave out the name the player gave the game ("Use original game").</param>
+        public static async IAsyncEnumerable<ArtChoices> GetChoicesAsync(Game game, ArtKind kind, string? search = null, int? sgdbGame = null, bool foundName = false)
         {
-            var xbox = XboxChoiceAsync(game, kind, search);
-            var steam = SteamChoiceAsync(game, kind, search);
-            var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.LookupName);
+            var names = search != null ? new[] { search } : foundName ? new[] { game.FoundName } : game.LookupNames;
+            foreach (var name in names)
+            {
+                bool any = false;
+                await foreach (var answer in ChoicesByNameAsync(game, kind, name, searched: search != null, sgdbGame))
+                {
+                    any |= answer.Choices.Count > 0;
+                    if (any || name == names[^1]) yield return answer;
+                }
+                if (any) yield break;
+            }
+        }
+
+        private static async IAsyncEnumerable<ArtChoices> ChoicesByNameAsync(Game game, ArtKind kind, string name, bool searched, int? sgdbGame)
+        {
+            var xbox = XboxChoiceAsync(game, kind, name, searched);
+            var steam = SteamChoiceAsync(game, kind, name, searched);
+            var launchBox = LaunchBoxChoicesAsync(kind, name);
             await SecretStore.ReadAsync(SecretStore.SteamGridDb);
             bool hasKey = ApiKey != null, notKnown = KeyNotKnown;
             int rejectedBefore = Volatile.Read(ref _sgdbKeyRejections), failedBefore = Volatile.Read(ref _sgdbFailures);
-            await using var community = SgdbPickerPagesAsync(game, kind, search, sgdbGame).GetAsyncEnumerator();
+            await using var community = SgdbPickerPagesAsync(game, kind, name, searched, sgdbGame).GetAsyncEnumerator();
             bool more = hasKey && await community.MoveNextAsync();
             var choices = more ? community.Current : new List<ArtChoice>();
             // Counted over the search's own time, so a background banner fill's request can count too: it asks the same
@@ -449,14 +473,13 @@ namespace Scarlett.Services.Library
             _ => "Screenshot",
         };
 
-        private static async Task<ArtChoice?> XboxChoiceAsync(Game game, ArtKind kind, string? search)
+        private static async Task<ArtChoice?> XboxChoiceAsync(Game game, ArtKind kind, string name, bool searched)
         {
             if (kind is ArtKind.Logo or ArtKind.Icon) return null;
             string label = kind == ArtKind.Landscape ? "Microsoft Store · cropped to fit" : "Microsoft Store";
-            if (search == null && await XboxArtUrlAsync(game, kind) is string known)
+            if (!searched && await XboxArtUrlAsync(game, kind) is string known)
                 return new ArtChoice(label, known, known, CropToFill: true);
 
-            var name = search ?? game.LookupName;
             var key = UnifiedStore.Key(name);
             if (key.Length == 0) return null;
             try
@@ -471,32 +494,55 @@ namespace Scarlett.Services.Library
             return null;
         }
 
-        private static async Task<ArtChoice?> SteamChoiceAsync(Game game, ArtKind kind, string? search)
+        private static async Task<ArtChoice?> SteamChoiceAsync(Game game, ArtKind kind, string name, bool searched)
         {
             if (kind == ArtKind.Square) return null;
-            var steamId = search == null ? await SteamAppIdAsync(game) : null;
-            steamId ??= await SteamTitleAppIdAsync(search ?? game.LookupName);
-            if (steamId != null)
-                foreach (var url in SteamCdnUrls(steamId, kind))
+            var steamId = !searched ? await SteamAppIdAsync(game, name) : null;
+            steamId ??= await SteamTitleAppIdAsync(name);
+            foreach (var id in WithFullGame(steamId))
+                foreach (var url in SteamCdnUrls(id, kind))
                     if (await ExistsAsync(url)) return new ArtChoice("Steam", url, url);
             return null;
         }
 
-        /// <summary>Use a specific image from now on (kept until reset).</summary>
-        public static async Task<string?> SetChoiceAsync(Game game, ArtKind kind, string url)
+        /// <summary>
+        /// The pick in use for a kind of art: an address, or a copy of the player's own picture. Null when the game has its
+        /// original art, also when the copy is gone.
+        /// </summary>
+        internal static string? PickOf(Game game, ArtKind kind) =>
+            Overrides.TryGetValue(OverrideKey(game, kind), out var pick)
+                && (OwnArt.NameOf(pick) is not string own || File.Exists(Path.Combine(OwnDir, own))) ? pick : null;
+
+        /// <summary>The picture a pick stands for, downloaded when it isn't here any more.</summary>
+        internal static Task<string?> PickedAsync(string pick) =>
+            OwnArt.NameOf(pick) is string own ? Task.FromResult<string?>(Path.Combine(OwnDir, own)) : GetUrlAsync(pick, PickedCacheKey(pick));
+
+        /// <summary>
+        /// Use a pick from now on (kept until reset): an image at an address, or a copy already made of the player's own;
+        /// null for the game's original art.
+        /// </summary>
+        internal static async Task<ArtPickResult> SetPickAsync(Game game, ArtKind kind, string? pick)
         {
+            var key = OverrideKey(game, kind);
+            int asked = Picks.Ask(key);
             // A new choice needs its own path for WinUI's image cache, and a default fetch may still be running.
-            var file = await GetUrlAsync(url, PickedCacheKey(url));
-            if (file == null) return null;
-            SetPick(game, kind, url);
-            return file;
+            if (pick != null && (await PickedAsync(pick) is not string file || !File.Exists(file)))
+                return Picks.Finish(key, asked, () => { }) ? ArtPickResult.Failed : ArtPickResult.Overtaken;
+            return Picks.Finish(key, asked, () => SetPick(game, kind, pick)) ? ArtPickResult.InUse : ArtPickResult.Overtaken;
         }
 
         /// <summary>
         /// Use a picture of the player's own from now on (kept until reset): copied to Scarlett's folder, and only once
-        /// Windows can read the copy as a picture. Null when it can't, or the file can't be copied; the art stays as it was.
+        /// Windows can read the copy as a picture. When it can't, or the file can't be copied, the art stays as it was.
         /// </summary>
-        public static Task<string?> SetOwnAsync(Game game, ArtKind kind, string path) => Task.Run(async () =>
+        public static Task<ArtPickResult> SetOwnAsync(Game game, ArtKind kind, string path)
+        {
+            var key = OverrideKey(game, kind);
+            int asked = Picks.Ask(key);
+            return Task.Run(() => CopyOwnAsync(game, kind, path, key, asked));
+        }
+
+        private static async Task<ArtPickResult> CopyOwnAsync(Game game, ArtKind kind, string path, string key, int asked)
         {
             var name = OwnArt.NewName();
             var file = Path.Combine(OwnDir, name);
@@ -512,22 +558,25 @@ namespace Scarlett.Services.Library
                     var picture = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
                     if (picture.PixelWidth == 0 || picture.PixelHeight == 0) throw new InvalidDataException("the picture is empty");
                 }
-                SetPick(game, kind, OwnArt.Pick(name));
-                return (string?)file;
+                if (Picks.Finish(key, asked, () => SetPick(game, kind, OwnArt.Pick(name)))) return ArtPickResult.InUse;
+                TryDelete(file);
+                return ArtPickResult.Overtaken;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Art] own picture for {game.Key} {kind} can't be used: {ex.Message}");
                 TryDelete(file);
-                return null;
+                return Picks.Finish(key, asked, () => { }) ? ArtPickResult.Failed : ArtPickResult.Overtaken;
             }
-        });
+        }
 
-        private static void SetPick(Game game, ArtKind kind, string pick)
+        private static void SetPick(Game game, ArtKind kind, string? pick)
         {
             var key = OverrideKey(game, kind);
             Overrides.TryGetValue(key, out var before);
-            Overrides[key] = pick;
+            if (before == pick) return;
+            if (pick == null) Overrides.TryRemove(key, out _);
+            else Overrides[key] = pick;
             SaveOverrides();
             DropOwn(before);
         }
@@ -544,6 +593,7 @@ namespace Scarlett.Services.Library
             var picks = new List<string>();
             foreach (var k in kind is ArtKind one ? new[] { one } : Enum.GetValues<ArtKind>())
             {
+                Picks.Ask(OverrideKey(game, k)); // a pick still being downloaded doesn't come back after this
                 if (Overrides.TryRemove(OverrideKey(game, k), out var pick)) picks.Add(pick);
                 DeleteCached(game, k);
             }
@@ -554,11 +604,31 @@ namespace Scarlett.Services.Library
         /// <summary>Fetch art again (your picks are kept).</summary>
         public static void Forget(Game game)
         {
-            SgdbMatches.TryRemove(game.LookupName, out _);
-            SteamTitleMatches.TryRemove(UnifiedStore.Key(game.LookupName), out _);
+            foreach (var name in game.LookupNames)
+            {
+                SgdbMatches.TryRemove(name, out _);
+                SteamTitleMatches.TryRemove(UnifiedStore.Key(name), out _);
+            }
             if (!string.IsNullOrWhiteSpace(game.StoreId)) XboxImages.TryRemove(game.StoreId.Trim().ToUpperInvariant(), out _);
             foreach (var k in Enum.GetValues<ArtKind>()) DeleteCached(game, k);
         }
+
+        /// <summary>
+        /// The game goes by another name now, which its art is looked up by. One whose art follows its name gets all of it
+        /// again; another keeps what it has, and only what it had none of is looked for again. Picks stay.
+        /// </summary>
+        public static void Renamed(Game game)
+        {
+            if (FollowsName(game)) Forget(game);
+            else ForgetMisses(game);
+        }
+
+        /// <summary>
+        /// A game added by hand and a launcher's have no store to say what they are, and may show their icon for want of art:
+        /// theirs is looked for anew under a new name.
+        /// </summary>
+        internal static bool FollowsName(Game game) =>
+            game.Source is GameSource.Manual or GameSource.Emulated || LauncherGames.Of(game.Source) != null;
 
         /// <summary>Download (once) and cache an image from a URL, e.g. store catalog art.</summary>
         public static Task<string?> GetUrlAsync(string url, string cacheKey)
@@ -601,15 +671,15 @@ namespace Scarlett.Services.Library
                     if (await DownloadSteamArtAsync(await SteamAppIdAsync(probe), kind, file)) return file;
                     if (ApiKey != null)
                     {
-                        var urls = kind == ArtKind.Hero ? (await SgdbAutomaticHeroesAsync(probe)).Select(hero => hero.Url)
-                            : (await SgdbListAsync(probe, kind)).Select(choice => choice.Url);
+                        var urls = kind == ArtKind.Hero ? (await SgdbAutomaticHeroesAsync(probe, title)).Select(hero => hero.Url)
+                            : (await SgdbListAsync(probe, title, kind)).Select(choice => choice.Url);
                         foreach (var url in urls.Take(3))
                             if (await DownloadAsync(url, file)) return file;
                         // A wide slot can use a hero, a tall one a wide grid, rather than nothing. A banner has no stand-in:
                         // only the heroes above may be used without asking.
                         var alt = kind == ArtKind.Cover ? ArtKind.Landscape : ArtKind.Hero;
                         if (alt != kind)
-                            foreach (var choice in (await SgdbListAsync(probe, alt)).Take(2))
+                            foreach (var choice in (await SgdbListAsync(probe, title, alt)).Take(2))
                                 if (await DownloadAsync(choice.Url, file)) return file;
                     }
                     RememberMiss(file + ".miss", failedBefore);
@@ -638,6 +708,17 @@ namespace Scarlett.Services.Library
         }
 
         private static void RequestFailed() => Interlocked.Increment(ref _failedRequests);
+
+        /// <summary>Art this game had none of is looked for again (one given another name or system: it is looked for under that).</summary>
+        public static void ForgetMisses(Game game)
+        {
+            foreach (var kind in Enum.GetValues<ArtKind>())
+            {
+                string file = CachePath(game, kind);
+                TryDelete(file + ".miss");
+                TryDelete(file + Settled);
+            }
+        }
 
         public static void ClearMisses()
         {
@@ -808,21 +889,30 @@ namespace Scarlett.Services.Library
         /// <summary>
         /// Steam's official art for the game, then SteamGridDB's. A banner (hero) is Steam's own when the game is on Steam
         /// (found by its app ID, or for another store's game by its exact title), otherwise the most popular SteamGridDB
-        /// hero that may be used without asking (<see cref="SgdbPick.AutomaticHeroes"/>).
+        /// hero that may be used without asking (<see cref="SgdbPick.AutomaticHeroes"/>). Every source is asked for one of
+        /// the game's names before the next name (<see cref="Game.LookupNames"/>).
         /// </summary>
         private static async Task<bool> DownloadSteamOrCommunityArtAsync(Game game, ArtKind kind, string file)
         {
+            foreach (var name in game.LookupNames)
+                if (await DownloadSteamOrCommunityArtAsync(game, name, kind, file)) return true;
+            return false;
+        }
+
+        private static async Task<bool> DownloadSteamOrCommunityArtAsync(Game game, string name, ArtKind kind, string file)
+        {
             bool landscape = kind == ArtKind.Landscape;
-            var steamId = await SteamAppIdAsync(game);
-            if (await DownloadSteamArtAsync(steamId, kind, file)) return true;
+            var steamId = await SteamAppIdAsync(game, name);
+            foreach (var id in WithFullGame(steamId))
+                if (await DownloadSteamArtAsync(id, kind, file)) return true;
             if ((landscape || kind == ArtKind.Hero) && game.Source != GameSource.Steam
-                && await SteamTitleAppIdAsync(game.LookupName) is string exact && exact != steamId
+                && await SteamTitleAppIdAsync(name) is string exact && exact != steamId
                 && await DownloadSteamArtAsync(exact, kind, file)) return true;
 
             if (ApiKey == null) return false;
             if (kind == ArtKind.Hero)
             {
-                foreach (var hero in (await SgdbAutomaticHeroesAsync(game)).Take(3))
+                foreach (var hero in (await SgdbAutomaticHeroesAsync(game, name)).Take(3))
                     if (await DownloadAsync(hero.Url, file))
                     {
                         Interlocked.Increment(ref _sgdbHeroes);
@@ -830,7 +920,7 @@ namespace Scarlett.Services.Library
                     }
                 return false;
             }
-            foreach (var choice in (await SgdbListAsync(game, kind)).Take(landscape ? 3 : 1))
+            foreach (var choice in (await SgdbListAsync(game, name, kind)).Take(landscape ? 3 : 1))
                 if (await DownloadAsync(choice.Url, file)) return true;
             return false;
         }
@@ -847,7 +937,7 @@ namespace Scarlett.Services.Library
             string rom = game.SourceId.Split('#')[0];
             bool namedFile = Path.GetExtension(rom).ToLowerInvariant() is not (".rpx" or ".xex")
                              && !Path.GetFileName(rom).Equals("EBOOT.BIN", StringComparison.OrdinalIgnoreCase);
-            foreach (var name in new[] { namedFile ? Path.GetFileNameWithoutExtension(rom) : game.LookupName, game.LookupName }.Distinct())
+            foreach (var name in new[] { namedFile ? Path.GetFileNameWithoutExtension(rom) : game.LookupName }.Concat(game.LookupNames).Distinct())
             {
                 var url = $"https://thumbnails.libretro.com/{Uri.EscapeDataString(system)}/Named_Boxarts/{Uri.EscapeDataString(RomNames.ThumbnailName(name))}.png";
                 if (await DownloadAsync(url, file)) return true;
@@ -1073,6 +1163,17 @@ namespace Scarlett.Services.Library
             return false;
         }
 
+        /// <summary>
+        /// The Steam apps whose art stands for this one, in the order to ask: itself, then a demo's or playtest's full game, as
+        /// many demos have no cover, banner or logo of their own. None for null.
+        /// </summary>
+        private static IEnumerable<string> WithFullGame(string? appId)
+        {
+            if (string.IsNullOrEmpty(appId)) yield break;
+            yield return appId;
+            if (GameDisplayName.Apps()?.GetValueOrDefault(appId)?.FullGame is string full) yield return full;
+        }
+
         private static IEnumerable<string> SteamCdnUrls(string appId, ArtKind kind)
         {
             var root = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/";
@@ -1103,11 +1204,19 @@ namespace Scarlett.Services.Library
         /// <summary>Finds the Steam app ID for Steam games and exact matches from other stores.</summary>
         internal static async Task<string?> SteamAppIdAsync(Game game)
         {
+            foreach (var name in game.LookupNames)
+                if (await SteamAppIdAsync(game, name) is string id) return id;
+            return null;
+        }
+
+        /// <param name="name">Which of the game's names to go by when no ID tells (<see cref="Game.LookupNames"/>).</param>
+        private static async Task<string?> SteamAppIdAsync(Game game, string name)
+        {
             if (game.Source == GameSource.Steam) return game.SourceId;
             if (TitleKinds.ShownByIcon(game)) return null;
             if (SteamShortcutAppId(game.LaunchTarget) is string shortcut) return shortcut;
-            if (ApiKey == null || await SgdbGameIdAsync(game.LookupName, single: true) is not int gid)
-                return await SteamTitleAppIdAsync(game.LookupName);
+            if (ApiKey == null || await SgdbGameIdAsync(name, single: true) is not int gid)
+                return await SteamTitleAppIdAsync(name);
             if (SteamIdsForSgdb.TryGetValue(gid, out var cached)) return cached;
             string? steam = null;
             using (var doc = await GetJsonAsync($"https://www.steamgriddb.com/api/v2/games/id/{gid}?platformdata=steam"))
@@ -1161,28 +1270,32 @@ namespace Scarlett.Services.Library
         // ── SteamGridDB ─────────────────────────────────────────────────
 
         /// <summary>SteamGridDB's art for a game, chosen without asking: a Steam game by its app ID, another by its title alone.</summary>
-        private static async Task<List<ArtChoice>> SgdbListAsync(Game game, ArtKind kind)
+        private static async Task<List<ArtChoice>> SgdbListAsync(Game game, string name, ArtKind kind)
         {
             if (game.Source == GameSource.Steam)
-                return await SgdbArtAsync("steam/" + game.SourceId, kind);
-            return await SgdbTitleChoicesAsync(game.LookupName, kind);
+            {
+                foreach (var id in WithFullGame(game.SourceId))
+                    if (await SgdbArtAsync("steam/" + id, kind) is { Count: > 0 } art) return art;
+                return new();
+            }
+            return await SgdbTitleChoicesAsync(name, kind);
         }
 
         /// <summary>
         /// The SteamGridDB heroes a game may get as its banner without asking (<see cref="SgdbPick.AutomaticHeroes"/>),
         /// best first. A game on Steam (or a Steam shortcut) is found by its app ID; any other, or a Steam game SteamGridDB
-        /// doesn't know by its ID, by its title, when exactly one SteamGridDB game has that name.
+        /// doesn't know by its ID (nor a demo's full game), by its title, when exactly one SteamGridDB game has that name.
         /// </summary>
-        private static async Task<List<SgdbImage>> SgdbAutomaticHeroesAsync(Game game)
+        private static async Task<List<SgdbImage>> SgdbAutomaticHeroesAsync(Game game, string name)
         {
             const string query = "?types=static&nsfw=false&humor=false&epilepsy=false";
             var steam = game.Source == GameSource.Steam ? game.SourceId : SteamShortcutAppId(game.LaunchTarget);
-            if (!string.IsNullOrEmpty(steam))
+            foreach (var app in WithFullGame(steam))
             {
-                var byId = SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/steam/{steam}{query}"));
+                var byId = SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/steam/{app}{query}"));
                 if (byId.Count > 0) return byId;
             }
-            return await SgdbGameIdAsync(game.LookupName, single: true) is int id
+            return await SgdbGameIdAsync(name, single: true) is int id
                 ? SgdbPick.AutomaticHeroes(await SgdbImagesAsync($"heroes/game/{id}{query}")) : new();
         }
 
@@ -1190,17 +1303,19 @@ namespace Scarlett.Services.Library
         /// The art the picker shows, a page at a time, no page empty: of the SteamGridDB game the player chose, of the one with
         /// the name they searched for, or of the game's own (by its Steam ID first, then by its name).
         /// </summary>
-        private static async IAsyncEnumerable<List<ArtChoice>> SgdbPickerPagesAsync(Game game, ArtKind kind, string? search, int? sgdbGame)
+        private static async IAsyncEnumerable<List<ArtChoice>> SgdbPickerPagesAsync(Game game, ArtKind kind, string name, bool searched, int? sgdbGame)
         {
-            if (sgdbGame == null && search == null)
+            if (sgdbGame == null && !searched)
             {
                 var steam = game.Source == GameSource.Steam ? game.SourceId : SteamShortcutAppId(game.LaunchTarget);
-                bool any = false;
-                if (!string.IsNullOrEmpty(steam))
-                    await foreach (var page in SgdbArtPagesAsync("steam/" + steam, kind)) { any = true; yield return page; }
-                if (any) yield break;
+                foreach (var app in WithFullGame(steam))
+                {
+                    bool any = false;
+                    await foreach (var page in SgdbArtPagesAsync("steam/" + app, kind)) { any = true; yield return page; }
+                    if (any) yield break;
+                }
             }
-            if ((sgdbGame ?? await SgdbGameIdAsync(search ?? game.LookupName, single: false)) is int id)
+            if ((sgdbGame ?? await SgdbGameIdAsync(name, single: false)) is int id)
                 await foreach (var page in SgdbArtPagesAsync("game/" + id, kind)) yield return page;
         }
 

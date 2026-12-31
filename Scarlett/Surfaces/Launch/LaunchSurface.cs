@@ -28,10 +28,11 @@ namespace Scarlett.Surfaces
     internal sealed class LaunchParts
     {
         public required Grid Root, GamePageOverlay;
-        public required TextBlock GpStageText;
+        public required TextBlock GpStageText, GpTimeText, GpCloudText;
         public required ProgressBar GpStageBar;
         public required Border GpPromptCard;
         public required TextBlock GpPromptOwner, GpPromptTitle, GpPromptText;
+        public required ScrollViewer GpPromptScroll;
         public required StackPanel GpPromptButtons;
         public required TextBlock GpHint;
     }
@@ -53,6 +54,8 @@ namespace Scarlett.Surfaces
         private readonly HomeFeed _homeFeed;
         private readonly LaunchParts _ui;
         private readonly LaunchViewModel _model;
+        private readonly LaunchWindows _windows;
+        private readonly LaunchPlacement _placement;
 
         public LaunchSurface(IShellHost host, GamePageSurface gamePage, HomeFeed homeFeed, LaunchParts ui)
         {
@@ -60,88 +63,89 @@ namespace Scarlett.Surfaces
             _gamePage = gamePage;
             _homeFeed = homeFeed;
             _ui = ui;
+            _windows = new LaunchWindows(host, ui.Root, ui.GamePageOverlay);
+            _placement = new LaunchPlacement(_windows, text => DebugLogger.Log($"[Launch] {_gamePage.LaunchGame?.Name}: {text}"));
             _model = new LaunchViewModel(
-                () => _relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) : null,
-                () => _surfaced != IntPtr.Zero, () => _pendingWindow != null, () => Offering, Press);
+                () => _asked?.Card ?? (_relayed is { } p ? new LaunchPromptInfo(p.Native, p.Owner, p.Title, p.Text, p.Buttons.Select(b => b.Label).ToList()) { Start = p.Start, OnItsWay = p.OnItsWay } : null),
+                () => LauncherShown, () => _pendingWindow != null, () => Offering, Press, () => Leaves, () => HasDetails);
             // "… is open and may need you. Press Y to show it": a click on the line shows it too.
             GpHint.Tapped += (_, e) =>
             {
                 e.Handled = true;
-                if (_pendingWindow != null && _surfaced == IntPtr.Zero && GpHint.Text != _offerText) HandleInput(PadButton.Y);
+                if (_pendingWindow != null && !LauncherShown && GpHint.Text != _offerText) HandleInput(PadButton.Y);
             };
         }
 
         // ShellPage.xaml's elements, by their names there.
-        private Grid Root => _ui.Root;
-        private Grid GamePageOverlay => _ui.GamePageOverlay;
         private TextBlock GpStageText => _ui.GpStageText;
+        private TextBlock GpTimeText => _ui.GpTimeText;
+        private TextBlock GpCloudText => _ui.GpCloudText;
         private ProgressBar GpStageBar => _ui.GpStageBar;
         private Border GpPromptCard => _ui.GpPromptCard;
         private TextBlock GpPromptOwner => _ui.GpPromptOwner;
         private TextBlock GpPromptTitle => _ui.GpPromptTitle;
         private TextBlock GpPromptText => _ui.GpPromptText;
+        private ScrollViewer GpPromptScroll => _ui.GpPromptScroll;
         private StackPanel GpPromptButtons => _ui.GpPromptButtons;
         private TextBlock GpHint => _ui.GpHint;
 
         // ── Launching: the page becomes the loading screen ──────────────
 
+        /// <summary>The game page is the loading screen.</summary>
         private bool _launching;
+        /// <summary>The start that goes on, with its loading screen or without; null for none, and for a stream.</summary>
+        private OngoingStart? _start;
+        private LaunchMonitor? _monitor;
         private LaunchPrompt? _relayed;
+        /// <summary>A question Scarlett asks itself, before the start or after a store refused it (<see cref="AskAsync"/>).</summary>
+        private (LaunchPromptInfo Card, TaskCompletionSource<int> Answer)? _asked;
         private readonly List<Border> _promptButtons = new();
-        private IntPtr _surfaced;
-        private DateTime _surfacedAt;
-        /// <summary>The shown launcher's other windows raised above it (a question it asked meanwhile), let down again with it.</summary>
-        private readonly HashSet<IntPtr> _raised = new();
-        /// <summary>
-        /// The shown windows the player has been back from (Y to the loading screen, or Scarlett came to the front): not
-        /// surfaced by itself again — they may want to cancel instead. Reset with each launch.
-        /// </summary>
-        private readonly HashSet<IntPtr> _leftSurfaced = new();
-        /// <summary>The shown window's program has had the foreground since it was shown (see <see cref="KeepSurfacedInFront"/>).</summary>
-        private bool _surfacedInFront;
         /// <summary>What Steam asks in the window that is shown, and when it had its answer.</summary>
         private SteamQuestion _surfacedAsks;
         private bool _surfacedTakesPad;
         private DateTime? _answeredAt;
+        /// <summary>Windows' administrator prompt during this launch.</summary>
+        private AdminPrompt? _admin;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
-        private IntPtr _loadingWindow;
-        private GameSurfaceWindow? _loadingSurface;
-        private int _loadingPageIndex = -1;
+        /// <summary>A launcher's window has the screen in place of the loading screen.</summary>
+        private bool LauncherShown => _placement.Launcher != IntPtr.Zero;
 
         /// <summary>Play was pressed: the game page is the loading screen until the game's window is up (or B).</summary>
         public bool Launching => _launching;
 
+        /// <summary>A start goes on, also while the player is on Home or in another program. One that failed is over, though its tile still says so.</summary>
+        public bool Starting => _start is { Failed: false };
+
         /// <summary>The loading screen is kept on top while a game starts.</summary>
-        public bool GameStarting => _loadingWindow != IntPtr.Zero;
+        public bool GameStarting => _placement.Place is not (LaunchPlace.Gone or LaunchPlace.Away);
 
         /// <summary>The loading screen can be seen: no launcher's window is shown in its place.</summary>
-        public bool LoadingScreenShown => GameStarting && _surfaced == IntPtr.Zero;
+        public bool LoadingScreenShown => GameStarting && !LauncherShown;
 
         /// <summary>
         /// This window is shown in the loading screen's place for the player to answer what Steam asks in it, so it gets the
         /// pointer. Not Steam's Big Picture, which takes the controller itself.
         /// </summary>
-        public bool SteamAsksIn(IntPtr window) => _surfacedAsks != SteamQuestion.None && !_surfacedTakesPad && window != IntPtr.Zero
-            && (window == _surfaced || _raised.Contains(window));
+        public bool SteamAsksIn(IntPtr window) => _surfacedAsks != SteamQuestion.None && !_surfacedTakesPad && _placement.IsPutUp(window);
 
         /// <summary>
         /// The loading screen is up in its own window while something else (the game, Xbox's launch screen, a launcher) has
         /// the focus: only the controller's raw reports reach Scarlett then.
         /// </summary>
-        public bool LoadingOverGame => _loadingPageIndex >= 0 && !GameSession.IsForeground(_loadingWindow);
+        public bool LoadingOverGame => _windows.Surface != IntPtr.Zero && !GameSession.IsForeground(App.MainHwnd);
 
         /// <summary>
         /// Start the game and keep this page (now the loading screen) on top of everything (store clients,
         /// intermediate launchers) with real stages until the game's own window is ready, then hand over.
         /// Windows dialogs are relayed here; custom launcher windows that wait for input are shown on top.
         /// </summary>
-        public void Launch() => Launch(null);
-
-        /// <param name="picked">The version of a Steam game the player picked (<see cref="AskVersion"/>); null: not asked yet.</param>
-        private async void Launch(SteamVersion? picked)
+        public async void Launch()
         {
             var g = _gamePage.LaunchGame;
-            if (g == null || _launching) return;
+            if (g == null) return;
+            // Play on the game whose start goes on: its loading screen again.
+            if (_start is { Away: true } on && on.Game.Key == g.Key) { ComeBack(); return; }
+            if (_launching && (!Leaves || _start!.Game.Key == g.Key)) return;
             // A theme preview starts, wakes or returns to nothing: the page stays as it is (docs/theme-packages.md, section 4).
             if (ThemePreview.Holds(HomeFeed.RunState(g) == GameRunState.Closed ? PreviewGate.Launch : PreviewGate.Resume)) return;
             // What is listed as running or suspended but has ended since is dropped first: it starts as usual then.
@@ -171,45 +175,51 @@ namespace Scarlett.Surfaces
             }
             // A Steam game in more than one version: Steam would ask which in a window behind the loading screen.
             var versions = SteamVersionChoice.Question(g);
-            var version = picked ?? SteamVersionChoice.Always(g, versions);
-            if (version == null && versions.Asks)
-            {
-                AskVersion(g, versions.Choices);
-                return;
-            }
-            _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
+            var version = SteamVersionChoice.Always(g, versions);
+            var sincePlay = System.Diagnostics.Stopwatch.StartNew();
+            if (Leaves) DropStart(g); // one start at a time: the one the player left ends for this one
             var starting = _model.Note();
             _launching = true;
+            var start = _start = new OngoingStart(g, () => sincePlay.Elapsed);
             _relayed = null;
-            _surfaced = IntPtr.Zero;
-            _leftSurfaced.Clear();
             _pendingWindow = null;
             _offer = null;
-            _gamePage.ShowLoadingScreen();
-            GpPromptCard.Visibility = Visibility.Collapsed;
+            _awayPrompt = null;
+            _toldAbout.Clear();
+            _gamePage.ShowLoadingScreen(home: Leaves, quiet: Quiet);
+            _steps = new StartSteps();
+            _detailsOpen = false;
+            ShowDetails();
+            ShowTime(null);
+            _bar = new LoadingBar(LoadingTime.Usual(LastStarts(g)));
+            HideCard();
             GpHint.Visibility = Visibility.Collapsed;
+            ShowCloudSaves(CloudSaves.Unknown);
             _model.Start(L10n.Get("Starting"));
             GpStageText.Text = _model.Stage;
-            GpStageBar.Value = _model.Progress;
+            ShowBar(start, LaunchDoing.GettingReady);
             _model.Tell(starting);
             _gamePage.Refresh();
+            // Asked on the loading screen, before anything is started or suspended.
+            bool askedVersion = version == null && versions.Asks;
+            if (askedVersion && (version = await AskVersionAsync(start, versions.Choices)) == null) return;
+            if (askedVersion) _bar.Skip(start.Elapsed);
+            _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             var hwnd = App.MainHwnd;
-            KeepLoadingWindowOnTop(hwnd);
-            if (g.IsApp) LaunchMonitor.LockForeground(false); // the app must be free to come to the front
+            _placement.Open(holdFront: !g.IsApp); // an app must be free to come to the front
             int launchId = ++_launchId;
             OfferMouseControls(g, launchId);
-            bool handedOver = false;
+            bool handedOver = false, begun = false;
             string? failure = null;
             LegendaryRefusal? refusal = null;
             bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
             int refusedAs = -1;     // a LegendaryRefusal once Epic's downloader said it won't start the game (from its own thread)
-            string lastStep = "";
-            var coveredBy = new HashSet<IntPtr>();
+            string lastStep = "", cloudStep = "";
             var switched = new LauncherSwitch();
-            bool saidMinimized = false;
-            bool steppedAside = false;
             LaunchMonitor? monitor = null;
-            var sincePlay = System.Diagnostics.Stopwatch.StartNew();
+            // This game was cancelled a moment ago and is starting all the same: that start is followed on, and no second one sent.
+            var going = TakeLeft(g);
+            if (going != null) _bar = new LoadingBar(null); // it began before this Play: its usual time doesn't fit
             var timing = g.IsApp ? null : new LaunchTiming(PowerService.AppliedWatts);
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
@@ -223,26 +233,58 @@ namespace Scarlett.Surfaces
                 PowerService.LaunchStarted(g);
                 // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
                 // while: don't start the game if the player backed out meanwhile.
-                await QuickResume.MakeRoomAsync();
-                if (launchId != _launchId || !_launching || !_gamePage.IsOpen) return;
+                foreach (var closed in await QuickResume.MakeRoomAsync()) NoteStep(start, L10n.Format("0ClosedToMakeRoom", closed));
+                // Compare by key: the library refreshes while a game starts (last played changes), which
+                // replaces the Game objects; that must not end the loading screen.
+                bool Still() => launchId == _launchId && Goes(start);
+                if (!Still()) return;
                 var launchedAt = DateTime.UtcNow;
                 // Started now (a resume never comes here): a preset's Battery life counts its play time from this moment.
                 GamePresets.Launching(g);
+                if (going != null) (monitor, begun) = (going, true);
                 var windowsBefore = LaunchMonitor.WindowsNow();
                 var steamLog = LaunchMonitor.SteamLogNow(g);
+                var cloudLog = SteamCloudSaves.Starting(g);
                 if (versions.SteamAsks) DebugLogger.Log($"[Launch] {g.Name}: more than one version, and Scarlett can't tell them apart; Steam asks");
-                int? started = await LibraryService.LaunchAsync(g, step =>
+                var admin = _admin = going?.Admin ?? new AdminPrompt();
+                var started = going != null ? Task.FromResult<int?>(null) : LibraryService.LaunchAsync(g, step =>
                 {
                     _model.Advance(step, _model.Progress);
-                    GpStageText.Text = _model.Stage;
-                }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && _launching);
-                monitor = new LaunchMonitor(g, started, launchedAt) { SteamLog = steamLog, WindowsBefore = windowsBefore };
-                // Compare by key: the library refreshes while a game starts (last played changes), which
-                // replaces the Game objects; that must not end the loading screen.
-                bool Still() => launchId == _launchId && _launching && _gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key;
-                while (Still() && monitor.Elapsed < limit)
+                    GpStageText.Text = start.Stage = _model.Stage;
+                    NoteStep(start, step);
+                }, reason => Volatile.Write(ref refusedAs, (int)reason), version, wanted: () => launchId == _launchId && (_launching || start.Away));
+                _monitor = monitor ??= new LaunchMonitor(g, launchedAt: launchedAt) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore, Admin = admin, Early = true,
+                    SteamAnswers = steamLog != null && ExperimentalFeatures.IsOn(ExperimentalFeature.LoadingScreenAnswers) ? new SteamWindowAnswer(g.Name) : null };
+                // Starting can take a while in itself: a program that needs administrator rights has started only once the
+                // player has answered Windows, Steam may have to change its account first, and Legendary may have to sign in.
+                // What needs the player meanwhile is shown as later on; whether the start goes well isn't judged yet.
+                while (await Task.WhenAny(started, Task.Delay(350)) != started)
+                {
+                    if (!Still()) continue;
+                    bool asked = admin.Waiting;
+                    var early = await Task.Run(monitor.Poll);
+                    if (!Still() || started.IsCompleted) continue;
+                    ShowBar(start, early.Doing, early.Done);
+                    if (asked || admin.Waiting)
+                    {
+                        if (admin.Waiting)
+                        {
+                            _model.Advance(L10n.Get("WindowsAsksForPermission"), _model.Progress);
+                            GpStageText.Text = start.Stage = _model.Stage;
+                        }
+                        FollowPermission(admin, asked);
+                        if (admin.Waiting) continue;
+                    }
+                    if (!g.IsApp) FollowLaunchers(g, monitor, early.Prompt, switched);
+                }
+                var process = await started;
+                if (!begun) monitor.Begin(process);
+                begun = true;
+                double left = going?.Elapsed.TotalSeconds ?? 0; // the time it had already doesn't count again
+                while (Still() && monitor.Elapsed.TotalSeconds - left < limit.TotalSeconds)
                 {
                     await Task.Delay(350);
+                    bool askedBefore = admin.Waiting;
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
                     // Its preset and power limit come on now, not at PowerService's next scan.
@@ -260,35 +302,49 @@ namespace Scarlett.Surfaces
                         break;
                     }
                     _model.Advance(stage.Text, stage.Progress);
-                    GpStageText.Text = _model.Stage;
-                    GpStageBar.Value = _model.Progress;
+                    GpStageText.Text = start.Stage = _model.Stage;
+                    ShowBar(start, stage.Doing, stage.Done);
+                    bool held = monitor.Held || askedVersion || going != null;
+                    ShowTime(start, held);
+                    ShowCloudSaves(monitor.CloudSaves);
+                    if (GpCloudText.Text != cloudStep) NoteStep(start, cloudStep = GpCloudText.Text);
+                    NoteStep(start, _model.Prompt != null && GpPromptTitle.Text.Length > 0 ? GpPromptTitle.Text : stage.Text); // a question by its heading
                     var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
                     if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
 
                     if (stage.GameWindow != IntPtr.Zero)
                     {
                         handedOver = true;
-                        ReleaseSurfaced();
-                        LaunchMonitor.LockForeground(false);
-                        LaunchMonitor.BringToFront(stage.GameWindow);
-                        ReleaseLoadingWindow();
-                        DebugLogger.Log($"[Launch] {g.Name} is up; handing over");
+                        KeepStart(start, held);
+                        var now = LaunchMonitor.Foreground;
+                        bool front = _placement.HandOver(stage.GameWindow, monitor.IsGames(now) || monitor.LauncherWindows.Contains(now));
+                        CloseLoadingScreen();
+                        DebugLogger.Log($"[Launch] {g.Name} is up; {(front ? "handing over" : "the player is in another program, so it is only told")}");
+                        if (!front) _host.ShowToast(L10n.Format("0IsReadyToPlay", g.Name));
                         NoteProgram(g, monitor.GameProgram);
-                        ReturnHomeWhenClosed(monitor, g, launchId);
+                        ReturnHomeWhenClosed(monitor, g, launchId, playerIn: front);
                         await Task.Delay(300);
                         break;
                     }
 
+                    // Windows' prompt has the screen until it is answered: nothing is raised above it or pushed behind.
+                    if (askedBefore || admin.Waiting)
+                    {
+                        FollowPermission(admin, askedBefore);
+                        if (admin.Waiting) continue;
+                    }
+
                     if (app)
                     {
+                        if (start.Away) continue; // its own window is still looked for; another one is the player's
                         // Another window in front for two polls in a row (the app, under a process we couldn't match, or one
                         // the player picked in the app switcher): hand over to it. It can't be watched, so no return to Home.
                         var front = LaunchMonitor.Foreground;
-                        bool other = front != hwnd && front != (_loadingSurface?.Handle ?? IntPtr.Zero) && LaunchMonitor.IsOtherAppWindow(front);
+                        bool other = front != hwnd && front != _windows.Surface && LaunchMonitor.IsOtherAppWindow(front);
                         if (other && front == otherFront)
                         {
                             handedOver = true;
-                            ReleaseLoadingWindow();
+                            CloseLoadingScreen();
                             DebugLogger.Log($"[Launch] {g.Name}: another window came to the front; handing over");
                             break;
                         }
@@ -296,96 +352,13 @@ namespace Scarlett.Surfaces
                         continue;
                     }
 
-                    // What a launcher shows changes the prompt and the window the model reports.
-                    var prompting = _model.Note();
-                    try
-                    {
-                        if (_surfaced != IntPtr.Zero) KeepSurfacedInFront(g, hwnd);
-                        if (_surfaced != IntPtr.Zero && _surfacedAsks != SteamQuestion.None) ReturnOnceAnswered(g, monitor.SteamAsks);
-
-                        HandlePrompt(stage.Prompt);
-                        RefreshOffer();
-
-                        // The game's own launcher in its folder (REDprelauncher, and its like) waits for the player's
-                        // Play: bring it to the front by itself, instead of keeping it behind the loading screen. Not
-                        // one the player has already been back from — they may want to cancel instead.
-                        if (_pendingWindow is { FolderLauncher: true } pending && _surfaced == IntPtr.Zero
-                            && !_leftSurfaced.Contains(pending.Hwnd) && LaunchMonitor.IsAlive(pending.Hwnd))
-                            ShowPendingWindow();
-
-                        // The player went to the launcher themselves (Task View, Alt+Tab): it stays in front, as if they had
-                        // pressed Y, instead of the loading screen covering it again.
-                        var front = LaunchMonitor.Foreground;
-                        var there = monitor.ShownLaunchers.FirstOrDefault(w => w.Hwnd == front)
-                            ?? (_pendingWindow?.Hwnd == front ? _pendingWindow : null);
-                        if (switched.Went(LaunchMonitor.FrontFor(front, there != null)) && _surfaced == IntPtr.Zero)
-                        {
-                            DebugLogger.Log($"[Launch] {g.Name}: the player went to {there!.Owner}; leaving it in front");
-                            ShowPendingWindow(there);
-                        }
-                    }
-                    finally { _model.Tell(prompting); }
-
-                    if (_surfaced == IntPtr.Zero)
-                    {
-                        LaunchMonitor.PushBehind(monitor.OtherWindows);
-                        // The game's own window minimized while the launch was going (Cyberpunk 2077 minimizes itself
-                        // switching to full screen): nothing below can see an iconic window, so the hand-over would
-                        // never come and the game would sit in the background. Bring it back.
-                        var minimized = monitor.MinimizedGameWindow;
-                        if (minimized != IntPtr.Zero)
-                        {
-                            if (!saidMinimized)
-                            {
-                                DebugLogger.Log($"[Launch] {g.Name}: its window is minimized while starting; restoring it");
-                                saidMinimized = true;
-                            }
-                            LaunchMonitor.BringToFront(minimized);
-                            // Step the loading screen out of the game's way without ending the launch: a topmost
-                            // loading screen covering the game's window makes the game minimize itself again rather
-                            // than start underneath it, and the restoring above and the minimize loop (Cyberpunk 2077
-                            // switches to full screen behind a covered window). The game then finishes starting and
-                            // the hand-over comes as usual.
-                            steppedAside = true;
-                            if (_loadingSurface?.IsOnScreen == true) _loadingSurface.StepBehind(minimized);
-                            else
-                            {
-                                App.KeepOnTop = false;
-                                LaunchMonitor.SetTopmost(hwnd, false);
-                                LaunchMonitor.LockForeground(false);
-                            }
-                        }
-                        // With the loading screen stepped aside, nothing re-covers the game: raising it again would
-                        // send the game back to its taskbar.
-                        if (!steppedAside)
-                        {
-                            if (_loadingPageIndex >= 0)
-                            {
-                                if (_loadingSurface?.IsOnScreen == true)
-                                {
-                                    LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
-                                    _host.KeepQuickMenuOnTop();
-                                    continue;
-                                }
-                                RestoreLoadingPage();
-                                SetMainLoadingTopmost(hwnd);
-                            }
-                            LaunchMonitor.KeepLoadingAboveCover(hwnd);
-                            // Quick access opened over the loading screen stays above it as it is raised again.
-                            _host.KeepQuickMenuOnTop();
-                            var foreground = LaunchMonitor.Foreground;
-                            if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
-                            {
-                                // Xbox mode hides inactive apps even when they are topmost. Recover once
-                                // for each launcher that actually covered us, then keep focus during startup.
-                                DebugLogger.Log($"[Launch] {g.Name}: restoring the loading screen after a launcher covered it");
-                                LaunchMonitor.BringToFront(hwnd);
-                                if (LaunchMonitor.Foreground != hwnd) App.ForceForeground();
-                                LaunchMonitor.LockForeground(true);
-                            }
-                        }
-                    }
+                    FollowLaunchers(g, monitor, stage.Prompt, switched);
                 }
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == ProgramStart.Cancelled)
+            {
+                DebugLogger.Log($"[Launch] {g.Key}: Windows wasn't given permission to start it");
+                failure = L10n.Format("0NotStartedNoPermission", g.Name);
             }
             catch (SteamSignInNeededException ex)
             {
@@ -401,43 +374,140 @@ namespace Scarlett.Surfaces
             }
             finally
             {
+                bool mine = _start == start, away = start.Away, goes = Goes(start);
+                if (mine) _monitor = null;
+                var end = handedOver ? LaunchEnd.Up : failure != null || refusal != null ? LaunchEnd.Failed
+                    : goes ? LaunchEnd.NoWindow : LaunchEnd.Left;
                 if (launchId == _launchId)
                 {
                     PowerService.LaunchOver(handedOver);
                     if (timing != null)
                     {
-                        var end = handedOver ? LaunchEnd.Up : failure != null || refusal != null ? LaunchEnd.Failed
-                            : _launching && _gamePage.IsOpen ? LaunchEnd.NoWindow : LaunchEnd.Left;
                         double at = sincePlay.Elapsed.TotalSeconds;
                         double? window = monitor?.WindowSince is DateTime since ? at - (DateTime.UtcNow - since).TotalSeconds : null;
                         DebugLogger.Log($"[LaunchTime] {g.Name}: {timing.Summary(at, end, window)}");
                     }
+                }
+                // Cancelled, or left for another game's start: what the store was asked for can't be taken back.
+                if (monitor != null && LaunchTable.StillWatched(begun, end, g.IsApp)) WatchLeft(g, monitor);
+                if (launchId == _launchId && !mine) CloseLoadingScreen(); // cancelled, and the next one asks its first question already
+                if (launchId == _launchId && mine)
+                {
                     var ending = _model.Note();
-                    ReleaseSurfaced();
-                    ReleaseLoadingWindow();
+                    CloseLoadingScreen();
                     bool wasLaunching = _launching;
                     _launching = false;
                     _relayed = null;
+                    _start = null;
+                    start.ComeBack();
                     _model.Tell(ending);
+                    string? went = failure ?? (goes ? L10n.Format("Message0DidnOpenWindowCheckApp", g.Name) : null);
                     if (handedOver && _gamePage.LaunchGame?.Key == g.Key) _gamePage.Close();
-                    else if (_gamePage.IsOpen)
+                    else if (away)
                     {
-                        // Gave up or cancelled: return to the game page.
-                        _gamePage.ShowPageAgain();
-                        if (refusal is { } why) TellRefusal(g, why);
-                        else if (failure != null)
+                        // The player is elsewhere: a question waits on the game's tile, anything else is told.
+                        if (handedOver || (refusal is { } asks && AskAboutRefusal(g, asks, away))) { }
+                        else if (refusal is { } said) TellRefusal(g, said);
+                        else if (went != null) StayWithFailure(g, went, away, monitor);
+                    }
+                    // Epic's downloader refused: what to do about it is asked on the loading screen.
+                    else if (_gamePage.IsOpen && !(refusal is { } refused && wasLaunching && AskAboutRefusal(g, refused, away)))
+                    {
+                        // Cancelled: the game's page again. It didn't work: the reason stays where the player is looking.
+                        if (failure == null && goes) DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s");
+                        if (refusal == null && went != null && wasLaunching) StayWithFailure(g, went, away, monitor);
+                        else
                         {
-                            _host.ShowToast(failure, NoticeKind.Error);
-                            if (showSteam) SteamAccountSwitch.ShowSteam();
+                            _gamePage.ShowPageAgain();
+                            if (refusal is { } why) TellRefusal(g, why);
+                            else if (went != null) _host.ShowToast(went, NoticeKind.Error);
                         }
-                        else if (wasLaunching)
-                        {
-                            DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
-                            _host.ShowToast(L10n.Format("Message0DidnOpenWindowCheckApp", g.Name), NoticeKind.Error);
-                        }
+                        if (showSteam) SteamAccountSwitch.ShowSteam();
                     }
                 }
             }
+        }
+
+        /// <summary>One look at what the launchers show: a question or a window that needs the player, and where the screen belongs then.</summary>
+        private void FollowLaunchers(Game g, LaunchMonitor monitor, LaunchPrompt? prompt, LauncherSwitch switched)
+        {
+            if (monitor.CancelledInSteam)
+            {
+                DebugLogger.Log($"[Launch] {g.Name}: cancelled in Steam's question");
+                if (_start is { Away: true }) CancelStart();
+                else _model.Run(LaunchViewModel.Cancel);
+                return;
+            }
+            var ahead = LaunchMonitor.Foreground;
+            bool leaves = Leaves;
+            LaunchFront FrontNow(LaunchPrompt? launcher) => LaunchMonitor.FrontFor(ahead, launcher != null,
+                ours: !leaves || monitor.IsGames(ahead) || monitor.OtherWindows.Contains(ahead));
+            if (_start is { Away: true })
+            {
+                HandlePrompt(prompt);
+                if (switched.Went(FrontNow(monitor.ShownLaunchers.FirstOrDefault(w => w.Hwnd == ahead)))) _placement.WentToLauncher();
+                _placement.Keep(monitor.OtherWindows, monitor.LauncherWindows, monitor.MinimizedGameWindow);
+                return;
+            }
+            // What a launcher shows changes the prompt and the window the model reports.
+            var prompting = _model.Note();
+            try
+            {
+                if (LauncherShown && !_placement.LookAtLauncher()) LauncherAway();
+                if (LauncherShown && _surfacedAsks != SteamQuestion.None) ReturnOnceAnswered(g, monitor.SteamAsks);
+
+                HandlePrompt(prompt);
+                RefreshOffer();
+
+                // The game's own launcher in its folder (REDprelauncher, and its like) waits for the player's Play: bring it
+                // to the front by itself, instead of keeping it behind the loading screen. Not one the player has already
+                // been back from — they may want to cancel instead.
+                if (_pendingWindow is { FolderLauncher: true } pending && !LauncherShown
+                    && !_placement.BeenBackFrom(pending.Hwnd) && LaunchMonitor.IsAlive(pending.Hwnd))
+                    ShowPendingWindow();
+
+                // Y asked a launcher for its window: it is shown once it is there.
+                if (_launcherAsked is { } until && !LauncherShown)
+                {
+                    if (monitor.ShownLaunchers.FirstOrDefault() is { } came) { _launcherAsked = null; ShowPendingWindow(came); }
+                    else if (DateTime.UtcNow > until) { _launcherAsked = null; TellNoLauncher(); }
+                }
+
+                // The player went to the launcher themselves (Task View, Alt+Tab): it stays in front, as if they had pressed
+                // Y, instead of the loading screen covering it again.
+                var front = ahead;
+                var there = monitor.ShownLaunchers.FirstOrDefault(w => w.Hwnd == front)
+                    ?? (_pendingWindow?.Hwnd == front ? _pendingWindow : null);
+                bool went = switched.Went(FrontNow(there));
+                if (went && !LauncherShown)
+                {
+                    DebugLogger.Log($"[Launch] {g.Name}: the player went to {there!.Owner}; leaving it in front");
+                    ShowPendingWindow(there);
+                }
+                else if (leaves && switched.WentElsewhere) Leave(home: false, "the player went to another program");
+            }
+            finally { _model.Tell(prompting); }
+            FollowLauncherName();
+            FollowKeys();
+            _placement.Keep(monitor.OtherWindows, monitor.LauncherWindows, monitor.MinimizedGameWindow);
+        }
+
+        /// <summary>The small line under the stage: how the game's cloud saves are, as far as Steam said. It holds nothing up.</summary>
+        private void ShowCloudSaves(CloudSaves saves)
+        {
+            string? key = saves switch
+            {
+                CloudSaves.Checking => "CloudSavesChecking",
+                CloudSaves.UpToDate => "CloudSavesUpToDate",
+                CloudSaves.NotChecked => "CloudSavesNotChecked",
+                CloudSaves.NotSynced => "CloudSavesNotSynced",
+                _ => null,
+            };
+            string text = key == null ? "" : L10n.Get(key);
+            if (GpCloudText.Text == text) return;
+            if (key != null) DebugLogger.Log($"[Cloud] at this start: {saves}");
+            GpCloudText.Text = text;
+            GpCloudText.Visibility = key == null ? Visibility.Collapsed : Visibility.Visible;
         }
 
         /// <summary>
@@ -462,19 +532,63 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Legendary didn't start the game: say why. One that is out of date can be updated from here, in its own folder,
-        /// through the same downloads as an install; it isn't started by itself afterwards.
+        /// Legendary didn't start the game, for a reason the player can do something about: that is asked on the loading
+        /// screen, which stays. False when there is nothing to ask (or an update of the game's is in the way already).
         /// </summary>
+        /// <param name="away">The player is on Home: the question waits on the game's tile.</param>
+        private bool AskAboutRefusal(Game g, LegendaryRefusal why, bool away)
+        {
+            if (why == LegendaryRefusal.OutOfDate)
+            {
+                // One that was cut off has some new files and some old ones, and one that is under way has the game's files.
+                if (GameUpdates.Job(g) != null || GameUpdates.For(g) is { Phase: GameUpdatePhase.Interrupted }) return false;
+                GameUpdates.EpicRefused(g);
+            }
+            if (EpicStart.Ask(why, why == LegendaryRefusal.SignIn && EpicOffline.Allowed(g)) is not { } ask) return false;
+            Follow();
+            return true;
+
+            async void Follow()
+            {
+                // async void: an error escaping here would end the app.
+                try
+                {
+                    var start = _start = new OngoingStart(g, () => TimeSpan.Zero);
+                    if (away) start.Leave();
+                    else _launching = true;
+                    var answer = await AskAsync(start, new LaunchPromptInfo(true, "Epic Games", L10n.Format(ask.Title, g.Name), string.Format(L10n.Get(ask.Text), g.Name),
+                        ask.Answers.Select(a => L10n.Get(EpicStart.Label(a))).ToList()));
+                    if (answer is not int picked) return;
+                    _launching = false;
+                    _start = null;
+                    _gamePage.ShowPageAgain();
+                    DebugLogger.Log($"[Launch] {g.Name}: Epic said {why}; the player picked {ask.Answers[picked]}");
+                    switch (ask.Answers[picked])
+                    {
+                        case EpicAnswer.Update: _host.UpdateGame(g); break;
+                        case EpicAnswer.PlayAsItIs: GameUpdates.PlayAnyway(g); Launch(); break;
+                        case EpicAnswer.PlayOffline: EpicOffline.PlayNext(g); Launch(); break;
+                        case EpicAnswer.TryAgain: Launch(); break;
+                        case EpicAnswer.SignIn: _host.OpenEpicSignIn(() => { if (_gamePage.IsOpen && _gamePage.LaunchGame?.Key == g.Key) Launch(); }); break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Launch] {g.Key}: the question about Epic's answer failed: {ex.Message}");
+                    _launching = false;
+                    _start?.ComeBack();
+                    _start = null;
+                    if (_gamePage.IsOpen) _gamePage.ShowPageAgain();
+                }
+            }
+        }
+
+        /// <summary>Legendary didn't start the game, and there is nothing to choose: say why, or what its update is at.</summary>
         private void TellRefusal(Game g, LegendaryRefusal why)
         {
-            if (why != LegendaryRefusal.OutOfDate)
-            {
-                _host.ShowToast(why == LegendaryRefusal.SignIn
-                    ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
-                return;
-            }
-            GameUpdates.EpicRefused(g);
-            KeptByItsUpdate(g, refused: true);
+            if (why == LegendaryRefusal.OutOfDate) KeptByItsUpdate(g, refused: true);
+            else _host.ShowToast(why is LegendaryRefusal.SignIn or LegendaryRefusal.SignedOut
+                ? L10n.Format("EpicSignInKept0FromStarting", g.Name) : L10n.Format("EpicCouldntStart0", g.Name), NoticeKind.Error);
         }
 
         /// <summary>
@@ -526,100 +640,91 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// "Which version do you want to play?": the one picked starts, and is kept with "Always use this" on. B goes back to
-        /// the game's page.
+        /// "Which version do you want to play?": the one picked starts, and is kept with "Always start the one I pick" on.
+        /// Null: the player went back.
         /// </summary>
-        private void AskVersion(Game g, IReadOnlyList<SteamVersion> versions)
+        private async Task<SteamVersion?> AskVersionAsync(OngoingStart start, IReadOnlyList<SteamVersion> versions)
         {
+            var labels = versions.Select(v => v.Label).Append(L10n.Get("AlwaysUseThisVersion")).ToList();
+            var card = new LaunchPromptInfo(true, L10n.Format("0Asks", "Steam"), L10n.Get("WhichVersionDoYouWantToPlay"), "", labels) { Ticked = false };
             bool always = false;
-            var p = new PadPanel(PanelSide.Right, g.Name, L10n.Get("WhichVersionDoYouWantToPlay"), 440);
-            var rows = versions.Select(v => new PadRow
-            {
-                Label = v.Label,
-                Glyph = "\uE768",
-                Invoke = () =>
-                {
-                    if (always) SteamVersionChoice.Choose(g, v);
-                    _host.CloseAllPanels();
-                    if (_gamePage.LaunchGame?.Key == g.Key) Launch(v);
-                },
-            }).ToList();
-            rows.Add(new PadRow
-            {
-                Label = L10n.Get("AlwaysUseThisVersion"),
-                Detail = L10n.Get("AlwaysUseThisVersionDescription"),
-                Glyph = "\uE718",
-                IsOn = () => always,
-                Adjust = _ => always = !always,
-            });
-            p.List.SetRows(rows, 0);
-            p.List.HoldTaps();
-            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
-            _host.OpenPanel(p);
+            if (await AskAsync(start, card, ticked => always = ticked) is not int picked) return null;
+            if (always) SteamVersionChoice.Choose(start.Game, versions[picked]);
+            return versions[picked];
         }
 
-        private void KeepLoadingWindowOnTop(IntPtr hwnd)
+        /// <summary>
+        /// Asks a question on the loading screen while nothing is being started, and waits for the answer. Null when the
+        /// player went back or left the page; the page is a page again then. The question waits while the player is on Home.
+        /// </summary>
+        private async Task<int?> AskAsync(OngoingStart start, LaunchPromptInfo card, Action<bool>? ticked = null)
         {
-            if (_loadingWindow == hwnd) return;
-            _loadingWindow = hwnd;
-            try
+            var g = start.Game;
+            var answer = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var before = _model.Note();
+            _asked = (card, answer);
+            _tickedTo = ticked;
+            GpHint.Visibility = Visibility.Collapsed;
+            if (!start.Away) DrawAsked();
+            else if (!start.Failed) TellNeeds(start, AskedBy(g), card.Title);
+            _model.Tell(before);
+            DebugLogger.Log($"[Launch] {g.Name}: asking the player ({card.Buttons.Count} choices)");
+            bool Here() => Goes(start);
+            while (Here() && await Task.WhenAny(answer.Task, Task.Delay(350)) != answer.Task) { }
+            bool answered = Here() && answer.Task.IsCompleted;
+            before = _model.Note();
+            if (_start == start || _start == null)
             {
-                _loadingSurface ??= new GameSurfaceWindow();
-                _loadingPageIndex = Root.Children.IndexOf(GamePageOverlay);
-                Root.Children.RemoveAt(_loadingPageIndex);
-                _loadingSurface.Content = GamePageOverlay;
-                _loadingSurface.ShowOver(hwnd);
-                ClipRecorder.LoadingOver = true;
-                _host.RefreshPresentation();
-                return;
+                _asked = null;
+                _tickedTo = null;
+                HideCard();
             }
-            catch (Exception ex)
+            if (!answered && _start == start)
             {
-                DebugLogger.Log($"[Launch] loading surface unavailable: {ex.Message}");
-                RestoreLoadingPage();
+                _launching = false;
+                _start = null;
+                start.ComeBack();
+                if (_gamePage.IsOpen) _gamePage.ShowPageAgain();
             }
-            SetMainLoadingTopmost(hwnd);
+            _model.Tell(before);
+            return answered ? answer.Task.Result : null;
         }
 
-        private static void SetMainLoadingTopmost(IntPtr hwnd)
+        private Action<bool>? _tickedTo;
+
+        private void DrawAsked() => DrawCard(_asked!.Value.Card, () => _model.Run(LaunchViewModel.Answer));
+
+        /// <summary>A on the question's button picked: the answer, or its tick box switched.</summary>
+        private void AnswerAsked()
         {
-            App.KeepOnTop = true;
-            LaunchMonitor.SetTopmost(hwnd, true);
-            LaunchMonitor.LockForeground(true);
+            var (card, answer) = _asked!.Value;
+            int picked = _model.PromptIndex;
+            UiSound.Play(ElementSoundKind.Invoke);
+            if (!card.IsTick(picked)) { answer.TrySetResult(picked); return; }
+            card = card with { Ticked = card.Ticked != true };
+            _asked = (card, answer);
+            _tickedTo?.Invoke(card.Ticked == true);
+            ShowTick(card);
         }
 
-        private void RestoreLoadingPage()
+        /// <summary>The loading screen goes, and a launcher's window it showed is a normal one again.</summary>
+        private void CloseLoadingScreen()
         {
-            if (_loadingPageIndex < 0) return;
-            ClipRecorder.LoadingOver = false;
-            _loadingSurface?.Hide();
-            if (_loadingSurface != null) _loadingSurface.Content = null;
-            if (!Root.Children.Contains(GamePageOverlay)) Root.Children.Insert(_loadingPageIndex, GamePageOverlay);
-            _loadingPageIndex = -1;
-            _host.RefreshPresentation();
-        }
-
-        private void ReleaseLoadingWindow()
-        {
-            if (_loadingWindow == IntPtr.Zero) return;
-            RestoreLoadingPage();
-            // Locked while the loading screen holds the front, on the surface too (see ReturnToLoadingSurface).
-            LaunchMonitor.LockForeground(false);
-            if (App.KeepOnTop)
-            {
-                LaunchMonitor.SetTopmost(_loadingWindow, false);
-                App.KeepOnTop = false;
-            }
-            _loadingWindow = IntPtr.Zero;
-            DesktopControlsService.LoadingScreenChanged();
+            _detailsOpen = false;
+            if (_details != null) _details.Visibility = Visibility.Collapsed;
+            _barMotion?.Stop();
+            _placement.Close();
+            _keys?.Hold(Array.Empty<LoadingKey>());
+            _launcherAsked = null;
+            if (_surfacedAsks != SteamQuestion.None || GpHint.Visibility == Visibility.Visible) LauncherAway();
         }
 
         /// <summary>The loading screen's own window goes for good (Scarlett is closing).</summary>
         public void CloseLoadingSurface()
         {
-            ReleaseLoadingWindow();
-            _loadingSurface?.Dispose();
-            _loadingSurface = null;
+            CloseLoadingScreen();
+            _keys?.Dispose();
+            _windows.Dispose();
         }
 
         private int _launchId;
@@ -653,10 +758,10 @@ namespace Scarlett.Surfaces
         /// was in (<see cref="ReturnHomeRules"/>): another game may be played by then, or Scarlett used with it behind.
         /// </summary>
         /// <param name="alive">For a game woken from Quick Resume: the process it was frozen with is still running.</param>
-        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, Func<bool>? alive = null)
+        /// <param name="playerIn">It has the screen. Not when it came up while the player was in another program.</param>
+        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, Func<bool>? alive = null, bool playerIn = true)
         {
             _watched[g.Key] = launchId;
-            bool playerIn = true;
             long lastInFront = Environment.TickCount64;
             await Task.Delay(TimeSpan.FromSeconds(10));
             int notRunning = 0;
@@ -725,19 +830,21 @@ namespace Scarlett.Surfaces
             {
                 case LaunchViewModel.PreviousButton or LaunchViewModel.NextButton: UpdatePromptFocus(); break;
                 case LaunchViewModel.ShowWindow: ShowPendingWindow(); break;
+                case LaunchViewModel.Answer when _asked != null: AnswerAsked(); break;
                 case LaunchViewModel.Answer: AnswerPrompt(_relayed!.Buttons[_model.PromptIndex]); break;
                 case LaunchViewModel.BackToLoading:
-                    ReleaseSurfaced();
-                    ReturnToLoadingSurface(restoreFocus: true);
+                    BackToLoadingScreen();
                     break;
                 case LaunchViewModel.MouseControls: NextMouseLayout(); break;
+                case LaunchViewModel.GoHome: GoHome(); break;
+                case LaunchViewModel.ShowLauncher: ShowLauncher(); break;
+                case LaunchViewModel.Details: ToggleDetails(); break;
                 case LaunchViewModel.Cancel:
                     // Stop covering the screen and go back to the game page (the game may still start; a stream is stopped).
                     if (_streamStop is { } stream) stream.Cancel();
                     else UpdateInstaller.LaunchCancelled();
                     _launching = false;
-                    ReleaseSurfaced();
-                    ReleaseLoadingWindow();
+                    CloseLoadingScreen();
                     _gamePage.ShowPageAgain();
                     break;
                 default: return false;
@@ -752,7 +859,7 @@ namespace Scarlett.Surfaces
         private string _offerText = "";
 
         /// <summary>The hint is free for the offer: nothing a launcher shows needs the player.</summary>
-        private bool Offering => _launching && _offer != null && _relayed == null && _pendingWindow == null && _surfaced == IntPtr.Zero;
+        private bool Offering => _launching && _offer != null && _asked == null && _relayed == null && _pendingWindow == null && !LauncherShown;
 
         private async void OfferMouseControls(Game g, int launchId)
         {
@@ -804,58 +911,59 @@ namespace Scarlett.Surfaces
             RefreshOffer();
         }
 
+        /// <summary>
+        /// While Windows asks for administrator permission: the loading screen says so, and the prompt is brought forward if
+        /// Windows left it in the background. Once it is gone the loading screen carries on.
+        /// </summary>
+        /// <param name="asked">Windows asked at the last look already.</param>
+        private void FollowPermission(AdminPrompt admin, bool asked)
+        {
+            var before = _model.Note();
+            try
+            {
+                if (admin.Waiting)
+                {
+                    if (!asked) _placement.PromptOpened();
+                    HandlePrompt(AdminPrompt.Card);
+                    if (_start is { Away: true }) return; // from Home the player goes to it with the tile
+                    RefreshOffer();
+                    if (admin.ShouldBringForward()) BringPromptForward(admin);
+                    else _placement.Prompt(admin.InFront);
+                    return;
+                }
+                _placement.PromptAnswered();
+                HandlePrompt(null);
+            }
+            finally { _model.Tell(before); }
+        }
+
+        /// <summary>The loading screen makes way first: the prompt then comes up over it.</summary>
+        private void BringPromptForward(AdminPrompt admin)
+        {
+            _placement.Prompt(true);
+            admin.BringForward();
+        }
+
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
         /// <param name="picked">The launcher's window the player went to themselves, shown in place of the one offered.</param>
         private void ShowPendingWindow(LaunchPrompt? picked = null)
         {
+            if (picked == null && _pendingWindow is { Permission: true })
+            {
+                if (_admin != null) BringPromptForward(_admin);
+                return;
+            }
             if ((picked ?? _pendingWindow) is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
-            _surfaced = w.Hwnd;
-            _surfacedAt = DateTime.UtcNow;
             // The player may have gone to the window of the question themselves.
             _surfacedAsks = _pendingWindow is { } asking && LaunchMonitor.SameProcess(asking.Hwnd, w.Hwnd) ? asking.Asks : w.Asks;
             _surfacedTakesPad = SteamQuestionWindow.IsBigPicture(w.Title);
             _answeredAt = null;
-            if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
-            if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
-            LaunchMonitor.LockForeground(false);
-            _surfacedInFront = LaunchMonitor.Surface(w.Hwnd);
+            if (_relayed is { Native: false } or { Answer: not null }) { _relayed = null; HideCard(); }
+            _placement.Show(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
-            DesktopControlsService.LoadingScreenChanged(); // a launcher in the game's folder counts as the game, and may need the pointer
-            DebugLogger.Log($"[Launch] showing {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
-        }
-
-        /// <summary>
-        /// While a launcher window is shown: if Windows hasn't let it have the foreground yet, keep asking for a few
-        /// seconds (Scarlett still being in front then is not the player coming back). Once it has been in front, the
-        /// player getting back to Scarlett (app switcher, Xbox button) puts the loading screen back, with its
-        /// controller input, instead of leaving a half-shown state.
-        /// </summary>
-        private void KeepSurfacedInFront(Game g, IntPtr hwnd)
-        {
-            var front = LaunchMonitor.Foreground;
-            if (!_surfacedInFront)
-            {
-                if (LaunchMonitor.SameProcess(front, _surfaced)) { _surfacedInFront = true; return; }
-                if (DateTime.UtcNow - _surfacedAt > TimeSpan.FromSeconds(3) || !LaunchMonitor.IsAlive(_surfaced)) return;
-                _surfacedInFront = LaunchMonitor.Surface(_surfaced);
-                if (_surfacedInFront) DebugLogger.Log($"[Launch] {g.Name}: the shown window has the foreground now");
-                return;
-            }
-            // A question the launcher asks while its window is shown opens in a window of its own: the shown one is topmost
-            // and would cover it.
-            if (front != _surfaced && LaunchMonitor.SameProcess(front, _surfaced) && _raised.Add(front))
-            {
-                LaunchMonitor.SetTopmost(front, true);
-                DesktopControlsService.LoadingScreenChanged(); // it may be where Steam asks
-            }
-            if (DateTime.UtcNow - _surfacedAt <= TimeSpan.FromSeconds(1)) return;
-            if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
-            {
-                DebugLogger.Log($"[Launch] {g.Name}: back in Scarlett; showing the loading screen again");
-                ReleaseSurfaced();
-                ReturnToLoadingSurface(restoreFocus: false);
-            }
+            _host.ShowToast(GpHint.Text); // the line itself is on the loading screen, which has just gone
+            DebugLogger.Log($"[Launch] showing {w.Owner} window \"{w.Title}\" (in front: {LaunchMonitor.SameProcess(LaunchMonitor.Foreground, w.Hwnd)})");
         }
 
         /// <summary>
@@ -868,44 +976,53 @@ namespace Scarlett.Surfaces
             _answeredAt ??= DateTime.UtcNow;
             if (DateTime.UtcNow - _answeredAt < TimeSpan.FromSeconds(3)) return;
             DebugLogger.Log($"[Launch] {g.Name}: Steam has its answer; showing the loading screen again");
-            ReleaseSurfaced();
-            ReturnToLoadingSurface(restoreFocus: true);
+            BackToLoadingScreen();
         }
 
-        /// <summary>
-        /// Put the loading screen back over a window that was shown. With <paramref name="restoreFocus"/> (the player
-        /// pressed Y) Scarlett takes the foreground back too: the loading surface never activates, so without that the
-        /// launcher would keep the front, and the controller, behind it.
-        /// </summary>
-        private void ReturnToLoadingSurface(bool restoreFocus)
+        /// <summary>The player, or Steam having its answer, brings the loading screen back over the launcher's window.</summary>
+        private void BackToLoadingScreen()
         {
-            if (restoreFocus)
-            {
-                LaunchMonitor.BringToFront(App.MainHwnd);
-                if (LaunchMonitor.Foreground != App.MainHwnd) App.ForceForeground();
-            }
-            // Shown after taking the foreground, so the main window's brief trip through the topmost band can't end above it.
-            if (_loadingPageIndex >= 0) _loadingSurface?.ShowOver(_loadingWindow);
-            LaunchMonitor.LockForeground(true);
+            _placement.Return(takeFront: true);
+            LauncherAway();
+        }
+
+        /// <summary>No launcher's window has the screen any more: what was noted about it goes, and the line about it.</summary>
+        private void LauncherAway()
+        {
+            _surfacedAsks = SteamQuestion.None;
+            GpHint.Visibility = Visibility.Collapsed;
+            DesktopControlsService.LoadingScreenChanged();
         }
 
         /// <summary>Show / update / clear whatever needs the player right now.</summary>
         private void HandlePrompt(LaunchPrompt? p)
         {
-            if (_surfaced != IntPtr.Zero && (p == null || p.Hwnd != _surfaced) && !LaunchMonitor.IsAlive(_surfaced))
+            if (_start is { Away: true } away)
             {
-                ReleaseSurfaced();
-                ReturnToLoadingSurface(restoreFocus: LaunchMonitor.IsCloaked(App.MainHwnd));
+                // Nothing is drawn: the game's tile says so, and one notice. The question is on the screen once it shows again.
+                _awayPrompt = p;
+                bool needs = p is { OnItsWay: not null } ? false : p is { Native: true } or { Alert: true } or { FolderLauncher: true } or { Permission: true };
+                TellNeeds(away, needs ? p!.Owner : null, $"{p?.Hwnd}{p?.Heading}{p?.Title}");
+                return;
             }
-
-            if (p == null || p.Native) _pendingWindow = null;
+            if (p == null || p is { Native: true, Answer: null }) _pendingWindow = null;
             if (p == null)
             {
-                if (_relayed != null) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
-                if (_surfaced == IntPtr.Zero) GpHint.Visibility = Visibility.Collapsed;
+                if (_relayed != null) { _relayed = null; HideCard(); }
+                if (!LauncherShown) GpHint.Visibility = Visibility.Collapsed;
                 return;
             }
 
+            if (p.Answer != null)
+            {
+                // Steam's question with its options: Y shows it in Steam all the same, and the card isn't drawn behind that.
+                bool same = _relayed is { Answer: not null } shown && shown.Question == p.Question;
+                if (same && p.OnItsWay == null && _relayed!.OnItsWay != null) return; // looked at just before it was answered
+                _pendingWindow = p;
+                NoteAskedInShown(p);
+                if (!LauncherShown && !(same && _relayed!.OnItsWay == p.OnItsWay)) ShowRelayedPrompt(p);
+                return;
+            }
             if (p.Native)
             {
                 if (_relayed?.Hwnd != p.Hwnd || _relayed.Buttons.Count != p.Buttons.Count) ShowRelayedPrompt(p);
@@ -915,93 +1032,168 @@ namespace Scarlett.Surfaces
             // A launcher's own window has been up a while: it may want input (sign-in, update), or it may
             // just be its normal UI. Never cover the loading screen with it; offer it instead.
             _pendingWindow = p;
-            // Steam asks in the window the player opened before it did.
-            if (p.Hwnd == _surfaced && p.Asks != SteamQuestion.None && _surfacedAsks == SteamQuestion.None)
-            {
-                _surfacedAsks = p.Asks;
-                DesktopControlsService.LoadingScreenChanged();
-            }
+            NoteAskedInShown(p);
             if (p.Alert)
             {
                 // Probably an error or a question (from the game itself, or Xbox): say so on the loading screen.
-                if (_surfaced == IntPtr.Zero && (_relayed?.Hwnd != p.Hwnd || _relayed.Heading != p.Heading)) ShowRelayedPrompt(p);
+                if (!LauncherShown && (_relayed?.Hwnd != p.Hwnd || _relayed.Heading != p.Heading)) ShowRelayedPrompt(p);
                 return;
             }
-            if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
-            if (_surfaced == IntPtr.Zero)
+            if (_relayed is { Native: false }) { _relayed = null; HideCard(); }
+            if (!LauncherShown)
             {
                 ButtonGlyph.Say(GpHint, p.Hint ?? L10n.FormatMarked("0IsOpenAndMayNeedYouPressY", p.Owner));
                 GpHint.Visibility = Visibility.Visible;
             }
         }
 
+        /// <summary>Steam asks in the window the player opened before it did.</summary>
+        private void NoteAskedInShown(LaunchPrompt p)
+        {
+            if (p.Hwnd != _placement.Launcher || p.Asks == SteamQuestion.None || _surfacedAsks != SteamQuestion.None) return;
+            _surfacedAsks = p.Asks;
+            DesktopControlsService.LoadingScreenChanged();
+        }
+
         private void ShowRelayedPrompt(LaunchPrompt p)
         {
             _relayed = p;
-            _model.NewPrompt();
-            GpPromptOwner.Text = p.Native ? L10n.Format("0RelayedByScarlett", p.Owner) : L10n.Format("0NeedsYou", p.Owner);
-            GpPromptTitle.Text = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
+            string title = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
                 : p.Heading ?? L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
-            GpPromptText.Text = p.Native || p.Text.Length > 0 ? p.Text
-                : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
-            GpPromptText.Visibility = p.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            string owner = L10n.Format(p.Asks != SteamQuestion.None ? "0Asks" : p.Native ? "0RelayedByScarlett" : "0NeedsYou", p.Owner);
+            // What can't be read here is said to be so, with the way to the window.
+            string text = p.Native || p.Text.Length > 0 ? p.Text : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
+            DrawCard(new LaunchPromptInfo(p.Native, owner, title, text, p.Native ? p.Buttons.Select(b => b.Label).ToList() : new[] { p.Asks != SteamQuestion.None ? L10n.Format("Show0", p.Owner) : L10n.Get("ShowIt") }) { Start = p.Start, OnItsWay = p.OnItsWay },
+                () => { if (p.Native) AnswerPrompt(p.Buttons[_model.PromptIndex]); else ShowPendingWindow(); });
+            if (p.OnItsWay != null) return;
+            UiSound.Play(ElementSoundKind.Show);
+            if (p.Answer != null) DebugLogger.Log($"[Launch] Steam's question is on the card: {p.Asks}");
+            else DebugLogger.Log(p.Native
+                ? $"[Launch] relaying dialog from {p.Owner}: \"{p.Title}\" ({p.Buttons.Count} buttons)"
+                : $"[Launch] {p.Owner} window may need the player: \"{p.Title}\"");
+        }
+
+        /// <summary>The one card: who asks, the question, and its options below each other, on the one the question starts on.</summary>
+        /// <param name="press">A tap on an option, once it is the one picked.</param>
+        private void DrawCard(LaunchPromptInfo card, Action press)
+        {
+            _model.NewPrompt();
+            GpPromptOwner.Text = card.Owner;
+            GpPromptOwner.Visibility = card.Owner.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GpPromptTitle.Text = card.Title;
+            GpPromptText.Text = card.Text;
+            GpPromptText.Visibility = card.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptButtons.Children.Clear();
             _promptButtons.Clear();
-            var labels = p.Native ? p.Buttons : new List<PromptButton> { new(L10n.Get("ShowIt"), IntPtr.Zero) };
-            foreach (var button in labels)
+            for (int i = 0; i < card.Buttons.Count; i++)
             {
+                int index = i;
+                bool tick = card.IsTick(i);
+                // A second line is a note on the option (a command link's).
+                var lines = card.Buttons[i].Split('\n', 2);
+                var label = new TextBlock { Text = lines[0], FontSize = TypeRamp.BodyLarge, FontWeight = tick ? TypeRamp.Regular : TypeRamp.SemiBold,
+                    VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords };
+                if (lines.Length > 1)
+                {
+                    label.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
+                    label.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = lines[1], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Regular });
+                }
+                bool quiet = Quiet;
+                var line = new Grid { ColumnSpacing = 12 };
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                line.ColumnDefinitions.Add(new ColumnDefinition());
+                Grid.SetColumn(label, 1);
+                line.Children.Add(label);
+                if (quiet && !tick)
+                {
+                    var a = PadPanel.Glyph("A", ink: PickedInk, dark: true);
+                    a.Visibility = Visibility.Collapsed;
+                    line.Children.Add(a);
+                }
+                if (tick) line.Children.Add(new FontIcon { Glyph = TickGlyph(card), FontSize = TypeRamp.BodyLarge });
                 var b = new Border
                 {
-                    Height = 44, Padding = new Thickness(20, 0, 20, 0), CornerRadius = Shape.CornerMedium,
-                    Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
+                    MinHeight = 44, Padding = new Thickness(18, 8, 18, 8), CornerRadius = Shape.CornerMedium,
+                    Background = tick ? NoRing : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
                     BorderThickness = Shape.FocusRingThickness, BorderBrush = NoRing,
-                    Child = new TextBlock { Text = button.Label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                    Child = line,
                 };
-                b.Tapped += (_, _) =>
+                if (card.OnItsWay is { } picked && picked != i) b.Opacity = 0.4;
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, card.Buttons[i]);
+                b.Tapped += (_, e) =>
                 {
+                    e.Handled = true;
+                    if (card.OnItsWay != null) return;
                     var before = _model.Note();
-                    if (p.Native) AnswerPrompt(button); else ShowPendingWindow();
+                    _model.Pick(index);
+                    UpdatePromptFocus();
+                    press();
                     _model.Tell(before);
                 };
                 _promptButtons.Add(b);
                 GpPromptButtons.Children.Add(b);
             }
+            if (card.OnItsWay is { } sent)
+                GpPromptButtons.Children.Add(new TextBlock { Text = L10n.Format("Telling01", _relayed?.Owner ?? "", card.Buttons[sent].Split('\n')[0]), FontSize = TypeRamp.BodyLarge,
+                    Foreground = GpHint.Foreground, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.WrapWholeWords });
             UpdatePromptFocus();
+            // The options scroll past what fits under the title.
+            GpPromptScroll.MaxHeight = card.Text.Length > 0 ? 172 : 268;
+            _gamePage.MakeRoomForCard(true);
+            FollowKeys();
+            // While a question waits for its answer, nothing else goes on. Beside a window that may need the player, it may.
+            ShowStage(!card.Native);
             GpPromptCard.Visibility = Visibility.Visible;
-            UiSound.Play(ElementSoundKind.Show);
-            DebugLogger.Log(p.Native
-                ? $"[Launch] relaying dialog from {p.Owner}: \"{p.Title}\" ({p.Buttons.Count} buttons)"
-                : $"[Launch] {p.Owner} window may need the player: \"{p.Title}\"");
+            ShowDetails();
+            _host.RefreshPageHints();
+        }
+
+        private void HideCard()
+        {
+            FollowKeys();
+            GpPromptCard.Visibility = Visibility.Collapsed;
+            ShowStage(true);
+            _gamePage.MakeRoomForCard(false);
+            ShowDetails();
+            _host.RefreshPageHints();
+        }
+
+        private static string TickGlyph(LaunchPromptInfo card) => card.Ticked == true ? "\uE73A" : "\uE739";
+
+        private void ShowTick(LaunchPromptInfo card)
+        {
+            if (_promptButtons.LastOrDefault()?.Child is Grid line && line.Children.OfType<FontIcon>().FirstOrDefault() is { } icon) icon.Glyph = TickGlyph(card);
         }
 
         private void UpdatePromptFocus()
         {
             for (int i = 0; i < _promptButtons.Count; i++)
-                _promptButtons[i].BorderBrush = i == _model.PromptIndex ? RingBrush : NoRing;
+            {
+                bool picked = i == _model.PromptIndex && _model.Prompt is not { OnItsWay: not null };
+                _promptButtons[i].BorderBrush = picked ? RingBrush : NoRing;
+                if (Quiet) PaintOption(_promptButtons[i], picked);
+            }
+            if (_model.PromptIndex >= 0 && _model.PromptIndex < _promptButtons.Count)
+                _promptButtons[_model.PromptIndex].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
         }
 
         private void AnswerPrompt(PromptButton button)
         {
+            if (_relayed is { Answer: { } pass } asked)
+            {
+                // The card stays until Steam shows that it has the answer.
+                int option = _model.PromptIndex;
+                if (!pass(option)) return;
+                UiSound.Play(ElementSoundKind.Invoke);
+                _pendingWindow = asked with { OnItsWay = option };
+                ShowRelayedPrompt(_pendingWindow);
+                return;
+            }
             DebugLogger.Log($"[Launch] answering dialog: {button.Label}");
             LaunchMonitor.Click(button);
             UiSound.Play(ElementSoundKind.Invoke);
             _relayed = null;
-            GpPromptCard.Visibility = Visibility.Collapsed;
-        }
-
-        private void ReleaseSurfaced()
-        {
-            if (_surfaced == IntPtr.Zero) return;
-            LaunchMonitor.Unsurface(_surfaced);
-            _leftSurfaced.Add(_surfaced);
-            foreach (var window in _raised) LaunchMonitor.Unsurface(window);
-            _leftSurfaced.UnionWith(_raised);
-            _raised.Clear();
-            _surfaced = IntPtr.Zero;
-            _surfacedInFront = false;
-            _surfacedAsks = SteamQuestion.None;
-            GpHint.Visibility = Visibility.Collapsed;
-            DesktopControlsService.LoadingScreenChanged();
+            HideCard();
         }
     }
 }

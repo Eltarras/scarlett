@@ -1,7 +1,7 @@
 # Host events reference
 
 Status: **internal, phase 3**. The bus is built and fed. Scarlett's own screens subscribe to the two events between
-them ([below](#between-scarletts-own-screens)), and save backups to `game.exited`. Plugins get it in phase 6 through
+them ([below](#between-scarletts-own-screens)), and save backups and the notice about Steam's cloud saves to `game.exited`. Plugins get it in phase 6 through
 `scarlett.events.on(...)` (see [modular-architecture.md](modular-architecture.md#4-plugin-runtime)). Until
 phase 5 nothing here is public, so names and payloads can still change. Once they ship, a name never changes, and a
 changed payload gets a new name.
@@ -57,7 +57,7 @@ Who follows `setting.changed`, in the order they subscribed, all before the row'
    each other's views. An open game page follows `HideHomeGameLogos` (its art is looked up again) and `MinimalHomeUi`;
    it is made before Home too.
 4. The shell again: the tabs for `HideGamePass`, `HideStore` and `HideFriends`; every screen laid out again for
-   `HomeTileStyle`, `RecentCount`, `AchievementPopups`, `HomeQuickResume`, `HideEmulatedCartridges` and
+   `HomeTileStyle`, `RecentCount`, `AchievementPopups`, `HomeQuickResume`, `HideEmulatedCartridges`, `EmulatedBySystem` and
    `SteamGridDbApiKey` (which first forgets the art that wasn't found); the name for `ProfileName`; the update dot for
    `UpdateNotify`; an update check for `AutoUpdate` turned on; the living room's power hand-back for `DeviceProfile`.
 

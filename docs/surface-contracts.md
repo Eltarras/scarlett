@@ -82,8 +82,8 @@ Feeds:
 | `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows), `updates` and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `updates`, `downloads`, `hidden` (when something is hidden). |
 | `library.section` | The ID of the entry picked. |
 | `library.counts` | How many games or apps each entry lists, by ID. |
-| `library.tiles` | What the picked section lists, in order, with the Recent unlocks, launcher (All games: one for each of Ubisoft Connect, the EA app and Battle.net that is installed and on, Experimental) and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Updates and Downloads list the updates and the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks, the launcher and the Add tiles have only a title). |
-| `library.sort` | The sort: Recent, Alphabetical or Most played. |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks, launcher (All games: one for each of Ubisoft Connect, the EA app and Battle.net that is installed and on, Experimental) and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements), `icon` (each one's own icon alone with its name under it; Apps) or `system` (a drawing with a name and a number of games under it: Emulated's systems, while Settings → Library shows them; all emulated games come first, games of no known system and the Add tile last). The shape is the collection's (`library.collection`, covers unless it says icons), or `system` where it lists those. Updates and Downloads list the updates and the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title; a system has its name as the title, its number of games as the subtitle and its drawing as the art). |
+| `library.sort` | The sort: Recent, Alphabetical, Most played or Date added. |
 | `library.store` | The store the list is filtered to, or none. |
 | `library.stores` | The stores the filter offers. |
 
@@ -93,7 +93,7 @@ Actions:
 | --- | --- | --- | --- |
 | `library.section.previous`, `library.section.next` | | Move along the rail. | Yes |
 | `library.section.select` | place (int) | Pick an entry of the rail by its place. | No |
-| `library.open` | tile (a `library.tiles` item, or its tag) | Open a tile: the game's page, its achievements, Recent unlocks, a launcher, or adding a game, app or emulated game. | Yes |
+| `library.open` | tile (a `library.tiles` item, or its tag) | Open a tile: the game's page, its achievements, a system (the tiles are then its games; B goes back), Recent unlocks, a launcher, or adding a game, app or emulated game. | Yes |
 | `library.sort.set` | sort | Sort the list. | Yes |
 | `library.store.set` | store, or none | Filter the list by store. | No |
 | `library.search` | text | Search the library. | No |
@@ -216,20 +216,23 @@ Feeds:
 | --- | --- |
 | `launch.stage` | The stage the launch is at. |
 | `launch.progress` | How far along it is (never going back). |
-| `launch.prompt` | A launcher's prompt relayed on the loading screen, or none. |
-| `launch.prompt.button` | The prompt's button picked. |
+| `launch.prompt` | A question on the loading screen's card, or none: a launcher's or Windows box relayed, what Steam asks (with Steam's own options where they can be passed on), or Scarlett's own (which version, an Epic game's update). |
+| `launch.prompt.button` | The option picked, or none (-1) while every option would lose something and nothing was picked yet. |
 | `launch.window` | Whether a launcher's window is `offered` or `shown`, or neither. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `launch.cancel` | | Stop the launch. | Yes |
-| `launch.prompt.previous`, `launch.prompt.next` | | Move between the prompt's buttons. | Yes, with a prompt |
-| `launch.prompt.answer` | | Press the prompt's button picked. | Yes, with a prompt |
+| `launch.cancel` | | Stop the launch. On the Experimental channel B is `launch.home`, and X on the game's tile on Home stops it. | Yes |
+| `launch.prompt.previous`, `launch.prompt.next` | | Move between the options, one below the other. | Yes, with a prompt |
+| `launch.prompt.answer` | | Answer with the option picked (a tick box: tick it). Nothing moves or answers while an answer is on its way to Steam. | Yes, with a prompt |
 | `launch.window.show` | | Show the launcher's own window. | Yes, when offered |
 | `launch.window.back` | | Back to the loading screen from that window. | Yes, while it shows |
 | `launch.mouse-controls` | | Take the offer of Mouse controls on the hint line, then go through their layouts and off. | |
+| `launch.home` | | Leave the loading screen for Home; the game keeps starting. On B instead of `launch.cancel` (Experimental channel). | |
+| `launch.launcher.show` | | Show the launcher, also when it doesn't need the player. On Y while nothing is offered (Experimental channel). | |
+| `launch.details` | | Open or close Details: the start's steps with their times, its power and the game's last starts. Scarlett draws it over the page, so no layout places it. On ☰ (Experimental channel). | |
 
 ## Settings (`settings`)
 

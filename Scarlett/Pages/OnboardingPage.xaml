@@ -32,13 +32,20 @@
                 <ContentPresenter x:Name="PageContent" VerticalContentAlignment="Center" Margin="4,4,12,4"/>
             </ScrollViewer>
 
-            <Grid Grid.Row="2" ColumnSpacing="16">
+            <Grid Grid.Row="2" x:Name="Footer" ColumnSpacing="16">
+                <!-- The line above the buttons, where they leave it no room beside them (PlaceHint). -->
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
-                <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="10"/>
-                <TextBlock Grid.Column="1" x:Name="Hint" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
+                <Viewbox Grid.Row="1" x:Name="ActionsFit" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                    <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="10"/>
+                </Viewbox>
+                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="Hint" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
                            HorizontalAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
         </Grid>

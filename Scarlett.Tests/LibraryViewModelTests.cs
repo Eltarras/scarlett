@@ -34,6 +34,8 @@ namespace Scarlett.Tests
             public readonly List<string> Opened = new();
             public readonly ContributionRegistry Registry = new();
             public readonly List<LibrarySort> Picked = new();
+            /// <summary>Emulated shows its games by system (Settings → Library).</summary>
+            public bool BySystem;
             /// <summary>The launchers that are installed and on (LauncherGames.Tiles).</summary>
             public readonly List<GameSource> Launchers = new();
             public readonly LibraryViewModel Model;
@@ -48,6 +50,7 @@ namespace Scarlett.Tests
                     () => Achievements, () => Updates, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
                     isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"), sort, picked => Picked.Add(picked),
+                    () => BySystem, () => Opened.Add("system"),
                     launcher => Opened.Add("launcher:" + launcher));
             }
 
@@ -64,6 +67,7 @@ namespace Scarlett.Tests
                 LibraryEntry entry => entry.Name,
                 Game game => game.Name,
                 AchievementTile achievement => "★ " + achievement.Game.Name,
+                EmulatedSystem system => $"{system.Name} ({system.Count})",
                 _ => tile.Tag.ToString()!,
             }).ToArray();
         }
@@ -327,7 +331,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "add:game" }, h.Tiles());
             Assert.Equal(LibrarySort.Alphabetical, h.Model.Read(LibraryViewModel.SortFeed));
             Assert.False(h.Model.Run(LibraryViewModel.SortBy, "A-Z"));
-            Assert.Equal(new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed }, LibraryViewModel.Sorts);
+            Assert.Equal(new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed, LibrarySort.DateAdded }, LibraryViewModel.Sorts);
         }
 
         [Fact]

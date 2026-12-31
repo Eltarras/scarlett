@@ -58,6 +58,8 @@ namespace Scarlett.Services.Sleep
         private static int _beatsSinceOff;
         private static Battery? _battery, _batteryAtOff;
         private static HibernateTimes? _appliedAtOff;
+        // The beat's only.
+        private static readonly HibernateOverdue Overdue = new();
 
         private sealed record Battery(bool OnBattery, double? Percent);
 
@@ -150,7 +152,10 @@ namespace Scarlett.Services.Sleep
             UserActivity.Input += CheckHeld;
             Task.Run(() =>
             {
+                bool cutShort = _watch?.UnderWay == true;
                 CheckLastResume();
+                // Beside the plans, which don't wait for it.
+                if (cutShort) Task.Run(() => LogWindowsRecords("the last run ended without closing"));
                 lock (Gate) _history = _historyFile.Load();
                 DebugLogger.Log($"[Sleep] hibernate: {(Available ? "available" : "this PC can't hibernate (switched off in Windows)")}, "
                     + $"setting {Mode}, {_history.Count} sleep(s) remembered");
@@ -285,8 +290,46 @@ namespace Scarlett.Services.Sleep
             {
                 CheckHeld();
                 Refresh(null);
+                LookForOverdue();
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] hibernate: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// Whether Windows should have hibernated the device by now and it runs on (<see cref="HibernateOverdue"/>). Only
+        /// logged, onto the drive, and nothing is started for it: Windows may be in the middle of hibernating.
+        /// </summary>
+        private static void LookForOverdue()
+        {
+            long offTicks = Interlocked.Read(ref _offUtcTicks);
+            if (offTicks == 0) return;
+            var battery = _battery;
+            int? timeout = _appliedAtOff is { } applied ? battery?.OnBattery == true ? applied.Dc : applied.Ac : null;
+            if (Overdue.Look(new DateTime(offTicks, DateTimeKind.Utc), DateTime.UtcNow, timeout, Own.InForce) is not var (due, running)) return;
+            string asks = IdleSleep.ExecutionState() is not uint state ? "whether anything asks Windows to stay awake can't be read"
+                : (state & 0x3) == 0 ? "nothing asks Windows to stay awake"
+                : $"something asks Windows to keep the {((state & 0x2) != 0 ? "screen" : "device")} on";
+            DebugLogger.LogToDisk($"[Sleep] hibernate: Windows should have hibernated the device at {due:yyyy-MM-dd HH:mm:ss}Z, and it has been running on for "
+                + $"{running.TotalMinutes:0} min; {asks}; {(battery?.OnBattery == true ? "on battery" : "plugged in")}, {Percent(battery?.Percent)}");
+        }
+
+        /// <summary>
+        /// Windows' own record of the last sleeps into the log (<see cref="WindowsSleepRecords"/>): after a run that didn't get
+        /// to close, and for a problem report about power. Takes a moment; not on the UI thread.
+        /// </summary>
+        internal static void LogWindowsRecords(string why)
+        {
+            try
+            {
+                if (WindowsSleepRecords.Lines(QueryEventLog) is not { } lines)
+                {
+                    DebugLogger.Log($"[WindowsLog] {why}; Windows' record of its sleeps can't be read");
+                    return;
+                }
+                DebugLogger.Log($"[WindowsLog] {why}; Windows' record of the last sleeps and starts ({lines.Count}), now {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z:");
+                foreach (var line in lines) DebugLogger.Log($"[WindowsLog] {line}");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[WindowsLog] reading Windows' record of its sleeps failed: {ex.Message}"); }
         }
 
         /// <summary>

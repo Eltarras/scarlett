@@ -485,8 +485,8 @@ The media viewer (`layouts/media-viewer.json`) is a `layer` that is `MediaViewer
 picture and the trailer's host, one region `stage` carrying the stepping through the media) filling it, and its hint
 bar at the bottom right, 40 in at each side and 24 up, placed as `hints`. The loading screen (`layouts/launch.json`) is a
 surface of its own, `launch`, drawn inside the game page's `gamepage.launch` (`GpLaunch`, a grid now): a `stack` 12
-apart of `launch.stage` (the stage line), `launch.progress` (its bar), `launch.prompt` (a relayed prompt with its
-buttons, 8 further down) and `launch.hint` (the line about a launcher's window). It has the controller as a whole, so
+apart of `launch.stage` (the stage line), `launch.progress` (its bar), `launch.prompt` (a question with its options
+below each other, scrolling past 268, 8 further down) and `launch.hint` (the line about a launcher's window). It has the controller as a whole, so
 its one region is the prompt, which carries all six of its actions (B cancels and Y shows a launcher's window whether a
 prompt shows or not; the model decides each press, as before). Its feeds and actions were the game page's in the catalog
 before; they are `launch`'s now (surface-contracts.md).
