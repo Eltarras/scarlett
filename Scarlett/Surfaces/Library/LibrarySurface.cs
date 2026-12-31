@@ -117,19 +117,19 @@ namespace Scarlett.Surfaces
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
             Action played = () => System.Threading.Interlocked.Increment(ref _playVersion);
             host.Lifetime.On(() => PlayStats.Changed += played, () => PlayStats.Changed -= played, "PlayStats.Changed");
-            // The built-in lists are kept while the titles, the apps, the hidden games, the launchers and time played stay the same objects
+            // The built-in lists are kept while the titles, the apps, the hidden games, the end tiles and time played stay the same objects
             // and numbers (LibraryFeed and LibraryService hand out the same lists until something changes): a move along the
             // rail then sorts nothing.
             LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,
                 () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)), () => LibraryService.Hidden, PlayStats.SecondsPlayed,
-                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, LauncherGames.Tiles, System.Threading.Interlocked.Read(ref _playVersion)),
-                () => LauncherGames.Tiles);
+                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, ShownEndTiles, System.Threading.Interlocked.Read(ref _playVersion)),
+                () => ShownEndTiles);
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => Services.Updates.GameUpdates.Listed().Count, () => DownloadManager.Jobs.Count,
                 OpenTitle, OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
                 LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
                 sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); },
-                () => SettingsStore.Data.EmulatedBySystem, Build, OpenLauncher);
+                () => SettingsStore.Data.EmulatedBySystem, Build, OpenEndTile);
             var drawn = arrange(_model);
             var layout = drawn?.Plan ?? LibraryLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
@@ -138,6 +138,7 @@ namespace Scarlett.Surfaces
                 : LibraryLayout.Focus(layout, () => _search.Visibility == Visibility.Visible);
             // The feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
             host.Lifetime.On(() => feed.OwnedChanged += Build, () => feed.OwnedChanged -= Build, "LibraryFeed.OwnedChanged");
+            FollowConsoles();
             // Plugins' collections came, went or listed other games: the rail and the grid follow, now or the next time they show.
             host.Lifetime.On(() => plugins.CollectionsChanged += Build, () => plugins.CollectionsChanged -= Build, "PluginHost.CollectionsChanged");
             // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
@@ -170,7 +171,7 @@ namespace Scarlett.Surfaces
         /// <summary>Library → Achievements is in view (its tiles open a game's achievements rather than the game).</summary>
         private bool InAchievements => _host.IsShowing(this) && _model.Section == LibraryViewModel.Achievements;
 
-        public void Activate() { }
+        public void Activate() => LookAtConsoles();
 
         public void Deactivate() { }
 
@@ -400,11 +401,11 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The string for what A does on the tile the cursor is on: Play where it starts the game, Open where it opens its
-        /// page (and for an app or a launcher, which opens either way), Select on a tile that adds a game and in the achievements.
+        /// page (and for an app or an end tile, which opens either way), Select on a tile that adds a game and in the achievements.
         /// </summary>
         private string PressLabel => InAchievements ? "Select" : _grid.Current?.Tag switch
         {
-            string tag => LibraryViewModel.LauncherOf(tag) != null ? "Open" : "Select",
+            string tag => EndTiles.Of(tag) != null ? "Open" : "Select",
             LibraryEntry entry when GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) != null => "Play",
             Game game when !game.IsApp && StartsHere(game) => "Play",
             _ => "Open",
@@ -418,6 +419,24 @@ namespace Scarlett.Surfaces
             if (entry.Games.FirstOrDefault(copy => HomeFeed.RunState(copy) == GameRunState.Starting) is { } starting) { _host.StartGame(starting); return; }
             if (GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) is { } game) _host.StartGame(game);
             else _host.OpenEntry(entry);
+        }
+
+        /// <summary>The end tiles that show: the same list until that changes, as the built-in lists are kept by it.</summary>
+        private IReadOnlyList<EndTile> ShownEndTiles
+        {
+            get
+            {
+                var now = EndTiles.Shown(LauncherGames.Tiles, RemotePlayShows).ToList();
+                return now.SequenceEqual(_shownEndTiles) ? _shownEndTiles : _shownEndTiles = now;
+            }
+        }
+
+        private IReadOnlyList<EndTile> _shownEndTiles = Array.Empty<EndTile>();
+
+        private void OpenEndTile(EndTile tile)
+        {
+            if (tile == EndTiles.RemotePlay) OpenRemotePlay();
+            else OpenLauncher(tile.Store!.Value);
         }
 
         /// <summary>A launcher's tile: opens the launcher. It can take a while to show, so a notice says it is on its way.</summary>
@@ -1065,6 +1084,7 @@ namespace Scarlett.Surfaces
             {
                 Title = e.Name, Tag = e, Cartridge = LibraryFeed.CartridgeFor(e.Primary), DecodeWidth = 360, Artwork = () => LibraryFeed.TileArtAsync(e.Primary!),
             },
+            LibraryEntry { OnConsoleOnly: true } e => ConsoleCover(e),
             LibraryEntry e => new CoverItem
             {
                 HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get(e.Owned.Any(EpicHandovers.EpicInstalls) ? "DownloadBadgeInstalling" : "NotInstalled"),
@@ -1074,9 +1094,8 @@ namespace Scarlett.Surfaces
             },
             LibraryViewModel.RecentUnlocksTag => new CoverItem { Title = L10n.Get("RecentUnlocks"), Icon = "", Tag = tile.Tag },
             LibraryViewModel.AddAppTag => new CoverItem { Title = L10n.Get("AddAnApp"), Icon = "", Tag = tile.Tag },
+            _ when EndTiles.Of(tile.Tag) is { } end => new CoverItem { Title = end.Title(L10n.Get), Icon = end.Icon, Tag = tile.Tag },
             LibraryViewModel.AddEmulatedTag => new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "", Tag = tile.Tag },
-            _ when LibraryViewModel.LauncherOf(tile.Tag) is { } launcher =>
-                new CoverItem { Title = L10n.Format("MoreIn0", LauncherGames.Of(launcher)!.Name), Icon = "\uE8A7" /* OpenInNewWindow */, Tag = tile.Tag },
             _ => new CoverItem { Title = L10n.Get("AddAGame"), Icon = "", Tag = tile.Tag },
         };
 
