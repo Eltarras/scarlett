@@ -16,7 +16,7 @@ namespace Scarlett.Services.Streaming
     internal sealed record PlayStationInstall(PlayStationApp App, string Program);
 
     /// <summary>
-    /// PlayStation remote play (Experimental: ExperimentalFeature.Streaming): one tile in the Library that opens Sony's
+    /// PlayStation remote play (Experimental: ExperimentalFeature.PlayStationTile): one tile in the Library that opens Sony's
     /// PS Remote Play or chiaki-ng, whichever is installed. Here is how they are found and which of them the tile opens; free
     /// of Windows calls. Scarlett keeps the switch and the pick (<see cref="StreamingSettings"/>) and knows nothing of the
     /// console or the account: what the apps save, chiaki-ng's pairing keys and sign-in among it, is never read.

@@ -44,10 +44,12 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// The launchers the library has a tile for, in <see cref="All"/>'s order: on, installed, and with games of the
-        /// player's that Scarlett can't list.
+        /// player's that Scarlett can't list. Only on the Experimental channel.
         /// </summary>
         internal static List<GameSource> WithTile(UpdateChannel channel, ICollection<string> disabled, Func<LauncherSource, bool> installed) =>
-            All.Where(launcher => launcher.KeepsMore && IsOn(launcher, channel, disabled) && installed(launcher)).Select(launcher => launcher.Source).ToList();
+            ExperimentalFeatures.IsOn(ExperimentalFeature.LauncherTiles, channel)
+                ? All.Where(launcher => launcher.KeepsMore && IsOn(launcher, disabled) && installed(launcher)).Select(launcher => launcher.Source).ToList()
+                : new();
 
         /// <summary>
         /// The games kept from a list made earlier (the library's cache): none of a launcher that is off now, so a change

@@ -51,6 +51,8 @@ namespace Scarlett.Tests
                 ExperimentalFeature.X20BackButtons, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenAnswers, // after 0.2.9.2
                 ExperimentalFeature.ControllerAsAppKeys, // after 0.2.9.2
+                ExperimentalFeature.LauncherTiles, // after 0.2.9.3
+                ExperimentalFeature.PlayStationTile, // after 0.2.9.3
             }, ExperimentalFeatures.All);
         }
 

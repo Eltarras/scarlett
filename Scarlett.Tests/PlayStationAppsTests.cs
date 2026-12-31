@@ -148,6 +148,17 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OnlyTheExperimentalChannelHasItsTileAndItsRow()
+        {
+            string Source(params string[] path) => File.ReadAllText(Path.Combine([LayoutCatalogTests.RepoRoot(), "Scarlett", .. path]));
+            string remote = Source("Services", "Streaming", "PlayStationRemote.cs");
+            Assert.Contains("public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PlayStationTile);", remote);
+            Assert.Contains("TileShows => On && StreamRoutes.Settings.PlayStation", remote);
+            Assert.Contains("if (!On) return;", remote); // nothing is looked for
+            Assert.Contains(".. PlayStationRemote.On ? new[] { PlayStationRow() } : [],", Source("Surfaces", "Settings", "Rows", "StreamingSettingsRows.cs"));
+        }
+
+        [Fact]
         public void ItIsNeverOfferedForAGame()
         {
             string routes = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Services", "Streaming", "StreamRoutes.cs"));

@@ -21,8 +21,11 @@ namespace Scarlett.Services.Streaming
         /// <summary>One came or went (any thread).</summary>
         public static event Action? Changed;
 
+        /// <summary>The tile and its settings are there (the Experimental channel).</summary>
+        public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PlayStationTile);
+
         /// <summary>All games has the tile: on, and there is an app to open.</summary>
-        public static bool TileShows => StreamRoutes.On && StreamRoutes.Settings.PlayStation && _installed.Count > 0;
+        public static bool TileShows => On && StreamRoutes.Settings.PlayStation && _installed.Count > 0;
 
         /// <summary>The app the tile opens; null with none, or when the player hasn't said which of two.</summary>
         public static PlayStationInstall? InUse => PlayStationApps.InUse(_installed, StreamRoutes.Settings.PlayStationApp);
@@ -38,7 +41,7 @@ namespace Scarlett.Services.Streaming
         /// <summary>Looks again which are installed; <see cref="Changed"/> comes when that changed. Off the UI thread.</summary>
         public static void Find()
         {
-            if (!StreamRoutes.On) return;
+            if (!On) return;
             var programFiles = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
                 .Select(Environment.GetFolderPath).Where(folder => folder.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var found = PlayStationApps.Find(WindowsApps.Read(), programFiles, File.Exists);

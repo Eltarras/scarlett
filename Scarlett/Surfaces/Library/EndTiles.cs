@@ -33,7 +33,7 @@ namespace Scarlett.Surfaces
         /// <summary>Xbox remote play without a game (Experimental: Streaming).</summary>
         public static readonly EndTile RemotePlay = new(ConsoleGames.RemotePlayKey, GameSource.Xbox, "XboxRemotePlay", "\uE7FC" /* Game */);
 
-        /// <summary>The player's own PlayStation remote play app (Experimental: Streaming). No store's: it goes when one is picked.</summary>
+        /// <summary>The player's own PlayStation remote play app (Experimental: PlayStationTile). No store's: it goes when one is picked.</summary>
         public static readonly EndTile PlayStation = new(PlayStationApps.TileKey, null, "PlayStation", "\uE7F4" /* TVMonitor */, Badge: "RemotePlay");
 
         /// <summary>All there are, in the order they show.</summary>
