@@ -21,6 +21,12 @@ namespace Scarlett.Models
         /// </summary>
         public bool DiscordInviteOff { get; set; }
         public string? DeviceProfile { get; set; }
+        /// <summary>
+        /// Settings → System → Scarlett opens in: the desktop, full screen, without turning Xbox mode on. Off: Xbox mode. Not
+        /// asked on a living-room PC, which always opens on the desktop (DesktopModeRules.StartTurnsXboxModeOn).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool OpensOnDesktop { get; set; }
         public ulong LivingRoomDisplay { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
         public int InterfaceSize { get; set; } = 100;

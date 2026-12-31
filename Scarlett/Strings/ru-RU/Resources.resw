@@ -8583,6 +8583,42 @@ Menu · M    View · V</value>
     <value>Кнопки геймпада и быстрый доступ перестанут работать, пока вы снова не откроете Scarlett.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>В обоих случаях вы выйдете из режима Xbox и окажетесь на рабочем столе Windows.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
+  </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Если рабочий стол нужен ненадолго, просто сверните Scarlett.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed on the desktop with Xbox mode off (Alt + F4, Close window on the taskbar); the choices are Close Scarlett, Minimize Scarlett and Cancel, each with its own description</comment>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Свернуть Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — with Xbox mode off: Scarlett's full-screen window goes to the Windows taskbar and keeps running</comment>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett останется на панели задач. Кнопки геймпада, оверлей и быстрый доступ продолжат работать.</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — what Minimize Scarlett means, as its row's description and under it in the close question</comment>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Снова открыть Scarlett на весь экран там, где вы остановились</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row while Scarlett is minimized on the desktop and stays there (BackToScarlettDescription is the one that returns to Xbox mode)</comment>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Где открывается Scarlett</value>
+    <comment>Settings → System → Start up: a choice between Xbox mode and Desktop (ScarlettOpensInXboxMode, ScarlettOpensInDesktop)</comment>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Рабочий стол: Scarlett открывается на весь экран, не включая режим Xbox. Scarlett можно свернуть, чтобы пользоваться Windows.</value>
+    <comment>Settings → System → Start up: the description of Scarlett opens in; "Desktop" is the option ScarlettOpensInDesktop</comment>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Режим Xbox</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in</comment>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Рабочий стол</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
+  </data>
   <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
     <value>Armoury Crate останется выключенным, если вы не включите его снова.</value>
     <comment>In the question before Scarlett closes, after what stops working</comment>

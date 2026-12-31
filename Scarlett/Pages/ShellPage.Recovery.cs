@@ -94,12 +94,13 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// A press while safe mode's page or the recovery panel is up: theirs, and nothing behind them gets it. Below them,
-        /// Scarlett's other own screens: the Keep theme prompt and the theme preview's dialog, and View during a preview
-        /// (<see cref="PreviewInput"/>).
+        /// Scarlett's other own screens: "Close Scarlett?" (<see cref="AskToClose"/>), then the Keep theme prompt and the
+        /// theme preview's dialog, and View during a preview (<see cref="PreviewInput"/>).
         /// </summary>
         private bool RecoveryInput(PadButton b)
         {
-            if (_recoveryCard is not { IsOpen: true } card) return PreviewInput(b);
+            var card = _recoveryCard?.IsOpen == true ? _recoveryCard : _closeCard;
+            if (card is not { IsOpen: true }) return PreviewInput(b);
             card.Press(b);
             return true;
         }
@@ -187,6 +188,7 @@ namespace Scarlett.Pages
             if (!RecoveryHoldAllowed()) return;
             if (HomeMenuOpen) _gameMenu.HideGameMenu();
             CloseAllPanels();
+            DropCloseQuestion();
             UiSound.Play(Microsoft.UI.Xaml.ElementSoundKind.Show);
 
             string selected = ActiveTheme.Store.SelectedId;

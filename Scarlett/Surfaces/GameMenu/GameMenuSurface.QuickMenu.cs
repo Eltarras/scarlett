@@ -171,7 +171,7 @@ namespace Scarlett.Surfaces
             _menuPaused = false;
             _menuAllowFreeze = false;
             _model.OpenQuick((game ?? _menuApp)?.Key ?? "", QuickMenu.OffersFullMenu(game != null, SettingsStore.Data.InGameMenu) && DesktopModeRules.FullMenuAllowed(desktop),
-                app: game == null && _menuApp != null, desktop: desktop);
+                app: game == null && _menuApp != null, desktop: desktop, bareDesktop: _menuDesktopHeader);
             _menuClose = "";
             _menuState = null;
             _homeMenuClosing = null;

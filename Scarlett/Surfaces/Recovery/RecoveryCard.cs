@@ -28,6 +28,9 @@ namespace Scarlett.Surfaces.Recovery
         /// <summary>The layer the theme preview's dialog and the Keep theme prompt sit on: above every panel, below the recovery panel.</summary>
         public const int PreviewLayer = 95000;
 
+        /// <summary>The layer "Close Scarlett?" sits on: above every panel and the preview's screens, below the recovery panel.</summary>
+        public const int CloseLayer = 97000;
+
         private readonly Grid _root;
         private readonly int _zIndex;
         private TextBlock? _body;
@@ -40,7 +43,7 @@ namespace Scarlett.Surfaces.Recovery
         private static readonly FontFamily Font = new("Segoe UI Variable");
 
         /// <param name="root">The shell's root grid: the card goes on top of all of it.</param>
-        /// <param name="zIndex">Its layer in <paramref name="root"/>: <see cref="TopLayer"/>, or <see cref="PreviewLayer"/> for the preview's screens.</param>
+        /// <param name="zIndex">Its layer in <paramref name="root"/>: <see cref="TopLayer"/>, <see cref="PreviewLayer"/> for the preview's screens, or <see cref="CloseLayer"/>.</param>
         public RecoveryCard(Grid root, int zIndex = TopLayer)
         {
             _root = root;
