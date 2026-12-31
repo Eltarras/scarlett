@@ -442,7 +442,7 @@ namespace Scarlett
             {
                 // Full screen's page is behind its window as it is behind another program; the pointer is the window's.
                 WatchWindowPad(inFront);
-                if (inFront) ShellPageControl.ReadSteamListSoon(Services.Library.LibraryRefresh.AfterFrontMs); // for its All games
+                if (inFront) ShellPageControl.ReadSteamListSoon(LibraryRefresh.AfterFrontMs); // for its All games
                 ShellPageControl.SetLauncherForeground(false);
                 PowerService.LauncherInFront(false);
                 PointerHider.LauncherFront(false);
