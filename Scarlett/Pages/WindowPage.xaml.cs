@@ -78,6 +78,8 @@ namespace Scarlett.Pages
 
         // Kept from one time to the next while Scarlett runs.
         private static string? _lastSection;
+        /// <summary>The list of games is what shows, not one of the window's other pages. Set by <see cref="FillGames"/>.</summary>
+        private bool _listShows;
         private static (WindowColumn Column, bool Descending)? _sort;
 
         private readonly ShellSession _session;
@@ -117,7 +119,7 @@ namespace Scarlett.Pages
             PlayStats.Changed += LibraryChanged;
             _session.LibraryFeed.OwnedChanged += LibraryChanged;
             _session.Plugins.CollectionsChanged += LibraryChanged;
-            Loaded += (_, _) => GamesView.Focus(FocusState.Programmatic);
+            Loaded += (_, _) => { GamesView.Focus(FocusState.Programmatic); LookAtConsoles(); };
             SizeChanged += (_, _) => { LayOutTitleBar(); ShowDetails(); };
             Middle.SizeChanged += (_, _) => LayOutShelves();
             _section = _lastSection;
@@ -127,7 +129,6 @@ namespace Scarlett.Pages
             StartStore();
             StartFriends();
             Fill();
-            XboxConsoleShelf.LookSoon(); // as when the Library shows in full screen
         }
 
         private void OnSearchSoon(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => SearchGames();
@@ -226,6 +227,7 @@ namespace Scarlett.Pages
         private void FillGames()
         {
             if (_closed) return;
+            _listShows = false;
             // The page that is left first puts back what it took the place of.
             if (!OnDownloads) ShowDownloads();
             if (!OnStores) ShowStorePage();
@@ -234,6 +236,7 @@ namespace Scarlett.Pages
             var collection = Collections().FirstOrDefault(c => c.Id == _section);
             if (collection == null && _section != WindowSections.Suspended) return;
             _lastSection = _section;
+            _listShows = true;
             bool sorted = collection?.Value.Sorted == true;
             var (column, descending) = _sort!.Value;
             string search = SearchBox.Text.Trim();
@@ -342,7 +345,16 @@ namespace Scarlett.Pages
             if (_filling || Sections.SelectedItem is not WindowSection { IsHeading: false } section) return;
             _section = section.Id;
             FillGames();
-            XboxConsoleShelf.LookSoon();
+            LookAtConsoles();
+        }
+
+        /// <summary>
+        /// The list of games shows, as full screen's Library does: the player's consoles are asked for what they have when that was a
+        /// while ago. Not for the window's other pages.
+        /// </summary>
+        private void LookAtConsoles()
+        {
+            if (_listShows) XboxConsoleShelf.LookSoon();
         }
 
         /// <summary>A heading can't be picked, by the mouse or the arrow keys. Lines are used again for others, so both ways.</summary>
