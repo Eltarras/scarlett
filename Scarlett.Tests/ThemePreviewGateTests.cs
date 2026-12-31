@@ -147,6 +147,7 @@ namespace Scarlett.Tests
             (PreviewGate.PluginAction, "Scarlett/Plugins/PluginHost.cs", "private void AddGameAction(PluginRuntime runtime, PluginActionHead head)"),
 
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.OpenUri(string uri)"),
+            (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/Library/LibrarySurface.cs", "private async void OpenLauncher(GameSource source)"),
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.ExitToDesktop()"),
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.CloseScarlett()"),
             (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "internal async void GiveBackAndClose(Action close)"),

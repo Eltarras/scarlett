@@ -64,6 +64,9 @@ namespace Scarlett.Surfaces
                     Invoke = OpenXboxApp },
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
+                // For who looks for them here: their games are found without an account (LauncherGames).
+                .. LauncherGames.Offered ? new[] { new PadRow { Label = L10n.Get("LaunchersNeedNoSignIn"), Glyph = "\uE946", Fact = true,
+                    Detail = L10n.Get("LaunchersNeedNoSignInDescription") } } : [],
             ];
         }
 

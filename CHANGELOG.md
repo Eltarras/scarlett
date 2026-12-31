@@ -13,6 +13,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **Experimental: open Ubisoft Connect, the EA app and Battle.net from the Library.** Scarlett lists the games you installed
+  with them, but can't list the ones you own and haven't installed. **All games** now ends with a tile for each of these
+  launchers, such as **More in Ubisoft Connect**, which opens the launcher: the EA app at your library, the other two as from
+  the Start menu. A game you install there is in the Library when you come back. A tile only shows while its launcher is
+  installed and switched on under **Settings → Library**. **Settings → Accounts** now also says that these three need no
+  sign-in in Scarlett. Not tried with the real launchers yet. Suggested by Vespira on Discord.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
