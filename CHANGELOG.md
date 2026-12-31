@@ -27,6 +27,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
+  place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
+  `focused` and `selected` looks could stay on the same way, with `glide` too.
 
 ## 0.2.9.3 (2026-12-31)
 
