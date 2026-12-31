@@ -145,6 +145,11 @@ Troubleshooting → Report a problem**.
 - **Living-room PC: Scarlett stays out of the way on the desktop.** It no longer stays over the desktop when Windows leaves
   Xbox mode, and no longer opens again when you go there. Reported by KI FUSEDGHOST on Discord.
 - **It is easier to find how to close Scarlett.** Quick access → **System → Close Scarlett**. Reported by Sami on Discord.
+- **Closing Scarlett can turn Armoury Crate back on.** While Scarlett controls performance, Armoury Crate is switched off, and
+  it stayed off after you closed Scarlett. **Close Scarlett?** now says so and offers **Close and turn Armoury Crate back
+  on**, with one admin prompt. If you decline the prompt, Scarlett should stay open and in control. The next time it starts,
+  it offers to take over again. Legion Space and G-Helper work the same way. An earlier version was tried on a ROG Ally X;
+  declining the prompt and a Legion Go haven't been tried yet. Contributed by [ofirlik](https://github.com/ofirlik).
 - **Choosing Legion Space or Armoury Crate turns it back on when it is switched off.** It takes one admin prompt. Reported by
   nba_xrichyrnx on Discord.
 - **Armoury Crate and Legion Space come back if you uninstall Scarlett.** They stayed switched off. If you gave Scarlett
