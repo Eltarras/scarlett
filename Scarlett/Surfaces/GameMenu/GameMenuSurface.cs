@@ -1649,10 +1649,18 @@ namespace Scarlett.Surfaces
         {
             var bg = color is Color c ? new SolidColorBrush(c) : primary ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Hairline));
             var fg = primary && color == null ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
+            // A long label goes on to a second line where the buttons stand under each other, instead of being cut off.
+            var text = new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords };
+            Grid.SetColumn(text, 1);
             var button = new Border
             {
                 Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(press.ToString(), fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Child = new Grid
+                {
+                    ColumnSpacing = 8,
+                    ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) } },
+                    Children = { KeyGlyph(press.ToString(), fg, primary && color == null), text },
+                },
             };
             button.Tapped += (_, e) => { e.Handled = true; GameMenuInput(press); };
             return button;
