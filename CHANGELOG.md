@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **See and undo what Scarlett changed in Windows.** **Settings → System → Administrator set-up** lists every change you approved
+  with an administrator prompt: Scarlett control, the power button and frame counter, turning the screen off in download mode,
+  reconnecting only the gamepad, and the Xbox button. Each says what it changed and what removing it does. The power button and
+  frame counter can be removed now, which wasn't possible before, and **Remove everything** takes all of it back with one
+  prompt, for before you uninstall Scarlett. Only what Scarlett changed itself is removed. If an older version set up the frame
+  counter, your account stays in Windows' group **Performance Log Users**, because that version didn't note adding it. The
+  texts before each prompt now also say what else the same approval does. Not tried on a handheld yet. Asked for by the
+  maintainer.
 - **Experimental: open your PlayStation from the Library.** With Sony's PS Remote Play or chiaki-ng installed, **All games**
   ends with a **PlayStation** tile that opens the app full screen. It isn't paused when you open Scarlett's menu, you can close
   it from Quick access, and you're back at Home once it closes. With both apps installed, Scarlett asks once which to use.

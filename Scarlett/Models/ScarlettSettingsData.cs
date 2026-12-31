@@ -566,6 +566,12 @@ namespace Scarlett.Models
         public bool OverlayFullItemsAdded { get; set; }
         /// <summary>The frame counter's one-time admin setup has run (it applies after the next sign-in).</summary>
         public bool FpsSetupDone { get; set; }
+        /// <summary>
+        /// The frame counter's and the power button's access was taken back under Settings → System → Administrator set-up, and
+        /// not given again since. An older set-up left no word of adding the account to Windows' group, so it stays in it, and
+        /// the group alone would look like a set-up that is still there.
+        /// </summary>
+        public bool AccessTakenBack { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>
         public bool InGameMenu { get; set; } = true;
         /// <summary>

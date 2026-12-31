@@ -139,7 +139,7 @@ namespace Scarlett.Services.Sleep
         /// Takes back what <see cref="GrantFragment"/> gave: removes only the entries for "Performance Log Users" with
         /// exactly the enable right, and leaves every other entry as it is. Leaves <c>$revokeOk</c> true when no such
         /// entry is left. A fragment: never exits, never throws; the new rule is built and checked before it is written.
-        /// No setting offers it yet.
+        /// Settings → System → Administrator set-up runs it (<see cref="RemoveScript"/>).
         /// </summary>
         internal static string RevokeFragment() => $$"""
             $revokeOk = $false
@@ -232,6 +232,33 @@ namespace Scarlett.Services.Sleep
                 } catch { }
                 """;
         }
+
+        /// <summary>What <see cref="RemoveScript"/> ends with when something couldn't be taken back.</summary>
+        internal const int NotAllRemovedExit = 6;
+
+        /// <summary>
+        /// Takes back all of <see cref="SetupScript"/>, run elevated: the player's entries in the frame counter's trace rules
+        /// (<see cref="FpsSetup.UntraceFragment"/>), the player's place in "Performance Log Users" where Scarlett wrote down
+        /// giving it (<see cref="FpsSetup.UnmemberFragment"/>), and the group's entry in the power button's rule
+        /// (<see cref="RevokeFragment"/>), only where Scarlett changed that rule (it saved the rule before it did). With the
+        /// entry gone the saved rule has no more use and goes too. Each is tried whatever the others did. Exits 0 when all is
+        /// taken back, else <see cref="NotAllRemovedExit"/>; run again, it takes back what is left.
+        /// </summary>
+        internal static string RemoveScript(string playerSid) => $$"""
+            $ErrorActionPreference = 'Stop'
+            {{FpsSetup.UntraceFragment(playerSid)}}
+            {{FpsSetup.UnmemberFragment(playerSid)}}
+            $revokeOk = $true
+            $savedKey = 'HKLM:\{{SaveKey}}'
+            $savedRule = '{{SavedValue}}'
+            $changedHere = (Test-Path -LiteralPath $savedKey) -and @((Get-Item -LiteralPath $savedKey).Property) -contains $savedRule
+            if ($changedHere) {
+            {{RevokeFragment()}}
+                if ($revokeOk) { try { Remove-ItemProperty -LiteralPath $savedKey -Name $savedRule } catch { } }
+            }
+            if ($untraceOk -and $unmemberOk -and $revokeOk) { exit 0 }
+            exit {{NotAllRemovedExit}}
+            """;
 
         // ── What a run means, and where things stand ──────────────────────
 

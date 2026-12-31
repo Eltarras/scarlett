@@ -125,7 +125,7 @@ namespace Scarlett.Pages
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlFan"), L10n.Get("LegionControlFanDescription")));
             }
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlApproval"),
-                L10n.Get(renew ? "LegionHelperApprovalDescription" : "LegionControlApprovalDescription")));
+                renew ? L10n.Get("LegionHelperApprovalDescription") : ApprovalTexts.WithControl(L10n.Get("LegionControlApprovalDescription"))));
             page.Children.Add(OnboardingPage.Text(L10n.Get("SwitchStepApproveHelp"), TypeRamp.Body, OnboardingPage.Muted));
 
             // Back here after the handoff went through: nothing left to do but go on.

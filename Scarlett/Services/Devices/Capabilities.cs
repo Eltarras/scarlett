@@ -531,6 +531,11 @@ namespace Scarlett.Services.Devices
         /// this button can't be set up from Scarlett.
         /// </summary>
         ISystemButtonSetup? Setup { get; }
+        /// <summary>
+        /// The same set-up also while it isn't offered (<see cref="Setup"/> is null on the Stable channel): one made earlier
+        /// can still be there, and Settings → System → Administrator set-up takes it out.
+        /// </summary>
+        ISystemButtonSetup? SetupMade => Setup;
     }
 
     /// <summary>Where the set-up of a system button (<see cref="ISystemButtonSetup"/>) stands.</summary>

@@ -65,6 +65,15 @@ namespace Scarlett.Services
         /// </summary>
         internal static string? HidHide { get; private set; }
 
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-admin-setup in LocalState stands in for what Scarlett changed in
+        /// Windows with an administrator's approval (AdminChanges), to look at those screens on a PC without the device. Words:
+        /// "control", "access", "screenoff", "gamepadonly" and "systembutton", each with ":set", ":not", ":restart" or
+        /// ":removed" (one that isn't named isn't offered); then optionally "decline", "block" or "fail:access" for how a run
+        /// ends. Nothing is asked or changed. Read at start. Null when the file isn't there or this isn't a Debug build.
+        /// </summary>
+        internal static string? AdminSetup { get; private set; }
+
 #if DEBUG
         /// <summary>
         /// Development only, Debug builds: a file named dev-network in LocalState stands in for what Windows says of the
@@ -139,6 +148,16 @@ namespace Scarlett.Services
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Dev] network preview not loaded: {ex.Message}"); }
+            try
+            {
+                string admin = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-admin-setup");
+                if (File.Exists(admin))
+                {
+                    AdminSetup = File.ReadAllText(admin).Trim().ToLowerInvariant();
+                    DebugLogger.Log($"[Dev] administrator set-up shown as '{AdminSetup}'; nothing is asked or changed");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] administrator set-up preview not loaded: {ex.Message}"); }
             try
             {
                 string hidHide = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-hidhide");
