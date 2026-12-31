@@ -86,7 +86,7 @@ namespace Scarlett.Services
                 {
                     if (!ReferenceEquals(target, _target))
                     {
-                        if (target != null) Show(target, "the game isn't in front any more");
+                        if (target != null) Show(target, _target == null ? "it is left alone from now on" : "another game is in front");
                         target = _target;
                         _lines = 0;
                     }
