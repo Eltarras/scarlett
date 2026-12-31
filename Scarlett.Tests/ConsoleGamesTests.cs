@@ -203,9 +203,9 @@ namespace Scarlett.Tests
 
             // Not answered yet: the console it was on last time, which is asked again as the stream starts.
             var before = Assert.Single(XboxConsoleRemote.Routes(title, null, "Remote play"));
-            Assert.Equal(("A", Racer, false), (before.TargetId, before.Product, before.Detected));
+            Assert.Equal(("A", Racer, false), (before.TargetId, before.TitleRef, before.Detected));
             var now = Assert.Single(XboxConsoleRemote.Routes(title, Consoles((Console("A"), [Game(Racer, "Night Racer")])), "Remote play"));
-            Assert.Equal(("A", Racer, true), (now.TargetId, now.Product, now.Detected));
+            Assert.Equal(("A", Racer, true), (now.TargetId, now.TitleRef, now.Detected));
         }
 
         [Fact]
