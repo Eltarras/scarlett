@@ -23,6 +23,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Xbox button layout on a Switch Pro Controller.** Its A, B, X and Y go by their letters in Scarlett. Turn this on under
   Settings → Controller → Adjust → Other controllers and they go by where they sit, as on an Xbox controller: the lower button
   chooses and the right one goes back. For Scarlett only; games and Steam use their own layout.
+- **Home opens Scarlett's menu on a Switch Pro Controller.** Off until you turn it on under Settings → Controller → Adjust → Other
+  controllers. Steam opens its own menu on the same press; turning off the Steam overlay in the game's properties stops that.
 
 ## 0.2.9.3 (2026-12-31)
 

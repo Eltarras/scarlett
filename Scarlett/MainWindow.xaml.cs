@@ -74,6 +74,9 @@ namespace Scarlett
         private readonly ControllerPressOrHold _xboxGesture = new();
         private int _xboxContextPid = -1;
         private string? _xboxContextGame;
+        // A Switch Pro Controller's Home button while it opens the menu (see UpdateHomeButton).
+        private readonly DispatcherQueueTimer _homeButtonPoll;
+        private readonly ControllerTapShortcut _homeTap = new();
         private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
@@ -151,6 +154,9 @@ namespace Scarlett
             _xboxButtonPoll = DispatcherQueue.CreateTimer();
             _xboxButtonPoll.Interval = TimeSpan.FromMilliseconds(50);
             _xboxButtonPoll.Tick += (_, _) => PollXboxButton();
+            _homeButtonPoll = DispatcherQueue.CreateTimer();
+            _homeButtonPoll.Interval = TimeSpan.FromMilliseconds(50);
+            _homeButtonPoll.Tick += (_, _) => PollHomeButton();
             SettingsStore.Changed += OnSettingsChanged;
             // PlayStation pads (DualSense, DualSense Edge): Windows delivers their input to no app (they are not
             // XInput pads and Windows.Gaming.Input doesn't list them), so DualSenseInput reads their HID reports
@@ -443,6 +449,7 @@ namespace Scarlett
             if (!_shuttingDown && SettingsStore.Data.OnboardingCompleted) _keyboardShortcuts.Enable(home: enabled);
             else _keyboardShortcuts.Dispose();
             UpdateXboxButton();
+            UpdateHomeButton();
             ApplyWindowsShortcuts(enabled);
             if (enabled == _menuShortcut.IsRunning) return;
             _menuPress.Reset();
@@ -941,6 +948,7 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
+            UpdateHomeButton();
             AfterStart.Stop();
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
@@ -1372,6 +1380,31 @@ namespace Scarlett
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
             RunDeviceFunction(run);
+        }
+
+        /// <summary>
+        /// Start or stop watching a Switch Pro Controller's Home button: while Settings says it opens the menu, after
+        /// first-run setup and until closing. Its raw reports reach Scarlett with a game in front too.
+        /// </summary>
+        private void UpdateHomeButton()
+        {
+            bool watch = SettingsStore.Data.SwitchProHomeMenu && !_shuttingDown && SettingsStore.Data.OnboardingCompleted;
+            if (watch == _homeButtonPoll.IsRunning) return;
+            _homeTap.Reset();
+            BackgroundGamepad.SetHomeButtonWatch(watch);
+            if (watch) _homeButtonPoll.Start();
+            else _homeButtonPoll.Stop();
+            DebugLogger.Log($"[Input] Switch Pro Controller's Home button: {(watch ? "watched" : "not watched")}");
+        }
+
+        /// <summary>Every 50 ms while Home is watched: a tap does what a device button set to Scarlett's menu does.</summary>
+        private void PollHomeButton()
+        {
+            if (_shuttingDown || !_homeTap.Poll(BackgroundGamepad.ReadHomeButton(), Environment.TickCount64)) return;
+            if (Services.Sleep.SleepCoordinator.Active) return;
+            DebugLogger.Log("[Input] Switch Pro Controller's Home button tap: menu");
+            PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
+            HandleMenuRequest(quickMenuOutside: true);
         }
 
         private void RunDeviceFunction(DeviceFunction function)

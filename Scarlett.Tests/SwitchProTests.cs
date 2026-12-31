@@ -59,6 +59,18 @@ namespace Scarlett.Tests
             Assert.Equal(!changes, SwitchPro.XboxLayoutFor(bytes, current: true, wanted: false));
         }
 
+        [Theory]
+        [InlineData("30-5F-40-00-10-00-00-F8-7F-00-F8-7F-00", true)]
+        [InlineData("30-5F-40-08-12-01-00-F8-7F-00-F8-7F-00", true)]  // with other buttons down
+        [InlineData("30-22-40-00-20-00-00-F8-7F-00-F8-7F-00", false)] // Capture
+        [InlineData("30-E6-40-00-02-00-00-F8-7F-00-F8-7F-00", false)] // +
+        [InlineData("30-95-40-00-00-00-00-F8-7F-00-F8-7F-00", false)]
+        [InlineData("3F-FF-FF-0F-FF-FF-FF-FF-FF-FF-FF-FF", false)]    // the simple report has no such byte
+        [InlineData("30-5F-40-00-10", false)]                         // cut short
+        [InlineData("", false)]
+        public void HomeIsReadOnItsOwn(string report, bool down) =>
+            Assert.Equal(down, SwitchPro.HomeDown(Convert.FromHexString(report.Replace("-", ""))));
+
         [Fact]
         public void ZlAndZrAreTheTriggers()
         {

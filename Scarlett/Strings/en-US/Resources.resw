@@ -9295,6 +9295,18 @@
     <value>For Scarlett's screens and controls. Games and Steam use their own layout.</value>
     <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
   </data>
+  <data name="SwitchProHomeMenu" xml:space="preserve">
+    <value>Home button opens Scarlett's menu on a Switch Pro Controller</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
+    <value>Tap Home in a game to open Scarlett's menu, and again to close it. Over anything else, Quick access opens.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+    <value>Steam opens its own menu on Home too. To stop that, turn off the Steam overlay in the game's properties in Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Turn off built-in controls while another controller is connected</value>
     <comment>ControllerPages.OtherControllers.cs — switch label</comment>

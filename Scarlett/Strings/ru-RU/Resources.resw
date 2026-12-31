@@ -9315,6 +9315,18 @@ Menu · M    View · V</value>
     <value>Для экранов и управления Scarlett. Игры и Steam используют свою раскладку.</value>
     <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
   </data>
+  <data name="SwitchProHomeMenu" xml:space="preserve">
+    <value>Кнопка Home открывает меню Scarlett на Switch Pro Controller</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
+    <value>Нажмите Home в игре, чтобы открыть меню Scarlett, и ещё раз, чтобы закрыть его. Поверх всего остального открывается быстрый доступ.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+    <value>Steam тоже открывает своё меню по кнопке Home. Чтобы этого не было, выключите оверлей Steam в свойствах игры в Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Выключать встроенное управление при подключении другого контроллера</value>
     <comment>ControllerPages.OtherControllers.cs — switch label</comment>

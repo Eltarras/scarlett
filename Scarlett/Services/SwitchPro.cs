@@ -47,6 +47,10 @@ namespace Scarlett.Services
             return new PadReading(buttons, x, y, (left & 0x80) != 0 ? 1 : 0, (right & 0x80) != 0 ? 1 : 0, rx, ry);
         }
 
+        /// <summary>Whether a full report shows Home down. No Xbox button stands for it, so <see cref="Read"/> leaves it out.</summary>
+        internal static bool HomeDown(ReadOnlySpan<byte> report) =>
+            report.Length >= 12 && report[0] is (0x21 or 0x30 or 0x31) && (report[4] & 0x10) != 0;
+
         /// <summary>
         /// The layout to read a report with: the one the player wants, but not while A, B, X or Y is down. The press that
         /// changes the setting would turn into another button under the finger, and that one would count as a new press.

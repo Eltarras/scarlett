@@ -9335,6 +9335,18 @@ Menu · M    View · V</value>
     <value>Per le schermate e i controlli di Scarlett. I giochi e Steam usano la propria disposizione.</value>
     <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
   </data>
+  <data name="SwitchProHomeMenu" xml:space="preserve">
+    <value>Il tasto Home apre il menu di Scarlett su un controller Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
+    <value>Premi Home in un gioco per aprire il menu di Scarlett e di nuovo per chiuderlo. Sopra qualsiasi altra cosa si apre Quick access.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+    <value>Anche Steam apre il suo menu con Home. Per evitarlo, disattiva l'overlay di Steam nelle proprietà del gioco in Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Disattiva i controlli integrati mentre è collegato un altro controller</value>
     <comment>ControllerPages.OtherControllers.cs — switch label</comment>

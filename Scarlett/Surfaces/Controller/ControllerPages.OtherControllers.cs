@@ -5,8 +5,8 @@ using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
 {
-    // On the Adjust page under the picture, after the touchpad: a Switch Pro Controller's button layout (SwitchPro), and the
-    // built-in controls off while another controller is connected (ExternalControllerSwitch), where the device has built-in
+    // On the Adjust page under the picture, after the touchpad: a Switch Pro Controller's button layout and Home
+    // button (SwitchPro), and the built-in controls off while another controller is connected (ExternalControllerSwitch), where the device has built-in
     // controls Scarlett can switch. One setting each for the device, the same in every map; the Command Center tile changes
     // the built-in controls for one connection only.
     internal sealed partial class ControllerPages
@@ -26,6 +26,18 @@ namespace Scarlett.Surfaces
                 {
                     d.SwitchProXboxLayout = !d.SwitchProXboxLayout;
                     SettingsRowsBase.Saved(nameof(ScarlettSettingsData.SwitchProXboxLayout));
+                },
+            };
+            yield return new PadRow
+            {
+                Label = L10n.Get("SwitchProHomeMenu"),
+                PreviewDetail = L10n.Get("SwitchProHomeMenuDescription"),
+                IsOn = () => d.SwitchProHomeMenu,
+                Note = () => L10n.Get("SwitchProHomeMenuNote"),
+                Adjust = _ =>
+                {
+                    d.SwitchProHomeMenu = !d.SwitchProHomeMenu;
+                    SettingsRowsBase.Saved(nameof(ScarlettSettingsData.SwitchProHomeMenu));
                 },
             };
             if (!ExternalControllerSwitch.Available) yield break;
