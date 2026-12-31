@@ -75,7 +75,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(1223, ElevatedBatchEnd.Declined)]
         [InlineData(225, ElevatedBatchEnd.Blocked)] // Windows Security took it for a virus
-        public async Task APromptThatGoesNowhereIsEveryChangesAnswer(int error, ElevatedBatchEnd end)
+        internal async Task APromptThatGoesNowhereIsEveryChangesAnswer(int error, ElevatedBatchEnd end)
         {
             Change a = new("a", "-one"), b = new("b", "-two");
             Assert.Equal(end, await Run(new Windows { Answer = (error, null) }, a, b));
