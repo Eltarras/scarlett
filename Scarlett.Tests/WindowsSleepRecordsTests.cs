@@ -63,7 +63,7 @@ namespace Scarlett.Tests
             string good = Event("Kernel-Boot", 27, 3, "2026-12-29T02:21:09Z", Data("BootType", "0"));
             string bad = "<Event><System><Broken></Event>", other = Event("Kernel-General", 1, 4, "2026-12-29T02:21:09Z", "");
             Assert.Equal("2026-12-29 02:21:09Z Kernel-Boot 27, start (0 cold, 1 fast start, 2 from hibernate): BootType 0",
-                Assert.Single(WindowsSleepRecords.Lines(q => q.Contains("506") ? null : bad + good + other)!));
+                Assert.Single(WindowsSleepRecords.Lines(q => q.Contains("506") ? null : q.Contains("EventID=41 ") ? bad + good + other : "")!));
         }
 
         [Fact]
