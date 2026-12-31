@@ -71,9 +71,7 @@ namespace Scarlett.Services
         // Every launcher started ahead and not the player's yet: it doesn't keep the front over Home (AheadFront).
         private static readonly List<(Launcher Launcher, AheadFront Front)> Ahead = new();
         private static readonly long Epoch = Stopwatch.GetTimestamp();
-        private static DispatcherQueueTimer? _frontTimer;
         private static long _tookFrom, _tookTo;
-        private static int _looks;
         private static TimeSpan? _input, _opened;
 
         /// <param name="launching">A game is on its way.</param>
@@ -270,15 +268,16 @@ namespace Scarlett.Services
         /// <summary>This launcher was just started ahead: from now on it doesn't stay in front of Home by itself.</summary>
         private static void KeepBehind(Launcher launcher, bool home)
         {
-            if (Ahead.Count == 0) ForegroundMonitor.Changed += FrontChanged;
+            if (Ahead.Count == 0) ForegroundMonitor.Changed += LookAtFront;
             Ahead.Add((launcher, new AheadFront(home)));
-            FrontChanged();
+            LookAtFront();
         }
 
-        private static void FrontChanged() { _looks = 0; LookAtFront(); }
-
-        /// <summary>The window in front changed, or it is time to look again.</summary>
-        private static void LookAtFront()
+        /// <summary>
+        /// The window in front changed, or Scarlett is still behind another one (MainWindow's look once a second: a launcher can
+        /// take the front with no news of it, or with news that comes before the change can be read).
+        /// </summary>
+        internal static void LookAtFront()
         {
             try
             {
@@ -292,8 +291,6 @@ namespace Scarlett.Services
                 if (last != 0 && (last < _tookFrom || last > _tookTo)) _input = Stopwatch.GetElapsedTime(Epoch, last);
                 var window = LaunchMonitor.Foreground;
                 string described = ForegroundMonitor.Describe();
-                bool again = false;
-                _looks++;
                 foreach (var (launcher, front) in Ahead.ToArray())
                 {
                     var whose = Whose(described, launcher.Processes);
@@ -305,7 +302,6 @@ namespace Scarlett.Services
                         Ahead.Remove((launcher, front));
                         continue;
                     }
-                    again |= AheadFront.LookAgain(whose, _looks);
                     if (act == AheadAct.None) continue;
                     if (act == AheadAct.Behind) SetWindowPos(window, Bottom, 0, 0, 0, 0, OrderOnly);
                     else ShowWindowAsync(window, 7 /* SW_SHOWMINNOACTIVE */);
@@ -314,24 +310,9 @@ namespace Scarlett.Services
                     _tookTo = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 20;
                     DebugLogger.Log($"[Preload] {launcher.Name} came in front of Scarlett by itself ({described}): {(act == AheadAct.Behind ? "put behind" : "minimised")}; Scarlett in front: {came}");
                 }
-                if (Ahead.Count == 0) ForegroundMonitor.Changed -= FrontChanged;
-                WatchFront(again);
+                if (Ahead.Count == 0) ForegroundMonitor.Changed -= LookAtFront;
             }
             catch (Exception ex) { DebugLogger.Log($"[Preload] looking after the front: {ex.Message}"); }
-        }
-
-        /// <summary>Another look in a second (<see cref="AheadFront.LookAgain"/>), or none until the next change.</summary>
-        private static void WatchFront(bool again)
-        {
-            if (!again) { _frontTimer?.Stop(); return; }
-            if (_frontTimer == null)
-            {
-                if (_ui is not { } ui) return;
-                _frontTimer = ui.CreateTimer();
-                _frontTimer.Interval = AheadFront.Again;
-                _frontTimer.Tick += (_, _) => LookAtFront();
-            }
-            if (!_frontTimer.IsRunning) _frontTimer.Start();
         }
 
         /// <param name="described"><see cref="ForegroundMonitor.Describe"/>'s "program [class]".</param>
