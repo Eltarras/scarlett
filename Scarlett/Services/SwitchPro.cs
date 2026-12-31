@@ -16,6 +16,9 @@ namespace Scarlett.Services
             path.Contains("VID&0002057E_PID&2009", StringComparison.OrdinalIgnoreCase)
             || path.Contains("VID_057E&PID_2009", StringComparison.OrdinalIgnoreCase);
 
+        /// <summary>Whether these USB ids are a Switch Pro Controller's.</summary>
+        internal static bool IsId(ushort vendor, ushort product) => vendor == 0x057E && product == 0x2009;
+
         /// <summary>
         /// What a report shows. The buttons go by their letters, as Scarlett's prompts name them: A is A, though it sits
         /// where an Xbox pad has B. With <paramref name="xboxLayout"/> they go by where they sit instead: the lower one is A,

@@ -9323,29 +9323,45 @@ Menu · M    View · V</value>
     <value>Altri controller</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
-  <data name="SwitchProXboxLayout" xml:space="preserve">
-    <value>Disposizione dei tasti Xbox su un controller Switch Pro</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Controller Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
   </data>
-  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
-    <value>A, B, X e Y seguono la loro posizione, come su un controller Xbox: il tasto in basso sceglie e quello a destra torna indietro. Se è disattivata, seguono le loro lettere.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>La disposizione dei tasti e cosa fa Home.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
   </data>
-  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Disposizione dei tasti</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Per lettera, sceglie il tasto con la A. Xbox segue la posizione dei tasti: quello in basso sceglie e quello a destra torna indietro.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
     <value>Per le schermate e i controlli di Scarlett. I giochi e Steam usano la propria disposizione.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
-  <data name="SwitchProHomeMenu" xml:space="preserve">
-    <value>Il tasto Home apre il menu di Scarlett su un controller Switch Pro</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Per lettera</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
   </data>
-  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
-    <value>Premi Home in un gioco per aprire il menu di Scarlett e di nuovo per chiuderlo. Sopra qualsiasi altra cosa si apre Quick access.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
   </data>
-  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Tasto Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Una pressione in un gioco apre il menu di Scarlett e un'altra lo chiude. Sopra qualsiasi altra cosa si apre Quick access.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
     <value>Anche Steam apre il suo menu con Home. Per evitarlo, disattiva l'overlay di Steam nelle proprietà del gioco in Steam.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Disattiva i controlli integrati mentre è collegato un altro controller</value>

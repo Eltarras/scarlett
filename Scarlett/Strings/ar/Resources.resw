@@ -9191,29 +9191,45 @@ X / Y · X / Y
     <value>وحدات تحكم أخرى</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
-  <data name="SwitchProXboxLayout" xml:space="preserve">
-    <value>تخطيط أزرار Xbox على وحدة تحكم Switch Pro</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>وحدة تحكم Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
   </data>
-  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
-    <value>تعمل الأزرار A وB وX وY حسب موضعها كما في وحدة تحكم Xbox: الزر السفلي للاختيار والأيمن للرجوع. عند الإيقاف، تعمل حسب أحرفها.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>تخطيط أزرارها وما يفعله زر Home.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
   </data>
-  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>تخطيط الأزرار</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>حسب الحرف: الزر المكتوب عليه A للاختيار. أما Xbox فحسب موضع الأزرار: السفلي للاختيار والأيمن للرجوع.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
     <value>لشاشات Scarlett وعناصر التحكم فيه. تستخدم الألعاب وSteam تخطيطها الخاص.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
-  <data name="SwitchProHomeMenu" xml:space="preserve">
-    <value>زر Home يفتح قائمة Scarlett على وحدة تحكم Switch Pro</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>حسب الحرف</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
   </data>
-  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
-    <value>اضغط Home أثناء اللعب لفتح قائمة Scarlett، واضغطه مرة أخرى لإغلاقها. وفوق أي شيء آخر، يُفتح الوصول السريع.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
   </data>
-  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>زر Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>ضغطة أثناء اللعب تفتح قائمة Scarlett، وضغطة أخرى تغلقها. وفوق أي شيء آخر، يُفتح الوصول السريع.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
     <value>يفتح Steam قائمته أيضًا عند ضغط Home. لمنع ذلك، أوقف واجهة Steam الفوقية من خصائص اللعبة في Steam.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>إيقاف عناصر التحكم المدمجة أثناء توصيل وحدة تحكم أخرى</value>

@@ -9017,29 +9017,45 @@
     <value>Kontroler lain</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
-  <data name="SwitchProXboxLayout" xml:space="preserve">
-    <value>Tata letak tombol Xbox di Switch Pro Controller</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Switch Pro Controller</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
   </data>
-  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
-    <value>A, B, X, dan Y mengikuti posisinya, seperti di kontroler Xbox: tombol bawah untuk memilih dan tombol kanan untuk kembali. Jika mati, tombol mengikuti hurufnya.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>Tata letak tombolnya dan fungsi tombol Home.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
   </data>
-  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Tata letak tombol</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Menurut huruf, tombol bertuliskan A untuk memilih. Xbox mengikuti posisi tombol: tombol bawah untuk memilih dan tombol kanan untuk kembali.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
     <value>Untuk layar dan kontrol Scarlett. Game dan Steam memakai tata letaknya sendiri.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
-  <data name="SwitchProHomeMenu" xml:space="preserve">
-    <value>Tombol Home membuka menu Scarlett di Switch Pro Controller</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Menurut huruf</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
   </data>
-  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
-    <value>Tekan Home dalam game untuk membuka menu Scarlett, dan tekan lagi untuk menutupnya. Di atas hal lain, Quick access terbuka.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
   </data>
-  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Tombol Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Satu ketukan dalam game membuka menu Scarlett, dan satu ketukan lagi menutupnya. Di atas hal lain, Quick access terbuka.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
     <value>Steam juga membuka menunya sendiri dengan Home. Untuk mencegahnya, matikan overlay Steam di properti game di Steam.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Matikan kontrol bawaan saat kontroler lain terhubung</value>

@@ -9123,29 +9123,45 @@ Menu · M    Exibir · V</value>
     <value>Outros controles</value>
     <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
   </data>
-  <data name="SwitchProXboxLayout" xml:space="preserve">
-    <value>Layout de botões do Xbox em um controle Switch Pro</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Controle Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
   </data>
-  <data name="SwitchProXboxLayoutDescription" xml:space="preserve">
-    <value>A, B, X e Y seguem a posição deles, como em um controle Xbox: o botão de baixo escolhe e o da direita volta. Desligado, eles seguem as letras.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>O layout dos botões e o que Home faz.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
   </data>
-  <data name="SwitchProXboxLayoutNote" xml:space="preserve">
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Layout dos botões</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Por letra, o botão que diz A escolhe. Xbox segue a posição dos botões: o de baixo escolhe e o da direita volta.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
     <value>Para as telas e os controles do Scarlett. Os jogos e o Steam usam o próprio layout.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
-  <data name="SwitchProHomeMenu" xml:space="preserve">
-    <value>O botão Home abre o menu do Scarlett em um controle Switch Pro</value>
-    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Por letra</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
   </data>
-  <data name="SwitchProHomeMenuDescription" xml:space="preserve">
-    <value>Toque em Home em um jogo para abrir o menu do Scarlett e de novo para fechá-lo. Sobre qualquer outra coisa, abre o Acesso rápido.</value>
-    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
   </data>
-  <data name="SwitchProHomeMenuNote" xml:space="preserve">
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Botão Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Um toque em um jogo abre o menu do Scarlett e outro o fecha. Sobre qualquer outra coisa, abre o Acesso rápido.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
     <value>O Steam também abre o próprio menu com Home. Para evitar isso, desative a sobreposição do Steam nas propriedades do jogo no Steam.</value>
-    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
   </data>
   <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
     <value>Desligar os controles integrados enquanto outro controle estiver conectado</value>

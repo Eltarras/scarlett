@@ -142,6 +142,14 @@ namespace Scarlett.Tests
         public void AnythingElseReadsAsNothing(string report) => Assert.Equal(default, Read(report));
 
         [Theory]
+        [InlineData(0x057E, 0x2009, true)]
+        [InlineData(0x057E, 0x2006, false)] // a Joy-Con
+        [InlineData(0x045E, 0x028E, false)] // how a Nyko Core shows itself over USB
+        [InlineData(0x0B05, 0x2009, false)]
+        public void ItIsKnownByItsIds(int vendor, int product, bool expected) =>
+            Assert.Equal(expected, SwitchPro.IsId((ushort)vendor, (ushort)product));
+
+        [Theory]
         [InlineData(@"\\?\HID#{00001124-0000-1000-8000-00805F9B34FB}_VID&0002057E_PID&2009#a&298b46df&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", true)]
         [InlineData(@"\\?\HID#VID_057E&PID_2009#9&35c399e5&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", true)]
         [InlineData(@"\\?\HID#VID_045E&PID_028E&IG_00#8&859f50c&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", false)]

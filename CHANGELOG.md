@@ -20,11 +20,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
-- **Xbox button layout on a Switch Pro Controller.** Its A, B, X and Y go by their letters in Scarlett. Turn this on under
-  Settings → Controller → Adjust → Other controllers and they go by where they sit, as on an Xbox controller: the lower button
-  chooses and the right one goes back. For Scarlett only; games and Steam use their own layout.
-- **Home opens Scarlett's menu on a Switch Pro Controller.** Off until you turn it on under Settings → Controller → Adjust → Other
-  controllers. Steam opens its own menu on the same press; turning off the Steam overlay in the game's properties stops that.
+- **A Switch Pro Controller has a page of its own in Settings.** While one is connected, it is under Settings → Controller →
+  Adjust → Other controllers. **Button layout** can go by where the buttons sit, as on an Xbox controller, instead of by their
+  letters: the lower button chooses and the right one goes back. **Home button** can open Scarlett's menu. Steam opens its own
+  menu on the same press; turning off the Steam overlay in the game's properties stops that. Games and Steam keep their own layout.
 
 ## 0.2.9.3 (2026-12-31)
 
