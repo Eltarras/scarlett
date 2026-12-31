@@ -396,6 +396,7 @@ namespace Scarlett.Pages
         {
             // A controller moves nothing in the window: Windows hands its buttons to XAML as keys of their own.
             if (e.Key is >= VirtualKey.GamepadA and <= VirtualKey.GamepadRightThumbstickLeft) { e.Handled = true; return; }
+            if (_dialog != null) return; // the open question's keys (Esc says no), not the page's behind it
             bool Down(VirtualKey key) => InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
             if (e.Key == VirtualKey.F && Down(VirtualKey.Control))
             {
