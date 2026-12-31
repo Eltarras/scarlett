@@ -5966,6 +5966,10 @@
   <data name="HibernateFailedDescription" xml:space="preserve">
     <value>Perangkat Anda tidak dapat kembali dari hibernasi, jadi Windows memulai dari awal. Game yang ditangguhkan telah ditutup.</value>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Perangkat Anda tampaknya macet saat hibernasi, jadi Windows memulai dari awal. Game yang ditangguhkan telah ditutup.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve">
     <value>Biarkan nonaktif</value>
   </data>
@@ -13203,6 +13207,10 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>Terakhir kali perangkat Anda tidak dapat kembali dari hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Terakhir kali perangkat Anda tampaknya macet saat hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan dan baterai bisa habis.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>Hibernasi tidak berhasil</value>

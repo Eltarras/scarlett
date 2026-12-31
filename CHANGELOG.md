@@ -20,6 +20,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **Hibernate goes off after your device got stuck hibernating.** When the device never finished hibernating, Scarlett now
+  says so at the next start and turns Hibernate off, so the same thing doesn't empty the battery again. You can turn it on
+  again right there. Until now it only did this when the device couldn't come back from hibernate. An empty battery after
+  ordinary sleep, a restart of Windows or a power button held down don't count. This doesn't fix a device that gets stuck,
+  and it hasn't been tried on one. It follows a report by KingMonke90, whose device's cause isn't known yet.
 
 ## 0.2.9.3 (2026-12-31)
 

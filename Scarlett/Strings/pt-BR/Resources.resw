@@ -2657,6 +2657,10 @@
     <value>O dispositivo não conseguiu voltar da hibernação, então o Windows iniciou do zero. Os jogos suspensos foram fechados.</value>
     <comment>ShellPage.Hibernate.cs: what happened</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Parece que o dispositivo travou ao hibernar, então o Windows iniciou do zero. Os jogos suspensos foram fechados.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve">
     <value>Deixar desativada</value>
     <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
@@ -13309,6 +13313,10 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>Da última vez, o dispositivo não conseguiu voltar da hibernação. Se acontecer de novo, os jogos abertos serão fechados sem salvar.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Parece que o dispositivo travou ao hibernar da última vez. Se acontecer de novo, os jogos abertos serão fechados sem salvar e a bateria pode acabar.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>A hibernação não funcionou</value>

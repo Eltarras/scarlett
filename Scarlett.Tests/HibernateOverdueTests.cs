@@ -75,6 +75,20 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { 2, 5, 9, 15, 30, 60, 120, 180 }, Said(EveryMinute(1200, 1200 + 200 * 60)).Select(s => s.Minutes));
 
         [Fact]
+        public void ItRunsOnUntilItSleeps()
+        {
+            var overdue = new HibernateOverdue();
+            foreach (int at in EveryMinute(1200, 1500)) overdue.Look(Off, Off.AddSeconds(at), TwentyMinutes, true);
+            Assert.True(overdue.RunsOn);
+            // Between two lines in the log it still does.
+            overdue.Look(Off, Off.AddSeconds(1560), TwentyMinutes, true);
+            Assert.True(overdue.RunsOn);
+            // It hibernated late and is back, or slept again.
+            overdue.Look(Off, Off.AddSeconds(5000), TwentyMinutes, true);
+            Assert.False(overdue.RunsOn);
+        }
+
+        [Fact]
         public void TheNextSleepStartsAfresh()
         {
             var overdue = new HibernateOverdue();
