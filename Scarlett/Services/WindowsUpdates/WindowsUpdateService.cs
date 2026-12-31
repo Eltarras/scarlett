@@ -24,7 +24,7 @@ namespace Scarlett.Services.WindowsUpdates
 
     /// <summary>
     /// Settings → Updates and about → Windows updates, on every Windows PC (design agreed with the user 2026-12-29,
-    /// Experimental): once a day Windows Update is asked for software updates, without admin rights. Normal ones are
+    /// on both channels): once a day Windows Update is asked for software updates, without admin rights. Normal ones are
     /// announced once; one or all of them are installed when chosen, in the background with one admin prompt
     /// (<see cref="WindowsUpdateScripts"/>), never during a game, only on the charger at 30% or more. Drivers stay on their
     /// own page, and the two never install at the same time. Windows' settings are only read. Scarlett never restarts by
@@ -62,8 +62,8 @@ namespace Scarlett.Services.WindowsUpdates
             catch (Exception ex) { DebugLogger.Log($"[Windows updates] can't tell whether Windows Update is there: {ex.Message}"); return false; }
         });
 
-        /// <summary>The page is shown and everything behind it works: on the Experimental channel, where Windows Update exists.</summary>
-        public static bool Supported => ExperimentalFeatures.IsOn(ExperimentalFeature.WindowsUpdates) &&
+        /// <summary>The page is shown and everything behind it works: where Windows Update exists.</summary>
+        public static bool Supported =>
 #if DEBUG
             (Pretending || Here.Value);
 #else
@@ -92,9 +92,16 @@ namespace Scarlett.Services.WindowsUpdates
         /// <summary>An install ended (raised on any thread).</summary>
         public static event Action<WindowsUpdateOutcome>? InstallEnded;
 
-        /// <summary>Updates wait for a restart, whoever installed them. False on the Stable channel.</summary>
+        /// <summary>Updates wait for a restart, whoever installed them.</summary>
         public static bool RestartPending =>
             Supported && WindowsUpdateRules.RestartPending(_windowsWantsRestart, SettingsStore.Data.WindowsUpdatesAwaitingRestart, DriverUpdates.BootNow());
+
+        /// <summary>
+        /// Updates are managed or paused here and the restart isn't for one installed from Scarlett: somebody chose to leave
+        /// updates alone, so Home doesn't ask. The page and the power menu still say that a restart waits.
+        /// </summary>
+        internal static bool RestartLeftAlone => (Managed || PausedUntil is { } end && end > DateTime.UtcNow)
+            && !WindowsUpdateRules.RestartPending(null, SettingsStore.Data.WindowsUpdatesAwaitingRestart, DriverUpdates.BootNow());
 
         /// <summary>The updates installed since Scarlett started, shown as done until the restart.</summary>
         public static IReadOnlyList<WindowsUpdateOffer> Done

@@ -344,7 +344,8 @@ namespace Scarlett
         /// restarted behind a running game was never activated, and when that game closed the foreground event came
         /// while nothing was in front, then the window got the foreground silently, so Home stayed half built (no art,
         /// no tiles, no clock) until something else brought Scarlett forward. It only reads who is in front: it never
-        /// takes the foreground. Stopped while Scarlett is in front.
+        /// takes the foreground, except from a launcher Scarlett started ahead (<see cref="PreloadLaunchers.LookAtFront"/>).
+        /// Stopped while Scarlett is in front.
         /// </summary>
         private DispatcherQueueTimer? _behindRecheck;
 
@@ -362,6 +363,7 @@ namespace Scarlett
                 _behindRecheck.Tick += (timer, _) =>
                 {
                     if (_shuttingDown) { timer.Stop(); return; }
+                    PreloadLaunchers.LookAtFront();
                     // Only a change is passed on: telling the shell "behind" again would lay its presentation out for nothing.
                     if (_launcherInFront || !GameSession.IsForeground(_hwnd)) return;
                     DebugLogger.Log("[Shell] in front: found by the re-check (no foreground event came)");
