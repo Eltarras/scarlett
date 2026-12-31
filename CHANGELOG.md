@@ -12,10 +12,10 @@ channel offers it. **Nothing new in it has been confirmed on a real device yet.*
 things can be broken.
 
 Nobody has tried these at all, so please tell us on Discord how they go: the controller right after Windows starts, and
-after a sleep or hibernation, on any handheld; everything for the ROG Allys, including the X20's back buttons; turning Legion Space back on, on a real Legion Go;
-older Xbox games, Steam demos and Steam Family games with a real account; the controller in the real RecompLauncher; a real
-Windows update and the restart after it; real Epic and Xbox games, cloud saves and Steam questions on the new loading screen;
-Windows' administrator prompt on a handheld; and the real Lossless Scaling.
+after a sleep or hibernation, on any handheld; everything for the ROG Allys, including the X20's back buttons; turning
+Legion Space back on, on a real Legion Go; older Xbox games, Steam demos and Steam Family games with a real account; the
+controller in the real RecompLauncher; a real Windows update and the restart after it; real Epic and Xbox games, cloud saves
+and Steam questions on the new loading screen; Windows' administrator prompt on a handheld; and the real Lossless Scaling.
 
 **Starting games**
 
