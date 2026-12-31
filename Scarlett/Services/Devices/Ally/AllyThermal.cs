@@ -7,16 +7,13 @@ namespace Scarlett.Services.Devices
 {
     /// <summary>
     /// The Ally's fan profiles: <see cref="FanProfiles"/>, set through <see cref="AllyPower"/>, which checks once
-    /// whether the firmware has them and writes the choice with the power limits. On the Experimental channel also the
+    /// whether the firmware has them and writes the choice with the power limits. Also the
     /// player's own curve (<see cref="FanCurve"/>), where the firmware has curves.
     /// </summary>
     internal sealed class AllyThermal : IThermalControl, IFanCurve
     {
-        /// <summary>
-        /// The player's curve can be chosen (ExperimentalFeature.FanCurve). Off, a saved one counts as Automatic, and one
-        /// in the firmware is taken off with the next limits.
-        /// </summary>
-        internal static bool CurveOffered => ExperimentalFeatures.IsOn(ExperimentalFeature.FanCurve) && AllyPower.FanCurvesAvailable;
+        /// <summary>The player's curve can be chosen: the firmware has curves. Elsewhere a saved one counts as Automatic.</summary>
+        internal static bool CurveOffered => AllyPower.FanCurvesAvailable;
 
         /// <summary>The fan mode chosen, as it counts here.</summary>
         internal static string Chosen => FanProfiles.Normalize(SettingsStore.Data.FanMode, CurveOffered);

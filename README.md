@@ -111,6 +111,13 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   Performance → Scarlett's frame limiter**) holds the limit in any window mode for 64-bit DirectX 10, 11 and 12 games.
   It leaves games with anti-cheat it recognises alone; one it doesn't recognise could refuse to start, kick you or ban
   your account, so turn the switch off if a game misbehaves.
+- **Games from your Xbox or the cloud.** A game on your own Xbox or in the Xbox Cloud Gaming catalog has **Stream** and
+  **Play on…** on its page. Xbox's own player opens full screen in a Microsoft Edge window; cloud games need a Game Pass plan
+  that has them. **Settings → Library → Streaming** turns either off. Not tried with a console or on a handheld yet.
+- **VRR.** On handhelds with AMD graphics whose screen has it, **VRR** is one of the refresh rates, also in game presets. A
+  fixed rate turns it off until you choose it again. Not tried in a game yet.
+- **Your own fan curve (ROG Allys).** **Settings → Performance → Fan mode → Custom**, on models whose firmware has fan
+  curves, with a lowest speed from 60 °C. It stays in use after you close Scarlett. Not tried on a ROG Ally yet.
 - **Faster starts.** **Settings → Performance → Quick launch** runs a ROG Ally or Legion Go at its Turbo level until a
   game is up, for two minutes at most. **Settings → Library → Preload game launchers** starts Steam and other launchers
   quietly after Scarlett, on the charger only; they use memory while they run. Both are off until you turn them on.
@@ -386,11 +393,8 @@ release is out.
 From 0.2.9, the Experimental channel adds:
 
 - Windows' own power mode with a CPU / GPU balance
-- your own fan curve on the ROG Allys (after 0.2.9; not tried on one yet)
 - quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
   (after 0.2.9; not tried on a handheld yet)
-- playing the games on your own Xbox, or from Xbox Cloud Gaming, from a game's page (after 0.2.9; not tried with a
-  console yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
@@ -429,8 +433,9 @@ for a short while, based on Armoury Crate and Legion Space, with Stop boosting t
 maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W), except on the ROG Xbox Ally, whose
 levels are 6, 15 and 20 W.
 
-From 0.3, Quick launch, Preload game launchers and the installed games of Ubisoft Connect, the EA app, Battle.net and
-RecompLauncher are on both channels too. Quick launch and Preload stay off until you turn them on.
+From 0.3, Quick launch, Preload game launchers, the installed games of Ubisoft Connect, the EA app, Battle.net and
+RecompLauncher, VRR, your own fan curve on the ROG Allys, and games from your own Xbox or Xbox Cloud Gaming are on both
+channels too. Quick launch and Preload stay off until you turn them on.
 
 ### Uninstall
 

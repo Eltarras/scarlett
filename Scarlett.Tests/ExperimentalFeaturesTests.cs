@@ -39,9 +39,9 @@ namespace Scarlett.Tests
                 ExperimentalFeature.MouseWheelSecondary,
                 ExperimentalFeature.EnhancedSleepOtherPcs,
                 ExperimentalFeature.WindowsPower,
-                ExperimentalFeature.FanCurve, // after 0.2.9
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
-                ExperimentalFeature.Streaming,
+                ExperimentalFeature.PcStreaming, // not built yet: only its line in Settings
+                ExperimentalFeature.ConsoleLibrary, // after 0.2.9.3
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
                 ExperimentalFeature.XboxStoreTool, // after 0.2.9.1
@@ -49,7 +49,6 @@ namespace Scarlett.Tests
                 ExperimentalFeature.HibernateTile, // after 0.2.9.1
                 ExperimentalFeature.GyroSource, // after 0.2.9.1
                 ExperimentalFeature.QuickerGyro,
-                ExperimentalFeature.VariableRefreshRate, // after 0.2.9.1
                 ExperimentalFeature.X20BackButtons, // after 0.2.9.2
                 ExperimentalFeature.WindowsUpdates, // after 0.2.9.2
                 ExperimentalFeature.CloudSaveStatus, // after 0.2.9.2
@@ -63,8 +62,9 @@ namespace Scarlett.Tests
         [Fact]
         public void WhatGraduatedIsNotHeldBackAgain()
         {
-            // Power limits that boost came to Stable in 0.2.9; Quick launch, preloading and the launchers' games in 0.3.
-            foreach (var name in new[] { "PowerBoost", "QuickLaunch", "PreloadLaunchers", "LauncherGames" })
+            // Power limits that boost came to Stable in 0.2.9; Quick launch, preloading, the launchers' games,
+            // the Allys' fan curve, VRR and streaming from an Xbox or its cloud in 0.3.
+            foreach (var name in new[] { "PowerBoost", "QuickLaunch", "PreloadLaunchers", "LauncherGames", "FanCurve", "VariableRefreshRate", "Streaming" })
                 Assert.DoesNotContain(name, Enum.GetNames<ExperimentalFeature>());
         }
 
@@ -74,6 +74,10 @@ namespace Scarlett.Tests
             var fresh = new Scarlett.Models.ScarlettSettingsData();
             Assert.False(fresh.QuickLaunch ?? Scarlett.Services.Power.QuickLaunchRules.OnByDefault);
             Assert.False(fresh.PreloadLaunchers);
+            // The fans stay Automatic without a curve, and nothing says VRR was changed.
+            Assert.Equal(Scarlett.Services.Power.FanProfiles.Automatic, Scarlett.Services.Power.FanProfiles.Normalize(fresh.FanMode, curve: true));
+            Assert.Null(fresh.FanCurve);
+            Assert.Empty(fresh.FreeSyncBefore);
         }
 
         [Fact]
