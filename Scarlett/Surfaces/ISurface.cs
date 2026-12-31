@@ -362,6 +362,15 @@ namespace Scarlett.Surfaces
         /// <summary>Scarlett closes (MainWindow.ShutDown, then the process exits).</summary>
         void CloseScarlett();
 
+        /// <summary>
+        /// Turns the app the device came from back on (one admin prompt), then runs <paramref name="close"/>. When that isn't
+        /// done Scarlett stays open and says so (<see cref="ControlSwitchFlow.GiveBackAndClose"/>).
+        /// </summary>
+        void GiveBackAndClose(Action close);
+
+        /// <summary>Settings' "Close Scarlett?", with the choice to turn Armoury Crate back on where Scarlett has the device from it.</summary>
+        void AskCloseScarlett();
+
         void OpenSettings();
 
         /// <summary>Settings opened at In game with its Arrange tabs page on top (Quick access's System tab): B goes back to In game.</summary>

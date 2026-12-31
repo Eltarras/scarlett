@@ -139,6 +139,63 @@ namespace Scarlett.Surfaces
             RefreshPowerViews();
         }
 
+        /// <summary>The app the close question offers to turn back on, or null (<see cref="ControlSoftware.BackOnClose"/>).</summary>
+        internal static ControlAppState? BackOnClose =>
+            ControlSoftware.BackOnClose(PowerService.ScarlettControl, PowerService.Supported, PowerService.ControlChoices, PowerService.HandBackTarget);
+
+        /// <summary>What stands under "Close Scarlett?", in the menu and in Settings (<see cref="DesktopQuestions.Close"/>).</summary>
+        /// <param name="app"><see cref="BackOnClose"/>: it stays off when Scarlett closes, which the text then says.</param>
+        internal static string CloseText(ControlAppState? app) =>
+            string.Join(" ", DesktopQuestions.Close(QuickResume.HasSuspendedGames, appStaysOff: app != null)
+                .Select(key => app is { } off ? PowerService.Oem(L10n.Get(key), off.Name) : L10n.Get(key)));
+
+        /// <summary>"Close and turn Armoury Crate back on".</summary>
+        internal static string CloseAndTurnOnText(ControlAppState app) => PowerService.Oem(L10n.Get("CloseAndTurnArmouryCrateBackOn"), app.Name);
+
+        // async void: see SwitchControl.
+        /// <summary>
+        /// "Close and turn Armoury Crate back on": the normal switch (one admin prompt), then <paramref name="close"/>. With the
+        /// prompt declined, or the switch failed, Scarlett stays open and in control and a notification says so. Notifications
+        /// say how it goes, not the progress window: in desktop mode Scarlett's window is hidden.
+        /// </summary>
+        internal async void GiveBackAndClose(Action close)
+        {
+            if (_switchingControl || ThemePreview.Holds(PreviewGate.LeaveScarlett) || ThemePreview.Holds(PreviewGate.ControlSwitch)) return;
+            _switchingControl = true;
+            bool given = false;
+            try
+            {
+                string target = PowerService.HandBackTarget, name = ControlAppName(target);
+                DebugLogger.Log($"[Power] closing Scarlett: {target} chosen to get the device back first");
+                if (await PowerService.SwitchBlockedByAsync(target) is { } blocking)
+                {
+                    DebugLogger.Log($"[Power] not switching: {blocking} has to be closed first");
+                    _host.ShowToast(L10n.Format("CloseAppToSwitchDeviceControl", blocking));
+                    return;
+                }
+                var plan = await PowerService.PlanSwitchAsync(target);
+                await RunSwitchAsync(name, L10n.Format("App0ControlsPerformance", name), plan,
+                    progress => PowerService.SwitchControlAsync(target, progress), overGame: true);
+                given = !PowerService.ScarlettControl;
+                if (!given && plan.Count == 0) _host.ShowToast(NotChanged(), NoticeKind.Error); // with a plan RunSwitchAsync said so
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] giving the device back before closing failed: {ex.GetType().Name} {ex.Message}");
+                _host.ShowToast(L10n.Get("NotChangedAdminPromptDeclined"), NoticeKind.Error);
+            }
+            finally { _switchingControl = false; }
+            if (!given)
+            {
+                DebugLogger.Log("[Power] Scarlett stays open: the device wasn't given back");
+                RefreshPowerViews();
+                return;
+            }
+            SettingsStore.Data.ControlGivenBackOnClose = true;
+            SettingsStore.Save();
+            close();
+        }
+
         /// <summary>
         /// Run one switch: with nothing planned (it would change nothing) just the service call; otherwise behind the
         /// progress window, which follows the steps as the service reports them. Returns once the window has closed.
@@ -641,6 +698,40 @@ namespace Scarlett.Surfaces
                 new PadRow { Label = PowerService.Oem(L10n.Get("TurnArmouryCrateBackOn")), Glyph = "\uE7E8",
                     Detail = PowerService.Oem(L10n.Get("TurnArmouryCrateBackOnDescription")),
                     Invoke = () => { _host.ClosePanel(); TurnArmouryCrateBackOn(); } },
+                new PadRow { Label = L10n.Get("NotNow"), Glyph = "\uE711", Detail = L10n.Get("AskAgainTheNextTimeScarlettStarts"), Invoke = _host.ClosePanel },
+            }, 1);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
+            _host.OpenPanel(p);
+        }
+
+        /// <summary>
+        /// When Scarlett comes to the front after it gave the device back as it closed (<see cref="GiveBackAndClose"/>): offer
+        /// to take it again. Shares the one ask per session; "Keep Armoury Crate" ends it for good, "Not now" until the next
+        /// start. With the app switched off meanwhile, <see cref="CheckUnfinishedSwitchAsync"/> asks instead.
+        /// </summary>
+        internal async Task CheckGivenBackAsync()
+        {
+            bool Wanted() => SettingsStore.Data.ControlGivenBackOnClose && !_armouryCrateAsked && !_switchingControl
+                && PowerService.Supported && !PowerService.ScarlettControl && SettingsStore.Data.OnboardingCompleted;
+            if (!Wanted()) return;
+            bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
+            // Switched off by hand since: nothing is in control then, though no switch of Scarlett's is unfinished.
+            if (unfinished || PowerService.NothingInControl || !Wanted() || _tour.TourActive || _host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+            _armouryCrateAsked = true;
+            string name = PowerService.ControlOwner.Name;
+            DebugLogger.Log($"[Power] {name} got the device back when Scarlett closed: offering to take it again");
+
+            var p = new PadPanel(PanelSide.Right, L10n.Get("PerformanceSection"), PowerService.Oem(L10n.Get("ArmouryCrateIsBackOn"), name), 480);
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformance"), name), Enabled = false,
+                    Detail = L10n.Get("TurnedBackOnWhenScarlettClosed") },
+                new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
+                    Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription"), name),
+                    Invoke = () => { _host.ClosePanel(); SwitchControl(null); } },
+                new PadRow { Label = PowerService.Oem(L10n.Get("KeepArmouryCrate"), name), Glyph = "\uE7E8",
+                    Detail = L10n.Get("ScarlettWontAskAgainAtStart"),
+                    Invoke = () => { SettingsStore.Data.ControlGivenBackOnClose = false; SettingsStore.Save(); _host.ClosePanel(); } },
                 new PadRow { Label = L10n.Get("NotNow"), Glyph = "\uE711", Detail = L10n.Get("AskAgainTheNextTimeScarlettStarts"), Invoke = _host.ClosePanel },
             }, 1);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
