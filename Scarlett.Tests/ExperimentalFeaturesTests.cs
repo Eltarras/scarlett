@@ -56,6 +56,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.LoadingScreenLook, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenAnswers, // after 0.2.9.2
                 ExperimentalFeature.ControllerAsAppKeys, // after 0.2.9.2
+                ExperimentalFeature.HidePointerInGames, // after 0.2.9.3
             }, ExperimentalFeatures.All);
         }
 

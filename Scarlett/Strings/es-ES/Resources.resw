@@ -8096,4 +8096,20 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
   </data>
   <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve"><value>También cuenta los juegos de Steam jugados en tus otros dispositivos</value></data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Ocultar el puntero del ratón en los juegos (experimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Cuando usas el mando en un juego, el puntero desaparece. Vuelve en cuanto mueves el ratón o usas el panel táctil. No funciona en juegos con antitrampas.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Desactivado en {0}: tiene antitrampas.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Desactivado en {0}: Scarlett no puede comprobar si tiene antitrampas.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

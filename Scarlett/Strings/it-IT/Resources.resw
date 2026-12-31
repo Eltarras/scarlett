@@ -14197,4 +14197,20 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Conta anche i giochi di Steam giocati sugli altri tuoi dispositivi</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Nascondi il puntatore del mouse nei giochi (sperimentale)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Quando usi il controller in un gioco, il puntatore scompare. Ricompare appena muovi il mouse o usi il touchpad. Non nei giochi con anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Disattivato in {0}: ha un anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Disattivato in {0}: Scarlett non può verificare se ha un anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

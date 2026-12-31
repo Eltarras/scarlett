@@ -59,6 +59,9 @@ namespace Scarlett.Surfaces
             rows.Add(new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "", Indent = true,
                 Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
                 IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Saved(nameof(d.InGameMenuPause)); } });
+            if (GamePointer.Offered) rows.Add(new() { Label = L10n.Get("HidePointerInGames"), Glyph = "\uE962",
+                Detail = L10n.Get("HidePointerInGamesDescription"), Note = GamePointer.Note,
+                IsOn = () => d.HidePointerInGames, Adjust = _ => { d.HidePointerInGames = !d.HidePointerInGames; Saved(nameof(d.HidePointerInGames)); } });
 
             return rows.ToArray();
         }

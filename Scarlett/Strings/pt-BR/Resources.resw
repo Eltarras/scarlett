@@ -13947,4 +13947,20 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>Também conta os jogos da Steam jogados nos seus outros dispositivos</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Ocultar o ponteiro do mouse nos jogos (experimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Quando você usa o controle em um jogo, o ponteiro desaparece. Ele volta assim que você move o mouse ou usa o touchpad. Não funciona em jogos com anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Desligado em {0}: tem anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Desligado em {0}: o Scarlett não consegue verificar se tem anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

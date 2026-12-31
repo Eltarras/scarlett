@@ -13841,4 +13841,20 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Termasuk game Steam yang dimainkan di perangkat Anda yang lain</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Sembunyikan penunjuk mouse di game (eksperimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Saat kamu memakai controller di game, penunjuk menghilang. Penunjuk muncul lagi begitu kamu menggerakkan mouse atau memakai touchpad. Tidak berlaku di game dengan anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Nonaktif di {0}: game ini memiliki anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

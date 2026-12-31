@@ -14123,4 +14123,20 @@ X / Y · X / Y
     <value>يشمل أيضًا ألعاب Steam التي لعبتها على أجهزتك الأخرى</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>إخفاء مؤشر الماوس في الألعاب (تجريبي)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>عند استخدام وحدة التحكم في لعبة، يختفي المؤشر. ويعود بمجرد تحريك الماوس أو استخدام لوحة اللمس. لا يعمل في الألعاب التي تحتوي على نظام مكافحة غش.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>متوقف في {0}: فيها مكافحة غش.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>متوقف في {0}: لا يستطيع Scarlett التحقق من وجود مكافحة غش.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

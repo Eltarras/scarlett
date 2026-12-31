@@ -177,6 +177,7 @@ namespace Scarlett
             _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown, window => ShellPageControl.SteamAsksIn(window));
             DesktopControlsService.ActionRequested += OnDesktopAction;
             TrackpadStart.Start(DispatcherQueue);
+            GamePointer.Start(DispatcherQueue);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
             Services.Library.GameTimesService.Start();
@@ -954,6 +955,7 @@ namespace Scarlett
             DualSenseInput.Stop(); // its listener window and the pads' descriptions go with it
             TouchScreenInput.Stop();
             TrackpadStart.Stop();
+            GamePointer.Stop();
             ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
             // Before the page goes: their tabs leave the menu, and their threads end at their next statement.

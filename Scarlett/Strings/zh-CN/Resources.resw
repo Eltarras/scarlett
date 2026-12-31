@@ -14139,4 +14139,20 @@ X / Y · X / Y
     <value>也包括您在其他设备上玩过的 Steam 游戏</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>在游戏中隐藏鼠标指针（实验性）</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>在游戏中使用手柄时，指针会消失。移动鼠标或使用触控板后，它会立即重新出现。不适用于带有反作弊的游戏。</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>在 {0} 中已关闭：它带有反作弊。</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>在 {0} 中已关闭：Scarlett 无法检查它是否带有反作弊。</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

@@ -422,6 +422,8 @@ From 0.2.9, the Experimental channel adds:
   Steam game's cloud saves are up to date, and answers to some of Steam's questions (after 0.2.9.2; not tried on a handheld yet)
 - RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
   launcher yet)
+- hiding the mouse pointer in games while you use the controller (after 0.2.9.3; off until you turn it on, never in games
+  with anti-cheat, not tried on a handheld or with a real game yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
   while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games

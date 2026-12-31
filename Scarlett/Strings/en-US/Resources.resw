@@ -14229,4 +14229,20 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>Also counts Steam games played on your other devices</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Hide the mouse pointer in games (experimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>When you use the controller in a game, the pointer disappears. It comes back as soon as you move the mouse or use the trackpad. Not in games with anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Off in {0}: it has anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Off in {0}: Scarlett can’t check it for anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>

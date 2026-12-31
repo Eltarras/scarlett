@@ -587,6 +587,8 @@ namespace Scarlett.Models
         /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
         public bool EnhancedTrackpad { get; set; }
+        /// <summary>Settings → In game → Hide the mouse pointer in games: while the controller is used (GamePointer; Experimental channel). Off until the player turns it on.</summary>
+        public bool HidePointerInGames { get; set; }
         /// <summary>
         /// Settings → Controller → Trackpad speed, while Enhanced trackpad is on: 1 to 10, each two of Windows' 20. Null: as
         /// in Windows. Windows' own setting, changed only while Scarlett runs (WindowsTouchpad).

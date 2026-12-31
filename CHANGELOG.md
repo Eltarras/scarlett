@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: hide the mouse pointer in games.** Some games leave the pointer on the screen while you play with the
+  controller. With **Settings → In game → Hide the mouse pointer in games** on, it disappears once you use the controller and
+  the pointer has been still for a second, and comes back as soon as you move the mouse or use the trackpad. Scarlett changes
+  nothing in the game for it. Games that move the pointer with the controller keep it, and so do games with their Mouse
+  controls on, games with anti-cheat, games Scarlett can't check for it, and games running as administrator. Off until you
+  turn it on, and only on the Experimental update channel. Not tried on a handheld or with a real game yet. Suggested by Muted-Green-2880 on Reddit.
 - **Recently played in the Library counts your other Steam devices.** With Steam signed in to Scarlett, a game you played on
   another PC or a Steam Deck moves up in the Library's **Recently played** here too, and Steam games you haven't installed
   are sorted the same way after the installed ones. It uses whichever is later, the time Steam has or the one on this

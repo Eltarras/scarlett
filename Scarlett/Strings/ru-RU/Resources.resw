@@ -14291,4 +14291,20 @@ Menu · M    View · V</value>
     <value>Учитываются и игры Steam, в которые вы играли на других устройствах</value>
     <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Скрывать указатель мыши в играх (экспериментально)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Когда вы играете с геймпадом, указатель исчезает. Он возвращается, как только вы двигаете мышь или касаетесь тачпада. Не работает в играх с античитом.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Выключено в {0}: там есть античит.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Выключено в {0}: Scarlett не может проверить наличие античита.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
 </root>
