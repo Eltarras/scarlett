@@ -28,14 +28,13 @@ namespace Scarlett.Surfaces
 
         public override void Register() => AddRows("system.adminSetup", SettingsViewModel.SystemId, 550, Rows);
 
-        /// <summary>The row in System; none on a PC that has nothing of the kind.</summary>
+        /// <summary>The row in System, under its Windows heading (system.windows, just before); none on a PC that has nothing of the kind.</summary>
         private PadRow[] Rows()
         {
             var listed = AdminChanges.Listed();
             if (listed.Count == 0) return [];
             return
             [
-                PadRow.Section(L10n.Get("AdminSetup")),
                 new() { Label = L10n.Get("AdminSetup"), Glyph = "\uE83D", Detail = L10n.Get("AdminSetupDescription"), OpensPage = true,
                     Value = () => AdminChanges.Listed().Count(item => AdminItems.Removable(item.State)) is var count and > 0
                         ? L10n.Format("AdminSetupCount0", count) : L10n.Get("PanelOffStateNotSetUp"),
