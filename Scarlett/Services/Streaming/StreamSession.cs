@@ -94,8 +94,9 @@ namespace Scarlett.Services.Streaming
 
         /// <summary>
         /// Asks the app to close, more than once: chiaki-ng ends its stream at the first and itself at the next. It may ask the
-        /// player something first (whether the console should sleep), so it is never ended for not closing: it then stays
+        /// player something first (whether the console should sleep), so it isn't ended here for not closing: it then stays
         /// open as the player's own. Only one Scarlett started that has no window yet is ended, so that nothing opens later.
+        /// For Scarlett's own closing (another stream, or back while it opens); the menu's Close ends it once confirmed, as any app.
         /// </summary>
         private static async Task CloseAsync(PlayStation app)
         {
