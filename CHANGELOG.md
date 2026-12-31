@@ -36,9 +36,10 @@ Windows' administrator prompt on a handheld; and the real Lossless Scaling.
 - **Experimental: leave the loading screen without stopping the game.** B goes to Home and the game keeps starting. On its
   tile, A brings the loading screen back and X cancels the start. Y shows the launcher at any moment. On Stable, B stays
   Cancel.
-- **Experimental: a quieter loading screen.** Only the art, the logo and what the start is at. The bar shows only when
-  Windows or a launcher says how far it is. After three starts it also says how long the game usually takes, and **☰** opens
-  **Details**. The times stay on this device.
+- **Experimental: a quieter loading screen.** Only the art, the logo, what the start is at and a bar. The bar shows how far
+  an update is when Windows or a launcher says so. Otherwise a line keeps moving, and after three starts the bar fills over
+  the time the game usually takes. The screen then says that time too, and **☰** opens **Details**. The times stay on this
+  device. Not tried on a handheld yet.
 - **Experimental: the loading screen says whether a Steam game's cloud saves are up to date.** After you close a game, you
   only hear about it if the saves didn't reach the cloud. Scarlett only reads this and never changes a save. Suggested by
   luxh on Reddit.

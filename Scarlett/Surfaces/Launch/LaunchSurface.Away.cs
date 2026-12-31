@@ -80,6 +80,7 @@ namespace Scarlett.Surfaces
             _launching = false;
             _detailsOpen = false;
             ShowDetails();
+            _barMotion?.Stop();
             _placement.Leave(home);
             FollowKeys();
             _gamePage.ShowPageAgain();
