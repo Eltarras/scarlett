@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **One administrator prompt for the whole setup.** First-run setup asked Windows for approval up to three times, and some
+  prompts did more than they said. After the sleep pages, one page now lists every change to Windows that your choices need,
+  each with a switch, what it does, what happens without it and how to undo it. Windows then asks once. If one change doesn't
+  work, the others still run and **Try again** asks only for that one. **Not now**, or No in Windows, changes nothing. Choosing
+  Scarlett on the Device control page and turning on Enhanced sleep no longer ask there and then. After an update the page
+  comes once, only if something you already use isn't set up; it replaces the separate pages about turning the screen off and
+  the Xbox button. In Settings, taking control and turning on Enhanced sleep show the same list where they need more than one
+  change. Living-room PCs see none of it. Not tried on a handheld yet. Asked for by the maintainer.
 - **See and undo what Scarlett changed in Windows.** **Settings → System → Administrator set-up** lists every change you approved
   with an administrator prompt: Scarlett control, the power button and frame counter, turning the screen off in download mode,
   reconnecting only the gamepad, and the Xbox button. Each says what it changed and what removing it does. The power button and

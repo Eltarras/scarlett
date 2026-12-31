@@ -21,7 +21,7 @@ namespace Scarlett.Services.Sleep
         public static event Action? Changed;
 
         private static int _state = (int)PanelOffSetupState.NotOffered;
-        private static int _running, _rideAlong, _known;
+        private static int _running, _known;
         private static string? _lastLogged;
 
         /// <summary>
@@ -51,54 +51,8 @@ namespace Scarlett.Services.Sleep
         /// <summary>One admin prompt: remove everything the set-up added. Does not throw.</summary>
         public static Task<PanelOffSetupResult> RemoveAsync() => RunAsync(setUp: false);
 
-        /// <summary>Enhanced sleep's set-up would carry this one now: what its text has to say (<see cref="RideAlongScript"/>).</summary>
-        public static bool RidesAlong => PanelOffSetupRules.RideAlong(State, SettingsStore.Data.DownloadMode);
-
-        /// <summary>
-        /// The set-up as a part of another elevated script (Enhanced sleep's own setup), or "" when it shouldn't ride
-        /// along (<see cref="PanelOffSetupRules.RideAlong"/>). The part never ends the script it is in and never changes
-        /// its exit code; call <see cref="RodeAlong"/> once that script has ended.
-        /// </summary>
-        public static string RideAlongScript()
-        {
-            bool claimed = false;
-            try
-            {
-                if (!PanelOffSetupRules.RideAlong(State, SettingsStore.Data.DownloadMode)) return "";
-                if (Busy() is string why) { DebugLogger.Log($"[Sleep] panel set-up: not riding along ({why})"); return ""; }
-                if (Interlocked.Exchange(ref _running, 1) != 0) return "";
-                claimed = true;
-                string? part = Stage(PanelOffSetupScript.RideAlongScript, out string described);
-                if (part == null)
-                {
-                    DebugLogger.Log("[Sleep] panel set-up: not riding along (the app folder or the account name can't go into a script)");
-                    Volatile.Write(ref _running, 0);
-                    return "";
-                }
-                Volatile.Write(ref _rideAlong, 1);
-                DebugLogger.Log($"[Sleep] panel set-up: riding along in Enhanced sleep's admin prompt (state {State}, {described})");
-                return part;
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Sleep] panel set-up: not riding along: {ex.Message}");
-                if (claimed && Volatile.Read(ref _rideAlong) == 0) Volatile.Write(ref _running, 0);
-                return "";
-            }
-        }
-
-        /// <summary>A script holding <see cref="RideAlongScript"/> has ended: read the state again and tell <see cref="PanelOff"/>.</summary>
-        public static void RodeAlong()
-        {
-            if (Interlocked.Exchange(ref _rideAlong, 0) == 0) return;
-            Volatile.Write(ref _running, 0);
-            Unstage();
-            _ = Task.Run(async () =>
-            {
-                var state = await ReadAsync().ConfigureAwait(false);
-                DebugLogger.Log($"[Sleep] panel set-up: the ride-along ended; recorded result {RecordedResult() ?? "none"}, now {state}");
-            });
-        }
+        /// <summary>Download mode would use this one and it isn't there: listed with Enhanced sleep's set-up before the one prompt.</summary>
+        public static bool GoesWithSleep => PanelOffSetupRules.GoesWithSleep(State, SettingsStore.Data.DownloadMode);
 
         /// <summary>What the player is told after <see cref="SetUpAsync"/> (a localized sentence).</summary>
         public static string SetUpMessage(PanelOffSetupResult result) => L10n.Get(result switch
@@ -225,7 +179,7 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// Writes the set-up's body (<see cref="PanelOffSetupScript.SetupBody"/>) to Scarlett's own folder and returns
-        /// the short script that checks and runs it (<paramref name="loader"/>: standalone or riding along), or null when
+        /// the short script that checks and runs it, or null when
         /// an input can't go into a script. The body is far longer than a command line can carry.
         /// </summary>
         private static string? Stage(Func<string, string, string?> loader, out string described)

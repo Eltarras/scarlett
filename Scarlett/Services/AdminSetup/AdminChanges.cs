@@ -98,6 +98,99 @@ namespace Scarlett.Services.AdminSetup
             catch (Exception ex) { DebugLogger.Log("[Admin] a Changed handler failed: " + ex.Message); }
         }
 
+        // ── Setting up ────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The item isn't there (or not all of it) and could be set up here now: it belongs on the list before the one prompt.
+        /// The Xbox button's needs a restart, which would close a game frozen in Quick Resume, so it waits while there is one.
+        /// </summary>
+        public static bool Missing(AdminItem item)
+        {
+            var state = StateOf(item);
+            if (PreviewStates != null) return state == AdminItemState.NotSetUp;
+            try
+            {
+                return item switch
+                {
+                    AdminItem.Access => state == AdminItemState.NotSetUp || PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup,
+                    AdminItem.ScreenOff => PanelOffSetupRules.Wanted(PanelOffSetup.State),
+                    AdminItem.SystemButton => state == AdminItemState.NotSetUp && !QuickResume.HasSuspendedGames,
+                    _ => state == AdminItemState.NotSetUp,
+                };
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Admin] couldn't tell whether {item} is missing: {ex.Message}"); return false; }
+        }
+
+        /// <summary>Everything that isn't there. Reads the registry and the account's group: not for every frame.</summary>
+        public static IReadOnlyList<AdminItem> AllMissing() => AdminItems.All.Where(Missing).ToList();
+
+        /// <summary>
+        /// Sets <paramref name="items"/> up behind one admin prompt, each by its own service, and says how each went; null when
+        /// a run is already going. One failing takes back what it added itself and leaves the others alone. UI thread.
+        /// </summary>
+        /// <param name="progress">Hears the steps of taking control (<see cref="PowerService.SwitchControlAsync"/>).</param>
+        /// <param name="again">As for <see cref="PowerService.SwitchControlAsync"/>.</param>
+        public static Task<IReadOnlyDictionary<AdminItem, AdminOutcome>?> SetUpAsync(IReadOnlyCollection<AdminItem> items,
+            IProgress<ControlSwitchStep>? progress = null, bool again = false) =>
+            RunAsync(items, item => SetUpOneAsync(item, progress, again), "setting up");
+
+        private static async Task<AdminOutcome> SetUpOneAsync(AdminItem item, IProgress<ControlSwitchStep>? progress, bool again)
+        {
+            switch (item)
+            {
+                case AdminItem.Control:
+                    if (await PowerService.SwitchBlockedByAsync(null) is { } blocking)
+                    {
+                        DebugLogger.Log($"[Admin] control not taken: {blocking} has to be closed first");
+                        return AdminOutcome.Failed;
+                    }
+                    ArmouryCrateServices.StartBlocked = ArmouryCrateServices.PromptDeclined = false;
+                    return Handoff(await PowerService.SwitchControlAsync(null, progress, again));
+                case AdminItem.Access:
+                    if (PowerButtonAccessService.GrantWanted)
+                        return await PowerButtonAccessService.SetupAsync(announce: false) is not { } access ? AdminOutcome.Failed : access.Result switch
+                        {
+                            PowerButtonAccessResult.Done => AdminOutcome.Done,
+                            PowerButtonAccessResult.Declined => AdminOutcome.Declined,
+                            _ => AdminOutcome.Failed,
+                        };
+                    return await FpsService.SetupAsync() is not { } counter ? AdminOutcome.Failed : counter switch
+                    {
+                        { Result: FpsSetupResult.Ready or FpsSetupResult.NeedsSignOut } => AdminOutcome.Done,
+                        { Result: FpsSetupResult.Declined } => AdminOutcome.Declined,
+                        { Problem: FpsSetupProblem.Stopped } => AdminOutcome.Blocked,
+                        _ => AdminOutcome.Failed,
+                    };
+                case AdminItem.ScreenOff:
+                    return await PanelOffSetup.SetUpAsync() switch
+                    {
+                        PanelOffSetupResult.Done => AdminOutcome.Done,
+                        PanelOffSetupResult.Declined => AdminOutcome.Declined,
+                        PanelOffSetupResult.CouldNotStart => AdminOutcome.Blocked,
+                        _ => AdminOutcome.Failed,
+                    };
+                case AdminItem.GamepadOnly:
+                    return await GamepadRestart.SetUpAsync() switch
+                    {
+                        GamepadRestart.SetupResult.Done => AdminOutcome.Done,
+                        GamepadRestart.SetupResult.Declined => AdminOutcome.Declined,
+                        _ => ArmouryCrateServices.StartBlocked ? AdminOutcome.Blocked : AdminOutcome.Failed,
+                    };
+                default:
+                    if (Handheld.Current.DeviceButtons?.SystemButton?.Setup is not { } setup) return AdminOutcome.Failed;
+                    return await setup.SetUpAsync() switch
+                    {
+                        SystemButtonSetupResult.Done => AdminOutcome.Done,
+                        SystemButtonSetupResult.Declined => AdminOutcome.Declined,
+                        _ => AdminOutcome.Failed,
+                    };
+            }
+        }
+
+        /// <summary>The access was given and counts from the next sign-in.</summary>
+        public static bool AccessNeedsSignOut => PreviewStates == null
+            && (PowerButtonAccessService.State == PowerButtonAccessState.NeedsSignOut || FpsService.Status == "signin");
+
         // ── Taking back ───────────────────────────────────────────────────
 
         /// <summary>

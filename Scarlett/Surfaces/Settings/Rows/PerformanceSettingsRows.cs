@@ -208,7 +208,7 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
                 Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
-                    : PowerService.UnavailableReason ?? ApprovalTexts.WithControl(PowerService.Oem(L10n.Get("PerformanceControlDescription"))),
+                    : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
                 // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
                 Enabled = PowerService.Supported || PowerService.ScarlettControl || PowerService.NothingInControl,
                 ChoiceList = true,

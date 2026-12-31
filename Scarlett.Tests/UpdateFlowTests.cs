@@ -94,8 +94,8 @@ namespace Scarlett.Tests
             FeatureStepIds.EnhancedSleep, FeatureStepIds.HoldShortcuts, FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout,
             FeatureStepIds.Colors, FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.EnhancedSleepCompat,
             FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
-            FeatureStepIds.PanelOff, FeatureStepIds.LegionControllerReconnect, FeatureStepIds.AchievementPopups, FeatureStepIds.PowerBoost, FeatureStepIds.QuickAccess,
-            FeatureStepIds.SystemButton, FeatureStepIds.Discord,
+            FeatureStepIds.AdminSetup, FeatureStepIds.LegionControllerReconnect, FeatureStepIds.AchievementPopups, FeatureStepIds.PowerBoost, FeatureStepIds.QuickAccess,
+            FeatureStepIds.Discord,
         };
 
         /// <summary>Every 0.2.0 step, as an update from 0.2.0 has them saved.</summary>
@@ -113,16 +113,15 @@ namespace Scarlett.Tests
 
         /// <summary>
         /// What the update screen offers someone coming from 0.2.0 or earlier: 0.2.1's steps, 0.2.2's colors, 0.2.4's
-        /// Quick access, 0.2.5's Legion Go pages and screen-off set-up, 0.2.7's Legion Go gamepad set-up and 0.2.8's system
-        /// button set-up (each where it applies and is wanted: FeatureSteps; the sleep animation and Hibernate after the
+        /// Quick access, 0.2.5's Legion Go pages, 0.2.7's Legion Go gamepad set-up and 0.3.1's one approval (each where it applies and is wanted: FeatureSteps; the sleep animation and Hibernate after the
         /// compatibility page or the Legion Go's set-up turns Enhanced sleep on), the colors first and the invitation last.
         /// </summary>
         private static readonly string[] New021 =
         {
             FeatureStepIds.Colors, FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.EnhancedSleepCompat,
             FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
-            FeatureStepIds.PanelOff, FeatureStepIds.LegionControllerReconnect, FeatureStepIds.AchievementPopups, FeatureStepIds.PowerBoost, FeatureStepIds.QuickAccess,
-            FeatureStepIds.SystemButton, FeatureStepIds.Discord,
+            FeatureStepIds.AdminSetup, FeatureStepIds.LegionControllerReconnect, FeatureStepIds.AchievementPopups, FeatureStepIds.PowerBoost, FeatureStepIds.QuickAccess,
+            FeatureStepIds.Discord,
         };
 
         /// <summary>
@@ -132,7 +131,7 @@ namespace Scarlett.Tests
         private static readonly string[] Legion025 =
         {
             FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.LegionEnhancedSleep,
-            FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate, FeatureStepIds.PanelOff,
+            FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
         };
 
         /// <summary>0.2.1's once-per-install steps.</summary>
@@ -147,24 +146,24 @@ namespace Scarlett.Tests
         /// <summary>0.2.5's once-per-install steps.</summary>
         private static readonly string[] Update025 =
         {
-            FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.PanelOff,
+            FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.LegionEnhancedSleep,
         };
 
         /// <summary>0.2.7's once-per-install steps.</summary>
         private static readonly string[] Update027 = { FeatureStepIds.LegionControllerReconnect };
 
-        /// <summary>0.2.8's once-per-install steps.</summary>
-        private static readonly string[] Update028 = { FeatureStepIds.SystemButton };
-
         /// <summary>0.2.9's once-per-install steps.</summary>
         private static readonly string[] Update029 = { FeatureStepIds.PowerBoost };
 
+        /// <summary>0.3.1's once-per-install steps.</summary>
+        private static readonly string[] Update031 = { FeatureStepIds.AdminSetup };
+
         /// <summary>
-        /// 0.2.5's pages and 0.2.7's, in order, as an update from 0.2.1 to 0.2.4 offers them: 0.2.7's Legion Go gamepad
-        /// set-up comes straight after 0.2.5's screen-off set-up. Below Legion025 and Update027 because static fields are
+        /// 0.2.5's pages, 0.3.1's and 0.2.7's, in order, as an update from 0.2.1 to 0.2.4 offers them: the one approval comes
+        /// after the sleep pages, and the Legion Go's gamepad set-up straight after it. Below the lists because static fields are
         /// set in the order they are written.
         /// </summary>
-        private static readonly string[] Since025 = Legion025.Concat(Update027).ToArray();
+        private static readonly string[] Since025 = Legion025.Concat(Update031).Concat(Update027).ToArray();
 
         /// <summary>Everything a 0.2.1 install has seen: 0.2.0's steps and 0.2.1's.</summary>
         private static readonly string[] Seen021 = Seen020.Concat(Update021).ToArray();
@@ -178,18 +177,23 @@ namespace Scarlett.Tests
                 {
                     "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "colors", "legion-control",
                     "legion-power-levels", "enhanced-sleep-compat", "legion-enhanced-sleep", "sleep-animation", "hibernate",
-                    "panel-off", "legion-controller-reconnect", "achievement-popups", "power-boost", "quick-access", "system-button", "discord",
+                    "admin-setup", "legion-controller-reconnect", "achievement-popups", "power-boost", "quick-access", "discord",
                 },
                 StepIds);
             Assert.Equal(StepIds.Length, StepIds.Distinct().Count());
         }
 
         [Fact]
-        public void TheRetiredApprovalIdIsNeverUsedAgain()
+        public void TheRetiredIdsAreNeverUsedAgain()
         {
             // 0.2.1's test builds saved it for the approval page; the compatibility page took over under a new id.
             Assert.Equal("enhanced-sleep-approval", FeatureStepIds.EnhancedSleepApproval);
             Assert.DoesNotContain(FeatureStepIds.EnhancedSleepApproval, StepIds);
+            // 0.2.5's screen-off page and 0.2.8's Xbox button page, which the one approval took over.
+            Assert.Equal("panel-off", FeatureStepIds.PanelOff);
+            Assert.Equal("system-button", FeatureStepIds.SystemButton);
+            Assert.DoesNotContain(FeatureStepIds.PanelOff, StepIds);
+            Assert.DoesNotContain(FeatureStepIds.SystemButton, StepIds);
         }
 
         [Fact]
@@ -201,15 +205,15 @@ namespace Scarlett.Tests
             Assert.Equal(AfterSleepCompat, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.AfterSleepCompat));
             Assert.Equal(
                 StepIds.Where(id => Update021.Contains(id) || Update022.Contains(id) || Update024.Contains(id) || Update025.Contains(id)
-                    || Update027.Contains(id) || Update028.Contains(id) || Update029.Contains(id)),
+                    || Update027.Contains(id) || Update029.Contains(id) || Update031.Contains(id)),
                 StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.Update));
             Assert.All(Update021, id => Assert.Equal(new Version(0, 2, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update022, id => Assert.Equal(new Version(0, 2, 2), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update024, id => Assert.Equal(new Version(0, 2, 4), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update025, id => Assert.Equal(new Version(0, 2, 5), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update027, id => Assert.Equal(new Version(0, 2, 7), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
-            Assert.All(Update028, id => Assert.Equal(new Version(0, 2, 8), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update029, id => Assert.Equal(new Version(0, 2, 9), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
+            Assert.All(Update031, id => Assert.Equal(new Version(0, 3, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
         }
 
         [Fact]
@@ -254,10 +258,10 @@ namespace Scarlett.Tests
         public void TheUpdateFrom021OffersTheColorsQuickAccessAndTheInvitation()
         {
             Assert.Equal(
-                Since025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.SystemButton).Append(FeatureStepIds.Discord),
+                Since025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                 UpdateFlow.Offered(StepIds, Seen021, inviteOff: false));
             Assert.Equal(
-                Since025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.SystemButton),
+                Since025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess),
                 UpdateFlow.Offered(StepIds, Seen021, inviteOff: true));
         }
 
@@ -267,43 +271,37 @@ namespace Scarlett.Tests
             // 0.2.3 added no step, so its installs have what 0.2.2's have: everything but Quick access.
             var seen023 = Seen021.Concat(Update022).ToArray();
             Assert.Equal(
-                Since025.Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.SystemButton).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen023, inviteOff: false));
-            Assert.Equal(Since025.Concat(Update029).Concat(Update024).Concat(Update028), UpdateFlow.Offered(StepIds, seen023, inviteOff: true));
+                Since025.Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen023, inviteOff: false));
+            Assert.Equal(Since025.Concat(Update029).Concat(Update024), UpdateFlow.Offered(StepIds, seen023, inviteOff: true));
             Assert.DoesNotContain(FeatureStepIds.QuickAccess, UpdateFlow.Offered(StepIds, seen023.Concat(Update024), inviteOff: false));
         }
 
         [Fact]
         public void TheUpdateFrom024OffersThe025PagesOnceBeforeTheInvitation()
         {
-            // Every step but 0.2.5's and 0.2.7's: the Legion Go pages and the screen-off set-up come once (where they apply:
-            // FeatureSteps), then never again.
-            var seen024 = StepIds.Except(Update025).Except(Update027).Except(Update028).Except(Update029).ToArray();
-            Assert.Equal(Since025.Concat(Update029).Concat(Update028).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen024, inviteOff: false));
-            Assert.Equal(Since025.Concat(Update029).Concat(Update028), UpdateFlow.Offered(StepIds, seen024, inviteOff: true));
-            Assert.Empty(UpdateFlow.Offered(StepIds, seen024.Concat(Update025).Concat(Update027).Concat(Update028).Concat(Update029), inviteOff: true));
+            // The Legion Go pages come once (where they apply: FeatureSteps), then never again.
+            var seen024 = StepIds.Except(Update025).Except(Update027).Except(Update029).Except(Update031).ToArray();
+            Assert.Equal(Since025.Concat(Update029).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen024, inviteOff: false));
+            Assert.Equal(Since025.Concat(Update029), UpdateFlow.Offered(StepIds, seen024, inviteOff: true));
+            Assert.Empty(UpdateFlow.Offered(StepIds, seen024.Concat(Update025).Concat(Update027).Concat(Update029).Concat(Update031), inviteOff: true));
         }
 
         [Fact]
         public void TheUpdateFrom026OffersTheLegionGoGamepadSetUpOnceBeforeTheInvitation()
         {
-            // Every step but 0.2.7's: the gamepad set-up comes once (on a Legion Go where it isn't set up: FeatureSteps).
-            var seen026 = StepIds.Except(Update027).Except(Update028).Except(Update029).ToArray();
-            Assert.Equal(Update027.Concat(Update029).Concat(Update028).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen026, inviteOff: false));
-            Assert.Equal(Update027.Concat(Update029).Concat(Update028), UpdateFlow.Offered(StepIds, seen026, inviteOff: true));
-            Assert.Empty(UpdateFlow.Offered(StepIds, seen026.Concat(Update027).Concat(Update028).Concat(Update029), inviteOff: true));
+            var seen026 = StepIds.Except(Update027).Except(Update029).Except(Update031).ToArray();
+            Assert.Equal(Update031.Concat(Update027).Concat(Update029).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen026, inviteOff: false));
+            Assert.Empty(UpdateFlow.Offered(StepIds, seen026.Concat(Update027).Concat(Update029).Concat(Update031), inviteOff: true));
         }
 
         [Fact]
-        public void TheUpdateFrom027OffersTheSystemButtonSetUpOnceBeforeTheInvitation()
+        public void TheOneApprovalIsOfferedOnceAlsoToWhoSawThePagesItReplaces()
         {
-            // Every step but 0.2.8's: the system button set-up comes once (on a device with one, where it isn't set up:
-            // FeatureSteps), right after Quick access.
-            var seen027 = StepIds.Except(Update028).Except(Update029).ToArray();
-            Assert.Equal(Update029.Concat(Update028).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen027, inviteOff: false));
-            Assert.Equal(Update029.Concat(Update028), UpdateFlow.Offered(StepIds, seen027, inviteOff: true));
-            Assert.Empty(UpdateFlow.Offered(StepIds, seen027.Concat(Update028).Concat(Update029), inviteOff: true));
-            var ids = StepIds.ToList();
-            Assert.Equal(ids.IndexOf(FeatureStepIds.QuickAccess) + 1, ids.IndexOf(FeatureStepIds.SystemButton));
+            // 0.2.9 and later saved the screen-off and Xbox button pages as seen: the new page still comes, once, where
+            // something in use isn't set up (FeatureSteps).
+            var seen = StepIds.Except(Update031).Append(FeatureStepIds.PanelOff).Append(FeatureStepIds.SystemButton).ToArray();
+            Assert.Equal(Update031.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen, inviteOff: false));
+            Assert.Empty(UpdateFlow.Offered(StepIds, seen.Concat(Update031), inviteOff: true));
         }
 
         [Fact]
@@ -312,17 +310,14 @@ namespace Scarlett.Tests
             var seen028 = StepIds.Except(Update029).ToArray();
             Assert.Equal(Update029.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen028, inviteOff: false));
             Assert.Empty(UpdateFlow.Offered(StepIds, seen028.Concat(Update029), inviteOff: true));
-            // Before the system button's page, whose Restart now ends the screen.
-            var ids = StepIds.ToList();
-            Assert.True(ids.IndexOf(FeatureStepIds.PowerBoost) < ids.IndexOf(FeatureStepIds.SystemButton));
         }
 
         [Fact]
-        public void TheLegionGoGamepadSetUpComesRightAfterTheScreenOffSetUp()
+        public void TheOneApprovalComesAfterTheSleepPagesAndBeforeTheLegionGoGamepadSetUp()
         {
-            // After the sleep pages and the screen-off set-up, before the pages for every device.
             var ids = StepIds.ToList();
-            Assert.Equal(ids.IndexOf(FeatureStepIds.PanelOff) + 1, ids.IndexOf(FeatureStepIds.LegionControllerReconnect));
+            Assert.Equal(ids.IndexOf(FeatureStepIds.Hibernate) + 1, ids.IndexOf(FeatureStepIds.AdminSetup));
+            Assert.Equal(ids.IndexOf(FeatureStepIds.AdminSetup) + 1, ids.IndexOf(FeatureStepIds.LegionControllerReconnect));
             Assert.Equal(ids.IndexOf(FeatureStepIds.LegionControllerReconnect) + 1, ids.IndexOf(FeatureStepIds.AchievementPopups));
         }
 
@@ -390,19 +385,21 @@ namespace Scarlett.Tests
             Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(""), inviteOff: false));
             Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.1.8"), inviteOff: false));
             Assert.Equal(
-                Since025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.SystemButton).Append(FeatureStepIds.Discord),
+                Since025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                 UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.1"), inviteOff: false));
             foreach (string from in new[] { "0.2.2", "0.2.3" })
                 Assert.Equal(
-                    Since025.Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.SystemButton).Append(FeatureStepIds.Discord),
+                    Since025.Append(FeatureStepIds.PowerBoost).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                     UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
             Assert.Equal(
-                Since025.Concat(Update029).Concat(Update028).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.4"), inviteOff: false));
+                Since025.Concat(Update029).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.4"), inviteOff: false));
             foreach (string from in new[] { "0.2.5", "0.2.6" })
                 Assert.Equal(
-                    Update027.Concat(Update029).Concat(Update028).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
-            Assert.Equal(Update029.Concat(Update028).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.7"), inviteOff: false));
-            Assert.Equal(Update029.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.8"), inviteOff: false));
+                    Update031.Concat(Update027).Concat(Update029).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
+            foreach (string from in new[] { "0.2.7", "0.2.8" })
+                Assert.Equal(Update031.Concat(Update029).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
+            foreach (string from in new[] { "0.2.9", "0.3.0" })
+                Assert.Equal(Update031.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
         }
     }
 }

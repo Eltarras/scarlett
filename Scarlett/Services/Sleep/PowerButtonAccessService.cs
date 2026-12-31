@@ -67,28 +67,7 @@ namespace Scarlett.Services.Sleep
         public static bool SetupRunning => FpsService.SetupRunning;
 
         /// <summary>
-        /// What the device-control handoff adds when Scarlett takes the device (<see cref="PowerButtonAccess.HandoffScript"/>):
-        /// the player, by the identifier read here unelevated, and the permission where this device needs it.
-        /// </summary>
-        /// <param name="run">Marks this handoff's report, for <see cref="FpsService.HandoffEnded"/>.</param>
-        public static string HandoffScript(string run)
-        {
-            try
-            {
-                bool grant = GrantWanted;
-                string script = PowerButtonAccess.HandoffScript(ControlApps.UserSid, grant, run);
-                if (script.Length > 0) DebugLogger.Log($"[Power] the handoff also lets this account read the graphics events and adds it to Performance Log Users{(grant ? " and lets it follow the power button" : "")}");
-                return script;
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Power] leaving the frame counter's access out of the handoff: {ex.Message}");
-                return "";
-            }
-        }
-
-        /// <summary>
-        /// The access may have changed (a setup or a handoff ran): the group is read again, and a daemon that was refused
+        /// The access may have changed (a setup ran): the group is read again, and a daemon that was refused
         /// Windows' power events is restarted when this sign-in is in the group. Not decided from <see cref="State"/>:
         /// the rule can't be read without admin rights, so the state still says "needs setup" from the refusal the
         /// daemon met before the change (seen on the Ally: the setup worked and the daemon only tried again a minute

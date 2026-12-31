@@ -9,7 +9,7 @@ namespace Scarlett.Services
     {
         internal enum Step
         {
-            Device, DeviceControl, Buttons, LivingRoom, Colors, HoldShortcuts, QuickResume, EnhancedSleep, Hibernate, SleepAnimation,
+            Device, DeviceControl, Buttons, LivingRoom, Colors, HoldShortcuts, QuickResume, EnhancedSleep, Hibernate, SleepAnimation, AdminSetup,
             Home, Theme, Pages, SettingsLayout, AchievementPopups, QuickAccess, Updates, SteamGridDb, Accounts, EmulatedGames, Community,
         }
 
@@ -18,10 +18,13 @@ namespace Scarlett.Services
         /// running) is counted as coming, so the page count only ever shrinks as setup goes on.
         /// </summary>
         /// <param name="Buttons">Armoury Crate keeps performance control on an Ally, so who controls the buttons is a choice.</param>
+        /// <param name="AdminSetup">Something chosen so far (or still to be chosen) needs the administrator's approval (AdminPlan).</param>
+        /// <param name="ButtonsLast">Scarlett was chosen for control, which waits for that approval: who controls the buttons is only a
+        /// question once that is known.</param>
         /// <param name="QuickAccess">The device has buttons that can open Game Bar, so Quick access can take its place.</param>
         internal readonly record struct Facts(
             bool LivingRoom, bool DeviceControl, bool HoldShortcuts, bool EnhancedSleep, bool Hibernate, bool SleepAnimation, bool EmulatedGames,
-            bool QuickAccess = false, bool Buttons = false);
+            bool QuickAccess = false, bool Buttons = false, bool AdminSetup = false, bool ButtonsLast = false);
 
         /// <summary>
         /// Whether setup asks who controls the buttons (<see cref="Step.Buttons"/>): on an Ally whose controller Scarlett
@@ -52,7 +55,7 @@ namespace Scarlett.Services
             Add(Step.LivingRoom, facts.LivingRoom);
             Add(Step.DeviceControl, !facts.LivingRoom && facts.DeviceControl);
             // Who controls the buttons: right after the choice it hangs on, when that left Armoury Crate in control.
-            Add(Step.Buttons, !facts.LivingRoom && facts.Buttons);
+            if (!facts.ButtonsLast) Add(Step.Buttons, !facts.LivingRoom && facts.Buttons);
             // Colors: every device, right after the pages about the device itself (which decide the rest) and before the
             // other choices, so every page after it already shows the colors chosen.
             steps.Add(Step.Colors);
@@ -61,6 +64,10 @@ namespace Scarlett.Services
             Add(Step.EnhancedSleep, facts.EnhancedSleep);
             Add(Step.Hibernate, facts.EnhancedSleep && facts.Hibernate);
             Add(Step.SleepAnimation, facts.EnhancedSleep && facts.SleepAnimation);
+            // The one administrator prompt, once every answer that needs it is given. Armoury Crate kept control after all
+            // (declined, left out or failed): who has the buttons is asked here instead.
+            Add(Step.AdminSetup, !facts.LivingRoom && facts.AdminSetup);
+            if (facts.ButtonsLast) Add(Step.Buttons, !facts.LivingRoom && facts.Buttons);
             // Settings layout: every device, after the other choices about how Scarlett looks. Achievement pop-ups: every
             // device, after it. Quick access in place of Game Bar: after that, the other choice about what shows over a
             // game, on a handheld with buttons that open Game Bar.
