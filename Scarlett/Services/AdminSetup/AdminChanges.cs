@@ -1,3 +1,4 @@
+using Scarlett.Models;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
