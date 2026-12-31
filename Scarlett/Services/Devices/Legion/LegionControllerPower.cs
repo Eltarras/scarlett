@@ -367,6 +367,8 @@ namespace Scarlett.Services.Devices
                                     DebugLogger.Log("[Legion] the controller is back in XInput: the mode flag is cleared");
                                     break;
                                 case LegionModeSwitchRules.Look.WriteXInput:
+                                    // Nothing is switched with the screen off: Windows may be about to hibernate the device (ScreenOnWait).
+                                    if (UntilScreenOn.Hold("switching the controller back to XInput", LookAgain)) break;
                                     int n = Interlocked.Increment(ref _noticeWrites);
                                     DebugLogger.Log($"[Legion] the controller still reads DirectInput: switching it back (write {n} of {LegionModeSwitchRules.MaxTries} after a devices-changed notice)");
                                     LegionController.SetGamepadMode(xinput: true, "devices changed");
@@ -512,6 +514,9 @@ namespace Scarlett.Services.Devices
             _ = Task.Run(RetryAsync);
         }
 
+        /// <summary>The screen is on: as if devices had changed, through the hold for another controller (HeldControllerPower).</summary>
+        private static void LookAgain() => Handheld.Current.ControllerPower?.DevicesChanged();
+
         /// <summary>One look, and another for each notice that came while it ran (<see cref="LegionSwitchOnRetry.LookEnded"/>).</summary>
         private async Task RetryAsync()
         {
@@ -521,6 +526,8 @@ namespace Scarlett.Services.Devices
                 {
                     while (true)
                     {
+                        // Not with the screen off, as for the mode above. The notice starts a new look.
+                        if (UntilScreenOn.Hold("switching the gamepad on again", LookAgain)) break;
                         LegionSwitchOnRetry.Step step;
                         lock (_switch)
                         {

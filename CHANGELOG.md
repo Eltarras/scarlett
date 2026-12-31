@@ -20,6 +20,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **Scarlett leaves the built-in controller alone while the screen is off.** If the controller seemed to be missing after a
+  sleep, Scarlett could switch it off and on just as Windows was about to hibernate the device, which can hold Windows up.
+  It now waits until the screen is on. This is a precaution and hasn't been tried on a handheld. It didn't happen in the log
+  of KingMonke90's ROG Xbox Ally X20, which got stuck hibernating; why that one did still isn't known.
 
 ## 0.2.9.3 (2026-12-31)
 

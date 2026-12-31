@@ -185,6 +185,8 @@ namespace Scarlett.Services
             switch (GamepadLeftOffRules.Decide(state, Installed, meantOff, _tries))
             {
                 case GamepadLeftOffRules.Kind.SwitchOn:
+                    // Nothing is switched with the screen off: Windows may be about to hibernate the device (ScreenOnWait).
+                    if (Sleep.UntilScreenOn.Hold("switching the gamepad on in Windows", () => CheckLeftOff("the screen is on"))) return;
                     _tries++;
                     DebugLogger.Log($"[Controller] the gamepad is switched off in Windows with nothing of Scarlett's holding it off ({why}): switching it on (try {_tries} of {GamepadLeftOffRules.MaxTries})");
                     if (!Run(OnTask)) return;
