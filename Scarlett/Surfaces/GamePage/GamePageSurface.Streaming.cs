@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
 using Scarlett.Theming;
 using System;

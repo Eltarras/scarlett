@@ -93,16 +93,6 @@ namespace Scarlett.Services.Streaming
         {
             if (before?.Account != account) before = null;
             var games = new Dictionary<string, KeptConsoleGame>(StringComparer.Ordinal);
-            KeptConsoleGame Of(KeptConsoleGame like)
-            {
-                if (!games.TryGetValue(like.Key, out var game))
-                    games[like.Key] = game = new KeptConsoleGame
-                    {
-                        ProductId = like.ProductId, Name = like.Name, Asked = like.Asked,
-                        Title = like.Title, CoverUrl = like.CoverUrl, WideUrl = like.WideUrl, HeroUrl = like.HeroUrl,
-                    };
-                return game;
-            }
             foreach (var console in now.List)
             {
                 IEnumerable<KeptConsoleGame> on = now.Installed.TryGetValue(console.Id, out var apps)
@@ -111,12 +101,15 @@ namespace Scarlett.Services.Streaming
                     : before?.Games.Where(g => g.ConsoleIds.Contains(console.Id)) ?? [];
                 foreach (var found in on)
                 {
-                    var game = Of(before?.Games.FirstOrDefault(g => g.Key == found.Key) is { } known && found.ProductId != null
-                        ? new KeptConsoleGame
+                    if (!games.TryGetValue(found.Key, out var game))
+                    {
+                        var known = before?.Games.FirstOrDefault(g => g.Key == found.Key);
+                        games[found.Key] = game = new KeptConsoleGame
                         {
-                            ProductId = found.ProductId, Name = found.Name.Length > 0 ? found.Name : known.Name, Asked = known.Asked,
-                            Title = known.Title, CoverUrl = known.CoverUrl, WideUrl = known.WideUrl, HeroUrl = known.HeroUrl,
-                        } : found);
+                            ProductId = found.ProductId, Name = found.Name.Length > 0 ? found.Name : known?.Name ?? "", Asked = known?.Asked ?? false,
+                            Title = known?.Title, CoverUrl = known?.CoverUrl, WideUrl = known?.WideUrl, HeroUrl = known?.HeroUrl,
+                        };
+                    }
                     if (!game.ConsoleIds.Contains(console.Id)) game.ConsoleIds.Add(console.Id);
                 }
             }
