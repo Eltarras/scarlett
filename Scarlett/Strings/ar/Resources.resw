@@ -14107,4 +14107,16 @@ X / Y · X / Y
     <value>يبدو أن جهازك علِق أثناء الإسبات في المرة الماضية. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ وقد تنفد البطارية.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>لا يوجد جهاز إخراج صوت متصل</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>لا يوجد ميكروفون متصل</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>إعدادات الصوت في Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
 </root>

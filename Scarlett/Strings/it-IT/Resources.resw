@@ -1906,7 +1906,7 @@
 <data name="AudioInput" xml:space="preserve">
     <value>Input audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
+  </data>
 <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve">
     <value>Scegli su quale schermata si apre Scarlett</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -14181,4 +14181,16 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Sembra che l'ultima volta il dispositivo si sia bloccato durante l'ibernazione. Se succede di nuovo, i giochi aperti si chiudono senza salvare e la batteria può scaricarsi del tutto.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>Nessuna uscita audio collegata</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Nessun microfono collegato</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Impostazioni audio di Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>  
 </root>

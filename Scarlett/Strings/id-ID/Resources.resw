@@ -13825,4 +13825,16 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Terakhir kali perangkat Anda tampaknya macet saat hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan dan baterai bisa habis.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>Tidak ada output audio yang terhubung</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Tidak ada mikrofon yang terhubung</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Pengaturan Suara Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
 </root>

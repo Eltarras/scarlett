@@ -14123,4 +14123,16 @@ X / Y · X / Y
     <value>上次您的设备似乎在进入休眠时卡住了。如果再次发生，打开的游戏会在未保存的情况下关闭，电池也可能耗尽。</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>未连接音频输出设备</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>未连接麦克风</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Windows 声音设置</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
 </root>

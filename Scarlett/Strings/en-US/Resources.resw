@@ -14213,4 +14213,16 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>Last time your device seems to have got stuck while hibernating. If that happens again, your open games close without saving and the battery can run empty.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>No audio output connected</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>No microphone connected</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Windows sound settings</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
 </root>

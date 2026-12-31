@@ -8083,4 +8083,16 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>Parece que la última vez tu dispositivo se quedó bloqueado al hibernar. Si vuelve a pasar, los juegos abiertos se cerrarán sin guardar y la batería puede agotarse.</value>
     <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>No hay ninguna salida de audio conectada</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>No hay ningún micrófono conectado</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Ajustes de sonido de Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
 </root>
