@@ -84,6 +84,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   also with a search you made, and **B** goes back as before. The first picture is always the game's **original** one, so you
   can undo one kind without resetting the rest. If you choose another picture while a slow one still downloads, the last one
   you chose counts. Not tried on a handheld yet. Suggested by CowpokeMorgan on Reddit.
+- **Artwork is looked up by the name you gave a game.** If you renamed a game that a store or launcher installed, **Change
+  artwork** and **Look up details** still searched for its old name, such as "WWFNoMercyRecomp", so you had to correct it each
+  time. Now your name comes first, there and in the search box, and one search stays for the cover, banner, logo and tiles. If
+  nothing has your name, the old one is tried. **Use original game** still goes by the old name. Games from Ubisoft Connect,
+  the EA app, Battle.net and RecompLauncher get new artwork when you rename them; games from other stores keep theirs. For one
+  you renamed before, choose **Options → Refresh artwork** once. Artwork you picked yourself stays. Not tried on a handheld
+  yet. Reported by Vincent K. Badguy on Discord.
 - **Steam games you don't own no longer fill the Library.** Scarlett listed every game Steam keeps pictures of on the PC, and
   Steam keeps those for your Steam Family's games and for other accounts too. With 0.2.9.2 they could all show up at once as
   if they were yours. When you are signed in to Steam in Scarlett with the account Steam uses, **All games** now has what Steam
