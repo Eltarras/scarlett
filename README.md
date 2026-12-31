@@ -118,6 +118,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   fixed rate turns it off until you choose it again. Tried in a game on a Legion Go 2.
 - **Your own fan curve (ROG Allys).** **Settings → Performance → Fan mode → Custom**, on models whose firmware has fan
   curves, with a lowest speed from 60 °C. It stays in use after you close Scarlett. Not tried on a ROG Ally yet.
+- **Stick lights that match the screen (ROG Allys).** With **Settings → System → Lights → Match the screen in games**, the
+  lights take their colours from the picture in your library's games. Off until you turn it on. Not tried on a ROG Ally yet.
 - **Faster starts.** **Settings → Performance → Quick launch** runs a ROG Ally or Legion Go at its Turbo level until a
   game is up, for two minutes at most. **Settings → Library → Preload game launchers** starts Steam and other launchers
   quietly after Scarlett, on the charger only; they use memory while they run. Both are off until you turn them on.
@@ -412,8 +414,6 @@ From 0.2.9, the Experimental channel adds:
 - palm rejection on the Legion Go 2's trackpad, which only counts for now and is off until you turn it on (it was on by
   itself in 0.2.9 and 0.2.9.1)
 - games that update by themselves while you charge (off until you turn it on)
-- ROG Allys: stick lights that take their colours from the screen in games (after 0.2.9; off until you turn it on, not
-  tried on one yet)
 - the back buttons M1 and M2 of a ROG Xbox Ally X20 set in Scarlett (after 0.2.9.2; off until you turn it on, not tried on
   one yet)
 - Windows updates in Scarlett, and a question before a restart that finishes them (after 0.2.9.2; only the screens have been
@@ -433,8 +433,9 @@ maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W
 levels are 6, 15 and 20 W.
 
 From 0.3, Quick launch, Preload game launchers, the installed games of Ubisoft Connect, the EA app, Battle.net and
-RecompLauncher, VRR, your own fan curve on the ROG Allys, games from your own Xbox or Xbox Cloud Gaming, and the new
-loading screen are on both channels too. Quick launch and Preload stay off until you turn them on.
+RecompLauncher, VRR, your own fan curve and stick lights that match the screen on the ROG Allys, games from your own Xbox or
+Xbox Cloud Gaming, and the new loading screen are on both channels too. Quick launch, Preload and the matching lights stay
+off until you turn them on.
 
 ### Uninstall
 

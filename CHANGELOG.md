@@ -69,6 +69,12 @@ problem**.
   temperature. If the device doesn't take the curve, its own fan control stays on and the page says so. The curve stays in
   use after you close Scarlett, like the other fan modes: choose **Automatic** first if you don't want that. Scarlett has to
   control performance. Not tried on a ROG Ally yet. Suggested by huuuman on Discord.
+- **ROG Allys: stick lights that match the screen.** Turn on **Settings → System → Lights → Match the screen in games**, and in
+  your library's games each stick takes the colours of its half of the picture, or both take one colour. They never get brighter
+  than you chose, and a limit you can't turn off keeps them from flashing with the picture. Outside games, below 20% battery and with Energy saver on, they show
+  the lights you chose. No picture is saved or sent. If the controller has trouble meanwhile, the setting turns itself off and
+  says so. Off by default, and not on the Legion Go line-up. Not tried on a ROG Ally yet. Suggested by Vincent K. Badguy and
+  King26 on Discord.
 - **Quick launch: more power while a game starts.** Turn it on under **Settings → Performance**, and a ROG Ally or Legion Go
   runs at its Turbo level until the game is up, for two minutes at most. The fan can get louder during that time.
 - **Preload game launchers: the first game doesn't wait for them.** Off until you turn it on under **Settings → Library**.
@@ -209,9 +215,9 @@ problem**.
 - **Report a problem sends everything you wrote.** It was cut off after 200 characters.
 - **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** 0 now means no animation.
 
-**Still on the Experimental channel only:** Windows updates, save backups, Enhanced trackpad, stick lights that match the
-screen, answering some of Steam's questions on the loading screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you
-get them with **Settings → Updates and about → Update channel → Experimental**.
+**Still on the Experimental channel only:** Windows updates, save backups, Enhanced trackpad, answering some of Steam's
+questions on the loading screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings →
+Updates and about → Update channel → Experimental**.
 
 ## 0.2.9.3 (2026-12-31)
 
