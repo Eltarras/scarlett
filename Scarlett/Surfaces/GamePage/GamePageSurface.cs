@@ -1128,7 +1128,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>Play: the page's own parts step aside for the loading screen, which <see cref="LaunchSurface"/> fills in.</summary>
         /// <param name="home">B goes Home from it, wherever the page was opened from.</param>
-        /// <param name="quiet">The quieter look (<see cref="ExperimentalFeature.LoadingScreenLook"/>): only the art, the logo and what the start is at.</param>
+        /// <param name="quiet">The quieter look, for everything but a stream: only the art, the logo and what the start is at.</param>
         public void ShowLoadingScreen(bool home = false, bool quiet = false)
         {
             BeQuiet(quiet);

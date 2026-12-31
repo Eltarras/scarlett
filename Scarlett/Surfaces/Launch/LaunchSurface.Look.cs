@@ -10,14 +10,14 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The loading screen's quieter look (<see cref="ExperimentalFeature.LoadingScreenLook"/>), and what it says about time and
+    /// The loading screen's quieter look, and what it says about time and
     /// progress: how long it has been, and the bar (<see cref="LoadingBar"/>). Both follow the look that is taken anyway;
     /// only the compositor moves the bar in between, and only while it can be seen.
     /// </summary>
     internal sealed partial class LaunchSurface
     {
         /// <summary>Not for a stream: its bar is its own.</summary>
-        private bool Quiet => _streamStop == null && ExperimentalFeatures.IsOn(ExperimentalFeature.LoadingScreenLook);
+        private bool Quiet => _streamStop == null;
 
         private static SolidColorBrush PickedFill => Palette.SharedPaint(Palette.ButtonPrimary);
         private static SolidColorBrush PickedInk => Palette.SharedPaint(Palette.Background);
