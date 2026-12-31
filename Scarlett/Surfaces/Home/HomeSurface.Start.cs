@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Theming;
@@ -14,7 +15,7 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// A game that is starting while the player is on Home (<see cref="OngoingStart"/>): its tile says how long already, or
-    /// that it needs them, with the way to cancel it on the tile while it is picked.
+    /// that it needs them, with the way to cancel it beside the tile while it is picked.
     /// </summary>
     internal sealed partial class HomeSurface
     {
@@ -27,7 +28,7 @@ namespace Scarlett.Surfaces
 
         private static string StartText() => OngoingStart.Current is { } start ? HomeFeed.StartBadge(start) : L10n.Get("Starting");
 
-        /// <summary>The tile's two badges: how the start stands at the top, "X Cancel start" at the bottom while the tile is picked.</summary>
+        /// <summary>The tile's two badges: how the start stands at the top, "X Cancel start" beside it while the tile is picked.</summary>
         private void AddStartBadges(HomeTile tile, Canvas root)
         {
             bool needs = OngoingStart.Current is { NeededBy: not null } or { Failed: true };
@@ -36,7 +37,7 @@ namespace Scarlett.Surfaces
             root.Children.Add(_startBadge);
             _cancelBadge = new Border
             {
-                Margin = new Thickness(8 * _tileScale), CornerRadius = Shape.CornerLarge, Padding = new Thickness(6, 4, 10, 4),
+                CornerRadius = Shape.CornerLarge, Padding = new Thickness(6, 2, 10, 2),
                 Background = new SolidColorBrush(Palette.Alpha(Palette.SurfaceSunken, 0xDF)),
                 Opacity = 0, OpacityTransition = new ScalarTransition { Duration = Motion.Fast },
                 Child = new StackPanel
@@ -53,26 +54,34 @@ namespace Scarlett.Surfaces
             root.Children.Add(_cancelBadge);
         }
 
-        /// <summary>At the bottom of the tile at its full size, where it shows; the small tile has no room for it.</summary>
-        private void PlaceCancel(bool picked)
+        /// <summary>
+        /// Next to the tile, where it is taller than its neighbours: in the tile it covered the logo, which is part of the
+        /// picture and in another place for each game. <paramref name="tileLeft"/>: where the picked tile will be on screen.
+        /// </summary>
+        private void PlaceCancel(bool rowHasCursor, double tileLeft)
         {
             if (_cancelBadge is not { } cancel || _startTile is not { } tile) return;
+            bool picked = rowHasCursor && _model.Index < _tiles.Count && _tiles[_model.Index] == tile;
             if (picked)
             {
                 cancel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                Canvas.SetTop(cancel, tile.Expanded.Height - cancel.DesiredSize.Height);
+                var (x, y) = HomeRowBeside.Place(tile.Expanded.Width, tile.Expanded.Height, _compactTile.Height, cancel.DesiredSize.Width,
+                    cancel.DesiredSize.Height, TileGap, 8 * _tileScale, tileLeft, RowHost.ActualWidth - tileLeft - tile.Expanded.Width,
+                    _tileAlignTop && _showFocusTitle ? FocusTitleGap + FocusTitleHeight : 0, _tileAlignTop);
+                Canvas.SetLeft(cancel, x);
+                Canvas.SetTop(cancel, y);
             }
             double opacity = picked ? 1 : 0;
             if (cancel.Opacity != opacity) cancel.Opacity = opacity;
         }
 
         /// <summary>A tap or click on "Cancel start" itself. The tiles are matched by where the row drew them, so this is too.</summary>
-        private bool OnCancel(int index, Point at)
+        private bool OnCancel(Point at)
         {
-            if (_cancelBadge is not { Opacity: > 0 } cancel || index != _model.Index || index >= _tiles.Count || _tiles[index] != _startTile) return false;
-            var tile = FocusBounds(index, now: true);
+            if (_cancelBadge is not { Opacity: > 0 } cancel || _model.Index >= _tiles.Count || _tiles[_model.Index] != _startTile) return false;
+            var tile = FocusBounds(_model.Index, now: true);
             var size = cancel.DesiredSize;
-            return new Rect(tile.X - _scroll.Now, tile.Bottom - size.Height, size.Width, size.Height).Contains(at);
+            return new Rect(tile.X - _scroll.Now + Canvas.GetLeft(cancel), tile.Y + Canvas.GetTop(cancel), size.Width, size.Height).Contains(at);
         }
 
         /// <summary>A start goes on without its screen, needs the player, or is over: the row, the hero and the hints follow.</summary>
