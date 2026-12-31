@@ -202,14 +202,14 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit,
                     Note: MenuFrameLimitNote),
                 GameMenuViewModel.DesktopControlsTile => new("", L10n.Get("DesktopControls"), st => OnOff(Bool(Obj(st, "desk"), "on") == true), (OnOff(false), null), Toggle: MenuToggleDesktopControls),
-                GameMenuViewModel.RefreshRateTile => new("", L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", ("120 Hz", null), Toggle: MenuPickRefreshRate),
+                GameMenuViewModel.RefreshRateTile => new("", L10n.Get("RefreshRate"), MenuRefreshRateLabel, ("120 Hz", null), Toggle: MenuPickRefreshRate),
                 GameMenuViewModel.ResolutionTile => new("", L10n.Get("Resolution"), MenuResolutionLabel, ("1920 × 1080", null), Toggle: MenuPickResolution),
                 GameMenuViewModel.RsrSharpnessTile => new("", L10n.Get("RSRSharpness"), _ => MenuRsrSharpnessLabel(), ("80%", 0.8),
                     Fraction: _ => MenuRsrSharpness() ?? 0, Enabled: _ => AmdGraphics.Shown().Rsr.On, Grab: MenuStepRsrSharpness),
                 GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => MenuDraw(Obj(st, "m")) is string draw ? $"{draw} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
-                GameMenuViewModel.StopBoostingTile => new("\uE71A", L10n.Get("StopBoosting"), st => OnOff(Bool(Obj(st, "sys"), "stopBoosting") == true), (OnOff(false), null),
+                GameMenuViewModel.StopBoostingTile => new("\uE71A", L10n.Get("StopBoosting"), st => OnOff(MenuStopBoosting(st)), (OnOff(false), null),
                     Toggle: MenuToggleStopBoosting),
                 GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
                     Toggle: MenuCycleFanMode),
@@ -420,7 +420,7 @@ namespace Scarlett.Surfaces
                 {
                     string now = MenuMode(st);
                     int w = MenuWatts(st);
-                    mode.Text = ours ? L10n.Get(MenuModes.First(x => x.Id == now).Key) : PowerService.OemSoftware;
+                    mode.Text = ours ? L10n.Get(MenuModes.First(x => x.Id == now).Key) : PowerService.OemSoftwareShown;
                     light(ours ? now : null);
                     view.Value.Text = w > 0 ? $"{w} W" : "—";
                     view.SetFraction(w > 0 ? MenuManualShare(w) : 0);
@@ -812,7 +812,7 @@ namespace Scarlett.Surfaces
         /// <summary>A heading's name in the edit panel.</summary>
         private static string TileCategoryName(TileCategory category) => L10n.Get(category switch
         {
-            TileCategory.Performance => "Performance",
+            TileCategory.Performance => "PerformanceSection",
             TileCategory.Display => "Display",
             TileCategory.Graphics => "Graphics",
             TileCategory.Overlay => "Overlay",
@@ -978,7 +978,7 @@ namespace Scarlett.Surfaces
             var st = _menuState; if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                ShowToast(PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 return;
             }
             int w = MenuWatts(st);
@@ -1027,14 +1027,20 @@ namespace Scarlett.Surfaces
             else Local(s2 => Sub(s2, "sys")["boost"] = !b);
         }
 
+        /// <summary>Stop boosting's name in the menu's state: over Home the normal setting, over a game the one in force.</summary>
+        private string MenuStopBoostingName => _menuHome ? "stopBoostingNormal" : "stopBoosting";
+
+        private bool MenuStopBoosting(JsonObject? st) => Bool(Obj(st, "sys"), MenuStopBoostingName) == true;
+
         /// <summary>Stop boosting on or off (the Device card's switch, its tile): the power limits without the boost above them.</summary>
         private void MenuToggleStopBoosting()
         {
-            bool stop = Bool(Obj(_menuState, "sys"), "stopBoosting") != true;
+            bool stop = !MenuStopBoosting(_menuState);
             var cmd = new JsonObject { ["t"] = "stopBoosting", ["on"] = stop };
-            if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
+            if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.SetNormalStopBoosting)
+            string name = MenuStopBoostingName;
             if (CommandCenterBridge.Run(cmd) != null) ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
-            else Local(s2 => Sub(s2, "sys")["stopBoosting"] = stop);
+            else Local(s2 => Sub(s2, "sys")[name] = stop);
         }
 
         /// <summary>Windows' power mode for the power source in use. Its EPP comes with it, so both are shown as Windows has them now.</summary>

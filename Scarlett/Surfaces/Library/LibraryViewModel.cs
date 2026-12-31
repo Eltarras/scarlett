@@ -13,7 +13,7 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// A tile of the Library's grid. <paramref name="Tag"/> is what it opens and how the cursor finds it again after a
-    /// rebuild: a <see cref="LibraryEntry"/>, a <see cref="Game"/>, an <see cref="AchievementTile"/>, or one of
+    /// rebuild: a <see cref="LibraryEntry"/>, a <see cref="Game"/>, an <see cref="AchievementTile"/>, an <see cref="EmulatedSystem"/>, or one of
     /// <see cref="LibraryViewModel"/>'s tags for Recent unlocks and the Add tiles.
     /// </summary>
     /// <param name="Achievements">For an <see cref="AchievementTile"/>: how far along the game is.</param>
@@ -21,9 +21,10 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// How a collection's tiles are drawn: <see cref="Cover"/>, its art in a cover's shape (the game lists);
-    /// <see cref="Icon"/>, each one's own icon alone with its name under it (Apps). Contract words <c>cover</c> and <c>icon</c>.
+    /// <see cref="Icon"/>, each one's own icon alone with its name under it (Apps); <see cref="System"/>, a picture with the
+    /// name and the number of games under it (Emulated's systems). Contract words <c>cover</c>, <c>icon</c> and <c>system</c>.
     /// </summary>
-    internal enum LibraryTileShape { Cover, Icon }
+    internal enum LibraryTileShape { Cover, Icon, System }
 
     /// <summary>
     /// What a rail entry lists: its tiles in order, and how many games or apps matched (not counting the extra tiles). It
@@ -40,7 +41,7 @@ namespace Scarlett.Surfaces
 
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => Tiles.GetEnumerator();
 
-        /// <summary>How the tiles are drawn: the collection's <see cref="LibraryCollection.Shape"/> (covers for the fixed pages).</summary>
+        /// <summary>How the tiles are drawn: the collection's <see cref="LibraryCollection.Shape"/> (covers for the fixed pages), or systems where it lists those.</summary>
         public LibraryTileShape Shape { get; init; }
 
         /// <summary>
@@ -51,7 +52,11 @@ namespace Scarlett.Surfaces
     }
 
     /// <summary>What a collection is asked to list with: the search bar's text, the sort and the store filter (null for every store).</summary>
-    internal sealed record LibraryQuery(string Search, LibrarySort Sort, GameSource? Store);
+    /// <param name="System">
+    /// For Emulated: null for its games in one list, <see cref="LibraryViewModel.SystemTiles"/> for its systems, or the
+    /// system whose games to list. The other collections don't look at it.
+    /// </param>
+    internal sealed record LibraryQuery(string Search, LibrarySort Sort, GameSource? Store, string? System = null);
 
     /// <summary>
     /// library.collection: a list of games or apps in the Library's rail.
@@ -95,9 +100,16 @@ namespace Scarlett.Surfaces
             LibraryEntry entry => entry.Key,
             Game game => game.Key,
             AchievementTile tile => tile.Game.Key,
+            EmulatedSystem system => SystemKey(system.Id),
             string extra => extra,
             _ => null,
         };
+
+        /// <summary>A system's tile's key (<see cref="TileKey"/>).</summary>
+        public static string SystemKey(string system) => "system:" + system;
+
+        /// <summary>What <see cref="LibraryQuery.System"/> holds to ask Emulated for its systems.</summary>
+        public const string SystemTiles = "systems";
 
         /// <summary>The contribution point's ID.</summary>
         public const string PointId = "library.collection";
@@ -110,7 +122,7 @@ namespace Scarlett.Surfaces
         public const int AchievementsOrder = 300, UpdatesOrder = 500, DownloadsOrder = 500;
 
         /// <summary>The sorts, in the order Sort and filter lists them.</summary>
-        public static readonly LibrarySort[] Sorts = { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed };
+        public static readonly LibrarySort[] Sorts = { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed, LibrarySort.DateAdded };
 
         private readonly ContributionRegistry _registry;
         private readonly ContributionPoint<LibraryCollection, LibraryRailContext> _point;
@@ -122,8 +134,10 @@ namespace Scarlett.Surfaces
         private readonly Action<Game> _openGame, _openAchievements;
         private readonly Action _openRecentUnlocks, _addEmulated;
         private readonly Action<bool> _addProgram;
+        private readonly Func<bool> _bySystem;
+        private readonly Action? _systemOpened;
 
-        private string? _pending;
+        private string? _pending, _pendingSystem;
         private List<(Game Game, AchievementGameSummary Summary)>? _achievementGames;
         /// <summary>How many games Library → Achievements showed when the rail was last laid out (the rail's count).</summary>
         private int _achievementCount;
@@ -143,10 +157,13 @@ namespace Scarlett.Surfaces
         /// <param name="addEmulated">Adds emulated games.</param>
         /// <param name="sort">How the games are sorted at first: the player's last pick.</param>
         /// <param name="sortPicked">Keeps another pick for the next start.</param>
+        /// <param name="bySystem">Emulated opens with its systems (Settings → Library); null: never.</param>
+        /// <param name="systemOpened">A system was opened from its tile: the page shows its games.</param>
         public LibraryViewModel(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IReadOnlyList<Game>> hidden,
             Func<List<(Game Game, AchievementGameSummary Summary)>?> achievements, Func<int> updates, Func<int> downloads, Action<LibraryEntry> openEntry, Action<Game> openGame, Action<Game> openAchievements, Action openRecentUnlocks,
-            Action<bool> addProgram, Action addEmulated, LibrarySort sort = LibrarySort.Recent, Action<LibrarySort>? sortPicked = null)
+            Action<bool> addProgram, Action addEmulated, LibrarySort sort = LibrarySort.Recent, Action<LibrarySort>? sortPicked = null,
+            Func<bool>? bySystem = null, Action? systemOpened = null)
         {
             Sort = sort;
             _registry = registry;
@@ -162,6 +179,8 @@ namespace Scarlett.Surfaces
             _openRecentUnlocks = openRecentUnlocks;
             _addProgram = addProgram;
             _addEmulated = addEmulated;
+            _bySystem = bySystem ?? (() => false);
+            _systemOpened = systemOpened;
 
             AddFeed(SectionsFeed, () => Sections);
             AddFeed(SectionFeed, () => Section);
@@ -176,6 +195,7 @@ namespace Scarlett.Surfaces
                 if (arg is not int index || index < 0 || index >= Sections.Count) return false;
                 var before = Note();
                 Index = index;
+                OpenSystem = null;
                 Tell(before);
                 return true;
             });
@@ -230,6 +250,41 @@ namespace Scarlett.Surfaces
         /// <summary>What the search bar holds; empty lists the entry as it is.</summary>
         public string Query { get; private set; } = "";
 
+        /// <summary>Emulated is picked, and shows its games by system.</summary>
+        public bool BySystem => Section == Emulated && _bySystem();
+
+        /// <summary>
+        /// The system opened in Emulated (<see cref="EmulatedSystems.All"/> for every emulated game); null for the systems
+        /// themselves and everywhere else. Picking an entry of the rail closes it, Emulated again included.
+        /// </summary>
+        public string? OpenSystem { get; private set; }
+
+        /// <summary>The systems with games, as Emulated's tiles list them; empty with fewer than two.</summary>
+        public IReadOnlyList<EmulatedSystem> Systems()
+        {
+            if (Collection(Emulated) is not { } collection) return Array.Empty<EmulatedSystem>();
+            return collection.List(new LibraryQuery("", Sort, StoreFilter, SystemTiles)).Tiles
+                .Select(tile => tile.Tag).OfType<EmulatedSystem>().Where(system => system.Id != EmulatedSystems.All).ToList();
+        }
+
+        /// <summary>Back from a system to the tiles of all of them. Returns whether one was open.</summary>
+        public bool CloseSystem()
+        {
+            if (OpenSystem == null) return false;
+            var before = Note();
+            OpenSystem = null;
+            Tell(before);
+            return true;
+        }
+
+        /// <summary>
+        /// What Emulated is asked for: its systems, the one opened, or its games in one list (not by system, all of them
+        /// opened, or searched from the systems).
+        /// </summary>
+        private string? SystemAsked =>
+            !BySystem || OpenSystem == EmulatedSystems.All ? null
+            : OpenSystem ?? (Query.Length > 0 ? null : SystemTiles);
+
         /// <summary>
         /// Sorting and the store filter apply to the picked entry: a collection that says so (the game lists, not Apps or
         /// Hidden) and Downloads, but not Achievements or Updates.
@@ -247,8 +302,11 @@ namespace Scarlett.Surfaces
         /// <summary>The collection with this ID is one of Scarlett's own, not a plugin's (whose code runs only when the Library asks).</summary>
         public bool IsBuiltIn(string id) => _registry.Find(_point, id)?.Owner == ContributionRegistry.ScarlettOwner;
 
-        /// <summary>The next time the rail is laid out, it picks this entry (where something just added landed).</summary>
-        public void ShowNext(string id) => _pending = id;
+        /// <summary>
+        /// The next time the rail is laid out, it picks this entry (where something just added landed), and opens
+        /// <paramref name="system"/> in Emulated when that shows its systems.
+        /// </summary>
+        public void ShowNext(string id, string? system = null) => (_pending, _pendingSystem) = (id, system);
 
         /// <summary>
         /// Lays the rail out again from the registry and the library as they are now, keeping the picked place (or the one
@@ -279,9 +337,13 @@ namespace Scarlett.Surfaces
             if (_pending is string requested)
             {
                 Index = Math.Max(0, sections.IndexOf(requested));
-                _pending = null;
+                OpenSystem = _pendingSystem;
+                _pending = _pendingSystem = null;
             }
             Index = Math.Clamp(Index, 0, sections.Count - 1);
+            // A system stays open while it can be: Emulated by system, two systems or more, and games left in this one.
+            if (OpenSystem != null && !(BySystem && Systems() is { Count: > 0 } systems && (OpenSystem == EmulatedSystems.All || systems.Any(s => s.Id == OpenSystem))))
+                OpenSystem = null;
             Tell(before);
         }
 
@@ -351,7 +413,11 @@ namespace Scarlett.Surfaces
                 }
             }
             if (_registry.Find(_point, id) is not { } collection) return new LibraryListing(Array.Empty<LibraryTile>(), 0);
-            try { return collection.Value.List(new LibraryQuery(query, Sort, StoreFilter)) with { Shape = collection.Value.Shape }; }
+            try
+            {
+                var listing = collection.Value.List(new LibraryQuery(query, Sort, StoreFilter, SystemAsked));
+                return listing.Shape == LibraryTileShape.System ? listing : listing with { Shape = collection.Value.Shape };
+            }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Library] {collection.Owner}'s collection {collection.Id} couldn't list: {ex.Message}");
@@ -365,6 +431,7 @@ namespace Scarlett.Surfaces
             if (Sections.Count == 0) return false;
             var before = Note();
             Index = (Index + delta + Sections.Count) % Sections.Count;
+            OpenSystem = null;
             Tell(before);
             return true;
         }
@@ -417,12 +484,13 @@ namespace Scarlett.Surfaces
         public static bool SameCounts(IReadOnlyDictionary<string, int> a, IReadOnlyDictionary<string, int> b) =>
             a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out int count) && count == kv.Value) && a.Keys.SequenceEqual(b.Keys);
 
-        /// <summary>The same tiles (by key, with the same progress) in the same order and shape, and the same count.</summary>
+        /// <summary>The same tiles (by key, with the same progress or number of games) in the same order and shape, and the same count.</summary>
         public static bool SameTiles(LibraryListing a, LibraryListing b)
         {
             if (a.Shape != b.Shape || a.Count != b.Count || a.Tiles.Count != b.Tiles.Count) return false;
             for (int i = 0; i < a.Tiles.Count; i++)
-                if (TileKey(a.Tiles[i].Tag) != TileKey(b.Tiles[i].Tag) || a.Tiles[i].Achievements != b.Tiles[i].Achievements) return false;
+                if (TileKey(a.Tiles[i].Tag) != TileKey(b.Tiles[i].Tag) || a.Tiles[i].Achievements != b.Tiles[i].Achievements
+                    || a.Tiles[i].Tag is EmulatedSystem system && !system.Equals(b.Tiles[i].Tag)) return false;
             return true;
         }
 
@@ -435,6 +503,14 @@ namespace Scarlett.Surfaces
                 case LibraryEntry entry: _openEntry(entry); return true;
                 case Game game: _openGame(game); return true;
                 case AchievementTile tile: _openAchievements(tile.Game); return true;
+                case EmulatedSystem system:
+                {
+                    var before = Note();
+                    OpenSystem = system.Id;
+                    Tell(before);
+                    _systemOpened?.Invoke();
+                    return true;
+                }
                 case RecentUnlocksTag: _openRecentUnlocks(); return true;
                 case AddEmulatedTag: _addEmulated(); return true;
                 case string add when add.StartsWith("add:", StringComparison.Ordinal): _addProgram(add == AddAppTag); return true;

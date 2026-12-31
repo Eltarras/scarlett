@@ -6,6 +6,9 @@ namespace Scarlett.Services
     /// </summary>
     internal static class DebugLogger
     {
-        public static void Log(string message) { }
+        /// <summary>For tests of what goes into the log, or must stay out of it. They run beside others: look for your own lines.</summary>
+        public static event System.Action<string>? Logged;
+
+        public static void Log(string message) => Logged?.Invoke(message);
     }
 }

@@ -115,7 +115,7 @@ Use private inherited pipes with an explicit handle list and bounded, length-pre
   "id": 1,
   "method": "collectLibrary",
   "params": {
-    "games": [{ "id": "g1", "title": "Trailbound", "source": "steam", "played": false }]
+    "games": [{ "id": "g1", "title": "Lanternmoor", "source": "steam", "played": false }]
   }
 }
 ```

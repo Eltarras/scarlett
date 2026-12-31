@@ -57,7 +57,7 @@ namespace Scarlett.Tests
         [Fact]
         public void TheLabelDropsExperimentalAndTheRiskSentenceStays()
         {
-            foreach (string lang in new[] { "en-US", "es-ES", "id-ID", "it-IT", "pt-BR", "zh-CN" })
+            foreach (string lang in new[] { "en-US", "es-ES", "id-ID", "it-IT", "pt-BR", "ru-RU", "zh-CN" })
             {
                 string resw = Source("Scarlett", "Strings", lang, "Resources.resw");
                 int at = resw.IndexOf("<data name=\"OwnFrameLimiter\"", StringComparison.Ordinal);

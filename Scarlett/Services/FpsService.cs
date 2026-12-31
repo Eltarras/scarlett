@@ -366,6 +366,9 @@ namespace Scarlett.Services
         /// </summary>
         internal static volatile bool WantedByPower;
 
+        /// <summary>The cost test of the stick lights wants frame times (ScreenLights.StickLightsCostTest): never outside that test.</summary>
+        internal static volatile bool WantedByTest;
+
         /// <summary>
         /// Keep the reader running while the overlay shows frames (<paramref name="wanted"/>) or the power limit's ways of
         /// control want them (<see cref="WantedByPower"/>), stopped otherwise. Called on every overlay tick, which runs
@@ -375,7 +378,7 @@ namespace Scarlett.Services
         /// </summary>
         public static void Ensure(bool wanted)
         {
-            wanted |= WantedByPower;
+            wanted |= WantedByPower || WantedByTest;
             lock (Gate)
             {
                 // Never on a safe start (SafeStart): the graphics events aren't read at all.

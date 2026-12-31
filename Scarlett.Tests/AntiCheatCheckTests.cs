@@ -106,6 +106,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AFolderIsLookedAtAgainOnceAGameStarted()
+        {
+            Make("Hades.exe");
+            Assert.Equal(FolderOutcome.Clean, AntiCheatCheck.ScanFolder(_root).Outcome);
+            Make("EasyAntiCheat/"); // an update
+            AntiCheatCheck.Forget();
+            Assert.Equal(FolderOutcome.Found, AntiCheatCheck.ScanFolder(_root).Outcome);
+        }
+
+        [Fact]
         public void AnUnknownOrMissingFolderIsRefused()
         {
             Assert.Equal(FolderOutcome.Unknown, AntiCheatCheck.ScanFolder(null).Outcome);

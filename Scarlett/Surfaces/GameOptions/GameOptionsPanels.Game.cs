@@ -86,8 +86,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Rename a game (every installed copy of it). Kept across library refreshes. Store games keep their art, which is
-        /// found by the store's name or ID; a game you added yourself looks for art under its new name.
+        /// Rename a game (every installed copy of it). Kept across library refreshes. Art is looked for under the new name;
+        /// a store's game keeps what it has (<see cref="ArtworkService.Renamed"/>).
         /// </summary>
         private void OpenRename(Game g)
         {
@@ -139,12 +139,37 @@ namespace Scarlett.Surfaces
             _host.ShowToast(hidden ? L10n.Format("Hid0FindItUnderLibraryHidden", g.Name) : L10n.Format("0IsBackInYourLibrary", g.Name));
         }
 
+        /// <summary>
+        /// Moves a title to Apps, or to the games: every installed copy of it. It then counts as what it is listed as, so a game
+        /// held behind Scarlett is let go. A suspended one has to be resumed or closed first: nothing resumes an app.
+        /// </summary>
+        private void MoveKind(Game g)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            bool toApps = !g.IsApp;
+            var copies = LibraryCatalog.MovedTogether(g, LibraryService.Apps, game => _libraryFeed.EntryFor(game).Games);
+            if (copies.Any(c => QuickResume.IsSuspended(c.Key)))
+            {
+                _host.ShowToast(L10n.Format("MoveSuspended0", g.Name));
+                return;
+            }
+            foreach (var c in copies) HomeGameHold.ReleaseGame(c.Key, "it is moved between Games and Apps");
+            _gamePage.Close();
+            _host.CloseAllPanels();
+            LibraryService.MoveTo(copies, toApps);
+            // Art found for a game isn't an app's, nor the other way round; a store's game keeps its own.
+            foreach (var c in copies.Where(c => !toApps || TitleKinds.ShownByIcon(c))) ArtworkService.Forget(c);
+            _homeSurface.ForgetHeroArt();
+            _host.Rebuild();
+            _host.ShowToast(L10n.Format(toApps ? "MovedToApps0" : "MovedToGames0", g.Name));
+        }
+
         private void SaveRename(List<Game> copies, string? name)
         {
             name = name?.Trim();
             var before = copies[0].Name;
             LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
-            foreach (var c in copies.Where(c => c.Source is GameSource.Manual or GameSource.Emulated)) ArtworkService.Forget(c); // its art follows its name
+            copies.ForEach(ArtworkService.Renamed); // its art is looked for under the new name
             _host.CloseAllPanels();
             _homeSurface.ForgetHeroArt();
             _host.Rebuild();
@@ -196,6 +221,33 @@ namespace Scarlett.Surfaces
             }
             int selected = chosen == null ? 0 : Math.Max(0, accounts.ToList().FindIndex(a => a.SteamId == chosen) + 1);
             p.List.SetRows(rows, selected);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
+        /// <summary>A system's name; for a game of none Scarlett knows, the words of its tile in Emulated by system.</summary>
+        private static string PlatformName(EmuPlatform platform) => platform == EmuPlatforms.Other ? L10n.Get("OtherSystems") : platform.Name;
+
+        /// <summary>The system an emulated game is for: every one Scarlett knows, by name, or none of them.</summary>
+        private void OpenPlatform(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            var now = EmuPlatforms.Get(g.Platform);
+            var platforms = EmuPlatforms.ByName();
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Platform"), g.Name, 440);
+            var rows = platforms.Select(platform => new PadRow
+            {
+                Label = PlatformName(platform),
+                Glyph = platform == now ? "\uE73E" : "",
+                Invoke = () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    LibraryService.SetEmulatedPlatform(g, platform);
+                    p.Back?.Invoke();
+                    options.List.RefreshValues();
+                },
+            }).ToList();
+            p.List.SetRows(rows, platforms.IndexOf(now));
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             _host.OpenPanel(p);
         }

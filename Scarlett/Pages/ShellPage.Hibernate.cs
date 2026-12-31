@@ -19,7 +19,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// When Scarlett comes to the front after a failed resume: why the suspended games are gone, and that Hibernate is
-        /// off now, with a way to turn it on again as it was. With something else open it waits for the next time.
+        /// off now if it was on, with a way to turn it on again as it was. With something else open it waits for the next time.
         /// </summary>
         private async Task TellFailedHibernateAsync()
         {
@@ -29,11 +29,13 @@ namespace Scarlett.Pages
             {
                 if (!await Hibernation.FailedResumeToTellAsync()) return;
                 IShellHost host = this;
-                if (!_shellActive || _tour.TourActive || host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || _controlSwitch.Window != null) return;
+                if (!_shellActive || _tour.TourActive || host.TopPanel != null || _gameMenu.IsOpen || _gamePage.IsOpen || LaunchUnderWay || _controlSwitch.Window != null) return;
                 string mode = Hibernation.FailedResumeTold();
+                // It came from the Hibernate tile alone: there is no setting that went off, and none to turn on again.
+                bool wasOff = mode == HibernatePlanner.Off;
                 bool canTurnOn = mode != HibernatePlanner.Off && Hibernation.Available;
 
-                var p = new PadPanel(PanelSide.Right, L10n.Get("Sleep"), L10n.Get("HibernateFailedTitle"), 480)
+                var p = new PadPanel(PanelSide.Right, L10n.Get("Sleep"), L10n.Get(wasOff ? "HibernateFailedOnceTitle" : "HibernateFailedTitle"), 480)
                 {
                     // Not a row's detail: a row that can't be chosen shows only its first line.
                     Extra = new TextBlock
@@ -44,7 +46,7 @@ namespace Scarlett.Pages
                 };
                 var rows = new System.Collections.Generic.List<PadRow>
                 {
-                    new() { Label = L10n.Get("HibernateFailedKeepOff"), Glyph = "\uE711", Invoke = host.ClosePanel },
+                    new() { Label = L10n.Get(wasOff ? "Close" : "HibernateFailedKeepOff"), Glyph = "\uE711", Invoke = host.ClosePanel },
                 };
                 if (canTurnOn)
                     rows.Add(new PadRow
@@ -59,7 +61,7 @@ namespace Scarlett.Pages
                         },
                     });
                 p.List.SetRows(rows, 0);
-                p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("HibernateFailedKeepOff")));
+                p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get(wasOff ? "Close" : "HibernateFailedKeepOff")));
                 host.OpenPanel(p);
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] hibernate: telling about the failed resume failed: {ex.Message}"); }

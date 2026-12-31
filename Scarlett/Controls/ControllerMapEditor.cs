@@ -178,6 +178,9 @@ namespace Scarlett.Controls
         private TextBlock? _ownerValue;
         private Func<string>? _ownerValueOf;
         private Action? _ownerInvoked;
+        /// <summary>Whether there is a choice to show now, asked at every refresh.</summary>
+        private Func<bool>? _ownerShown;
+        private bool OwnerShown => _owner != null && _ownerShown?.Invoke() != false;
         /// <summary>Which entry of the foot has the focus while <see cref="_onBottom"/>: triggers, back buttons, gyro aiming or button control.</summary>
         private int _footAt;
         private const int FootMain = 0, FootBack = 1, FootGyro = 2, FootOwner = 3;
@@ -222,7 +225,7 @@ namespace Scarlett.Controls
             var entries = new List<int> { FootMain };
             if (_backLabel != null) entries.Add(FootBack);
             if (GyroShown) entries.Add(FootGyro);
-            if (_owner != null) entries.Add(FootOwner);
+            if (OwnerShown) entries.Add(FootOwner);
             return entries;
         }
 
@@ -428,8 +431,9 @@ namespace Scarlett.Controls
         /// Add the button control entry at the end of the foot (the page does, where Armoury Crate can control the
         /// buttons): its title, who controls them (re-read on every refresh) and what A or a tap on it does.
         /// </summary>
-        public void ShowOwner(string title, Func<string> value, Action invoked)
+        public void ShowOwner(string title, Func<string> value, Action invoked, Func<bool> shown)
         {
+            _ownerShown = shown;
             _ownerValueOf = value;
             _ownerInvoked = invoked;
             if (_owner != null) { Refresh(); return; }
@@ -726,6 +730,11 @@ namespace Scarlett.Controls
             }
             if (_gyroValue != null) _gyroValue.Text = _gyroValueOf?.Invoke() ?? "";
             if (_ownerValue != null) _ownerValue.Text = _ownerValueOf?.Invoke() ?? "";
+            if (_owner != null)
+            {
+                if (!OwnerShown && _footAt == FootOwner) _footAt = FootMain;
+                _owner.Visibility = OwnerShown ? Visibility.Visible : Visibility.Collapsed;
+            }
             if (_backLabel?.DeviceGroup is { } backGroup) _backValue.Text = DeviceGroupSummary(backGroup).Text;
             DrawArt();
             PaintFocus();
@@ -766,6 +775,7 @@ namespace Scarlett.Controls
             {
                 var id = label.First;
                 if (!ControllerMap.DesktopChangeable(id)) return (L10n.Get("SetInYourDeviceSoftware"), false);
+                if (NotOnController(id)) return (L10n.Get("X20BackButtonsNotSent"), false);
                 return (ControllerMap.DesktopText(id), ControllerMap.DesktopIsChanged(id));
             }
             var changed = label.Buttons.Where(ControllerMap.DesktopIsChanged).ToList();
@@ -776,6 +786,9 @@ namespace Scarlett.Controls
                 _ => (L10n.Format("0Changed", changed.Count), true),
             };
         }
+
+        /// <summary>An X20's back button that the controller didn't take from Scarlett: its page says why.</summary>
+        private static bool NotOnController(GamepadInputId id) => SecondaryLayerPaddle(id) && ControllerMap.X20BackButtonsTroubleKey != null;
 
         private static bool SecondaryLayerPaddle(GamepadInputId id) => ControllerMap.GroupOf(id) == ButtonGroup.BackPaddles;
 
@@ -803,6 +816,7 @@ namespace Scarlett.Controls
             {
                 var id = label.First;
                 if (!ControllerMap.Changeable(id)) return (L10n.Get("SetInYourDeviceSoftware"), false);
+                if (NotOnController(id)) return (L10n.Get("X20BackButtonsNotSent"), false);
                 var p = ControllerMap.GetPrimary(map, id);
                 if (p.IsDefault) return (SecondaryLayerPaddle(id) ? L10n.Get("Nothing") : L10n.Get("Default"), false);
                 return (ControllerMap.PrimaryText(map, id), true);

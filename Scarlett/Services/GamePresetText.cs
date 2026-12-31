@@ -110,7 +110,7 @@ namespace Scarlett.Services
                         : Power(part.Power, GamePresets.DynamicTargetSeen(g, PowerSource.Battery)),
                     SummaryKind.FrameLimit => part.Number > 0 ? L10n.Format("GamePresetFrameLimit0", part.Number) : L10n.Get("GamePresetNoFrameLimit"),
                     SummaryKind.Resolution => $"{part.Number}×{part.Second}",
-                    SummaryKind.RefreshRate => $"{part.Number} Hz",
+                    SummaryKind.RefreshRate => part.On ? VrrRules.Name : $"{part.Number} Hz",
                     SummaryKind.Rsr => Switch("RSR", part.On),
                     SummaryKind.Fsr4 => Switch(L10n.Get("Fsr4Upscaling"), part.On),
                     SummaryKind.FrameGen => Switch("AFMF", part.On),
@@ -130,7 +130,7 @@ namespace Scarlett.Services
         /// </summary>
         public static string RowValue(Game g)
         {
-            if (!GamePresets.InForceHere) return PowerService.OemSoftware;
+            if (!GamePresets.InForceHere) return PowerService.OemSoftwareShown;
             return GamePresets.IsOn(g) ? L10n.Format("GamePresetOn0", Summary(g)) : L10n.Get("Off");
         }
 

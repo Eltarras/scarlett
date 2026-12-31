@@ -132,12 +132,17 @@ namespace Scarlett.Surfaces
             }
         }
 
-        /// <summary>A game that isn't installed: has Epic's launcher install it.</summary>
+        /// <summary>A game that isn't installed: has Epic's launcher install it, or shows the launcher when it is doing that.</summary>
         public static void OfferInstall(IShellHost host, StoreItem item)
         {
             if (!EpicHandovers.LauncherInstalled)
             {
                 Panel(host, item.Title, L10n.Format("EpicLauncherMissing0", item.Title));
+                return;
+            }
+            if (EpicHandovers.EpicInstalls(item))
+            {
+                OpenLink(host, EpicHandovers.LauncherLink);
                 return;
             }
             Panel(host, item.Title, L10n.Format("EpicInstallThere0", item.Title), OpenRow(host, "InstallWithEpic", EpicHandovers.InstallLink(item)));

@@ -32,8 +32,95 @@ namespace Scarlett.Services
         NotInFront,
         /// <summary>Lossless Scaling's shortcut is one Scarlett can't press.</summary>
         NoShortcut,
-        /// <summary>Automatic only: Lossless Scaling already seemed to be scaling the game, so pressing would have stopped it.</summary>
+        /// <summary>Nothing was pressed, as that would have stopped it: it already seemed to be scaling the game, or its own Auto Scale does it.</summary>
         AlreadyScaling,
+    }
+
+    /// <summary>What to do instead of pressing the Scale shortcut blindly: it switches scaling off as well as on.</summary>
+    internal enum LosslessPress { Press, AlreadyOn, LeaveToAutoScale }
+
+    /// <summary>
+    /// Auto Scale in the profile Lossless Scaling uses for a game: on or not, in a profile that names the game (Own) or only
+    /// the one for all others, and the delay set for it (read as seconds).
+    /// </summary>
+    internal readonly record struct LosslessAutoScale(bool On, bool Own, TimeSpan Delay);
+
+    /// <summary>One look at a game Scarlett asked Lossless Scaling to scale, at a time since watching began.</summary>
+    /// <param name="Scaling">The scaled output is seen.</param>
+    /// <param name="InFront">A window of the game's is in front: <paramref name="Window"/>, at <paramref name="Box"/>.</param>
+    /// <param name="PlayerActed">The player pressed the shortcut, or brought up Lossless Scaling's own window.</param>
+    internal readonly record struct LosslessLook(TimeSpan At, bool Scaling, bool InFront, long Window, ScreenBox Box, bool PlayerActed);
+
+    internal enum LosslessNext { Wait, PressAgain, Done }
+
+    /// <summary>
+    /// Whether to press the Scale shortcut again after scaling stopped by itself, for a short while after Scarlett's press.
+    /// Only on what was seen: the scaled output came up after the press, and went away while the game lost the front or
+    /// its window changed (Lossless Scaling stops then), or at once, which no player does. If the output was never seen,
+    /// a press could just as well switch scaling off, so there is none. Whatever the player does about scaling ends it,
+    /// and so does scaling that stopped for no reason seen: that may have been the player.
+    /// </summary>
+    internal sealed class LosslessKeepOn
+    {
+        /// <summary>How long after its first press Scarlett looks after it: a game's start, with its window changes.</summary>
+        public static readonly TimeSpan Watched = TimeSpan.FromSeconds(60);
+        /// <summary>Scaling that goes this soon after the press didn't take, whatever else is seen.</summary>
+        public static readonly TimeSpan AtOnce = TimeSpan.FromSeconds(1.5);
+        /// <summary>How far apart the output's end and its cause, a lost front or a changed window, may be seen.</summary>
+        public static readonly TimeSpan Grace = TimeSpan.FromSeconds(1);
+        /// <summary>The game has to be in front, its window unchanged, this long first. Scaling that comes back by itself does so before.</summary>
+        public static readonly TimeSpan Steady = TimeSpan.FromSeconds(3);
+        /// <summary>Presses after the first one, at most.</summary>
+        public const int MostAgain = 2;
+
+        private TimeSpan _pressed, _gone, _steadySince;
+        private TimeSpan? _moved;
+        private int _again;
+        private bool _seen, _stopped, _expected, _steady, _done;
+        private (long Window, ScreenBox Box) _now;
+        private (long Window, ScreenBox Box)? _last;
+
+        public LosslessNext Next(LosslessLook look)
+        {
+            if (_done || look.PlayerActed || look.At >= Watched) return End();
+            var here = (look.Window, look.Box);
+            if (!look.InFront || _last is { } last && last != here) _moved = look.At;
+            _last = here;
+            if (look.Scaling)
+            {
+                _seen = true;
+                _stopped = _expected = _steady = false;
+                return LosslessNext.Wait;
+            }
+            if (!_seen) return LosslessNext.Wait;
+            if (!_stopped)
+            {
+                _stopped = true;
+                _gone = look.At;
+                _expected = _again == 0 && look.At - _pressed <= AtOnce;
+            }
+            if (_moved is { } moved && moved >= _gone - Grace) _expected = true;
+            if (!_expected) return look.At - _gone > Grace ? End() : LosslessNext.Wait;
+            if (!look.InFront) { _steady = false; return LosslessNext.Wait; }
+            if (!_steady || here != _now)
+            {
+                _steady = true;
+                _now = here;
+                _steadySince = look.At;
+            }
+            if (look.At - _steadySince < Steady) return LosslessNext.Wait;
+            if (_again >= MostAgain) return End();
+            _again++;
+            _pressed = look.At;
+            _seen = _stopped = _expected = _steady = false;
+            return LosslessNext.PressAgain;
+        }
+
+        private LosslessNext End()
+        {
+            _done = true;
+            return LosslessNext.Done;
+        }
     }
 
     /// <summary>Why Scarlett couldn't switch Lossless Scaling's frame generation (None: it could, or it is still switching).</summary>
@@ -256,6 +343,43 @@ namespace Scarlett.Services
             long bottom = Math.Min((long)window.Y + window.Height, (long)display.Y + display.Height);
             if (right <= left || bottom <= top) return false;
             return (right - left) * (bottom - top) * 100 >= (long)display.Width * display.Height * 95;
+        }
+
+        /// <summary>Starts Lossless Scaling minimized: its own option, for this start only (its developer names it on Steam, 2023).</summary>
+        public const string StartMinimized = "-StartMinimized";
+
+        /// <summary>
+        /// Whether a window of Lossless Scaling's, started by Scarlett for the game in front, is to be minimized: any that shows,
+        /// but not the scaled output, which is always on top and may be up already with Auto Scale.
+        /// </summary>
+        public static bool InTheWay(bool visible, bool minimized, bool topmost) => visible && !minimized && !topmost;
+
+        /// <summary>
+        /// Whether a window says Lossless Scaling is about set up: one that shows, minimized or not. Started minimized with
+        /// "Minimize to tray" on (<paramref name="toTray"/>) none ever shows, and its main window, hidden, says it.
+        /// </summary>
+        public static bool IsUp(bool visible, bool hasTitle, ScreenBox size, bool toTray) =>
+            visible || toTray && hasTitle && size.Width >= 320 && size.Height >= 200;
+
+        /// <summary>"Minimize to tray" is on in Lossless Scaling's settings.</summary>
+        public static bool MinimizesToTray(string? settingsXml) => IsValue(Element(ParseSettings(settingsXml)?.Root, "MinimizeToTray")?.Value, "true");
+
+        /// <summary>
+        /// Before a press meant to turn scaling on: not when it is on already, nor when Lossless Scaling's Auto Scale turns it
+        /// on by itself, which can come a moment later than this look. A press the player asked for to turn it on or off
+        /// (<paramref name="toScale"/> false) is always made.
+        /// </summary>
+        /// <param name="autoScales">The game's own profile has Auto Scale, and Lossless Scaling or the game has just started.</param>
+        public static LosslessPress BeforePress(bool toScale, bool looksScaled, bool autoScales) =>
+            !toScale ? LosslessPress.Press : looksScaled ? LosslessPress.AlreadyOn : autoScales ? LosslessPress.LeaveToAutoScale : LosslessPress.Press;
+
+        /// <summary>Auto Scale in the profile Lossless Scaling uses for a game. Its settings are only read for this.</summary>
+        public static LosslessAutoScale AutoScaleFor(string? settingsXml, string? exePath, string? windowTitle)
+        {
+            var (profile, own) = FindProfile(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
+            if (!IsValue(Element(profile, "AutoScale")?.Value, "true")) return new(false, own, TimeSpan.Zero);
+            int.TryParse(Element(profile, "AutoScaleDelay")?.Value.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int seconds);
+            return new(true, own, TimeSpan.FromSeconds(Math.Clamp(seconds, 0, 10)));
         }
 
         /// <summary>
@@ -484,6 +608,18 @@ namespace Scarlett.Services
             if (!own) return LosslessAtStart.Write;
             return seen.Version == lsfg && FrameGenerationIn(settingsXml, exePath, windowTitle).Multiplier == multiplier ? LosslessAtStart.HasIt : LosslessAtStart.LeaveAlone;
         }
+
+        /// <summary>
+        /// Whether the settings already hold what a start would make them hold: a Lossless Scaling that runs is left running
+        /// then. With Auto Scale it may be scaling the game by now, and closing it would stop that for nothing.
+        /// </summary>
+        public static bool HeldAtStart(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg) =>
+            AtStart(settingsXml, exePath, windowTitle, multiplier, lsfg) switch
+            {
+                LosslessAtStart.HasIt => true,
+                LosslessAtStart.Write => WithFrameGeneration(settingsXml, exePath, windowTitle, multiplier, lsfg) is { Problem: null, Changed: false },
+                _ => false,
+            };
 
         /// <summary>
         /// Lossless Scaling's settings text with frame generation set for a game, in the profile it uses for the game (see

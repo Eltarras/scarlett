@@ -50,7 +50,7 @@ namespace Scarlett.Surfaces
         {
             var games = LibraryService.Games;
             if (_installed is { } kept && ReferenceEquals(kept.From, games)) return kept.Ids;
-            var ids = games.Where(g => g.StoreId != null).Select(g => g.StoreId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var ids = games.Concat(LibraryService.Apps).Where(g => g.StoreId != null).Select(g => g.StoreId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
             _installed = new InstalledSet(games, ids);
             return ids;
         }

@@ -26,8 +26,8 @@ namespace Scarlett
             if (Services.Power.BoostGuardRules.IsGuardLaunch(args)) return Services.Power.BoostGuard.Run();
             // And the one that puts a ROG Ally's triggers back should Scarlett end while they are kept from a game.
             if (Services.Devices.AllyTriggerGuardRules.IsGuardLaunch(args)) return Services.Devices.AllyTriggerReturn.Run(args);
-            // The same for the watcher that gives Windows' touchpad sensitivity back should Scarlett crash.
-            if (WindowsPalmRejection.IsWatcher(args)) return WindowsPalmRejection.Watch(args);
+            // The same for the watcher that gives Windows' touchpad and mouse settings back should Scarlett crash.
+            if (WindowsTouchpad.IsWatcher(args)) return WindowsTouchpad.Watch(args);
             WinRT.ComWrappersSupport.InitializeComWrappers();
             AppLanguage.Capture();
 

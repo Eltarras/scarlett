@@ -59,7 +59,12 @@ namespace Scarlett.Tests
         [InlineData("game", true, false)]
         [InlineData(null, true, null)]           // the cache has the app but no type: it stays where it was listed before
         [InlineData("Application", true, true)]  // software: under Apps
+        [InlineData("Demo", true, false)]
+        [InlineData("demo", true, false)]
+        [InlineData("Beta", true, false)]        // a playtest
         [InlineData("Tool", false, null)]
+        [InlineData("Config", false, null)]
+        [InlineData("Video", false, null)]
         [InlineData("DLC", false, null)]
         [InlineData("Music", false, null)]
         public void SteamsTypeDecidesBetweenGamesAppsAndNeither(string? type, bool listed, bool? software)
@@ -68,6 +73,26 @@ namespace Scarlett.Tests
             var app = SteamManifest.Read(Manifest("431960", "Wallpaper Engine"), known);
             Assert.Equal(listed, app != null);
             Assert.Equal(software, app?.IsSoftware);
+        }
+
+        [Theory]
+        [InlineData("Demo", "Bloodthief Demo", "Bloodthief", "Bloodthief Demo")]
+        [InlineData("Demo", "MR DONALD: DEMO", "MR DONALD", "MR DONALD: DEMO")]
+        [InlineData("Demo", "Dust Remains [First Boss, Early Demo]", null, "Dust Remains [First Boss, Early Demo]")]
+        [InlineData("Demo", "哈迪斯 体験版", "哈迪斯", "哈迪斯 体験版")]
+        [InlineData("Demo", "Goodbye Seoul", "Goodbye Seoul", "Goodbye Seoul Demo")] // named like its full game
+        [InlineData("Demo", "Goodbye Seoul", null, "Goodbye Seoul Demo")]            // which Steam's list doesn't have
+        [InlineData("Demo", "Demonologist", "Demonologist", "Demonologist Demo")]
+        [InlineData("Demo", "Tech Demo", "TECH DEMO™", "Tech Demo Demo")]
+        [InlineData("Beta", "Mithrall Playtest", "Mithrall", "Mithrall Playtest")]
+        [InlineData("Beta", "Mithrall Closed Beta", "Mithrall", "Mithrall Closed Beta")]
+        [InlineData("Beta", "Autonomous GODS", "Autonomous GODS", "Autonomous GODS Playtest")]
+        [InlineData("Game", "Goodbye Seoul", "Goodbye Seoul", "Goodbye Seoul")]
+        public void ADemoOrPlaytestNeverGoesByItsFullGamesName(string type, string name, string? fullGame, string shown)
+        {
+            var known = new Dictionary<string, SteamAppInfo.App> { ["2711590"] = new(name, type, Parent: "2551550") };
+            if (fullGame != null) known["2551550"] = new(fullGame, "Game");
+            Assert.Equal(shown, SteamManifest.Read(Manifest("2711590", name), known)?.Name);
         }
 
         [Theory]

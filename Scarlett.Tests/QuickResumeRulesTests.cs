@@ -77,6 +77,31 @@ namespace Scarlett.Tests
             Assert.False(Again(1099 * MB, wakeSeconds: 7200, changeSeconds: 30, lastSeconds: 20, times: 9)); // done since
         }
 
+        // ── A game that brings its memory back all the time ──────────
+
+        [Theory]
+        [InlineData(20, 2.0, 2.0)]  // just right
+        [InlineData(40, 4.0, 2.0)]  // twice too much: twice as often
+        [InlineData(10, 2.0, 4.0)]
+        [InlineData(0, 2.0, 4.0)]   // at most twice as long at a time
+        [InlineData(180, 2.0, 0.5)] // never more often than every half second
+        [InlineData(1, 8.0, 10.0)]  // nor less often than every ten
+        public void MemoryIsClearedAsOftenAsItTakesToHoldLittle(int heldMb, double waited, double next) =>
+            Assert.Equal(next, KeepClearWait(heldMb * MB, TimeSpan.FromSeconds(waited)).TotalSeconds, 3);
+
+        [Theory]
+        [InlineData(false, 20, true)]
+        [InlineData(false, 19, false)] // just woken
+        [InlineData(true, 3600, false)]
+        public void MemoryIsNotKeptClearWithTheScreenOffOrRightAfterAWake(bool displayOff, int wakeSeconds, bool may) =>
+            Assert.Equal(may, MayKeepClear(displayOff, TimeSpan.FromSeconds(wakeSeconds)));
+
+        [Theory]
+        [InlineData(@"C:\XboxGames\Forza Horizon 6\Content\forzahorizon6.exe", true)]
+        [InlineData(@"C:\XboxGames\Forza Horizon 5\Content\ForzaHorizon5.exe", false)]
+        [InlineData(null, false)] // can't be read: left as it is
+        public void OnlyAGameWhoseThreadsRunOnIsKeptClear(string? program, bool runsOn) => Assert.Equal(runsOn, RunsOn(program));
+
         // ── Is it still the frozen game ─────────────────────────────
 
         [Theory]
@@ -122,6 +147,23 @@ namespace Scarlett.Tests
             // The second one hasn't ended: telling plugins that its game has would be wrong.
             Assert.Equal("b", Assert.Single(gone).Key);
         }
+
+        // ── Why a freeze didn't hold ────────────────────────────────
+
+        [Theory]
+        [InlineData(5, true, false, true)]
+        [InlineData(5, false, false, false)]
+        [InlineData(5, null, false, false)]  // can't be read: Windows' refusal is all that is known
+        [InlineData(5, true, true, false)]   // Scarlett runs as administrator too: it isn't that
+        [InlineData(5, true, null, true)]
+        [InlineData(0, true, false, true)]   // no window: any that was refused could be the game
+        [InlineData(6, true, false, false)]  // the one with the window wasn't refused
+        public void AGameThatRunsAsAdministratorIsNamedAsTheReason(int windowPid, bool? game, bool? scarlett, bool named) =>
+            Assert.Equal(named, RefusedAsAdministrator(windowPid, new[] { 5 }, pid => pid == 5 ? game : null, scarlett));
+
+        [Fact]
+        public void AnElevatedHelperIsNotTheReasonWhenTheGameItselfIsNot() =>
+            Assert.False(RefusedAsAdministrator(5, new[] { 4, 5 }, pid => pid == 4, false));
 
         // ── Freezing and letting go ─────────────────────────────────
 
@@ -356,8 +398,8 @@ namespace Scarlett.Tests
         // ── Threads that run on ─────────────────────────────────────
 
         /// <summary>Threads by ID, with how many times each is stopped; -1 for one Windows won't let Scarlett touch.</summary>
-        private static (List<int> Stopped, int Failed) StopRunning(SortedDictionary<int, int> threads, Action<int>? onStop = null) =>
-            QuickResumeRules.StopRunning(() => threads.Keys.ToList(),
+        private static (List<int> Stopped, int Failed) StopRunning(SortedDictionary<int, int> threads, Action<int>? onStop = null, string? program = @"C:\Games\Some Game\game.exe") =>
+            QuickResumeRules.StopRunning(program, () => threads.Keys.ToList(),
                 id =>
                 {
                     if (threads[id] < 0) return -1;
@@ -402,6 +444,33 @@ namespace Scarlett.Tests
             var (stopped, failed) = StopRunning(threads);
             Assert.Equal(new[] { 2 }, stopped);
             Assert.Equal(1, failed);
+        }
+
+        [Theory]
+        [InlineData(@"C:\XboxGames\Forza Horizon 6\Content\forzahorizon6.exe")] // as Windows names it on a Legion Go 2
+        [InlineData(@"D:\SteamLibrary\steamapps\common\ForzaHorizon6\ForzaHorizon6.exe")]
+        [InlineData("ForzaHorizon6.exe")]
+        [InlineData(null)] // can't be read: it could be Forza
+        public void ForzasThreadsRunOn(string? program)
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 1, [2] = 0, [3] = 0 };
+            var (stopped, failed) = StopRunning(threads, program: program);
+            Assert.Empty(stopped); // so nothing is noted with the game either
+            Assert.Equal(0, failed);
+            Assert.Equal(new[] { 1, 0, 0 }, threads.Values);
+        }
+
+        [Theory]
+        [InlineData(@"C:\XboxGames\Forza Horizon 5\Content\ForzaHorizon5.exe")]
+        [InlineData(@"C:\XboxGames\Forza Horizon 6\Content\gamelaunchhelper.exe")]
+        [InlineData(@"C:\Games\ForzaHorizon6.exe\other.exe")] // the program counts, not its folder
+        [InlineData(@"C:\Program Files (x86)\Steam\steamapps\common\Sekiro\sekiro.exe")]
+        public void EveryOtherProgramIsStoppedCompletely(string program)
+        {
+            var threads = new SortedDictionary<int, int> { [1] = 1, [2] = 0, [3] = 0 };
+            var (stopped, _) = StopRunning(threads, program: program);
+            Assert.Equal(new[] { 2, 3 }, stopped);
+            Assert.Equal(new[] { 1, 1, 1 }, threads.Values);
         }
     }
 }

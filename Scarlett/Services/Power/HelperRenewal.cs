@@ -21,16 +21,18 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Performance control's list, the option in use chosen again: it runs the switch when that turns other apps off, and
-        /// for Scarlett (the first option) when its helper has to be renewed.
+        /// for Scarlett (the first option) when its helper has to be renewed, and for the maker's software when it is switched off.
         /// </summary>
-        internal static bool ChooseAgain(int option, bool othersToTurnOff, bool needsRenewal) =>
-            othersToTurnOff || (option == 0 && needsRenewal);
+        internal static bool ChooseAgain(int option, bool othersToTurnOff, bool needsRenewal, bool switchedOff = false) =>
+            othersToTurnOff || (option == 0 ? needsRenewal : switchedOff);
 
         /// <summary>
         /// A switch has nothing to do: the device is already where it should go, no app has to be turned off for it, and the
         /// helper the handoff installs is a current one. <paramref name="force"/>: go ahead even so (control didn't hold).
+        /// <paramref name="targetOff"/>: the maker's software is chosen and its services are disabled, so it has the device in
+        /// name only (Scarlett was installed again after it was deleted while it had control).
         /// </summary>
-        internal static bool NothingToDo(bool force, bool toScarlett, bool scarlettControls, bool ownerIsTarget, bool othersToTurnOff, bool needsRenewal) =>
-            !force && toScarlett == scarlettControls && (toScarlett || ownerIsTarget) && !othersToTurnOff && !(toScarlett && needsRenewal);
+        internal static bool NothingToDo(bool force, bool toScarlett, bool scarlettControls, bool ownerIsTarget, bool othersToTurnOff, bool needsRenewal, bool targetOff = false) =>
+            !force && toScarlett == scarlettControls && (toScarlett || (ownerIsTarget && !targetOff)) && !othersToTurnOff && !(toScarlett && needsRenewal);
     }
 }

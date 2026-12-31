@@ -57,7 +57,7 @@ namespace Scarlett.Tests
         }
 
         /// <summary>Languages every English text is in. One somebody has started can join when it is complete.</summary>
-        private static readonly string[] Complete = { "ar", "es-ES", "id-ID", "it-IT", "pt-BR", "zh-CN" };
+        private static readonly string[] Complete = { "ar", "es-ES", "id-ID", "it-IT", "pt-BR", "ru-RU", "zh-CN" };
 
         /// <summary>A text missing in a language shows in English there, in the middle of a translated page, and nothing else says so.</summary>
         [Fact]
