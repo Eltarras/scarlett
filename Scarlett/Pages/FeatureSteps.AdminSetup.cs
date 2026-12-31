@@ -58,7 +58,8 @@ namespace Scarlett.Pages
         {
             get
             {
-                bool sleep = SleepCanRun(_host.LivingRoom) && (_setup ? WantsSleepAnimation : _enhancedSleep);
+                // A dev preview's power button is never Scarlett's, which would leave the update screen without the page.
+                bool sleep = (SleepCanRun(_host.LivingRoom) || (DevPreview.AdminSetup != null && PreviewHasSleep)) && (_setup ? WantsSleepAnimation : _enhancedSleep);
                 bool download = PanelOffSetupRules.UsesDownloadMode(SettingsStore.Data.DownloadMode);
                 if (_setup) return new(_host.ControlChosen, sleep, AdminChanges.AccessHasPowerButton, download);
                 bool takenBack = SettingsStore.Data.AccessTakenBack;
@@ -215,7 +216,7 @@ namespace Scarlett.Pages
             _host.SetHint(again.Count > 0 ? L10n.Format("AdminPlanLater0", SettingsPlaces.Path(L10n.Get("Settings"))) : "");
 
             var card = AdminCard();
-            card.Child = AdminSetupSettingsRows.PlanCard(again.Count > 0 ? again[0] : outcomes.Keys.Min());
+            card.Child = again.Count > 0 ? AdminSetupSettingsRows.PlanCard(again[0]) : AdminSetupSettingsRows.Card(outcomes.Keys.Min(), AdminItemState.SetUp);
             return OnboardingPage.Split(page, card);
         }
 

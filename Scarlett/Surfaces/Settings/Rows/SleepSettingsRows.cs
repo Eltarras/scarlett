@@ -256,7 +256,11 @@ namespace Scarlett.Surfaces
                     // The guide walks the player through what is left, over Settings; Settings closed meanwhile, the
                     // setup still starts, with its toasts.
                     if (Settings.Active != null && EnhancedSleepGuide.Opens(state, daemon)) SetUpEnhancedSleep();
-                    else if (state == PowerButtonAccessState.NeedsSetup) RunEnhancedSleepSetup();
+                    else if (state == PowerButtonAccessState.NeedsSetup)
+                    {
+                        _sleepItems = null; // nothing was listed now: only the access
+                        RunEnhancedSleepSetup();
+                    }
                 }
                 catch (Exception ex) { DebugLogger.Log("[Sleep] after switching Enhanced sleep: " + ex.Message); }
             });

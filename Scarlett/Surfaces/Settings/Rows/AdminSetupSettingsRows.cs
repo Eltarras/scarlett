@@ -174,7 +174,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The card beside the rows: what this changed (or would), and what removing it does.</summary>
-        private static UIElement Card(AdminItem item, AdminItemState state)
+        internal static UIElement Card(AdminItem item, AdminItemState state)
         {
             bool there = AdminItems.Removable(state);
             return there ? Parts((L10n.Get("AdminSetupWhatChanged"), Changes(item)), (L10n.Get("AdminSetupIfRemoved"), Removal(item)))
