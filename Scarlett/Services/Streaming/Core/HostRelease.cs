@@ -11,8 +11,10 @@ namespace Scarlett.Services.Streaming
     /// </summary>
     public sealed record HostRelease(string Version, HostFile X64, HostFile Arm64)
     {
-        /// <summary>Null until Scarlett Host has a public release: nothing offers a download then. A new release is entered here.</summary>
-        public static readonly HostRelease? Released = null;
+        /// <summary>A new release is entered here. With null, nothing offers a download.</summary>
+        public static readonly HostRelease? Released = new("0.1.2",
+            new HostFile("https://github.com/Eltarras/scarlett-host/releases/download/v0.1.2/ScarlettHost-x64.exe", "6a550acb621daacbf7082e19b1ad8d67bdd42f8f8d52e33649538a2899d90200", 50_777_736),
+            new HostFile("https://github.com/Eltarras/scarlett-host/releases/download/v0.1.2/ScarlettHost-arm64.exe", "bb8b5c3dde8438b20de9948eaf8bf3d1b83d8d8b31c59385940829be42dc4a3e", 49_922_432));
 
         /// <summary>What <see cref="Released"/> says, unless a Debug build was given a stand-in to try the download with.</summary>
         public static HostRelease? Known { get; internal set; } = Released;
