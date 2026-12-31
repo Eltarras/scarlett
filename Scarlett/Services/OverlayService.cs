@@ -258,6 +258,7 @@ namespace Scarlett.Services
                             if (asked) DebugLogger.Log("[Power] the screen's state changed without a notice");
                             DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}{(Sleep.PanelOff.IgnoringDisplayNotices ? " (during a display switch)" : "")}");
                             QuickResume.OnDisplay(setting.Data == 1);
+                            if (setting.Data == 1) Sleep.UntilScreenOn.ScreenOn();
                             Sleep.SleepCoordinator.OnDisplay(setting.Data == 1);
                             Sleep.IdleSleep.OnDisplay(setting.Data == 1);
                             ExternalControllerSwitch.OnDisplay(setting.Data == 1);

@@ -56,6 +56,8 @@ namespace Scarlett.Services.Devices
                     // Nor does another app having them, for a controller Scarlett itself switched off.
                     bool heldOff = pending ? ControlsPower.RecoveryBlocked
                         : ControlsPower.IsOff || ControllerPowerHold.Active || PowerService.ThirdPartyHasButtons;
+                    // Nothing is switched with the screen off: Windows may be about to hibernate the device (ScreenOnWait).
+                    if (!heldOff && (leftOff || pending)) heldOff = UntilScreenOn.Hold("bringing the controller back", Notice);
                     lock (Gate) step = AllyControllerReturnRules.Decide(State, TimeSpan.FromMilliseconds(Environment.TickCount64), gamepad, leftOff, heldOff);
                     if (gamepad && pending && !heldOff) ControlsPower.Recover(); // back by itself: only its mapping is owed
                     if (step.Why.Length > 0 && step.Why != _lastSaid) DebugLogger.Log($"[Ally] controller: {step.Why}");
