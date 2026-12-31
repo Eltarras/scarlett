@@ -20,8 +20,9 @@ namespace Scarlett.Services
     /// alone, the launchers games go through are started one at a time without their windows, so the first game doesn't wait
     /// for them. Off until turned on; then every installed one, less those the player takes out. Once each time Scarlett
     /// runs: a launcher the player closes stays closed, and none is ever closed from here. On the charger only for now.
-    /// Nothing in a launcher is clicked, typed or changed: one that shows a window goes behind Scarlett, and waits to be
-    /// opened by hand before it is started ahead again. What may start when is <see cref="PreloadRules"/>'. UI thread.
+    /// Nothing in a launcher is clicked, typed or changed: one that shows a window goes behind Scarlett each time it comes
+    /// to the front by itself (<see cref="AheadFront"/>), and waits to be opened by hand before it is started ahead again.
+    /// What may start when is <see cref="PreloadRules"/>'. UI thread.
     /// </summary>
     internal static class PreloadLaunchers
     {
@@ -66,7 +67,13 @@ namespace Scarlett.Services
         private static Launcher? _started;
         private static PreloadWatch? _watch;
         private static long _startedAt;
-        private static bool _wasInFront;
+
+        // Every launcher started ahead and not the player's yet: it doesn't keep the front over Home (AheadFront).
+        private static readonly List<(Launcher Launcher, AheadFront Front)> Ahead = new();
+        private static readonly long Epoch = Stopwatch.GetTimestamp();
+        private static DispatcherQueueTimer? _frontTimer;
+        private static long _tookFrom, _tookTo;
+        private static TimeSpan? _input, _opened;
 
         /// <param name="launching">A game is on its way.</param>
         /// <param name="leftAlone">Scarlett is in front and nobody pressed anything for <see cref="PreloadRules.Quiet"/>.</param>
@@ -191,7 +198,7 @@ namespace Scarlett.Services
             }
 
             Done.Add(launcher.Id);
-            _wasInFront = GameSession.IsForeground(App.MainHwnd);
+            bool home = GameSession.IsForeground(App.MainHwnd);
             string arguments = await Task.Run(() => StartUpArguments(exe)) ?? launcher.Quiet;
             DebugLogger.Log($"[Preload] starting {launcher.Name}{(arguments.Length > 0 ? $" with {arguments}" : ", which has no quiet start that is known")}");
             try
@@ -210,6 +217,7 @@ namespace Scarlett.Services
             _started = launcher;
             _watch = new PreloadWatch();
             _startedAt = Environment.TickCount64;
+            KeepBehind(launcher, home);
         }
 
         /// <summary>The launcher just started: a window goes behind Scarlett, and one that stays means it wants the player.</summary>
@@ -224,7 +232,8 @@ namespace Scarlett.Services
             {
                 case PreloadLook.PutBehind:
                     DebugLogger.Log($"[Preload] {launcher.Name} opened a window after {at.TotalSeconds:0} s: put behind Scarlett");
-                    PutBehind(window, launcher.Processes);
+                    SetWindowPos(window, Bottom, 0, 0, 0, 0, OrderOnly);
+                    LookAtFront();
                     break;
                 case PreloadLook.NeedsYou:
                     DebugLogger.Log($"[Preload] {launcher.Name} {(permission ? "had Windows ask for permission" : "keeps its window open")}: not started ahead again until it was opened by hand");
@@ -247,6 +256,88 @@ namespace Scarlett.Services
             _started = null;
             _watch = null;
             _nextAt = Environment.TickCount64 + (long)PreloadRules.Apart.TotalMilliseconds;
+        }
+
+        // ── The front ───────────────────────────────────────────────────
+
+        /// <summary>
+        /// Scarlett opens something outside itself for the player (a store's page, a launcher, an uninstaller): a launcher that
+        /// comes to the front after it was asked for.
+        /// </summary>
+        internal static void PlayerOpens() => _opened = Stopwatch.GetElapsedTime(Epoch);
+
+        /// <summary>This launcher was just started ahead: from now on it doesn't stay in front of Home by itself.</summary>
+        private static void KeepBehind(Launcher launcher, bool home)
+        {
+            if (Ahead.Count == 0) ForegroundMonitor.Changed += LookAtFront;
+            Ahead.Add((launcher, new AheadFront(home)));
+            LookAtFront();
+        }
+
+        /// <summary>The window in front changed, or a launcher started ahead is still there.</summary>
+        private static void LookAtFront()
+        {
+            try
+            {
+                if (Ahead.Count == 0) return;
+                if (ForegroundMonitor.Holding) { ForegroundMonitor.AskAgain(); return; }
+                // The sleep screens are over everything, and in desktop mode Scarlett's window is hidden on purpose.
+                if (SleepCoordinator.Active || DesktopMode.Active) return;
+                UserActivity.LookNow();
+                long last = UserActivity.LastInputTimestamp;
+                // Taking the front taps Alt, which Windows counts as the player's.
+                if (last != 0 && (last < _tookFrom || last > _tookTo)) _input = Stopwatch.GetElapsedTime(Epoch, last);
+                var window = LaunchMonitor.Foreground;
+                string described = ForegroundMonitor.Describe();
+                bool there = false;
+                foreach (var (launcher, front) in Ahead.ToArray())
+                {
+                    var whose = Whose(described, launcher.Processes);
+                    var at = Stopwatch.GetElapsedTime(Epoch);
+                    var act = front.Look(at, whose, _input, _opened, _launching() || PowerService.Playing);
+                    if (front.Theirs)
+                    {
+                        DebugLogger.Log($"[Preload] {launcher.Name} is the player's now: left in front ({described})");
+                        Ahead.Remove((launcher, front));
+                        continue;
+                    }
+                    there |= whose == AheadWindow.Launcher;
+                    if (act == AheadAct.None) continue;
+                    if (act == AheadAct.Behind) SetWindowPos(window, Bottom, 0, 0, 0, 0, OrderOnly);
+                    else ShowWindowAsync(window, 7 /* SW_SHOWMINNOACTIVE */);
+                    _tookFrom = Stopwatch.GetTimestamp() - Stopwatch.Frequency / 20; // Windows' input times are that coarse
+                    bool came = App.TakeForeground(App.MainHwnd, App.KeepOnTop);
+                    _tookTo = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 20;
+                    DebugLogger.Log($"[Preload] {launcher.Name} came in front of Scarlett by itself ({described}): {(act == AheadAct.Behind ? "put behind" : "minimised")}; Scarlett in front: {came}");
+                }
+                if (Ahead.Count == 0) ForegroundMonitor.Changed -= LookAtFront;
+                WatchFront(there);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Preload] looking after the front: {ex.Message}"); }
+        }
+
+        /// <summary>Once a second while one of them is in front (Windows says nothing while it stays there), else never.</summary>
+        private static void WatchFront(bool there)
+        {
+            if (!there) { _frontTimer?.Stop(); return; }
+            if (_frontTimer == null)
+            {
+                if (_ui is not { } ui) return;
+                _frontTimer = ui.CreateTimer();
+                _frontTimer.Interval = AheadFront.Again;
+                _frontTimer.Tick += (_, _) => LookAtFront();
+            }
+            if (!_frontTimer.IsRunning) _frontTimer.Start();
+        }
+
+        /// <param name="described"><see cref="ForegroundMonitor.Describe"/>'s "program [class]".</param>
+        private static AheadWindow Whose(string described, string[] processes)
+        {
+            if (described is "nothing" or "explorer [GamingFallbackWindow]") return AheadWindow.Nothing;
+            int end = described.LastIndexOf(" [", StringComparison.Ordinal);
+            string program = end < 0 ? described : described[..end];
+            return program == "Scarlett" ? AheadWindow.Scarlett
+                : processes.Contains(program, StringComparer.OrdinalIgnoreCase) ? AheadWindow.Launcher : AheadWindow.Other;
         }
 
         private static bool Busy() => _launching() || PowerService.Playing || SleepCoordinator.Active || DownloadManager.ActiveJobs.Any();
@@ -336,14 +427,8 @@ namespace Scarlett.Services
             return found;
         }
 
-        /// <summary>Below everything, and Scarlett in front again if it was when the launcher started and the launcher took that.</summary>
-        private static void PutBehind(IntPtr window, string[] processes)
-        {
-            var front = LaunchMonitor.Foreground;
-            GetWindowThreadProcessId(front, out uint pid);
-            SetWindowPos(window, new IntPtr(1) /* HWND_BOTTOM */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* no size, no move, no activate */);
-            if (_wasInFront && ProcessIds(processes).Contains(pid)) App.ForceForeground();
-        }
+        private static readonly IntPtr Bottom = new(1); // HWND_BOTTOM
+        private const uint OrderOnly = 0x0001 | 0x0002 | 0x0010; // no size, no move, no activate
 
         /// <summary>Memory not in use (bytes); as good as none when Windows doesn't say.</summary>
         private static long FreeMemory()
@@ -368,6 +453,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr hwnd, int show);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
         [DllImport("kernel32.dll")] private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX m);
