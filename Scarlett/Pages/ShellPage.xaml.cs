@@ -410,6 +410,7 @@ namespace Scarlett.Pages
             if (first)
             {
                 _ = _libraryFeed.LoadOwnedAsync();
+                Services.Streaming.XboxConsoleShelf.LoadSoon();
                 // Pictures of this device for Controller settings, downloaded once in the background.
                 DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
                 CommandCenterBridge.Start(DispatcherQueue);

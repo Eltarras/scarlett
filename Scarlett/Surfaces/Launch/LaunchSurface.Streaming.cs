@@ -15,9 +15,10 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Streaming a title from the game page (Experimental): the same loading screen as a game's, over a way of its own. There
-    /// is no launcher to watch and no library game: a console is made ready and Xbox's web player is opened (XboxPlayerWindow),
-    /// or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
+    /// Streaming a title from the game page, or remote play without one from the Library (Experimental): the same loading screen as a
+    /// game's, over a way of its own. There is no launcher to watch and no library game: a console is made ready and Xbox's web player
+    /// is opened (XboxPlayerWindow), or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), and the screen is
+    /// handed over once its window is up. B stops all of it, and nothing opens afterwards.
     /// </summary>
     internal sealed partial class LaunchSurface
     {
@@ -32,7 +33,8 @@ namespace Scarlett.Surfaces
         public async void Stream(StreamRoute route, StreamTitle title)
         {
             if (_launching || !_gamePage.IsOpen || !StreamRoutes.On || ThemePreview.Holds(PreviewGate.Launch)) return;
-            string name = L10n.Format("Game0On1", title.Name, StreamRoutes.Describe(route));
+            // Remote play without a game, on Xbox's own page, is named by its title alone: it is the route's name too.
+            string name = title.Name == route.TargetName ? title.Name : L10n.Format("Game0On1", title.Name, StreamRoutes.Describe(route));
             var game = StreamSession.GameFor(route, title, name);
             if (StreamSession.ReturnTo(game)) { _gamePage.Close(); return; }
             // Said before a console is woken for nothing.
