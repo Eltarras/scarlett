@@ -536,6 +536,17 @@ namespace Scarlett.Pages
             Focus(FocusState.Programmatic);
         }
 
+        /// <summary>
+        /// Gives the page the keyboard when nothing at all in the window has it, and says whether that was so. The controller
+        /// doesn't need it (its presses come from ControllerInput); keys do.
+        /// </summary>
+        internal bool GiveMissingKeyboardFocus()
+        {
+            if (!_shellActive || !IsLoaded || XamlRoot is not { } root || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) != null) return false;
+            Focus(FocusState.Programmatic);
+            return true;
+        }
+
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
         public void Activate()
         {

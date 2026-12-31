@@ -11,8 +11,8 @@ This experimental build has new features and changes to try before the next stab
 channel offers it. **Nothing new in it has been confirmed on a real device yet.** It has only run on a Windows test PC, so some
 things can be broken.
 
-Nobody has tried these at all, so please tell us on Discord how they go: the controller after a sleep or hibernation, on any
-handheld; everything for the ROG Allys, including the X20's back buttons; turning Legion Space back on, on a real Legion Go;
+Nobody has tried these at all, so please tell us on Discord how they go: the controller right after Windows starts, and
+after a sleep or hibernation, on any handheld; everything for the ROG Allys, including the X20's back buttons; turning Legion Space back on, on a real Legion Go;
 older Xbox games, Steam demos and Steam Family games with a real account; the controller in the real RecompLauncher; a real
 Windows update and the restart after it; real Epic and Xbox games, cloud saves and Steam questions on the new loading screen;
 Windows' administrator prompt on a handheld; and the real Lossless Scaling.
@@ -62,6 +62,10 @@ Windows' administrator prompt on a handheld; and the real Lossless Scaling.
 
 **Handhelds**
 
+- **The controller should work right after Windows starts, without a tap on the screen first.** For the first minute after
+  its start, Scarlett comes to the front when nothing, one of Windows' own screens or a launcher that opened by itself is in
+  the way. It never does so over a game, an administrator prompt, the lock screen or a program you opened. If it still
+  happens, a problem report now shows why. Not tried on a handheld yet. Reported by Vincent K. Badguy on Discord.
 - **The controller after a sleep.** With Windows' lock screen on, Scarlett now waits until you have unlocked before it
   reconnects the controller for the resumed game. Games that ignore a controller that comes back still need a restart.
 - **Original ROG Ally: the built-in controller after hibernation.** Scarlett can now see when it is missing there, and
