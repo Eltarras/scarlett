@@ -1,5 +1,6 @@
 using Scarlett.Services.Power;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -147,6 +148,83 @@ namespace Scarlett.Tests
             Assert.Equal(new BoostLimits(13, 45, 55), PowerBoost.For(13, Table("RC73X", Battery), own));
             var crossed = new BoostLimits?[] { new(13, 25, 9), null, null }; // a damaged file
             Assert.Equal(BoostLimits.Level(13), PowerBoost.For(13, Table("RC73X", Battery), crossed));
+        }
+
+        // ── What the log says ───────────────────────────────────────────
+
+        [Fact]
+        public void TheLogSaysWhichBoostALimitHas() =>
+            Assert.Equal(", boosting (13/19/23 W)", PowerBoost.Said(new BoostLimits(13, 19, 23), makersMode: false, stopBoosting: false, chosen: false, known: true));
+
+        [Theory]
+        [InlineData(false, true, false, true, ", no boost (Stop boosting is on)")]
+        [InlineData(false, false, true, true, ", no boost")]                                              // Dynamic, Battery life…
+        [InlineData(false, false, false, false, ", no boost (the maker's limits aren't known here)")]     // a ROG Xbox Ally
+        [InlineData(false, false, false, true, ", no boost (the maker has none at this limit)")]          // an Ally X's Silent
+        [InlineData(true, false, false, false, ", in the maker's own mode with its own boost")]           // a plugged-in Legion Go's level
+        public void TheLogSaysWhyALimitHasNone(bool makersMode, bool stopBoosting, bool chosen, bool known, string said) =>
+            Assert.Equal(said, PowerBoost.Said(BoostLimits.Level(13), makersMode, stopBoosting, chosen, known));
+
+        [Fact]
+        public void NoLimitSaysNothingAboutBoosting() =>
+            Assert.Equal("", PowerBoost.Said(BoostLimits.Level(0), makersMode: false, stopBoosting: true, chosen: false, known: true));
+
+        // ── Where Stop boosting is offered ──────────────────────────────
+
+        [Theory]
+        [InlineData("Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "rows.Add(StopBoostingRow());")]
+        [InlineData("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "MenuToggleStopBoosting()")]
+        [InlineData("ScarlettWidget/MainPage.xaml.cs", "MoreSetting(list, \"Stop boosting\"")]
+        // Where it can't be used it is greyed out with the reason, in the same words everywhere.
+        [InlineData("Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "Blocked = PowerService.StopBoostingBlocked,")]
+        [InlineData("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "if (PowerService.StopBoostingBlocked() is { } why)")]
+        [InlineData("Scarlett/Surfaces/GameOptions/GameOptionsPanels.Preset.cs", "case PresetRow.StopBoosting when PowerService.StopBoostingBlocked() != null:")]
+        [InlineData("ScarlettWidget/MainPage.xaml.cs", "MoreUnavailable(list, \"Stop boosting\", why)")]
+        // Settings changes the normal setting, never the running game's preset.
+        [InlineData("Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "[\"t\"] = \"stopBoosting\", [\"on\"] = !GamePresets.NormalStopBoosting, [\"scope\"] = \"default\"")]
+        // No dead tile on Command Center.
+        [InlineData("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "StopBoosting = PowerService.CanBoost,")]
+        public void EveryPlaceWithCpuBoostHasStopBoostingToo(string file, string offered)
+        {
+            // The widget had CPU boost alone: a player looking for Stop boosting there took it for that (J 0 X on Discord).
+            string source = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), file.Replace('/', Path.DirectorySeparatorChar)));
+            Assert.Contains(offered, source);
+        }
+
+        [Fact]
+        public void TheWidgetUsesTheNamesScarlettSendsAndTakes()
+        {
+            string root = LayoutCatalogTests.RepoRoot();
+            string bridge = File.ReadAllText(Path.Combine(root, "Scarlett", "Services", "CommandCenterBridge.cs"));
+            string widget = File.ReadAllText(Path.Combine(root, "ScarlettWidget", "MainPage.xaml.cs"));
+            Assert.Contains("[\"stopBoosting\"] = PowerService.Supported && PowerService.CanBoost", bridge);
+            Assert.Contains("case \"stopBoosting\":", bridge);
+            Assert.Contains("[\"stopBoostingWhy\"] = PowerService.StopBoostingBlocked()", bridge);
+            Assert.Contains("Str(\"stopBoostingWhy\")", widget);
+            // Usable only where Scarlett says the limits boost.
+            Assert.Contains("sys?.Bool(\"stopBoosting\") != null", widget);
+            Assert.Contains("Bridge.Cmd(\"stopBoosting\").With(\"on\", on)", widget);
+        }
+
+        // ── Why it can't be used ────────────────────────────────────────
+
+        [Theory]
+        // An Ally or a Legion Go under Scarlett's control.
+        [InlineData(true, true, true, false, "None", null)]
+        // A Legion Go's helper that is behind for something else still boosts.
+        [InlineData(true, true, true, true, "None", null)]
+        [InlineData(true, true, false, true, "HelperOutdated", "LegionHelperNeeded")]
+        // Armoury Crate has an Ally whose limits could boost; Legion Space a Legion Go, whose helper doesn't answer then.
+        [InlineData(true, false, true, false, "OtherAppInControl", "StopBoostingOtherApp0")]
+        [InlineData(true, false, false, false, "OtherAppInControl", "StopBoostingOtherApp0")]
+        // A ROG Xbox Ally: that is the reason whoever is in control.
+        [InlineData(false, true, false, false, "NeverBoosts", "StopBoostingNotHere")]
+        [InlineData(false, false, false, false, "NeverBoosts", "StopBoostingNotHere")]
+        public void StopBoostingSaysWhyItCantBeUsed(bool mayBoost, bool scarlettControls, bool canBoost, bool helperOutdated, string block, string? key)
+        {
+            var why = StopBoostingAvailability.Why(mayBoost, scarlettControls, canBoost, helperOutdated);
+            Assert.Equal(block, why.ToString());
+            Assert.Equal(key, StopBoostingAvailability.ReasonKey(why));
         }
 
         // ── What an Ally writes ─────────────────────────────────────────

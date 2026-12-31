@@ -48,6 +48,12 @@ namespace Scarlett.Services.Sleep
         public static bool Active => Current != State.Idle;
 
         /// <summary>
+        /// The controller is a sleep's: the flow runs, or a game frozen for it still waits for input with the controller
+        /// off. Both end by switching it on. Any thread.
+        /// </summary>
+        internal static bool HasController => Active || _pendingControllerOff;
+
+        /// <summary>
         /// The download screen is up and says "B Cancel": the shell reads the controller, also with a game in front, where
         /// only the controller's raw reports reach Scarlett (ShellPage.RefreshPresentation). Not once it is dark.
         /// </summary>
@@ -310,14 +316,15 @@ namespace Scarlett.Services.Sleep
 
         internal static bool DownloadsWorking() => SleepModeDecision.IsDownloadMode(DownloadManager.WorkStates.Select(state => state.ToString()));
 
-        private static async void Begin(string why)
+        /// <param name="hibernate">The Hibernate tile: hibernate this once, and never download mode.</param>
+        private static async void Begin(string why, bool hibernate = false)
         {
             if (Current != State.Idle) return;
             // Download mode as the setting has it at this press (Only on charger: plugged in now). Without it, working
             // downloads are paused for the sleep as when download mode is skipped with a second press, and resumed on wake.
             var jobStates = DownloadManager.WorkStates.Select(state => state.ToString()).ToList();
             // Only with Scarlett's power button: a press of it is the way out of the dark screen.
-            bool download = PowerButtonService.CanOwnButton
+            bool download = !hibernate && PowerButtonService.CanOwnButton
                 && SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
             bool pauseDownloads = !download && SleepModeDecision.IsDownloadMode(jobStates);
             // The in-game menu closes first, as for its own Sleep: it holds the game frozen itself, which would keep it so
@@ -343,7 +350,9 @@ namespace Scarlett.Services.Sleep
             string? resumeKey = null;
             // The Hibernate setting plans this sleep now, while the animation runs: the battery as it is, the timeout
             // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
-            var hibernate = download ? null : Hibernation.PrepareAsync();
+            // The tile's hibernate goes the same way with a plan of its own, except where Windows is asked for it directly.
+            bool atOnce = hibernate && HibernateWayHere == HibernateWay.AtOnce;
+            var planned = download ? null : Hibernation.PrepareAsync(once: hibernate && !atOnce);
             QuickLaunch.End("the device is going to sleep"); // before anything is frozen
             Current = download ? State.DownloadIntro : State.SleepAnimating;
             // The sleep screens belong to the power button and B: a tap on the controller's touchpad is a click that takes
@@ -405,10 +414,10 @@ namespace Scarlett.Services.Sleep
                     // freeze (TurnOffForFreeze, at most once per sleep).
                     if (resumeKey != null && Handheld.Current.ControllerPower is { IsOff: false } controller) await Task.Run(() => Safely("turning the controls off", () => { if (controller.Present) controller.TurnOff(); }));
                     Current = State.Asleep;
-                    await HibernatePlannedAsync(hibernate ?? Hibernation.PrepareAsync());
+                    await HibernatePlannedAsync(planned ?? Hibernation.PrepareAsync());
                     sleepUtc = DateTime.UtcNow;
                     HostApi.HostEvents.DeviceSleep();
-                    sleptAt = await SleepUntilWakeAsync();
+                    sleptAt = await SleepUntilWakeAsync(atOnce);
                     HostApi.HostEvents.DeviceWake(slept: sleptAt != 0);
                 }
                 catch (OperationCanceledException) { DebugLogger.Log("[Sleep] download mode cancelled"); }
@@ -764,9 +773,9 @@ namespace Scarlett.Services.Sleep
         /// <summary>
         /// Ask Windows to sleep, the way this PC sleeps (<see cref="PowerActions.Way"/>), and wait for the screen to come back
         /// on; on an S3 PC, until it runs again. Returns when the device went to sleep (Stopwatch timestamp), or 0 when it
-        /// never did and Scarlett gave up.
+        /// never did and Scarlett gave up. <paramref name="hibernate"/>: ask Windows to hibernate instead.
         /// </summary>
-        private static async Task<long> SleepUntilWakeAsync()
+        private static async Task<long> SleepUntilWakeAsync(bool hibernate = false)
         {
             _sawScreenOff = false;
             var off = _screenOff = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -774,11 +783,14 @@ namespace Scarlett.Services.Sleep
             long asked = Stopwatch.GetTimestamp();
 
             // S3 standby: the screen off alone would leave the PC awake with its games frozen.
-            if (PowerActions.Way == SleepWay.Suspend)
+            if (hibernate || PowerActions.Way == SleepWay.Suspend)
             {
-                if (!await PowerActions.SuspendAsync())
+                if (hibernate) Hibernation.DirectBegins();
+                bool slept = hibernate ? await PowerActions.HibernateAsync() : await PowerActions.SuspendAsync();
+                if (hibernate) Hibernation.DirectOver(slept);
+                if (!slept)
                 {
-                    DebugLogger.Log("[Sleep] Windows didn't suspend; giving up");
+                    DebugLogger.Log($"[Sleep] Windows didn't {(hibernate ? "hibernate" : "suspend")}; giving up");
                     return 0;
                 }
                 _wokeTicks = Stopwatch.GetTimestamp();

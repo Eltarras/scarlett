@@ -39,7 +39,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void OpenFanCurvePage(IFanCurve curve)
         {
-            var panel = new PadPanel(PanelSide.Full, L10n.Get("Performance"), L10n.Get("FanCurve"), settingsRows: true);
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("PerformanceSection"), L10n.Get("FanCurve"), settingsRows: true);
             var graph = new FanCurveGraph(curve, () => Handheld.Current.Sensors?.CpuTemperature) { Touched = panel.RequestFocus };
 
             var status = new TextBlock { FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.WrapWholeWords };

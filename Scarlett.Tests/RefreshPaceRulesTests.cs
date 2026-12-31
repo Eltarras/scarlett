@@ -45,7 +45,7 @@ namespace Scarlett.Tests
 
         [Fact]
         public void WaitsWhileTheGamesPresetIsInForce() =>
-            // A Scarlett page opened from the sidebar over a running game: still the game's 30 Hz.
+            // Home over a running game: one reset once its preset ends, not one at every visit.
             Assert.False(Now(inForce: true));
 
         [Fact]

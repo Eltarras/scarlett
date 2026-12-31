@@ -7,10 +7,15 @@ photos), without any maker's logo or lettering. It becomes one transparent PNG w
 art shows through, plus an entry in CartridgeTemplates.cs that says where the hole is and how to draw the
 focus ring around the outline.
 
-Usage:  python3 scripts/cartridges.py            writes Scarlett/Assets/Cartridges and CartridgeTemplates.cs
+The systems' tiles in Library → Emulated are made from the same drawings: a cartridge or case with a plain
+coloured label, the systems that share a drawing told apart by the label's colour. No lettering there either.
+
+Usage:  python3 scripts/cartridges.py            writes Scarlett/Assets/Cartridges, CartridgeTemplates.cs and Scarlett/Assets/Systems
+        python3 scripts/cartridges.py --systems   only Scarlett/Assets/Systems, from the PNGs already in Assets/Cartridges
         python3 scripts/cartridges.py --svg DIR   also keeps the intermediate SVG files in DIR
 Needs rsvg-convert (librsvg).
 """
+import base64
 import math
 import os
 import subprocess
@@ -19,6 +24,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_PNG = os.path.join(ROOT, "Scarlett", "Assets", "Cartridges")
+OUT_SYSTEMS = os.path.join(ROOT, "Scarlett", "Assets", "Systems")
 OUT_CS = os.path.join(ROOT, "Scarlett", "Services", "Library", "Emulation", "CartridgeTemplates.cs")
 
 PAD = 32          # empty space around the outline, for the shadow and the focus ring
@@ -684,7 +690,67 @@ def table(templates):
             + "\n".join(rows) + "\n        };\n    }\n}\n")
 
 
+# ── The systems' tiles (Library → Emulated) ─────────────────────────────
+
+SYSTEM_W, SYSTEM_H = 400, 250   # the shape of a tile's picture (LibrarySurface: 8 to 5), at about twice its size on screen
+
+# A system's drawing and its label's colour. The IDs are EmuPlatforms'; a test checks that every one of them has a picture.
+SYSTEMS = {
+    "nes": ("nes", "#b0483f"), "snes": ("snes", "#6a5a9c"), "n64": ("n64", "#3d8a66"),
+    "gb": ("gb", "#6f8a3a"), "gbc": ("gbc", "#b05a92"), "gba": ("gba", "#3f6fa8"),
+    "nds": ("ds", "#4f8fa8"), "n3ds": ("3ds", "#a8553f"),
+    "gc": ("case-black", "#6b4fa0"), "wii": ("case-white", "#4aa3b8"), "wiiu": ("case-blue", "#2f6f8f"), "switch": ("switch", "#b8473f"),
+    "psx": ("jewel", "#5b6b7d"), "ps2": ("case-black", "#3b5fb0"), "ps3": ("case-clear", "#4a4f5a"), "psp": ("umd", "#5a6fa0"),
+    "genesis": ("genesis", "#a0463e"), "mastersystem": ("sms", "#b85a4a"), "gamegear": ("mini", "#3f8f8a"), "sega32x": ("genesis", "#b8862f"),
+    "segacd": ("jewel", "#3f6f9a"), "saturn": ("jewel", "#8b5a3c"), "dreamcast": ("jewel-white", "#c9772f"),
+    "xbox": ("case-darkgreen", "#3f7a48"), "xbox360": ("case-green", "#6fa03a"),
+    "arcade": ("arcade", "#b8812f"), "neogeo": ("arcade", "#3f7fa8"),
+    "pcengine": ("hucard", "#c06a3a"), "pcenginecd": ("jewel", "#b0603f"),
+    "atari2600": ("atari", "#8a5a2a"), "atari7800": ("atari", "#5f6f8a"), "atarilynx": ("mini-grey", "#b8902f"),
+    "ngp": ("mini", "#4a6fb0"), "wonderswan": ("mini-grey", "#5a8fb0"), "virtualboy": ("mini-grey", "#a83a3a"),
+    "3do": ("jewel", "#6f5a9a"),
+    "other": ("cart", "#4b4f57"),
+}
+
+
+def labelled(template, colour, cx, cy, width, height):
+    """A drawing around (cx, cy), as large as fits in width by height, with a plain label where the art would be."""
+    ox, oy, ow, oh = bounds(template.outline)
+    ax, ay, aw, ah = bounds(template.window)
+    scale = min(width / ow, height / oh)
+    ax, ay, aw, ah = ax - 1, ay - 1, aw + 2, ah + 2   # under the hole's edge
+    radius = min(template.art_radius + 1, aw / 2, ah / 2) if template.art_radius else 0
+    with open(os.path.join(OUT_PNG, template.id + ".png"), "rb") as fh:
+        png = base64.b64encode(fh.read()).decode()
+    clip = "%s-%s" % (template.id, colour.lstrip("#"))
+    return ('<g transform="translate(%s,%s) scale(%.5f)"><clipPath id="%s"><rect x="%s" y="%s" width="%s" height="%s" rx="%s"/></clipPath>'
+            '<g clip-path="url(#%s)"><rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>'
+            '<path d="M%s,%s L%s,%s L%s,%s Z" fill="%s"/></g>'
+            '<image width="%d" height="%d" href="data:image/png;base64,%s"/></g>'
+            % (f(cx - (ox + ow / 2) * scale), f(cy - (oy + oh / 2) * scale), scale, clip, f(ax), f(ay), f(aw), f(ah), f(radius),
+               clip, f(ax), f(ay), f(aw), f(ah), colour,
+               f(ax), f(ay + ah), f(ax + aw), f(ay), f(ax + aw), f(ay + ah), darken(colour, 0.2),
+               template.w, template.h, png))
+
+
+def systems(templates):
+    """Writes a picture for every system, and one for all of them together ("all")."""
+    by_id = {t.id: t for t in templates}
+    cx, cy = SYSTEM_W / 2, SYSTEM_H / 2 + 4
+    pictures = {id: labelled(by_id[drawing], colour, cx, cy, SYSTEM_W * 0.72, SYSTEM_H * 0.82) for id, (drawing, colour) in SYSTEMS.items()}
+    pictures["all"] = (labelled(by_id["case-blue"], "#2c5f8a", cx - 98, cy - 8, 140, 178) + labelled(by_id["jewel"], "#7a4a6a", cx + 92, cy - 4, 170, 160)
+                       + labelled(by_id["snes"], "#6a5a9c", cx, cy + 26, 212, 160))
+    os.makedirs(OUT_SYSTEMS, exist_ok=True)
+    for id, drawn in pictures.items():
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d">%s</svg>' % (SYSTEM_W, SYSTEM_H, drawn)
+        subprocess.run(["rsvg-convert", "--unlimited", "-o", os.path.join(OUT_SYSTEMS, id + ".png")], input=svg.encode(), check=True)
+    print(len(pictures), "systems")
+
+
 def main():
+    if "--systems" in sys.argv:
+        systems([make() for make in TEMPLATES])
+        return
     svg_dir = sys.argv[sys.argv.index("--svg") + 1] if "--svg" in sys.argv else None
     if svg_dir:
         os.makedirs(svg_dir, exist_ok=True)
@@ -698,6 +764,7 @@ def main():
     with open(OUT_CS, "w") as fh:
         fh.write(table(templates))
     print(len(templates), "templates")
+    systems(templates)
 
 
 if __name__ == "__main__":

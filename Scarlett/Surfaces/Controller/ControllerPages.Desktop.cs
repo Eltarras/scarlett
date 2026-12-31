@@ -74,9 +74,9 @@ namespace Scarlett.Surfaces
                 panel.Back?.Invoke();
             }
 
-            PadRow Choice(string label, bool ticked, Action pick) => new()
+            PadRow Choice(string label, bool ticked, Action pick, string? detail = null) => new()
             {
-                Label = label,
+                Label = label, Detail = detail,
                 Value = () => ticked ? "✓" : "",
                 Preview = preview,
                 Invoke = pick,
@@ -104,8 +104,16 @@ namespace Scarlett.Surfaces
                 });
             rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
             foreach (var mouse in ControllerMap.DesktopMouseFunctions)
-                rows.Add(Choice(DesktopMapNames.Mouse(mouse), Is(DesktopFunctionKind.Mouse) && current.Mouse == mouse,
-                    () => Pick(DesktopMap.Mouse(mouse))));
+            {
+                bool ticked = Is(DesktopFunctionKind.Mouse) && current.Mouse == mouse;
+                // The page opens on the ticked row: choosing a click on a spot again keeps the spot it has.
+                rows.Add(Choice(DesktopMapNames.Mouse(mouse), ticked,
+                    () => { if (ticked && ClickSpot.Is(mouse)) panel.Back?.Invoke(); else Pick(DesktopMap.Mouse(mouse)); }, ClickSpot.Is(mouse) ? L10n.Get("MouseSpotDetail") : null));
+                // Right under the ticked row, where the page opens: the button is the layout's again.
+                if (ticked && ClickSpot.Is(mouse))
+                    rows.Add(Choice(L10n.Get("MouseSpotRemove"), false, () => Pick(null),
+                        L10n.Format("MouseSpotRemoveDetail0", DesktopMapNames.Function(ControllerMap.DesktopDefault(id)))));
+            }
             rows.Add(PadRow.Section(L10n.Get("DesktopKeyboard")));
             rows.Add(new PadRow
             {
@@ -297,6 +305,22 @@ namespace Scarlett.Surfaces
             // Games with Mouse controls have a choice of their own, in their options: the way to it from here.
             if (onGames.Count > 0 && mouseControls) rows.Add(PadRow.Section(L10n.Get("MouseControlsGames")));
             foreach (var key in onGames) rows.Add(GameRow(key));
+
+            // Not desktop controls, but the other way the controller can act as a keyboard in an app (AppKeys).
+            const string recomp = RecompLauncherInstalls.Program;
+            if (ExperimentalFeatures.IsOn(ExperimentalFeature.ControllerAsAppKeys) && (Desktop().KeysIn?.Contains(recomp) == true || GameSources.HasRecompLauncher))
+            {
+                rows.Add(PadRow.Section(RecompLauncherInstalls.Name));
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("ControllerPressesItsKeys"),
+                    Detail = L10n.Format("ControllerPressesItsKeys0Detail", RecompLauncherInstalls.Name),
+                    IsOn = () => Desktop().KeysIn?.Contains(recomp) == true,
+                    Adjust = _ => ControllerMap.ChangeDesktop(s => AppKeys.With(s, recomp, on: s.KeysIn?.Contains(recomp) != true)),
+                    // Armoury Crate's hold doesn't end it, another app's does.
+                    Note = () => GyroAimService.ChosenGameHolder is { } holder ? L10n.Format("GyroOffWhile0HasController", holder) : null,
+                });
+            }
 
             rows.Add(PadRow.Section(L10n.Get("Reset")));
             rows.Add(ClearDesktopMapRow());

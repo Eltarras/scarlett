@@ -110,11 +110,13 @@ namespace Scarlett.Surfaces
                 // The version the player always wants. Without one Steam asks, in a window of its own that nothing covers here.
                 var versions = SteamVersionChoice.Question(g);
                 var windowsBefore = LaunchMonitor.WindowsNow();
+                var steamLog = LaunchMonitor.SteamLogNow(g);
+                var cloudLog = SteamCloudSaves.Starting(g); // followed on after the game closes, for an upload that fails
                 int? started = await LibraryService.LaunchAsync(g, step => { if (!_stopped) _window.Progress(step); }, reason => Volatile.Write(ref refusedAs, (int)reason),
                     SteamVersionChoice.Always(g, versions));
-                var monitor = new LaunchMonitor(g, started, at) { AsksForVersion = versions.SteamAsks, WindowsBefore = windowsBefore };
+                var monitor = new LaunchMonitor(g, started, at) { SteamLog = steamLog, CloudLog = cloudLog, WindowsBefore = windowsBefore };
                 var limit = TimeSpan.FromMinutes(g.IsApp ? 0.5 : 10);
-                while (!_stopped && since.Elapsed < limit)
+                while (!_stopped && monitor.Elapsed < limit) // without updates, questions and sleep
                 {
                     await Task.Delay(500);
                     var stage = await Task.Run(monitor.Poll);
@@ -132,6 +134,10 @@ namespace Scarlett.Surfaces
                     if (!_stopped) _window.Progress(stage.Text);
                 }
                 if (!up && !_stopped && failure == null && refusedAs < 0 && !g.IsApp) failure = L10n.Format("Message0DidnOpenWindowCheckApp", g.Name);
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == ProgramStart.Cancelled)
+            {
+                failure = L10n.Format("0NotStartedNoPermission", g.Name);
             }
             catch (SteamSignInNeededException ex)
             {
@@ -155,7 +161,7 @@ namespace Scarlett.Surfaces
         {
             if (why != LegendaryRefusal.OutOfDate)
             {
-                _window.Say(L10n.Format(why == LegendaryRefusal.SignIn ? "EpicSignInKept0FromStarting" : "EpicCouldntStart0", g.Name), NoticeKind.Error);
+                _window.Say(L10n.Format(why is LegendaryRefusal.SignIn or LegendaryRefusal.SignedOut ? "EpicSignInKept0FromStarting" : "EpicCouldntStart0", g.Name), NoticeKind.Error);
                 return;
             }
             var item = new StoreItem { Id = g.SourceId, Title = g.Name, Source = g.Source, CoverUrl = g.LocalCover, HeroUrl = g.LocalHero };

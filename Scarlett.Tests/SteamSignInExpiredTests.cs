@@ -48,6 +48,26 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void FamilyGamesAreKeptApartAndGoWhenTheFamilyIsLeft()
+        {
+            (string AppId, string Name)[] shared = [("620", "Portal 2")];
+            SteamLastLibrary.Settle(_folder, Account, Owned, Day1);
+            SteamLastLibrary.SettleFamily(_folder, Account, shared, Day1);
+            Assert.Equal(Owned, SteamLastLibrary.Settle(_folder, Account, null, Day2).Games);
+            Assert.Equal(shared, SteamLastLibrary.SettleFamily(_folder, Account, null, Day2).Games); // no answer: kept
+            Assert.Empty(SteamLastLibrary.SettleFamily(_folder, Account, [], Day2).Games);           // in no family now
+            Assert.Empty(SteamLastLibrary.SettleFamily(_folder, Account, null, Day2).Games);
+        }
+
+        [Fact]
+        public void AGameSteamHasNoNameForIsKeptInTheList()
+        {
+            (string AppId, string Name)[] owned = [("5", ""), ("620", "Portal 2")];
+            SteamLastLibrary.Settle(_folder, Account, owned, Day1);
+            Assert.Equal(owned, SteamLastLibrary.Settle(_folder, Account, null, Day2).Games);
+        }
+
+        [Fact]
         public void SigningInAgainReplacesTheList()
         {
             SteamLastLibrary.Settle(_folder, Account, Owned, Day1);

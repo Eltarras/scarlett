@@ -35,6 +35,22 @@ namespace Scarlett.Models
     }
 
     /// <summary>
+    /// Whose motion gyro as mouse follows on a device with detachable controllers that have a gyroscope of their own (the
+    /// Legion Go and Go 2). Elsewhere only the device's own gyroscope exists and this counts for nothing.
+    /// </summary>
+    public enum GyroSource
+    {
+        /// <summary>The tablet while the right controller is on it, the right controller once it is off (GyroSourcePicker).</summary>
+        Automatic,
+        LeftController,
+        RightController,
+        Tablet,
+    }
+
+    /// <summary>Which controller's gyroscope moves the right stick, where the controller does it itself.</summary>
+    public enum GyroStickController { Right, Left }
+
+    /// <summary>
     /// Gyro aiming for a map (saved in <see cref="ScarlettSettingsData.DefaultGyro"/> and, for a game with its own,
     /// <see cref="ScarlettSettingsData.GameGyro"/>): while a game is in front, device motion turns into mouse movement
     /// (Services/GyroAim.cs has the rules and the motion maths). Off until the user turns it on.
@@ -61,6 +77,11 @@ namespace Scarlett.Models
         /// With right stick, only When, Sensitivity and Invert left and right apply: the controller does the rest.
         /// </summary>
         public GyroTarget Target { get; set; } = GyroTarget.RightStick;
+
+        /// <summary>With mouse: whose motion counts. Automatic also for settings saved before this existed.</summary>
+        public GyroSource Source { get; set; } = GyroSource.Automatic;
+        /// <summary>With right stick: the controller whose motion moves it. Right also for settings saved before this existed.</summary>
+        public GyroStickController StickController { get; set; } = GyroStickController.Right;
 
         public GyroSettings Copy() => (GyroSettings)MemberwiseClone();
     }

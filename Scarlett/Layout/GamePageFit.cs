@@ -48,14 +48,15 @@ namespace Scarlett.Layout
         /// The page at this height, with a Performance strip <paramref name="strip"/> tall (0: none) and either its buttons
         /// or a download. <paramref name="places"/> null (a theme's own arrangement): only the description and the media give.
         /// </summary>
-        internal static GamePageFit For(Places? places, double height, double strip, bool downloading)
+        /// <param name="note">The line under the buttons with its space (0: none).</param>
+        internal static GamePageFit For(Places? places, double height, double strip, bool downloading, double note = 0)
         {
             bool tight = strip > 0 && height < ShortPage;
             if (places == null) return new(0, 0, 0, Logo, tight ? ShortDescription : Description, tight ? ShortMedia : 1, true);
 
             double controls = downloading ? places.Download : places.Buttons;
             double above = strip > 0 ? strip + places.Spacing : 0;
-            double room = height - places.Bottom - controls - (downloading ? DownloadHeight : ButtonsHeight) - Gap;
+            double room = height - places.Bottom - controls - (downloading ? DownloadHeight : ButtonsHeight + note) - Gap;
             tight |= above + Details(Description, 1) > room;
             double shortBy = tight ? Math.Max(0, above + Details(ShortDescription, ShortMedia) - room) : 0;
 
@@ -73,7 +74,7 @@ namespace Scarlett.Layout
             // What the description or the media take under their label, the taller of the two.
             double details = Details(ShortDescription, ShortMedia) - Label;
             if (strip > 0 && shortBy > details - LeastDetails + Gap - LeastGap)
-                return For(places, height, 0, downloading) with { StripFits = false };
+                return For(places, height, 0, downloading, note) with { StripFits = false };
             details = Math.Max(LeastDetails, details - shortBy);
             return new(places.Title - fromTop, places.Buttons - up, places.Download - up, Logo - fromLogo,
                 tight ? Math.Min(ShortDescription, details) : Description,

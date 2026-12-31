@@ -17,9 +17,10 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// What the page's main button does for the copy picked (its label follows). Stream only when there is no copy for this
-    /// device at all and a streaming route is detected: anything for this device keeps the main button.
+    /// device at all and a streaming route is detected: anything for this device keeps the main button. OpenEpic while Epic's
+    /// launcher installs the copy: it shows how far that is.
     /// </summary>
-    internal enum GamePageButton { NotAvailable, Play, Open, Resume, Update, ContinueUpdate, Install, InstallWithGamePass, Buy, GetForFree, Stream }
+    internal enum GamePageButton { NotAvailable, Play, Open, Resume, Update, ContinueUpdate, Install, InstallWithGamePass, Buy, GetForFree, Stream, OpenEpic }
 
     /// <summary>
     /// How an installed copy's update shows: not at all, as a button of its own (the game starts without it, or is open), as
@@ -99,6 +100,7 @@ namespace Scarlett.Surfaces
         private readonly Func<StoreItem, bool> _downloading;
         private readonly Func<bool> _launching;
         private readonly Func<Game, GamePageUpdate> _updates;
+        private readonly Func<StoreItem, bool> _epicInstalls;
         private readonly Action _primary;
         private readonly Func<GamePageState, IReadOnlyList<(string Id, Action Press)>> _buttons;
         /// <summary>The page's rows as its layout names them, and the moves between them.</summary>
@@ -129,10 +131,12 @@ namespace Scarlett.Surfaces
         /// it has tiles.
         /// </param>
         /// <param name="updates">How the installed game's update shows; none for any when null.</param>
+        /// <param name="epicInstalls">Epic's launcher is installing the store copy; none when null.</param>
         public GamePageViewModel(Func<IEnumerable<LibraryEntry>> entries, Func<Game, bool> suspended, Func<StoreItem, bool> downloading,
             Func<bool> launching, Action primary, Func<GamePageState, IReadOnlyList<(string Id, Action Press)>> buttons, LayoutPlan layout,
-            Func<Game, GamePageUpdate>? updates = null)
+            Func<Game, GamePageUpdate>? updates = null, Func<StoreItem, bool>? epicInstalls = null)
         {
+            _epicInstalls = epicInstalls ?? (_ => false);
             _updates = updates ?? (_ => GamePageUpdate.None);
             _entries = entries;
             _suspended = suspended;
@@ -226,6 +230,7 @@ namespace Scarlett.Surfaces
                 GamePageUpdate.CutOff => GamePageButton.ContinueUpdate,
                 _ => g.IsApp ? GamePageButton.Open : GamePageButton.Play,
             },
+            { State: CopyState.Owned, Item: StoreItem item } when _epicInstalls(item) => GamePageButton.OpenEpic,
             { State: CopyState.Owned } => GamePageButton.Install,
             { State: CopyState.GamePass } => GamePageButton.InstallWithGamePass,
             { State: CopyState.NotOwned } c => c.Offer?.Price == 0 ? GamePageButton.GetForFree : GamePageButton.Buy,
@@ -315,7 +320,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The ways you can have this game, again. If you own it anywhere, only owned copies are offered (play / install from
-        /// each store). If you don't, every store that sells it, cheapest first, plus Game Pass. The copy picked stays:
+        /// each store). If you don't, every store that sells it, cheapest first, plus Game Pass. A copy your Steam Family
+        /// shares comes first, but isn't yours: the game can still be bought, on Steam too. The copy picked stays:
         /// <paramref name="preferred"/>, else the game Play would start, else the same store and state.
         /// </summary>
         public void Rebuild(Game? preferred)
@@ -350,10 +356,10 @@ namespace Scarlett.Surfaces
             }
             if (product != null)
             {
-                bool ownsAny = copies.Count > 0;
+                bool ownsAny = copies.Any(c => c.Item?.FamilyShared != true);
                 foreach (var o in product.Offers)
                 {
-                    if (copies.Any(c => c.Source == o.Source)) continue;
+                    if (copies.Any(c => c.Source == o.Source && c.Item?.FamilyShared != true)) continue;
                     if (o.GamePass && o.Item != null)
                     {
                         if (!ownsAny || copies.All(c => c.State != CopyState.Installed)) copies.Add(new GameCopy(o.Source, CopyState.GamePass, null, o.Item, o));

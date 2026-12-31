@@ -6,13 +6,13 @@ namespace Scarlett.Services
     /// <summary>
     /// The mouse's and trackpad's own movement, for PointerHider. Raw Input reports what the finger did, also where the
     /// pointer can't follow: parked in a corner of the screen, it can't go right or down. It
-    /// reports nothing for a place Scarlett puts the pointer in (SetCursorPos: parking it, and Quicker trackpad next to a
-    /// suspended game with anti-cheat, which says so itself) or for a window appearing under the pointer. Movement a
+    /// reports nothing for a place Scarlett puts the pointer in (SetCursorPos: parking it, and Enhanced trackpad where it
+    /// places the pointer, which says so itself) or for a window appearing under the pointer. Movement a
     /// program sends (SendInput: gyro aiming) does arrive and can't be told apart here; PointerRules' quiet time after gyro
     /// deals with that.
     /// Registered without RIDEV_INPUTSINK, so it arrives only while one of Scarlett's windows is in front and never runs
     /// next to a game, and only while <see cref="Listen"/> is on. Raw Input hands a device class to one window per process,
-    /// so if something else in Scarlett's process has the mouse already it is left alone. The one that shares it is Quicker
+    /// so if something else in Scarlett's process has the mouse already it is left alone. The one that shares it is Enhanced
     /// trackpad (TrackpadStartInput): while that has the mouse (<see cref="Lent"/>), it passes on what it hears over
     /// Scarlett (<see cref="Heard"/>). UI thread: its message loop also serves this message-only window.
     /// </summary>
@@ -34,6 +34,9 @@ namespace Scarlett.Services
 
         /// <summary>Movement in the device's own steps (right and down positive). UI thread.</summary>
         internal static Action<int, int>? Moved;
+
+        /// <summary>The same movement, by the device it came from (zero: a program sent it). Not while Quicker trackpad has the mouse. UI thread.</summary>
+        internal static Action<IntPtr>? MovedBy;
 
         /// <summary>Movement arrives here while Scarlett is in front.</summary>
         internal static bool Listening { get; private set; }
@@ -67,7 +70,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Quicker trackpad takes the mouse, or has given it back: listening goes on either way. Lend before it registers;
+        /// Enhanced trackpad takes the mouse, or has given it back: listening goes on either way. Lend before it registers;
         /// say it is back once it no longer is registered. UI thread.
         /// </summary>
         internal static void Lent(bool lent)
@@ -79,7 +82,7 @@ namespace Scarlett.Services
             Listen(true);
         }
 
-        /// <summary>What Quicker trackpad heard over Scarlett since it last said: steps, or that it was a place. UI thread.</summary>
+        /// <summary>What Enhanced trackpad heard over Scarlett since it last said: steps, or that it was a place. UI thread.</summary>
         internal static void Heard(int dx, int dy, bool place)
         {
             if (!_lent || !Listening) return;
@@ -146,6 +149,7 @@ namespace Scarlett.Services
             if (input.Mouse.lLastX == 0 && input.Mouse.lLastY == 0) return; // a button or the wheel
             Absolute = false;
             Moved?.Invoke(input.Mouse.lLastX, input.Mouse.lLastY);
+            MovedBy?.Invoke(input.Header.hDevice);
         }
 
         private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);

@@ -47,6 +47,28 @@ namespace Scarlett.Tests
             Assert.Equal(HomeRetake.Stop, HomeHoldRules.NextRetake(HomeFront.Game, 0, HomeHoldRules.MaxRetakes, gameTakesScreen: false));
         }
 
+        // ── Whose window is in front ─────────────────────────────────────
+
+        [Theory]
+        [InlineData("ShellHost", "ShellUXFrameWindowClass", (int)HomeFront.Other)] // Task View, or another of Xbox mode's screens
+        [InlineData("ShellHost", "ControlCenterWindow", (int)HomeFront.Passing)]   // Quick settings on the desktop
+        [InlineData("TextInputHost", "", (int)HomeFront.Passing)]
+        [InlineData("explorer", "Shell_TrayWnd", (int)HomeFront.Passing)]
+        [InlineData("GameBar", "ApplicationFrameWindow", (int)HomeFront.GameBar)]
+        [InlineData("chrome", "Chrome_WidgetWin_1", (int)HomeFront.Other)]
+        [InlineData(null, null, (int)HomeFront.Other)]
+        public void AProgramsWindowIsToldApart(string? process, string? windowClass, int front) =>
+            Assert.Equal((HomeFront)front, HomeHoldRules.FrontOf(process, windowClass));
+
+        [Fact]
+        public void AHeldGameGoesOnInXboxModesTaskViewSoItCanBeChosenThere()
+        {
+            var front = HomeHoldRules.FrontOf("ShellHost", "ShellUXFrameWindowClass");
+            Assert.False(HomeHoldRules.StaysHeld(pauseOn: true, front, retaking: false));
+            // Opened just after going Home: Scarlett doesn't take the focus back from the game chosen in it.
+            Assert.Equal(HomeRetake.Stop, HomeHoldRules.NextRetake(front, 600, 0, gameTakesScreen: false));
+        }
+
         // ── Holding the game ─────────────────────────────────────────────
 
         private static bool MayHold(bool pauseOn = true, HomeFront front = HomeFront.Scarlett, bool menuOverGame = false,

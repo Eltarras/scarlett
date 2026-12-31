@@ -76,6 +76,24 @@ namespace Scarlett.Services.Power
             return Between(watts, points).Fitted(watts, table.Highest);
         }
 
+        /// <summary>
+        /// What the log says about boosting after a limit: which boost, or why there is none. A report from a player whose
+        /// limit "isn't held" has to tell these apart. Empty where no limit is set.
+        /// </summary>
+        /// <param name="limits">The three limits as they were handed over.</param>
+        /// <param name="makersMode">The limit runs in the maker's own mode, whose boost isn't known here (a plugged-in Legion Go).</param>
+        /// <param name="stopBoosting">The player's Stop boosting is on.</param>
+        /// <param name="chosen">Something that never boosts chose the limit: Dynamic, Battery life, a suspended game's idle limit, download mode.</param>
+        /// <param name="known">The maker's limits are known on this power source.</param>
+        internal static string Said(BoostLimits limits, bool makersMode, bool stopBoosting, bool chosen, bool known) =>
+            limits.Steady <= 0 ? ""
+            : limits.Boosts ? $", boosting ({limits} W)"
+            : makersMode ? ", in the maker's own mode with its own boost"
+            : stopBoosting ? ", no boost (Stop boosting is on)"
+            : chosen ? ", no boost"
+            : !known ? ", no boost (the maker's limits aren't known here)"
+            : ", no boost (the maker has none at this limit)";
+
         /// <summary>Every set of limits known here, by its steady watts: the modes', the most and the least, and the player's own in place of a mode's.</summary>
         private static SortedList<int, BoostLimits> Points(BoostTable table, IReadOnlyList<BoostLimits?>? own)
         {

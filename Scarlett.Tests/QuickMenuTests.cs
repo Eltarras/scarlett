@@ -11,7 +11,7 @@ namespace Scarlett.Tests
         public void ItHasEveryTabAndOpensOnTheGameTab()
         {
             var tabs = GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext);
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Achievements, MenuTab.Controller, MenuTab.System }, tabs);
             Assert.Equal(MenuTab.Game, QuickMenu.Opening);
             Assert.Contains(QuickMenu.Opening, tabs);
             // Not over a library game: no achievements to show, but the Game tab still has Resume, Home and the games to switch to.

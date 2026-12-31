@@ -23,6 +23,36 @@ namespace Scarlett.Services
         private const int MaxAncestors = 6;
         private static string? _lastLog;
 
+        /// <summary>
+        /// One of them is built into this PC: the original ROG Ally's own gamepad (<see cref="AllyOwnGamepad"/>). Null
+        /// when the devices can't be read. Takes a few milliseconds.
+        /// </summary>
+        internal static bool? BuiltInPresent()
+        {
+            try
+            {
+                if (Ids() is not { } ids) return null;
+                foreach (var id in ids)
+                    if (CM_Locate_DevNode(out uint node, id, 0) == CrSuccess
+                        && ExternalControllerRules.IsBuiltInXbox360(InLocalMachine(node), Parents(node))) return true;
+                return false;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Ally] couldn't list the USB devices: {ex.Message}"); return null; }
+        }
+
+        /// <summary>The 045E:028E devices Windows has now, or null when it doesn't say.</summary>
+        private static List<string>? Ids()
+        {
+            const uint flags = FilterEnumerator | FilterPresent;
+            if (CM_Get_Device_ID_List_Size(out uint size, "USB", flags) != CrSuccess || size == 0) return null;
+            var buffer = new char[size];
+            if (CM_Get_Device_ID_List("USB", buffer, size, flags) != CrSuccess) return null;
+            var found = new List<string>();
+            foreach (var id in new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries))
+                if (id.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) found.Add(id);
+            return found;
+        }
+
         /// <summary>The 045E:028E devices plugged in from outside (not virtual, not a handheld's own).</summary>
         internal static int ExternalCount()
         {
@@ -30,13 +60,9 @@ namespace Scarlett.Services
             var log = new System.Text.StringBuilder();
             try
             {
-                const uint flags = FilterEnumerator | FilterPresent;
-                if (CM_Get_Device_ID_List_Size(out uint size, "USB", flags) != CrSuccess || size == 0) return 0;
-                var buffer = new char[size];
-                if (CM_Get_Device_ID_List("USB", buffer, size, flags) != CrSuccess) return 0;
-                foreach (var id in new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries))
+                if (Ids() is not { } ids) return 0;
+                foreach (var id in ids)
                 {
-                    if (!id.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) continue;
                     string verdict = Judge(id);
                     if (verdict == ExternalControllerRules.External) count++;
                     log.Append($" {id} -> {verdict};");

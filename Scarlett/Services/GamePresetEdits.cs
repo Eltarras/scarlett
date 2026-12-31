@@ -39,7 +39,9 @@ namespace Scarlett.Services
     /// <summary>
     /// What this device can be set to now, for the values a preset holds: the display modes it lists (width, height,
     /// refresh rate; null when they couldn't be read, and then the display values are kept as they are), whether the
-    /// graphics driver has RSR, FSR 4 and AFMF, whether CPU boost can be set, the fan mode ids it has (null: none), and whether its power limits can boost, so that it can be stopped.
+    /// graphics driver has RSR, FSR 4 and AFMF, whether CPU boost can be set, the fan mode ids it has (null: none),
+    /// whether its power limits can boost, so that it can be stopped, and whether the screen has VRR that Scarlett can turn
+    /// on and off.
     /// </summary>
     internal sealed record PresetChoices(
         IReadOnlyList<(int W, int H, int Hz)>? Modes,
@@ -48,7 +50,8 @@ namespace Scarlett.Services
         bool FrameGen,
         bool CpuBoost,
         IReadOnlyList<string>? FanModes,
-        bool StopBoosting = false);
+        bool StopBoosting = false,
+        bool Vrr = false);
 
     /// <summary>
     /// A preset's power on one power source as it applies: the way, the limit (W) for Manual, Dynamic's saved target (0:
@@ -61,7 +64,7 @@ namespace Scarlett.Services
 
     /// <summary>
     /// One part of a preset's summary line: the power on a source (<see cref="Power"/>, <see cref="Plugged"/>), a frame
-    /// rate limit or refresh rate (<see cref="Number"/>), a resolution (<see cref="Number"/> × <see cref="Second"/>), a
+    /// rate limit or refresh rate (<see cref="Number"/>; VRR: <see cref="On"/>), a resolution (<see cref="Number"/> × <see cref="Second"/>), a
     /// switch (<see cref="On"/>) or a fan mode id (<see cref="Id"/>).
     /// </summary>
     internal readonly record struct SummaryPart(SummaryKind Kind, bool Plugged = false, PowerView Power = default,
@@ -133,7 +136,7 @@ namespace Scarlett.Services
                 case PresetRow.Plugged: p.NormalPowerPlugged = true; p.WattsPlugged = -1; break;
                 case PresetRow.FrameLimit: p.FrameLimit = null; break;
                 case PresetRow.Resolution: v.Width = null; v.Height = null; break;
-                case PresetRow.RefreshRate: v.RefreshRate = null; break;
+                case PresetRow.RefreshRate: v.RefreshRate = null; v.Vrr = null; break;
                 case PresetRow.Rsr: v.Rsr = null; break;
                 case PresetRow.RsrSharpness: v.RsrSharpness = null; break;
                 case PresetRow.Fsr4: v.Fsr4 = null; break;
@@ -269,7 +272,7 @@ namespace Scarlett.Services
         /// <summary>
         /// A preset's values with what the device can't be set to now dropped (null: the normal value applies, and the
         /// editor shows the normal one): a resolution the display doesn't list, a refresh rate it doesn't list at the
-        /// resolution that will be used (the preset's, else <paramref name="normal"/>'s), RSR / FSR 4 / AFMF the driver
+        /// resolution that will be used (the preset's, else <paramref name="normal"/>'s; VRR is the highest one there), RSR / FSR 4 / AFMF the driver
         /// doesn't have, CPU boost that can't be set, a fan mode id the device doesn't have. Never throws; a copy.
         /// </summary>
         public static PresetValues Usable(PresetValues values, PresetChoices choices, PresetValues? normal = null)
@@ -282,13 +285,16 @@ namespace Scarlett.Services
                     v.Width = null;
                     v.Height = null;
                 }
+                int rw = v.Width ?? normal?.Width ?? 0, rh = v.Height ?? normal?.Height ?? 0;
+                // The screen is another one now, or the resolution: VRR goes with the highest rate it has.
+                if (v.Vrr == Vrr.On && Rates(modes, rw, rh) is { Count: > 0 } rates) v.RefreshRate = rates[^1];
                 if (v.RefreshRate is int hz)
                 {
-                    int rw = v.Width ?? normal?.Width ?? 0, rh = v.Height ?? normal?.Height ?? 0;
                     bool listed = rw > 0 && rh > 0 ? modes.Any(m => m.W == rw && m.H == rh && m.Hz == hz) : modes.Any(m => m.Hz == hz);
                     if (!listed) v.RefreshRate = null;
                 }
             }
+            if (!choices.Vrr || v.RefreshRate == null) v.Vrr = null;
             if (!choices.Rsr) { v.Rsr = null; v.RsrSharpness = null; }
             if (!choices.Fsr4) v.Fsr4 = null;
             if (!choices.FrameGen) v.FrameGen = null;
@@ -358,7 +364,8 @@ namespace Scarlett.Services
             if (p.FrameLimit is int limit && limit != (normalLimit ?? 0)) parts.Add(new SummaryPart(SummaryKind.FrameLimit, Number: limit));
             if (usable.Width is int w && usable.Height is int h && (w != normal.Width || h != normal.Height))
                 parts.Add(new SummaryPart(SummaryKind.Resolution, Number: w, Second: h));
-            if (usable.RefreshRate is int hz && hz != normal.RefreshRate) parts.Add(new SummaryPart(SummaryKind.RefreshRate, Number: hz));
+            if (usable.RefreshRate is int hz && (hz != normal.RefreshRate || (usable.Vrr is Vrr vrr && vrr == Vrr.On != (normal.Vrr == Vrr.On))))
+                parts.Add(new SummaryPart(SummaryKind.RefreshRate, Number: hz, On: usable.Vrr == Vrr.On));
             if (usable.Rsr is bool rsr && rsr != normal.Rsr) parts.Add(new SummaryPart(SummaryKind.Rsr, On: rsr));
             if (usable.Fsr4 is bool fsr4 && fsr4 != normal.Fsr4) parts.Add(new SummaryPart(SummaryKind.Fsr4, On: fsr4));
             if (usable.FrameGen is bool frameGen && frameGen != normal.FrameGen) parts.Add(new SummaryPart(SummaryKind.FrameGen, On: frameGen));

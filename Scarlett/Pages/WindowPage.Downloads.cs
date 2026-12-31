@@ -268,7 +268,7 @@ namespace Scarlett.Pages
         {
             if (Held()) return;
             if (job.NeedsSteamSignIn) _openThere(shell => ((IShellHost)shell).OpenSteamAccount());
-            else if (!DownloadManager.Press(job)) SayCantPause();
+            else if (!DownloadManager.Press(job)) Say(job.CantPauseText, NoticeKind.Info);
         }
 
         private void CancelOrRemove(DownloadJob job)
@@ -285,7 +285,7 @@ namespace Scarlett.Pages
         {
             if (Held()) return;
             if (DownloadManager.ResumesAll) DownloadManager.ResumeAll();
-            else if (!DownloadManager.PauseAll()) SayCantPause();
+            else if (DownloadManager.PauseAll() is { } cantPause) Say(cantPause, NoticeKind.Info);
         }
 
         private void CancelAll()
@@ -296,7 +296,5 @@ namespace Scarlett.Pages
                 foreach (var job in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(job);
             });
         }
-
-        private void SayCantPause() => Say(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"), NoticeKind.Info);
     }
 }
