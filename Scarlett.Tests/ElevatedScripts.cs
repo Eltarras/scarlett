@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Services.AdminSetup;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Drivers;
 using Scarlett.Services.Power;
@@ -67,7 +68,10 @@ namespace Scarlett.Tests
             }
             yield return new("PowerButtonAccess.cs", "the permission", PowerButtonAccess.GrantScript());
             yield return new("PowerButtonAccess.cs", "the permission taken back", PowerButtonAccess.RevokeScript());
+            yield return new("PowerButtonAccess.cs", "the access taken back", PowerButtonAccess.RemoveScript(Sid));
             yield return new("FpsSetup.cs", "the frame counter's access", FpsSetup.MemberFragment(Sid) + "\n" + FpsSetup.TraceFragment(Sid));
+            yield return new("FpsSetup.cs", "the frame counter's access taken back", FpsSetup.UntraceFragment(Sid) + "\n" + FpsSetup.UnmemberFragment(Sid));
+            yield return new("ElevatedBatch.cs", "several changes behind one prompt", ElevatedBatch.Script("a1b2c3d4", new[] { ("access", "-NoProfile -Command exit 0"), ("screenoff", "-NoProfile -Command 'it''s'") }));
             yield return new("GamepadRestartScript.cs", "the Ally's gamepad tasks", GamepadRestartScript.Setup(User, GamepadInterfaceIds.Ally, "A", "B", "C"));
             yield return new("GamepadRestartScript.cs", "a gamepad behind xusb22", GamepadRestartScript.Setup(User, GamepadInterfaceIds.Ally with { ThroughXusb = true, KeepInterfaces = new[] { 2 } }, "A", "B", "C"));
 

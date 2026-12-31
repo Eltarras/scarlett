@@ -292,7 +292,7 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>The display name of a control app, from what was detected; its usual name when it wasn't.</summary>
-        private static string ControlAppName(string id)
+        internal static string ControlAppName(string id)
         {
             foreach (var app in PowerService.ControlChoices)
                 if (app.Id == id) return app.Name;
@@ -317,7 +317,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Rows in Settings follow power control (power defaults, hold shortcuts, the living-room row): build them again.</summary>
-        private void RefreshPowerViews()
+        internal void RefreshPowerViews()
         {
             if (_settings.Active is { } settings) settings.Rebuild();
             else if (_host.TopPanel is PadPanel top) top.List.RefreshValues();
@@ -435,7 +435,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new PadRow { Label = PowerService.Oem(L10n.Get("AnotherAppTurnedArmouryCrateBackOn")), Enabled = false,
                     Detail = PowerService.Oem(L10n.Get("AnotherAppTurnedArmouryCrateBackOnDescription")) });
                 rows.Add(new PadRow { Label = PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgain")), Glyph = "",
-                    Detail = PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgainDescription")),
+                    Detail = ApprovalTexts.WithControl(PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgainDescription"))),
                     Invoke = () => { _host.ClosePanel(); RetakeArmouryCrate(); } });
                 rows.Add(new PadRow { Label = PowerService.Oem(L10n.Get("LetArmouryCrateControlPerformance")), Glyph = "",
                     Detail = PowerService.Oem(L10n.Get("LetArmouryCrateControlPerformanceDescription")),
@@ -451,7 +451,7 @@ namespace Scarlett.Surfaces
                 var scripted = running.Where(app => app.Scripted).ToList();
                 if (scripted.Count > 0)
                     rows.Add(new PadRow { Label = L10n.Format("TurnAppsOffAgain0", JoinNames(scripted.Select(app => app.Name))), Glyph = "",
-                        Detail = L10n.Get("TurnArmouryCrateOffAgainDescription"),
+                        Detail = ApprovalTexts.WithControl(L10n.Get("TurnArmouryCrateOffAgainDescription")),
                         Invoke = () => { _host.ClosePanel(); RetakeArmouryCrate(); } });
                 foreach (var app in running.Where(app => !app.Scripted))
                     rows.Add(new PadRow { Label = L10n.Format("CloseAppByHand0", app.Name), Enabled = false,
@@ -659,7 +659,7 @@ namespace Scarlett.Surfaces
             };
             if (PowerService.Supported)
                 rows.Add(new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
-                    Detail = L10n.Get("GHelperLetScarlettControlDescription"),
+                    Detail = ApprovalTexts.WithControl(L10n.Get("GHelperLetScarlettControlDescription")),
                     Invoke = () => { _host.ClosePanel(); SwitchControl(null); } });
             rows.Add(new PadRow { Label = L10n.Get("GHelperKeep"), Glyph = "\uE7E8", Detail = L10n.Get("GHelperKeepDescription"),
                 Invoke = () => { SettingsStore.Data.GHelperMouseModeNoticeDismissed = true; SettingsStore.Save(); _host.ClosePanel(); } });
@@ -727,7 +727,7 @@ namespace Scarlett.Surfaces
                 new PadRow { Label = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformance"), name), Enabled = false,
                     Detail = L10n.Get("TurnedBackOnWhenScarlettClosed") },
                 new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
-                    Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription"), name),
+                    Detail = ApprovalTexts.WithControl(PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription"), name)),
                     Invoke = () => { _host.ClosePanel(); SwitchControl(null); } },
                 new PadRow { Label = PowerService.Oem(L10n.Get("KeepArmouryCrate"), name), Glyph = "\uE7E8",
                     Detail = L10n.Get("ScarlettWontAskAgainAtStart"),

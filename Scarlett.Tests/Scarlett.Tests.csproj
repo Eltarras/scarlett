@@ -259,6 +259,8 @@
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />
     <Compile Include="../Scarlett/Services/Power/MakerReturnScripts.cs" Link="Power/MakerReturnScripts.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
+    <Compile Include="../Scarlett/Services/AdminSetup/AdminItems.cs" Link="AdminSetup/AdminItems.cs" />
+    <Compile Include="../Scarlett/Services/AdminSetup/ElevatedBatch.cs" Link="AdminSetup/ElevatedBatch.cs" />
     <Compile Include="../Scarlett/Services/FrameTimeGraph.cs" Link="Services/FrameTimeGraph.cs" />
     <Compile Include="../Scarlett/Services/OverlayGameRules.cs" Link="Services/OverlayGameRules.cs" />
     <Compile Include="../Scarlett/Services/OverlayItemRules.cs" Link="Services/OverlayItemRules.cs" />

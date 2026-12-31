@@ -13817,4 +13817,200 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>{0} ditutup untuk memberi ruang memori</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="AdminSetup" xml:space="preserve">
+    <value>Penyiapan administrator</value>
+    <comment>AdminSetupSettingsRows.cs — Settings → System: the row and its page</comment>
+  </data>
+  <data name="AdminSetupDescription" xml:space="preserve">
+    <value>Yang diubah Scarlett di Windows dengan persetujuan Anda. Setiap perubahan meminta izin Windows satu kali.</value>
+    <comment>AdminSetupSettingsRows.cs — under the page title</comment>
+  </data>
+  <data name="AdminSetupCount0" xml:space="preserve">
+    <value>{0} disiapkan</value>
+    <comment>AdminSetupSettingsRows.cs — the row's value: how many of the changes are there</comment>
+  </data>
+  <data name="AdminSetupWhatChanged" xml:space="preserve">
+    <value>Yang diubah</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a row</comment>
+  </data>
+  <data name="AdminSetupWhatItChanges" xml:space="preserve">
+    <value>Yang akan diubah</value>
+    <comment>AdminSetupSettingsRows.cs — the same heading where it isn't set up</comment>
+  </data>
+  <data name="AdminSetupIfRemoved" xml:space="preserve">
+    <value>Jika Anda menghapusnya</value>
+    <comment>AdminSetupSettingsRows.cs — second heading of the card</comment>
+  </data>
+  <data name="AdminSetupTurnOnUnder0" xml:space="preserve">
+    <value>Belum disiapkan. Aktifkan di {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — a change that isn't set up. {0} = a place in Settings, "Settings → Sleep"</comment>
+  </data>
+  <data name="AdminSetupRemoveAll" xml:space="preserve">
+    <value>Hapus semuanya</value>
+    <comment>AdminSetupSettingsRows.cs — the last row</comment>
+  </data>
+  <data name="AdminSetupRemoveAllSummary" xml:space="preserve">
+    <value>Mengembalikan Windows sebelum Anda mencopot Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllDescription" xml:space="preserve">
+    <value>Membatalkan semua perubahan di halaman ini. Windows meminta izin satu kali untuk semuanya. Jika satu gagal, yang lain tetap dihapus.</value>
+    <comment>AdminSetupSettingsRows.cs — beside Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllQuestion" xml:space="preserve">
+    <value>Hapus semua yang diubah Scarlett di Windows? Windows meminta izin satu kali.</value>
+    <comment>AdminSetupSettingsRows.cs — before Remove everything; the changes follow, a line each</comment>
+  </data>
+  <data name="AdminSetupRemoveQuestion0" xml:space="preserve">
+    <value>Hapus “{0}”?</value>
+    <comment>AdminSetupSettingsRows.cs — before removing one change. {0} = its name</comment>
+  </data>
+  <data name="AdminSetupRemoved0" xml:space="preserve">
+    <value>Dihapus: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — done. {0} = the change's name</comment>
+  </data>
+  <data name="AdminSetupAllRemoved" xml:space="preserve">
+    <value>Semuanya dihapus</value>
+    <comment>AdminSetupSettingsRows.cs — Remove everything is done</comment>
+  </data>
+  <data name="AdminSetupNotRemoved0" xml:space="preserve">
+    <value>Tidak dapat menghapus: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — some or all weren't removed. {0} = their names</comment>
+  </data>
+  <data name="AdminItemControl" xml:space="preserve">
+    <value>Kontrol Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change: Scarlett controls performance and the buttons</comment>
+  </data>
+  <data name="AdminItemControlSummary" xml:space="preserve">
+    <value>Armoury Crate dimatikan</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Scarlett control. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminItemAccess" xml:space="preserve">
+    <value>Tombol daya dan penghitung frame</value>
+    <comment>AdminSetupSettingsRows.cs — a change: this account may read what both need</comment>
+  </data>
+  <data name="AdminItemAccessSummary" xml:space="preserve">
+    <value>Mengizinkan akun Anda membaca peristiwa daya dan grafis Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemAccessCounterSummary" xml:space="preserve">
+    <value>Mengizinkan akun Anda membaca peristiwa grafis Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminItemScreenOff" xml:space="preserve">
+    <value>Layar mati di Mode Unduhan</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemScreenOffSummary" xml:space="preserve">
+    <value>Driver layar virtual</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemGamepadOnly" xml:space="preserve">
+    <value>Sambungkan ulang hanya gamepad setelah tidur</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemGamepadOnlySummary" xml:space="preserve">
+    <value>Tiga tugas Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemSystemButton0" xml:space="preserve">
+    <value>{0} untuk Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change. {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminItemSystemButtonSummary" xml:space="preserve">
+    <value>Driver HidHide</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminControlChangeOff" xml:space="preserve">
+    <value>Mematikan Armoury Crate dan layanan latar belakangnya.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlChangeHelper" xml:space="preserve">
+    <value>Menambahkan helper kecil yang mengatur batas daya dan kipas.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes on a Legion Go</comment>
+  </data>
+  <data name="AdminControlChangeReturn" xml:space="preserve">
+    <value>Menambahkan tugas Windows yang menyalakan kembali Armoury Crate setelah Scarlett dicopot.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlRemoval0" xml:space="preserve">
+    <value>{0} kembali mengontrol performa dan tombol.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = the app that gets the device back, "Armoury Crate"</comment>
+  </data>
+  <data name="AdminAccessChangeGroup" xml:space="preserve">
+    <value>Menambahkan akun Anda ke grup Windows “Performance Log Users”.</value>
+    <comment>AdminSetupSettingsRows.cs — "Performance Log Users" is Windows' own group name, not translated</comment>
+  </data>
+  <data name="AdminAccessChangeEvents" xml:space="preserve">
+    <value>Memberinya hak untuk membaca peristiwa grafis dan daya Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — what the access changes</comment>
+  </data>
+  <data name="AdminAccessChangeGraphicsEvents" xml:space="preserve">
+    <value>Memberinya hak untuk membaca peristiwa grafis Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminAccessRemovalCounter" xml:space="preserve">
+    <value>Penghitung frame berhenti.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalPowerButton" xml:space="preserve">
+    <value>Tombol daya menidurkan perangkat dengan cara biasa Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalSignIn" xml:space="preserve">
+    <value>Berlaku sepenuhnya mulai masuk Windows berikutnya.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalGroupStays" xml:space="preserve">
+    <value>Versi Scarlett yang lebih lama tidak mencatat bahwa akun Anda ditambahkan ke “Performance Log Users”, jadi akun tetap di sana. Penghitung frame mungkin tetap berfungsi.</value>
+    <comment>AdminSetupSettingsRows.cs — removing an access an older version gave, which didn't note that it added the account</comment>
+  </data>
+  <data name="AdminScreenOffChangeDriver" xml:space="preserve">
+    <value>Memasang driver layar virtual.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeSigner" xml:space="preserve">
+    <value>Membuat Windows memercayai penanda tangan driver tersebut.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeTasks" xml:space="preserve">
+    <value>Menambahkan dua tugas Windows yang menyalakan dan mematikannya.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffRemoval" xml:space="preserve">
+    <value>Mode Unduhan kembali ke layar hitam dengan kecerahan terendah.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyChange" xml:space="preserve">
+    <value>Menambahkan tiga tugas Windows yang mematikan dan menyalakan hanya gamepad.</value>
+    <comment>AdminSetupSettingsRows.cs — what Gamepad only changes</comment>
+  </data>
+  <data name="AdminGamepadOnlyRemoval" xml:space="preserve">
+    <value>Scarlett tidak lagi mengalihkan hanya gamepad di sekitar tidur. Setelah bangun, kontroler dapat tersambung dua kali.</value>
+    <comment>AdminSetupSettingsRows.cs — removing Gamepad only</comment>
+  </data>
+  <data name="AdminSystemButtonChange0" xml:space="preserve">
+    <value>Menggunakan HidHide, driver yang dipasang Scarlett jika belum ada, agar {0} tidak membuka Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminSystemButtonRemoval0" xml:space="preserve">
+    <value>{0} kembali membuka Game Bar. Windows mungkin perlu dimulai ulang.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="ApprovalAlsoAccess" xml:space="preserve">
+    <value>Persetujuan yang sama mengizinkan akun Anda membaca peristiwa grafis dan daya Windows, untuk penghitung frame dan tombol daya.</value>
+    <comment>ApprovalTexts.cs — after the text of Scarlett taking control</comment>
+  </data>
+  <data name="ApprovalAlsoFrameCounter" xml:space="preserve">
+    <value>Persetujuan yang sama mengizinkan akun Anda membaca peristiwa grafis Windows, untuk penghitung frame.</value>
+    <comment>ApprovalTexts.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="ApprovalAlsoPowerButton" xml:space="preserve">
+    <value>Persetujuan yang sama memungkinkan Scarlett mengikuti tombol daya.</value>
+    <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
+  </data>
+  <data name="ApprovalAlsoScreenOff" xml:space="preserve">
+    <value>Persetujuan ini juga memasang driver layar virtual dan memercayai penanda tangannya, agar Mode Unduhan dapat mematikan layar.</value>
+    <comment>ApprovalTexts.cs — after the text of Enhanced sleep's set-up</comment>
+  </data>
 </root>

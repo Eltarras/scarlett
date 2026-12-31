@@ -51,6 +51,9 @@ namespace Scarlett.Services.Sleep
         /// <summary>One admin prompt: remove everything the set-up added. Does not throw.</summary>
         public static Task<PanelOffSetupResult> RemoveAsync() => RunAsync(setUp: false);
 
+        /// <summary>Enhanced sleep's set-up would carry this one now: what its text has to say (<see cref="RideAlongScript"/>).</summary>
+        public static bool RidesAlong => PanelOffSetupRules.RideAlong(State, SettingsStore.Data.DownloadMode);
+
         /// <summary>
         /// The set-up as a part of another elevated script (Enhanced sleep's own setup), or "" when it shouldn't ride
         /// along (<see cref="PanelOffSetupRules.RideAlong"/>). The part never ends the script it is in and never changes
@@ -181,6 +184,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>As FpsService runs its setup: powershell.exe as administrator, hidden; a declined prompt is error 1223.</summary>
         private static async Task<(int? StartError, int? ExitCode)> RunElevatedAsync(string arguments, string what)
         {
+            if (AdminSetup.ElevatedBatch.Current is { } batch) return await batch.RunAsync(arguments).ConfigureAwait(false);
             try
             {
                 // Off the UI thread: Process.Start waits for the admin prompt.

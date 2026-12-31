@@ -126,8 +126,17 @@ namespace Scarlett.Services.Sleep
         /// </summary>
         public static bool RetryTrace(string why)
         {
-            if (_stateFolder == null || _ui == null || !_running || _closed) return false;
             if (DaemonState is not (PowerButtonDaemonState.NoAccess or PowerButtonDaemonState.Failed)) return false;
+            return Restart(why);
+        }
+
+        /// <summary>
+        /// Starts the daemon anew, when one runs: what it may do in Windows has changed (its access was given, or taken back
+        /// under Settings → System → Administrator set-up). Returns at once; false when there is nothing to restart. Any thread.
+        /// </summary>
+        public static bool Restart(string why)
+        {
+            if (_stateFolder == null || _ui == null || !_running || _closed) return false;
             var ui = _ui;
             string folder = _stateFolder;
             new Thread(() =>

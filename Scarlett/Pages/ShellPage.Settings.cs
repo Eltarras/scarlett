@@ -113,6 +113,7 @@ namespace Scarlett.Pages
             new AccountsSettingsRows(context, _textEntry, _signIn).Register();
             _systemSettings = new SystemSettingsRows(context, _livingRoom);
             _systemSettings.Register();
+            new AdminSetupSettingsRows(context, _controlSwitchFlow).Register();
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context, _textEntry).Register();

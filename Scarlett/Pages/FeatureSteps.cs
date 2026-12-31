@@ -306,7 +306,7 @@ namespace Scarlett.Pages
             _host.AddBack();
             // Where the power button only Windows' power events show, it needs one approval first: said up front.
             var button = Handheld.Current.PowerButton;
-            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get(button?.NeedsApprovalKey ?? "EnhancedSleepNeedsApproval"), TypeRamp.Body, OnboardingPage.Muted));
+            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(ApprovalTexts.WithSleep(ApprovalTexts.Join(L10n.Get(button?.NeedsApprovalKey ?? "EnhancedSleepNeedsApproval"), L10n.Get("ApprovalAlsoFrameCounter"))), TypeRamp.Body, OnboardingPage.Muted));
             // Where it is experimental (the Legion Go line-up), said too.
             if (button?.NoteKey is string note) page.Children.Add(OnboardingPage.Text(L10n.Get(note), TypeRamp.Body, OnboardingPage.Muted));
             _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
@@ -418,7 +418,7 @@ namespace Scarlett.Pages
             bool approve = access == PowerButtonAccessState.NeedsSetup;
             if (approve)
             {
-                page.Children.Add(OnboardingPage.Benefit(L10n.Get("EnhancedSleepCompatApproval"), L10n.Get("EnhancedSleepCompatApprovalDescription")));
+                page.Children.Add(OnboardingPage.Benefit(L10n.Get("EnhancedSleepCompatApproval"), ApprovalTexts.WithSleep(L10n.Get("EnhancedSleepCompatApprovalDescription"))));
                 page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepCompatFinish"), 14, OnboardingPage.Muted));
             }
             else if (access == PowerButtonAccessState.NeedsSignOut)

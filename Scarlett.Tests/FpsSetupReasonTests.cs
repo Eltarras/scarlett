@@ -220,6 +220,45 @@ namespace Scarlett.Tests
             finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\" + name); }
         }
 
+        /// <summary>
+        /// What the set-up adds, the removal takes back, byte for byte: a rule Scarlett wrote goes, one that was there is as it
+        /// was, somebody else's wider entry for the player stays, and what isn't a rule isn't touched. Twice does no harm.
+        /// </summary>
+        [TheoryOnWindows]
+        [InlineData("FullLanguage")]
+        [InlineData("ConstrainedLanguage")]
+        public void TheRemovalTakesBackExactlyWhatTheSetupAdded(string mode)
+        {
+            string name = "ScarlettTest-" + Guid.NewGuid().ToString("N");
+            byte[] own = Bytes($"O:BAG:SYD:(D;;0x80;;;AN)(A;;0x1;;;{Player})(A;;0x120fff;;;BA)");
+            byte[] wider = Bytes($"O:BAG:BAD:(A;;0x120fff;;;BA)(A;;0x120fff;;;{Player})");
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\" + name);
+            try
+            {
+                key.SetValue(FrameEvents.DxgiGuid, own, Microsoft.Win32.RegistryValueKind.Binary);
+                key.SetValue(FrameEvents.D3D9Guid, wider, Microsoft.Win32.RegistryValueKind.Binary);
+                Assert.Equal("ok,ok,ok,ok|True", RunOn(name, mode));
+                Assert.NotEqual(Canonical(own), Canonical((byte[])key.GetValue(FrameEvents.DxgiGuid)!));
+                for (int run = 0; run < 2; run++)
+                {
+                    Assert.Equal("True", UndoOn(name, mode));
+                    Assert.Equal(Canonical(own), Canonical((byte[])key.GetValue(FrameEvents.DxgiGuid)!));
+                    Assert.Equal(wider, (byte[])key.GetValue(FrameEvents.D3D9Guid)!);
+                    Assert.Null(key.GetValue(FrameEvents.SessionGuid));
+                    Assert.Null(key.GetValue(FrameEvents.DxgKrnlGuid));
+                }
+                key.SetValue(FrameEvents.DxgKrnlGuid, "not a rule");
+                Assert.Equal("False", UndoOn(name, mode));
+                Assert.Equal("not a rule", key.GetValue(FrameEvents.DxgKrnlGuid));
+            }
+            finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\" + name); }
+        }
+
+        /// <summary>The removal's part on the test's own key: whether nothing of Scarlett's is left in the four rules.</summary>
+        private static string UndoOn(string name, string mode) => Run(
+            $"$ErrorActionPreference = 'Stop'\n$ExecutionContext.SessionState.LanguageMode = '{mode}'\n"
+            + FpsSetup.UntraceFragment(Player).Replace(Key, @"HKCU:\Software\" + name) + "\n[string]$untraceOk");
+
         /// <summary>The trace part on the test's own key: what it says of the four rules, and whether all are in place.</summary>
         private static string RunOn(string name, string mode) => Run(
             $"$ErrorActionPreference = 'Stop'\n$ExecutionContext.SessionState.LanguageMode = '{mode}'\n" + FpsSetup.WhyFragment + "\n"

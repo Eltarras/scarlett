@@ -46,7 +46,10 @@ namespace Scarlett.Tests
             new("LegionScripts.cs", "Unregister-ScheduledTask -TaskName 'ScarlettLegionPower' -Confirm:$false", "the helper's own task"),
             new("GamepadRestartScript.cs", "Unregister-ScheduledTask -TaskName $t -Confirm:$false", "the three tasks that switch the gamepad"),
             new("FpsSetup.cs", "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "a trace rule this run wrote where there was none"),
-            new(PowerButton, "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "the same, inside the set-up"),
+            new(PowerButton, "Remove-ItemProperty -LiteralPath $ftKey -Name $ftName", "the same, inside the set-up; and in the removal a trace rule that says no more than Windows' default without Scarlett's entry"),
+            .. AccessTakenBack("FpsSetup.cs"),
+            .. AccessTakenBack(PowerButton),
+            new(PowerButton, "Remove-ItemProperty -LiteralPath $savedKey -Name $savedRule", "Scarlett's own copy of the power button's rule, once its entry is out of the rule", When: "if ($revokeOk) {"),
             new(PowerButton, "$kpSd.DiscretionaryAcl.RemoveAce($kpI)", "Scarlett's own entry (the group, exactly that right) in the power button's rule",
                 When: "if (Test-ScarlettPowerAce ($kpSd.DiscretionaryAcl[$kpI]) $true) {"),
 
@@ -98,6 +101,13 @@ namespace Scarlett.Tests
             new(HidHide, "$key.DeleteValue('WasInEffect', $false)", "a value of Scarlett's record"),
         ];
 
+        /// <summary>The player's place in "Performance Log Users", where Scarlett wrote down giving it, and that note.</summary>
+        private static Reviewed[] AccessTakenBack(string builder) => new Reviewed[]
+        {
+            new(builder, "Remove-LocalGroupMember -SID $logUsers -Member $player", "the player from Performance Log Users, only where Scarlett wrote down adding them"),
+            new(builder, "Remove-ItemProperty -LiteralPath $addedKey -Name $player", "that note, once the player is out of the group", When: "if ($unmemberOk) {"),
+        };
+
         /// <summary>What every driver script clears away of Scarlett's own.</summary>
         private static Reviewed[] DriverCleanUp(string builder) => new Reviewed[]
         {
@@ -121,9 +131,11 @@ namespace Scarlett.Tests
                 ["parent"] = new[] { "Split-Path $folder" },
             },
             ["GamepadRestartScript.cs"] = new() { ["t"] = new[] { "in 'ScarlettRestartController', 'ScarlettControllerOff', 'ScarlettControllerOn'" } },
-            ["FpsSetup.cs"] = TraceRule,
+            ["FpsSetup.cs"] = new(TraceRule),
             [PowerButton] = new(TraceRule)
             {
+                ["savedKey"] = new[] { @"'HKLM:\SOFTWARE\Scarlett'" },
+                ["savedRule"] = new[] { "'SavedKernelPowerSecurity'" },
                 ["kpKey"] = new[] { @"'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'" },
                 ["kpName"] = new[] { "'331c3b3a-2005-44c2-ac5e-77220c37d6b4'" },
                 ["kpItem"] = new[] { "Get-Item -LiteralPath $kpKey" },
@@ -266,6 +278,9 @@ namespace Scarlett.Tests
         {
             ["ftKey"] = new[] { @"'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'" },
             ["ftName"] = new[] { "in @($ftRules.Keys)" },
+            ["logUsers"] = new[] { "'S-1-5-32-559'" },
+            ["player"] = new[] { "'S-1-5-21-1111111111-2222222222-3333333333-1001'" },
+            ["addedKey"] = new[] { @"'HKLM:\SOFTWARE\Scarlett\AddedToPerformanceLogUsers'" },
             // The frame counter's own session and the three graphics providers, each with the right the player gets.
             ["ftRules"] = new[] { "[ordered]@{ '5c2f6d0e-8a41-4f7b-b9d3-6e1a27c4f0a9' = 1185 'ca11c036-0102-4a2d-a6ad-f03cfed5d3c9' = 128"
                 + " '783aca0a-790e-4d7f-8451-aa850511c6b9' = 128 '802ec45a-1e99-4b83-9920-87c98277ba9d' = 128 }" },
@@ -354,6 +369,8 @@ namespace Scarlett.Tests
         /// <summary>The files with PowerShell in them. True: builds scripts that <see cref="ElevatedScripts"/> has. False: only starts one, or has a line or two of its own that remove nothing.</summary>
         private static readonly Dictionary<string, bool> PowerShellFiles = new(StringComparer.Ordinal)
         {
+            ["Scarlett/Services/AdminSetup/AdminChanges.cs"] = false,
+            ["Scarlett/Services/AdminSetup/ElevatedBatch.cs"] = true,
             ["Scarlett/Services/Devices/HidHide/HidHideSetup.cs"] = false,
             ["Scarlett/Services/Devices/HidHide/HidHideSetupScript.cs"] = true,
             ["Scarlett/Services/Drivers/DriverScripts.cs"] = true,
