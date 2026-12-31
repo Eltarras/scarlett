@@ -38,7 +38,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>The battery got down to a level a power plan names, which is when Windows itself puts the device to sleep, hibernates it or shuts it down.</summary>
         private static readonly Kind[] LowBattery =
         {
-            new("Microsoft-Windows-Kernel-Power", 524, "the battery reached a level in the power plan (action 2 is sleep, 3 hibernate, 4 to 6 shut down)", "Index",
+            new("Microsoft-Windows-Kernel-Power", 524, "the battery reached a level in the power plan (action 0 is nothing, 2 sleep, 3 hibernate, 4 to 6 shut down)", "Index",
                 "RemainingPercentage", "IsAcOnline", "PowerPolicyAction", "PowerPolicyBatteryLevel", "IsPowerPolicyEnabled", "IsPowerActionCallIgnored"),
         };
 

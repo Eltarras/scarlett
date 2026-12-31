@@ -40,7 +40,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[]
             {
                 "2026-12-29 16:20:00Z Kernel-Power 105, the charger went in or out: AcOnline true, RemainingCapacity 3900, FullChargeCapacity 80000",
-                "2026-12-29 16:27:02Z Kernel-Power 524, the battery reached a level in the power plan (action 2 is sleep, 3 hibernate, 4 to 6 shut down): "
+                "2026-12-29 16:27:02Z Kernel-Power 524, the battery reached a level in the power plan (action 0 is nothing, 2 sleep, 3 hibernate, 4 to 6 shut down): "
                     + "Index 0, RemainingPercentage 5, IsAcOnline true, PowerPolicyAction 2, PowerPolicyBatteryLevel 5, IsPowerActionCallIgnored false",
                 "2026-12-29 16:27:03Z Kernel-Power 42, going to sleep (5 is hibernate): TargetState 5",
             }, WindowsSleepRecords.Lines(q => q.Contains("EventID=524") ? low : q.Contains("EventID=105") ? charger : q.Contains("EventID=41 ") ? ends : "")!);
