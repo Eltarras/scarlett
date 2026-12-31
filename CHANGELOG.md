@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **"Cancel start" no longer covers the game's logo.** While a game starts and you are on Home, the label with X is now
+  beside the game's tile, above the next one, instead of on its picture. It goes by every Home style, language and text size;
+  only where there is no room beside the tile, as with very large text next to portrait covers, it stays in the tile's
+  corner.
 - **Experimental: a button can click a fixed spot in a game.** In a game's **Mouse controls**, a button can now be **Left
   click on a spot** or **Right click on a spot**, for small on-screen buttons such as Skip, Auto or Log in a visual novel.
   Set it without leaving the game: hold **Menu**, choose **Set a click spot**, point at the spot and press the button for it.
