@@ -295,7 +295,7 @@ namespace Scarlett.Surfaces
                 hints.Add(("A", GpPrimaryText.Text.Split(" ·")[0]));
                 if (StorePageOf(CurrentCopy) is { } page) hints.Add(("X", StorePageOpener.Label(page)));
                 if (_model.Copies.Count > 1) hints.Add(("Y", L10n.Get("ChooseStore")));
-                hints.Add(("≡", L10n.Get("Options")));
+                if (!ShowsConsoleCopy) hints.Add(("≡", L10n.Get("Options")));
                 hints.Add(("B", L10n.Get("Back")));
             }
         }
@@ -322,6 +322,7 @@ namespace Scarlett.Surfaces
             // Laps (frame probe), page:open:<part>: the page opens in one go on the UI thread, and the walk opens it
             // without a press, so these are what tells its cost apart.
             long open = FrameProbe.Stamp(), t = open;
+            _onlyLoading = false;
             // Its Play button says Play, Resume or Return to game: what ended outside Scarlett since is dropped first.
             HomeFeed.ConfirmOpen();
             t = Lap("page:open:confirm", t);
@@ -531,7 +532,7 @@ namespace Scarlett.Surfaces
                     hero = await ArtworkService.GetAsync(game, ArtKind.Hero) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
                     if (GamePageLook.ShowsLogo(SettingsStore.Data)) logo = await ArtworkService.GetAsync(game, ArtKind.Logo);
                 }
-                var url = store?.HeroUrl ?? store?.WideUrl ?? store?.CoverUrl ?? _model.Entry?.Owned.FirstOrDefault()?.HeroUrl;
+                var url = store?.HeroUrl ?? store?.WideUrl ?? store?.CoverUrl ?? _model.Entry?.StoreArt?.HeroUrl;
                 hero ??= await ArtworkService.StoreArtAsync(url, title, ArtKind.Hero, $"store_u_{UnifiedStore.Key(title)}_hero");
                 DispatcherQueue.TryEnqueue(() =>
                 {
@@ -628,6 +629,7 @@ namespace Scarlett.Surfaces
                 {
                     CopyState.Installed => L10n.Get("Installed"),
                     CopyState.Owned => L10n.Get(copy.Item?.FamilyShared == true ? "FamilyLibrary" : "InYourLibrary"),
+                    CopyState.OnConsole => copy.Console!.Everywhere,
                     _ => L10n.Get("GamePass"),
                 }, StoreColor(copy.Source)));
             var cheapest = copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
@@ -672,10 +674,12 @@ namespace Scarlett.Surfaces
                                            + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
                     CopyState.Owned when c.Item?.FamilyShared == true => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                     CopyState.Owned => L10n.Get(_model.MainButton == GamePageButton.OpenEpic ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
+                    CopyState.OnConsole => L10n.Format("InstalledOnConsole0NotHere", c.Console!.Everywhere),
                     CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
                         ? L10n.Format("LowestPrice0On1", lo.PriceText, StoreName(lo.Source)) + (lo.RegularText != null && lo.RegularText != lo.PriceText ? L10n.Format("Was0", lo.RegularText) : "")
                         : L10n.Format("AvailableOn0", string.Join(", ", copies.Select(x => StoreName(x.Source)).Distinct())),
+                    _ when _onlyLoading => "",
                     _ => L10n.Get(_model.MainButton == GamePageButton.Stream ? "NotOnThisDeviceButYouCanStreamIt" : "NotAvailableOnYourStores"),
                 };
 
@@ -720,6 +724,7 @@ namespace Scarlett.Surfaces
 
             t = Lap("page:refresh:button", t);
 
+            GpMore.Visibility = ShowsConsoleCopy ? Visibility.Collapsed : Visibility.Visible;
             // Store picker (which copy)
             GpStore.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
             if (c != null)
@@ -1046,6 +1051,9 @@ namespace Scarlett.Surfaces
                 case CopyState.Installed:
                     _host.Launch();
                     break;
+                case CopyState.OnConsole:
+                    StreamQuick();
+                    break;
                 case CopyState.Owned or CopyState.GamePass when c.Item != null:
                     await _host.GetStoreItemAsync(c.Item);
                     Refresh();
@@ -1092,6 +1100,7 @@ namespace Scarlett.Surfaces
                     CopyState.Installed => L10n.Get("Installed"),
                     CopyState.Owned when c.Item?.FamilyShared == true => L10n.Get("FamilyLibrary") + " · " + L10n.Get("NotInstalled"),
                     CopyState.Owned => L10n.Get(c.Item is { } own && EpicHandovers.EpicInstalls(own) ? "EpicIsInstalling" : "InYourLibraryNotInstalled"),
+                    CopyState.OnConsole => L10n.Format("OnConsole0", c.Console!.Everywhere),
                     CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
                     _ => c == cheapest ? L10n.Get("LowestPrice") : null,
                 },
@@ -1148,6 +1157,7 @@ namespace Scarlett.Surfaces
         /// <summary>The loading screen gave up or was cancelled: back to the page.</summary>
         public void ShowPageAgain()
         {
+            if (_onlyLoading) { Close(); return; } // there is no page behind it
             GpLaunch.Visibility = Visibility.Collapsed;
             GpBackText.Text = _host.BackLabel;
             BeQuiet(false);
