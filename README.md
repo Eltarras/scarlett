@@ -113,9 +113,9 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   your account, so turn the switch off if a game misbehaves.
 - **Games from your Xbox or the cloud.** A game on your own Xbox or in the Xbox Cloud Gaming catalog has **Stream** and
   **Play on…** on its page. Xbox's own player opens full screen in a Microsoft Edge window; cloud games need a Game Pass plan
-  that has them. **Settings → Library → Streaming** turns either off. Not tried with a console or on a handheld yet.
+  that has them. **Settings → Library → Streaming** turns either off. Tried on a Legion Go 2.
 - **VRR.** On handhelds with AMD graphics whose screen has it, **VRR** is one of the refresh rates, also in game presets. A
-  fixed rate turns it off until you choose it again. Not tried in a game yet.
+  fixed rate turns it off until you choose it again. Tried in a game on a Legion Go 2.
 - **Your own fan curve (ROG Allys).** **Settings → Performance → Fan mode → Custom**, on models whose firmware has fan
   curves, with a lowest speed from 60 °C. It stays in use after you close Scarlett. Not tried on a ROG Ally yet.
 - **Faster starts.** **Settings → Performance → Quick launch** runs a ROG Ally or Legion Go at its Turbo level until a
@@ -355,9 +355,9 @@ that is not tried on such a device yet. Their own setups are planned for a futur
 | Menu / View | M / V |
 | Search | Ctrl + F |
 
-While a game starts, **B** cancels, and **Y** shows a launcher's window that may need you; **Y** there brings the loading
-screen back. On the Experimental channel, **B** goes to Home and the game keeps starting: on its tile, **A** brings the
-loading screen back and **X** cancels the start. **Y** shows the launcher at any moment.
+While a game starts, **B** goes to Home and the game keeps starting: on its tile, **A** brings the loading screen back and
+**X** cancels the start. **Y** shows the launcher at any moment; **Y** there brings the loading screen back. **☰** opens
+**Details**. Up to 0.2.9, **B** cancelled the start.
 
 In lists, **Page Up**, **Page Down**, **Home** and **End** move further at a time. On a handheld with a mouse or its trackpad, a first click
 chooses and a second one opens.
@@ -418,8 +418,7 @@ From 0.2.9, the Experimental channel adds:
   one yet)
 - Windows updates in Scarlett, and a question before a restart that finishes them (after 0.2.9.2; only the screens have been
   tried)
-- the loading screen: Home while the game keeps starting, a quieter look with a moving bar and the usual time, whether a
-  Steam game's cloud saves are up to date, and answers to some of Steam's questions (after 0.2.9.2; not tried on a handheld yet)
+- answers to some of Steam's questions on the loading screen (after 0.2.9.2; not tried with a real question yet)
 - RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
   launcher yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
@@ -434,8 +433,8 @@ maker's own watts: on the ROG Ally models Turbo is higher plugged in (30 or 35 W
 levels are 6, 15 and 20 W.
 
 From 0.3, Quick launch, Preload game launchers, the installed games of Ubisoft Connect, the EA app, Battle.net and
-RecompLauncher, VRR, your own fan curve on the ROG Allys, and games from your own Xbox or Xbox Cloud Gaming are on both
-channels too. Quick launch and Preload stay off until you turn them on.
+RecompLauncher, VRR, your own fan curve on the ROG Allys, games from your own Xbox or Xbox Cloud Gaming, and the new
+loading screen are on both channels too. Quick launch and Preload stay off until you turn them on.
 
 ### Uninstall
 

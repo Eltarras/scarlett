@@ -51,9 +51,6 @@ namespace Scarlett.Tests
                 ExperimentalFeature.QuickerGyro,
                 ExperimentalFeature.X20BackButtons, // after 0.2.9.2
                 ExperimentalFeature.WindowsUpdates, // after 0.2.9.2
-                ExperimentalFeature.CloudSaveStatus, // after 0.2.9.2
-                ExperimentalFeature.LoadingScreenButtons, // after 0.2.9.2
-                ExperimentalFeature.LoadingScreenLook, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenAnswers, // after 0.2.9.2
                 ExperimentalFeature.ControllerAsAppKeys, // after 0.2.9.2
             }, ExperimentalFeatures.All);
@@ -63,8 +60,9 @@ namespace Scarlett.Tests
         public void WhatGraduatedIsNotHeldBackAgain()
         {
             // Power limits that boost came to Stable in 0.2.9; Quick launch, preloading, the launchers' games,
-            // the Allys' fan curve, VRR and streaming from an Xbox or its cloud in 0.3.
-            foreach (var name in new[] { "PowerBoost", "QuickLaunch", "PreloadLaunchers", "LauncherGames", "FanCurve", "VariableRefreshRate", "Streaming" })
+            // the Allys' fan curve, VRR, streaming from an Xbox or its cloud and the loading screen in 0.3.
+            foreach (var name in new[] { "PowerBoost", "QuickLaunch", "PreloadLaunchers", "LauncherGames", "FanCurve", "VariableRefreshRate", "Streaming",
+                "LoadingScreenButtons", "LoadingScreenLook", "CloudSaveStatus" })
                 Assert.DoesNotContain(name, Enum.GetNames<ExperimentalFeature>());
         }
 

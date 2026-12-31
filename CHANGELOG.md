@@ -30,15 +30,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## 0.3.0 (2026-12-31)
 
-Everything Stable gets since 0.2.9: more games in the library, faster starts, and fixes for controllers, sleep and the
-loading screen. If you used the experimental builds 0.2.9.1 to 0.2.9.3, you know most of it.
+Everything Stable gets since 0.2.9: more games in the library, faster starts, a loading screen you can leave, and fixes for
+controllers and sleep. If you used the experimental builds 0.2.9.1 to 0.2.9.3, you know most of it.
 
-**Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: Quick
-launch, Preload game launchers and Home's refresh rate on a Legion Go 2, EA and Battle.net games on a ROG Xbox Ally X, a
-Switch Pro Controller of another make, and an earlier version of the ROG Ally fix for a cold start. Nobody has told us yet
-about VRR in a game, a fan curve of their own, a game streamed from an Xbox or its cloud, Ubisoft Connect, older Xbox games,
-Steam demos, Steam Family games, the controller after a start, a sleep or a hibernation, or the rest of what is new for the
-ROG Allys. If something is off, use **Settings → Updates and about → Troubleshooting → Report a problem**.
+**Much of this has only run on a Windows test PC, not on a handheld.** What players or we have tried on a real device: VRR
+in a game, an Xbox stream, the controller after a sleep with a suspended game, Quick launch, Preload game launchers and Home's
+refresh rate on a Legion Go 2, EA and Battle.net games on a ROG Xbox Ally X, a Switch Pro Controller of another make, and an
+earlier version of the ROG Ally fix for a cold start. Nobody has told us yet about a fan curve of their own, Ubisoft Connect,
+older Xbox games, Steam demos, Steam Family games, the controller right after Windows starts or after a hibernation, or the
+rest of what is new for the ROG Allys. If something is off, use **Settings → Updates and about → Troubleshooting → Report a
+problem**.
 
 **New on Stable**
 
@@ -54,14 +55,14 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
   **Stream** button on its page, and **Play on…** lists every place you can play it. Scarlett opens Xbox's own player full
   screen in a Microsoft Edge window apart from your browser; you sign in to Xbox there the first time, and cloud games need
   a Game Pass plan that has them. For your consoles, sign in to Xbox under **Settings → Accounts** too. Scarlett then wakes
-  the console and starts the game. **Settings → Library → Streaming** turns either off. Nobody has told us yet how a stream
-  runs on a handheld or with a real console. Requested by Psychological-Let330 on Reddit.
+  the console and starts the game. **Settings → Library → Streaming** turns either off. Tried on a Legion Go 2, not on
+  other handhelds yet. Requested by Psychological-Let330 on Reddit.
 - **VRR as a refresh rate, on handhelds with AMD graphics.** Where the screen has it, **VRR** is at the top of the Refresh
   rate list in Quick access, the in-game menu, game presets and the Game Bar widget, and the screen follows the game's
   frames. It may already be marked there: many handhelds have it on. Nothing changes until you choose. **A fixed rate now
   turns VRR off, and it stays off, also without Scarlett, until you choose VRR again.** What a game preset changed is put
-  back when the game ends or Scarlett closes. Switching it worked in a test on a Legion Go 2, but it hasn't been tried in a
-  game. If a dark scene flickers, choose a fixed rate.
+  back when the game ends or Scarlett closes. Tried in a game on a Legion Go 2, not on other handhelds yet. If a dark scene
+  flickers, choose a fixed rate.
 - **ROG Ally: set your own fan curve.** Choose **Custom** as the fan mode under **Settings → Performance** and shape the
   curve in **Fan curve** below it, on models whose firmware has fan curves. Until you do, the fan mode stays as it is. The
   curve is for both fans and for every game set to Custom. From 60 °C there is a lowest speed that rises with the
@@ -113,6 +114,15 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
 
 **Starting games**
 
+- **B on the loading screen goes Home now, and the game keeps starting.** To cancel the start, press **X** on the game's tile
+  there. **A** on it brings the loading screen back. Before, B cancelled. The game comes to the front when it is up, unless you
+  went to another program. **Y** shows the launcher at any moment, not only when it may need you.
+- **The loading screen's bar goes by real progress.** It follows an update when Windows or a launcher says how far it is, and
+  after three starts it fills over the time the game usually takes. Until then a line moves along it. You also see how long it
+  has been and what is usual, and **☰** opens **Details**. The times stay on this device. What the screen costs in battery
+  hasn't been measured on a handheld yet.
+- **The loading screen says whether a Steam game's cloud saves are up to date.** After you close a game, you only hear about it
+  if the saves didn't reach the cloud. Scarlett only reads this and never changes a save. Suggested by luxh on Reddit.
 - **Steam's license and other questions no longer wait unseen behind the loading screen.** Scarlett says what Steam asks and
   shows its window at a press. You answer in Steam itself. Reported by CowpokeMorgan on Reddit.
 - **Scarlett asks which version of a Steam game to play.** Some games come in more than one, such as Batman: Arkham Origins.
@@ -199,8 +209,9 @@ ROG Allys. If something is off, use **Settings → Updates and about → Trouble
 - **Report a problem sends everything you wrote.** It was cut off after 200 characters.
 - **Fixed: a theme with an animation speed of 0 no longer closes Scarlett.** 0 now means no animation.
 
-**Still on the Experimental channel only:** the new loading screen, Windows updates, save backups, Enhanced trackpad, stick
-lights that match the screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you get them with **Settings → Updates and about → Update channel → Experimental**.
+**Still on the Experimental channel only:** Windows updates, save backups, Enhanced trackpad, stick lights that match the
+screen, answering some of Steam's questions on the loading screen and more. They are in the notes of 0.2.9.1 to 0.2.9.3 below; you
+get them with **Settings → Updates and about → Update channel → Experimental**.
 
 ## 0.2.9.3 (2026-12-31)
 
