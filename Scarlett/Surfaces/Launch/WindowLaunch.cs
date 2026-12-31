@@ -107,6 +107,7 @@ namespace Scarlett.Surfaces
                 await QuickResume.MakeRoomAsync();
                 var at = DateTime.UtcNow;
                 GamePresets.Launching(g);
+                PreloadLaunchers.PlayerOpens();
                 // The version the player always wants. Without one Steam asks, in a window of its own that nothing covers here.
                 var versions = SteamVersionChoice.Question(g);
                 var windowsBefore = LaunchMonitor.WindowsNow();
@@ -119,6 +120,7 @@ namespace Scarlett.Surfaces
                 while (!_stopped && monitor.Elapsed < limit) // without updates, questions and sleep
                 {
                     await Task.Delay(500);
+                    PreloadLaunchers.PlayerOpens(); // a launcher started ahead may come to the front for this game
                     var stage = await Task.Run(monitor.Poll);
                     PowerService.LaunchSaw(monitor.GameProcesses);
                     if (Volatile.Read(ref refusedAs) is int reason and >= 0) { Refused(g, (LegendaryRefusal)reason); break; }
