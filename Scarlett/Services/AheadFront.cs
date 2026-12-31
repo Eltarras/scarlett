@@ -35,7 +35,7 @@ namespace Scarlett.Services
     /// Scarlett, by starting a game, or by using it while it is in front. From then on nothing is taken from it any more.
     /// </para>
     /// One per launcher and start, told of every change of the window in front, and once a second while
-    /// <see cref="LookAgain"/> says so. Pure: the tests check it.
+    /// Scarlett is behind another window: Windows doesn't send news of every change. Pure: the tests check it.
     /// </summary>
     internal sealed class AheadFront
     {
@@ -51,7 +51,7 @@ namespace Scarlett.Services
         internal static readonly TimeSpan Together = TimeSpan.FromSeconds(60);
         /// <summary>After so many it is minimised instead, and after so many it is only tried every <see cref="Slowly"/>, so the screen doesn't flicker.</summary>
         internal const int Gently = 3, Firmly = 6;
-        internal static readonly TimeSpan Slowly = TimeSpan.FromSeconds(30);
+        internal static readonly TimeSpan Slowly = TimeSpan.FromSeconds(5);
 
         private readonly Queue<TimeSpan> _taken = new();
         private TimeSpan _last;
@@ -110,18 +110,6 @@ namespace Scarlett.Services
             _last = at;
             return taken < Gently ? AheadAct.Behind : AheadAct.Minimise;
         }
-
-        /// <summary>
-        /// Whether to look again in <see cref="Again"/>, with no news from Windows: while the launcher is in front, and after a
-        /// change until it has settled. In the middle of a change Windows can say that nothing is in front, and then
-        /// nothing more once the launcher is.
-        /// </summary>
-        /// <param name="looks">How often it was looked since the last change, this time included.</param>
-        internal static bool LookAgain(AheadWindow front, int looks) =>
-            front is AheadWindow.Launcher or AheadWindow.Nothing || looks <= Settling;
-
-        /// <summary>So many more looks after a change.</summary>
-        internal const int Settling = 2;
 
         private AheadAct LeaveIt()
         {

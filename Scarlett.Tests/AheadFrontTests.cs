@@ -40,26 +40,19 @@ namespace Scarlett.Tests
             for (double at = 0; at <= 660; at += 0.5) acts.Add((at, Look(front, at, Launcher)));
             var tries = acts.Where(a => a.Act != AheadAct.None).ToList();
             Assert.Equal(new[] { AheadAct.Behind, AheadAct.Behind, AheadAct.Behind, AheadAct.Minimise }, tries.Take(4).Select(t => t.Act));
-            Assert.InRange(tries.Count(t => t.At <= 10), 4, 6);             // no flicker
+            Assert.InRange(tries.Count(t => t.At <= 10), 4, 7);             // no flicker
             Assert.Contains(tries, t => t.At > 620);                        // and never given up on
-            Assert.All(tries.Zip(tries.Skip(1)), pair => Assert.True(pair.Second.At - pair.First.At <= 31));
+            Assert.All(tries.Zip(tries.Skip(1)), pair => Assert.True(pair.Second.At - pair.First.At <= 6));
         }
 
-        // Seen in a Windows test PC: at the news of a change nothing was in front yet, and no more news came once the launcher was.
+        // Seen on a Windows test PC: at the news of the change Scarlett still read itself as in front, and once no news came at all.
         [Fact]
-        public void AChangeWithNothingInFrontIsLookedAtAgainUntilItHasSettled()
+        public void OneFirstSeenALittleLaterIsPutBehindToo()
         {
-            Assert.True(AheadFront.LookAgain(Nothing, 1));
-            Assert.True(AheadFront.LookAgain(Nothing, 50));
-            Assert.True(AheadFront.LookAgain(Launcher, 50));
-            Assert.True(AheadFront.LookAgain(Home, 1));
-            Assert.False(AheadFront.LookAgain(Home, 3));
-            Assert.False(AheadFront.LookAgain(Other, 3)); // a game or another program: no clock runs beside it
-
             var front = new AheadFront(home: true);
-            Look(front, 20, Home, input: -20);
-            Assert.Equal(AheadAct.None, Look(front, 29.2, Nothing, input: -20));
-            Assert.Equal(AheadAct.Behind, Look(front, 30.2, Launcher, input: -20));
+            Look(front, 28.4, Home, input: -83);
+            Assert.Equal(AheadAct.None, Look(front, 28.7, Home, input: -83));
+            Assert.Equal(AheadAct.Behind, Look(front, 29.7, Launcher, input: -83));
         }
 
         [Fact]
