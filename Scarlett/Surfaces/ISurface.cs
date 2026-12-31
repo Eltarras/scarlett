@@ -265,6 +265,9 @@ namespace Scarlett.Surfaces
         /// <summary>Streams the game page's title on a route: the page is the loading screen until the player window is up (or B).</summary>
         void Stream(StreamRoute route, StreamTitle title);
 
+        /// <summary>Streams on a route with no game's page open (Xbox remote play from the Library): the loading screen opens for it, and B comes back here.</summary>
+        void StreamWithoutPage(StreamRoute route, StreamTitle title);
+
         /// <summary>
         /// Starts a library game or app at once, as Play on its page does (<see cref="Launch"/>): its page opens and is
         /// the loading screen straight away, with no second press. Scarlett is expected to be in front already.

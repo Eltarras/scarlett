@@ -9,14 +9,9 @@ namespace Scarlett.Services.Library
     internal static partial class LauncherGames
     {
         /// <summary>Whether this launcher's games are listed now.</summary>
-        internal static bool IsOn(LauncherSource launcher) =>
-            IsOn(launcher, ExperimentalFeatures.Channel, SettingsStore.Data.DisabledSources);
+        internal static bool IsOn(LauncherSource launcher) => IsOn(launcher, SettingsStore.Data.DisabledSources);
 
-        /// <summary>Whether the player has these at all: their switches in Settings → Library → Sources.</summary>
-        internal static bool Offered => ExperimentalFeatures.IsOn(ExperimentalFeature.LauncherGames);
-
-        internal static List<Game> Allowed(IEnumerable<Game> games) =>
-            Allowed(games, ExperimentalFeatures.Channel, SettingsStore.Data.DisabledSources);
+        internal static List<Game> Allowed(IEnumerable<Game> games) => Allowed(games, SettingsStore.Data.DisabledSources);
 
         /// <summary>The found games that titles added by hand stand for, by those titles' keys (<see cref="AddedByHand(IReadOnlyCollection{Game}, IEnumerable{OwnTitle})"/>).</summary>
         internal static Dictionary<string, Game> AddedByHand(IReadOnlyCollection<Game> found, IEnumerable<Game> manual) =>

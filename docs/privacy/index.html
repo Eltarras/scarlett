@@ -78,11 +78,13 @@
       <li>Store icons come from the Steam, Xbox, Epic and GOG websites.</li>
     </ul>
 
-    <h3 id="drivers">Driver updates</h3>
+    <h3 id="drivers">Driver and Windows updates</h3>
     <ul>
       <li>On a supported ASUS ROG Ally or Lenovo Legion Go, Scarlett asks <strong>ASUS</strong> or <strong>Lenovo</strong> for the device's driver list about once a day, and when you open the Drivers page. The request carries your device's model code (ASUS) or machine type (Lenovo). No serial number is read or sent. Your BIOS version and installed drivers are compared on your device.</li>
       <li>The same check asks <strong>Windows Update</strong> for drivers. Windows does this exchange with Microsoft itself.</li>
       <li>A newer driver is downloaded when you choose to install it, or ahead of time while the device is on the charger, on a connection that isn't metered and with no game running. Installing always waits for you. Downloads come only from ASUS's or Lenovo's own download servers, and are used only if their fingerprint and signer match.</li>
+      <li><strong>Windows updates:</strong> Scarlett asks <strong>Windows Update</strong> which updates this PC is offered about once a day, and when you open the Windows updates page or choose to check. Where updates are paused or managed, it doesn't ask by itself. Windows does this exchange with Microsoft itself; Scarlett only gives its own name. Updates are downloaded and installed by Windows when you choose them.</li>
+      <li><strong>The restart check:</strong> Scarlett asks Windows, on your device, whether an update waits for a restart. It keeps when it last looked and asked you, and the names of updates it told you about or that wait for a restart, in its settings file. Nothing of this is sent anywhere.</li>
     </ul>
 
     <h3 id="themes">Themes and plugins</h3>
@@ -98,11 +100,13 @@
     <p>You sign in on Microsoft's own page, on your phone or another device, with a code Scarlett shows. Scarlett uses its own app registration with Microsoft; it is not an Xbox integration approved by Microsoft. It asks for permission to sign in to Xbox services and to stay signed in.</p>
     <ul>
       <li><strong>Read:</strong> your gamertag and Xbox user ID, your friends list with their online status and current game, your achievements and, unless you turn Xbox chat off, your messages with friends.</li>
-      <li><strong>Messages:</strong> while Scarlett is in front, it asks Xbox for new messages about every 30 seconds. On the Friends page it keeps a live connection to Xbox's chat instead. Neither happens behind a game. A message you send goes to Xbox, only when you press send, and that is all Scarlett writes there. It doesn't mark messages as read on Xbox. To stop all of this, turn off <strong>Settings → Accounts → Xbox chat</strong>; your friends stay in the list.</li>
+      <li><strong>Messages:</strong> while Scarlett is in front, it asks Xbox for new messages about every 30 seconds. On the Friends page it keeps a live connection to Xbox's chat instead. Neither happens behind a game. A message you send goes to Xbox, only when you press send. It doesn't mark messages as read on Xbox. To stop all of this, turn off <strong>Settings → Accounts → Xbox chat</strong>; your friends stay in the list.</li>
+      <li><strong>Your consoles</strong> (for Xbox remote play): when you open a game's page or the Streaming settings, Scarlett asks Xbox which consoles are on your account and what is installed on them. When you choose to play on one, it asks Xbox to wake that console and start the game. On the Experimental channel it also asks about the consoles when you open the Library, so that it can show the games on them, looks up those games' names and pictures in the Microsoft Store by their product numbers, and keeps that list on your device until you sign out. To stop all of this, turn off <strong>Settings → Library → Streaming → Xbox remote play</strong>.</li>
       <li><strong>Sent to:</strong> Microsoft's sign-in service and Xbox services only.</li>
       <li><strong>Kept:</strong> the sign-in token and your Xbox user ID in the Windows Credential Locker, which Windows keeps encrypted for your Windows account and for Scarlett. Short-lived tokens stay in memory.</li>
-      <li><strong>Sign out</strong> in Settings removes the token and your Xbox user ID. Achievements and game names already saved stay in Scarlett's own files.</li>
+      <li><strong>Sign out</strong> in Settings removes the token and your Xbox user ID. Achievements and game names already saved stay in Scarlett's own files. It doesn't sign you out of the streaming window below.</li>
     </ul>
+    <p><strong>Streaming from your Xbox or Xbox Cloud Gaming.</strong> To know which games can be played from the cloud, Scarlett downloads Microsoft's public list of them, about once a day, when you open a game's page or the Streaming settings. The request holds your country and language, no account and no game. It stops when you turn off <strong>Settings → Library → Streaming → Xbox Cloud Gaming</strong>. A stream itself is Xbox's own website in a Microsoft Edge window. You sign in there on Microsoft's page, and Scarlett doesn't see that sign-in. Edge keeps it, with its cookies, in a browser profile of its own in Scarlett's app data folder, apart from your browser. It stays there until you sign out on that website or remove Scarlett. What you do in that window is between you and Microsoft.</p>
 
     <h3 id="epic">Epic Games</h3>
     <p>Scarlett links Epic through <a href="https://github.com/legendary-gl/legendary">Legendary</a>, an open-source Epic tool. Scarlett downloads it from GitHub when you first link Epic and checks it against a fixed fingerprint. You sign in on Epic's own page inside Scarlett, by pasting a code from Epic's site, or by reusing the Epic launcher's sign-in on this device.</p>
@@ -121,7 +125,7 @@
       <li><strong>Read:</strong> the games you own, your friends list with their status, current game and recently played games, and your achievements. When you install or remove a Steam game from Scarlett, it asks Steam to do that on your PC.</li>
       <li><strong>Messages</strong> (Experimental channel only, off until you turn on Steam chat): while the Friends page is open, Scarlett connects to Steam's chat with your Steam sign-in, to read your messages with friends and send the ones you write. Friends see you online on Steam meanwhile, unless you turn that off.</li>
       <li><strong>Sent to:</strong> Steam only.</li>
-      <li>Scarlett also reads your play time, achievements and signed-in accounts from Steam's files on your device.</li>
+      <li>Scarlett also reads your play time, achievements and signed-in accounts from Steam's files on your device, and in Steam's log whether a game's cloud saves are up to date.</li>
       <li>Scarlett has no button yet to unlink Steam or clear its cookies.</li>
     </ul>
     <p><strong>Steam account switching</strong> (Experimental channel only) works on your device only. Scarlett reads and changes Steam's own account list file and settings to sign Steam in to the account you picked for a game. No password is read or kept, and nothing is sent anywhere.</p>
@@ -130,8 +134,8 @@
     <ul>
       <li><strong>GOG:</strong> Scarlett does not sign in to GOG. It finds installed GOG games from files and settings on your device, and asks GOG's public catalogue for game details without any account.</li>
       <li><strong>Xbox app and Microsoft Store</strong> games are found through Windows. Installs go through Windows and the account signed in to the Xbox app. Scarlett does not see that account.</li>
-      <li><strong>Ubisoft Connect, EA app and Battle.net</strong> (Experimental channel only): Scarlett does not sign in to them or ask them for anything online. It finds their installed games from files and settings on your device, and opens the launcher to start or uninstall one. <strong>Settings</strong> → <strong>Library</strong> turns each one off. As for any installed game, a game's name may be used to look up its art and details.</li>
-      <li><strong>RecompLauncher</strong> (Experimental channel only): Scarlett reads the list of installed games in RecompLauncher's file on your device, with their play time, plus names and pictures RecompLauncher already keeps there. That file also holds RecompLauncher's settings, which can include a proxy password: Scarlett reads only the games part, and never logs or sends the file. It asks RecompLauncher's website for nothing. <strong>Settings</strong> → <strong>Library</strong> turns this off. A game's name, or the name of the original game, may be used to look up its art and details.</li>
+      <li><strong>Ubisoft Connect, EA app and Battle.net</strong>: Scarlett does not sign in to them or ask them for anything online. It finds their installed games from files and settings on your device, and opens the launcher to start or uninstall one. <strong>Settings</strong> → <strong>Library</strong> turns each one off. As for any installed game, a game's name may be used to look up its art and details.</li>
+      <li><strong>RecompLauncher</strong>: Scarlett reads the list of installed games in RecompLauncher's file on your device, with their play time, plus names and pictures RecompLauncher already keeps there. That file also holds RecompLauncher's settings, which can include a proxy password: Scarlett reads only the games part, and never logs or sends the file. It asks RecompLauncher's website for nothing. <strong>Settings</strong> → <strong>Library</strong> turns this off. A game's name, or the name of the original game, may be used to look up its art and details.</li>
       <li><strong>Amazon Games</strong>: Scarlett does not read or sign in to it. Games you add yourself stay on your device.</li>
     </ul>
 
@@ -159,6 +163,7 @@
       <li><strong>Logs</strong> of what Scarlett did, for fixing problems. They can include game names, your device model and driver versions, Steam account IDs and error messages. Scarlett is written to keep passwords and tokens out of them. The main log is cut back once it passes about 1 MB. Logs leave your device only if you use <strong>Copy recent log</strong> and share the text yourself, for example in a bug report, or send the end of the log with <strong>Report a problem</strong>.</li>
     </ul>
     <p>Three things are kept outside that folder: Legendary's Epic sign-in (see <a href="#epic">Epic Games</a>), copies of drivers Scarlett replaced, in <code>Program Files\Scarlett\DriverBackups</code>, and save backups, if you turn them on.</p>
+    <p><strong>Stick lights that match the screen</strong> (ROG Allys) are off until you turn them on. While a game from your library is in front, Scarlett then works out the lights' colours from the picture on the screen. No picture is saved or sent.</p>
     <p><strong>Save backups</strong> (Experimental channel only) are off until you turn them on. Scarlett then downloads <a href="https://github.com/mtkennerly/ludusavi">Ludusavi</a>, an open-source program, from GitHub and checks it against a fixed fingerprint. It also downloads Ludusavi's public list of where games keep their saves, at most once a day. The list is fetched whole and searched on your device, so no game names are sent. The backups are ordinary files in <code>Scarlett Save Backups</code> in your user folder, or in a folder you choose. They stay there if you turn this off or remove Scarlett. Scarlett sends them nowhere; if you choose a folder that OneDrive or another service syncs, that service uploads them.</p>
 
     <h2 id="reports">Problem reports</h2>

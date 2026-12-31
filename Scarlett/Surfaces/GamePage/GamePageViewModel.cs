@@ -9,16 +9,19 @@ using System.Linq;
 
 namespace Scarlett.Surfaces
 {
-    /// <summary>How a copy of a game is had, in the order the page lists them.</summary>
-    internal enum CopyState { Installed, Owned, GamePass, NotOwned }
+    /// <summary>
+    /// How a copy of a game is had, in the order the page lists them. OnConsole: installed on the player's Xbox and nowhere
+    /// here (Experimental: Streaming), so it can only be streamed.
+    /// </summary>
+    internal enum CopyState { Installed, Owned, OnConsole, GamePass, NotOwned }
 
-    /// <summary>One way to have the game: installed, owned (not installed), Game Pass, or for sale on a store.</summary>
-    internal sealed record GameCopy(GameSource Source, CopyState State, Game? Game, StoreItem? Item, StoreOffer? Offer);
+    /// <summary>One way to have the game: installed, owned (not installed), on the player's Xbox (<paramref name="Console"/>), Game Pass, or for sale on a store.</summary>
+    internal sealed record GameCopy(GameSource Source, CopyState State, Game? Game, StoreItem? Item, StoreOffer? Offer, ConsoleGame? Console = null);
 
     /// <summary>
     /// What the page's main button does for the copy picked (its label follows). Stream only when there is no copy for this
-    /// device at all and a streaming route is detected: anything for this device keeps the main button. OpenEpic while Epic's
-    /// launcher installs the copy: it shows how far that is.
+    /// device at all and a streaming route is detected, or for the copy on the player's Xbox: anything for this device keeps
+    /// the main button. OpenEpic while Epic's launcher installs the copy: it shows how far that is.
     /// </summary>
     internal enum GamePageButton { NotAvailable, Play, Open, Resume, Update, ContinueUpdate, Install, InstallWithGamePass, Buy, GetForFree, Stream, OpenEpic }
 
@@ -208,7 +211,7 @@ namespace Scarlett.Surfaces
 
         public string Title => Entry?.Name ?? Product?.Title ?? "";
 
-        /// <summary>Installed, then owned, then Game Pass, then for sale (cheapest first).</summary>
+        /// <summary>Installed, then owned, then on the player's Xbox, then Game Pass, then for sale (cheapest first).</summary>
         public IReadOnlyList<GameCopy> Copies => _copies;
 
         public int CopyIndex { get; private set; }
@@ -232,11 +235,20 @@ namespace Scarlett.Surfaces
             },
             { State: CopyState.Owned, Item: StoreItem item } when _epicInstalls(item) => GamePageButton.OpenEpic,
             { State: CopyState.Owned } => GamePageButton.Install,
+            { State: CopyState.OnConsole } => MainRoute != null ? GamePageButton.Stream : GamePageButton.NotAvailable,
             { State: CopyState.GamePass } => GamePageButton.InstallWithGamePass,
             { State: CopyState.NotOwned } c => c.Offer?.Price == 0 ? GamePageButton.GetForFree : GamePageButton.Buy,
             null when _streams?.Quick != null => GamePageButton.Stream,
             _ => GamePageButton.NotAvailable,
         };
+
+        /// <summary>
+        /// The route the main button streams on: the one detected, else for a copy on the player's Xbox that console, which
+        /// is worth trying while it is off or its state isn't known.
+        /// </summary>
+        public StreamRoute? MainRoute => _streams?.Quick ?? (Current is not { State: CopyState.OnConsole } ? null
+            : _streams?.Routes.FirstOrDefault(route => Current.Console?.Consoles.Any(console => console.Id == route.TargetId) == true)
+              ?? _streams?.Routes.FirstOrDefault(route => route.Kind == PlayRoute.XboxConsole));
 
         /// <summary>The copy picked is downloading, installing or updating in Scarlett (and the page isn't the loading screen).</summary>
         public bool Downloading => !_launching() && Current switch
@@ -353,7 +365,9 @@ namespace Scarlett.Surfaces
                     else if (!ownsAny) copies.Add(new GameCopy(o.Source, CopyState.NotOwned, null, null, o));
                 }
             }
-            // Installed, then owned, then Game Pass, then for sale (cheapest first).
+            // Only on the player's Xbox: after what is for sale was worked out, as it isn't a copy for this device.
+            if (e is { OnConsoleOnly: true }) copies.Add(new GameCopy(GameSource.Xbox, CopyState.OnConsole, null, null, null, e.OnConsole));
+            // Installed, then owned, then on the player's Xbox, then Game Pass, then for sale (cheapest first).
             _copies = copies.OrderBy(c => c.State).ThenBy(c => c.Offer?.Price ?? decimal.MaxValue).ToList();
 
             int keep = -1;
@@ -496,9 +510,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Stream shows when a route is detected and there is a copy for this device, which keeps the main button; with no
-        /// copy the main button streams instead.
+        /// copy, or the one on the player's Xbox, the main button streams instead.
         /// </summary>
-        public static bool ShowsStreamNow(GamePageState state) => !state.Downloading && state.Copy != null && state.Streams?.Quick != null;
+        public static bool ShowsStreamNow(GamePageState state) =>
+            !state.Downloading && state.Copy is { State: not CopyState.OnConsole } && state.Streams?.Quick != null;
 
         /// <summary>Play on… shows whenever the title has a streaming route, detected or not, unless the copy picked downloads.</summary>
         public static bool ShowsPlayOn(GamePageState state) => !state.Downloading && state.Streams is { Routes.Count: > 0 };
@@ -509,8 +524,8 @@ namespace Scarlett.Surfaces
         /// <summary>The store picker shows when there's a copy and it isn't downloading.</summary>
         public static bool ShowsStorePicker(GamePageState state) => !state.Downloading && state.Copy != null;
 
-        /// <summary>≡ Options shows unless the copy picked is downloading.</summary>
-        public static bool ShowsOptions(GamePageState state) => !state.Downloading;
+        /// <summary>≡ Options shows unless the copy picked is downloading, or is on the player's Xbox: nothing there can be changed from here.</summary>
+        public static bool ShowsOptions(GamePageState state) => !state.Downloading && state.Copy?.State != CopyState.OnConsole;
 
         /// <summary>Pause and Cancel show while the copy picked downloads.</summary>
         public static bool ShowsDownload(GamePageState state) => state.Downloading;

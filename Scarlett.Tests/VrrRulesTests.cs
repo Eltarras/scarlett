@@ -291,24 +291,6 @@ namespace Scarlett.Tests
             Assert.Null(JsonSerializer.Deserialize<PresetValues>("{\"RefreshRate\":60}", options)!.Vrr);
         }
 
-        [Theory]
-        // Experimental: read and written.
-        [InlineData(true, null, null, true)]
-        [InlineData(true, null, true, true)]
-        [InlineData(true, true, false, true)]
-        // Stable with nothing to put back: never.
-        [InlineData(false, null, null, false)]
-        [InlineData(false, null, true, false)]
-        [InlineData(false, null, false, false)]
-        // Stable after a switch of channel during a preset: read, and written only back to what it was.
-        [InlineData(false, true, null, true)]
-        [InlineData(false, true, true, true)]
-        [InlineData(false, true, false, false)]
-        [InlineData(false, false, false, true)]
-        [InlineData(false, false, true, false)]
-        public void On_Stable_FreeSync_is_only_put_back(bool offered, bool? before, bool? on, bool may) =>
-            Assert.Equal(may, VrrRules.MayAsk(offered, before, on));
-
         [Fact]
         public void The_entry_shown_is_the_presets_or_the_normal_one()
         {
