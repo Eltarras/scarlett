@@ -21,18 +21,20 @@ Troubleshooting → Report a problem**.
 
 - **Your Ubisoft Connect, EA app and Battle.net games are in the library.** The installed ones appear by themselves after
   this update and start through their launcher, which has to be installed and signed in. **Settings → Library** has a switch
-  for each. Games Scarlett can't start yet are left out, and Scarlett doesn't install these games. Quick Resume, Scarlett's
-  frame limiter and Mouse controls stay off for Battle.net games, also for ones you added yourself, as most are online
-  games. Ubisoft Connect hasn't been tried with real games yet. Requested by yannak93 on Reddit.
+  for each. Games Scarlett can't start yet are left out, and Scarlett doesn't install these games. Quick Resume and
+  Scarlett's frame limiter stay off for Battle.net games, also for ones you added yourself, as most are online games.
+  Ubisoft Connect hasn't been tried with real games yet. Requested by yannak93 on Reddit.
 - **Games you installed with RecompLauncher are in the library too.** They come with their names, pictures and play time,
   and start through RecompLauncher. For some players the controller does nothing in RecompLauncher itself; we don't know why
   yet. It has a switch under **Settings → Library**. Requested by Vespira on Discord.
 - **Quick launch: more power while a game starts.** Turn it on under **Settings → Performance**, and a ROG Ally or Legion Go
   runs at its Turbo level until the game is up, for two minutes at most. The fan can get louder during that time.
-- **Preload game launchers: the first game doesn't wait for them.** Turn it on under **Settings → Library**, and Scarlett
-  starts Steam and other launchers quietly after it starts itself, on the charger only. They use memory while they run:
-  Steam took 1.3 GB on a Legion Go 2. Ubisoft Connect has no quiet start: its window opened there and took the front, and
-  Scarlett then stops starting it ahead.
+- **Preload game launchers: the first game doesn't wait for them.** Off until you turn it on under **Settings → Library**.
+  Scarlett then starts Steam and other launchers quietly after it starts itself, on the charger only. They use memory while
+  they run: Steam took 1.3 GB on a Legion Go 2. Ubisoft Connect has no quiet start: there its window opened over Home and
+  stayed for 11 minutes. A launcher that comes to the front by itself should now go behind Scarlett each time, and one that
+  kept its window open isn't started ahead again until you have opened it yourself. That has run on a Windows test PC with a
+  stand-in, not on a handheld yet.
 - **Scarlett speaks Russian.** **Settings → System → Language**. Contributed by
   [atrishchenkov](https://github.com/atrishchenkov).
 
