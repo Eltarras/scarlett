@@ -45,8 +45,10 @@ namespace Scarlett.Services.Streaming
                 // details load on another thread.
                 foreach (var offer in product.Offers.ToArray()) products.Add(XboxProduct(null, offer.Item, offer));
             }
+            // Only there: its product is all there is to go by, so it can be tried in the cloud too.
+            if (entry is { OnConsoleOnly: true, OnConsole.Item.Id: { Length: > 0 } console }) products.Add(console);
             return new StreamTitle(name, keys.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-                products.OfType<string>().Distinct().ToArray(), game);
+                products.OfType<string>().Distinct().ToArray(), game) { OnConsole = entry?.OnConsole };
         }
 
         /// <summary>The Microsoft Store product ID of an Xbox copy or offer, as its store page is found by; null for any other.</summary>

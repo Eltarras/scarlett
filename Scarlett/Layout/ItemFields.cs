@@ -183,9 +183,8 @@ namespace Scarlett.Layout
                     "art.square" => new ArtSource(ItemArt.Square, System: system.Id),
                     _ => null,
                 };
-            // A title owned in a store but not installed: its cover and wide art from that store, as the grid finds its cover.
-            if (tile.Tag is not LibraryEntry { Owned.Count: > 0 } entry) return null;
-            var owned = entry.Owned[0];
+            // A title owned in a store or on the player's Xbox but not installed: its cover and wide art from that store, as the grid finds its cover.
+            if (tile.Tag is not LibraryEntry { StoreArt: { } owned } entry) return null;
             return field switch
             {
                 "art.cover" => new ArtSource(ItemArt.Cover, Url: owned.CoverUrl, CacheKey: $"store_{owned.Source}_{owned.Id}_cover", Title: entry.MatchName),
