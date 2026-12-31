@@ -120,6 +120,9 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   curves, with a lowest speed from 60 °C. It stays in use after you close Scarlett. Not tried on a ROG Ally yet.
 - **Stick lights that match the screen (ROG Allys).** With **Settings → System → Lights → Match the screen in games**, the
   lights take their colours from the picture in your library's games. Off until you turn it on. Not tried on a ROG Ally yet.
+- **Windows updates.** **Settings → Updates and about → Windows updates** lists what Windows Update offers and installs what
+  you choose, never by itself. When a restart is needed, Home asks at most once a day and Scarlett never restarts by itself.
+  Not tried with a real update yet.
 - **Faster starts.** **Settings → Performance → Quick launch** runs a ROG Ally or Legion Go at its Turbo level until a
   game is up, for two minutes at most. **Settings → Library → Preload game launchers** starts Steam and other launchers
   quietly after Scarlett, on the charger only; they use memory while they run. Both are off until you turn them on.
@@ -415,8 +418,6 @@ From 0.2.9, the Experimental channel adds:
 - games that update by themselves while you charge (off until you turn it on)
 - the back buttons M1 and M2 of a ROG Xbox Ally X20 set in Scarlett (after 0.2.9.2; off until you turn it on, not tried on
   one yet)
-- Windows updates in Scarlett, and a question before a restart that finishes them (after 0.2.9.2; only the screens have been
-  tried)
 - answers to some of Steam's questions on the loading screen (after 0.2.9.2; not tried with a real question yet)
 - RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
   launcher yet)
@@ -433,7 +434,7 @@ levels are 6, 15 and 20 W.
 
 From 0.3, Quick launch, Preload game launchers, the installed games of Ubisoft Connect, the EA app, Battle.net and
 RecompLauncher, VRR, your own fan curve and stick lights that match the screen on the ROG Allys, games from your own Xbox or
-Xbox Cloud Gaming, and the new loading screen are on both channels too. Quick launch, Preload and the matching lights stay
+Xbox Cloud Gaming, Windows updates, and the new loading screen are on both channels too. Quick launch, Preload and the matching lights stay
 off until you turn them on.
 
 ### Uninstall

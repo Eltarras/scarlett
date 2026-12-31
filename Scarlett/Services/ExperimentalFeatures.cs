@@ -142,12 +142,6 @@ namespace Scarlett.Services
         /// </summary>
         X20BackButtons,
         /// <summary>
-        /// Settings → Updates and about → Windows updates (WindowsUpdateService): what Windows Update offers, installed when
-        /// chosen, and an optional restart, asked about on Home and in the power menu. Off, Windows isn't asked about its
-        /// updates or a restart, and the power menu is as before.
-        /// </summary>
-        WindowsUpdates,
-        /// <summary>
         /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
         /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.
         /// </summary>
