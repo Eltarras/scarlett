@@ -13924,4 +13924,20 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="ScarlettOpensInDesktop" xml:space="preserve">
     <value>Desktop</value>
   </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Lainnya di {0}</value>
+    <comment>LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Membuka {0}…</value>
+    <comment>LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher</comment>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>Tidak perlu masuk ke EA, Ubisoft, dan Battle.net di sini</value>
+    <comment>AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers</comment>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>Game yang Anda instal lewat aplikasi-aplikasi itu muncul di Pustaka.</value>
+    <comment>AccountsSettingsRows.cs — under that line. "them": EA, Ubisoft and Battle.net's launchers</comment>
+  </data>
 </root>

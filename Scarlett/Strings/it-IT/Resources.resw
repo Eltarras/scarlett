@@ -14289,4 +14289,20 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Desktop</value>
     <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
   </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Altri giochi in {0}</value>
+    <comment>LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Apertura di {0}…</value>
+    <comment>LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher</comment>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>Per EA, Ubisoft e Battle.net non serve accedere qui</value>
+    <comment>AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers</comment>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>I giochi che installi con questi launcher compaiono nella raccolta.</value>
+    <comment>AccountsSettingsRows.cs — under that line. "them": EA, Ubisoft and Battle.net's launchers</comment>
+  </data>
 </root>

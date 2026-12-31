@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: open Ubisoft Connect, the EA app and Battle.net from the Library.** Scarlett lists the games you installed
+  with them, but can't list the ones you own and haven't installed. **All games** now ends with a tile for each of these
+  launchers, such as **More in Ubisoft Connect**, which opens the launcher: the EA app at your library, the other two as from
+  the Start menu. A game you install there is in the Library when you come back. A tile only shows while its launcher is
+  installed and switched on under **Settings → Library**. **Settings → Accounts** now also says that these three need no
+  sign-in in Scarlett. Not tried with the real launchers yet. Suggested by Vespira on Discord.
 - **Scarlett on the desktop, without Xbox mode.** **Settings → System → Scarlett opens in** chooses **Xbox mode** (as
   before) or **Desktop**: Scarlett then opens full screen on the Windows desktop and doesn't turn Xbox mode on. With Xbox
   mode off you can minimize it, from the **System** tab of Quick access and the menu, from Settings → System, or as any

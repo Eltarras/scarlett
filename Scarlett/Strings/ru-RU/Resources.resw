@@ -14383,4 +14383,16 @@ Menu · M    View · V</value>
     <value>Рабочий стол</value>
     <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
   </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Ещё в {0}</value>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Открытие {0}…</value>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>Для EA, Ubisoft и Battle.net вход здесь не нужен</value>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>Игры, установленные через них, появляются в библиотеке.</value>
+  </data>
 </root>

@@ -2753,3 +2753,7 @@ HidePointerInGamesAntiCheat0,Off in {0}: it has anti-cheat.,متوقف في {0}:
 HidePointerInGamesUnchecked0,Off in {0}: Scarlett can’t check it for anti-cheat.,متوقف في {0}: لا يستطيع Scarlett التحقق من وجود مكافحة غش.,under the switch; {0} is a game's name,
 OnConsole0,On {0},على {0},LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short,
 InstalledOnConsole0NotHere,"Installed on {0}, not on this device",مثبّتة على {0}، وليست على هذا الجهاز,GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name,
+MoreIn0,More in {0},المزيد في {0},"LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)",
+Opening0,Opening {0}…,جارٍ فتح {0}…,"LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher",
+LaunchersNeedNoSignIn,"EA, Ubisoft and Battle.net need no sign-in here",لا حاجة إلى تسجيل الدخول هنا إلى EA وUbisoft وBattle.net,AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers,
+LaunchersNeedNoSignInDescription,Games you install with them show up in the Library.,تظهر الألعاب التي تثبّتها من خلالها في المكتبة.,"AccountsSettingsRows.cs — under that line. ""them"": EA, Ubisoft and Battle.net's launchers",

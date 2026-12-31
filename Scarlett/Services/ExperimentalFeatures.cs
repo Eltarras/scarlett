@@ -189,6 +189,12 @@ namespace Scarlett.Services
         /// and the pointer in games is left to them, whatever was chosen. On Scarlett's own screens it is hidden on both channels.
         /// </summary>
         HidePointerInGames,
+        /// <summary>
+        /// Library → All games ends with a tile for Ubisoft Connect, the EA app and Battle.net that opens the launcher
+        /// (Library.LauncherGames.WithTile), and Settings → Accounts says they need no sign-in. Off, neither is there. Their
+        /// installed games are listed on both channels.
+        /// </summary>
+        LauncherTiles,
     }
 
     internal static partial class ExperimentalFeatures

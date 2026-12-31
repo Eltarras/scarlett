@@ -42,6 +42,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ATileIsForALauncherThatIsInstalledAndOnAndHasMore()
+        {
+            GameSource[] Tiles(UpdateChannel channel, string[] off, params GameSource[] installed) =>
+                LauncherGames.WithTile(channel, off, launcher => installed.Contains(launcher.Source)).ToArray();
+            var all = LauncherGames.All.Select(launcher => launcher.Source).ToArray();
+
+            // RecompLauncher has none: it isn't an account with games that wait to be installed.
+            Assert.Equal(new[] { GameSource.Ubisoft, GameSource.Ea, GameSource.BattleNet }, Tiles(UpdateChannel.Experimental, Array.Empty<string>(), all));
+            Assert.Equal(new[] { GameSource.Ea }, Tiles(UpdateChannel.Experimental, Array.Empty<string>(), GameSource.Ea));
+            Assert.Equal(new[] { GameSource.Ubisoft, GameSource.BattleNet }, Tiles(UpdateChannel.Experimental, new[] { "EA app" }, all));
+            Assert.Empty(Tiles(UpdateChannel.Experimental, Array.Empty<string>()));
+            Assert.Empty(Tiles(UpdateChannel.Stable, Array.Empty<string>(), all));
+        }
+
+        [Fact]
         public void EveryLauncherHasANameThatIsItsLabel()
         {
             Assert.All(LauncherGames.All, launcher => Assert.Equal(launcher.Name, new Game { Source = launcher.Source }.SourceLabel));
