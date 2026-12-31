@@ -19,8 +19,8 @@ namespace Scarlett.Surfaces
     {
         private static readonly string[] Stores = { "Steam", "Xbox", "Epic", "GOG" };
 
-        /// <summary>The stores, and on the Experimental channel the launchers whose games are listed too (LauncherGames).</summary>
-        private static string[] LibrarySources => LauncherGames.Offered ? [.. Stores, .. LauncherGames.All.Select(launcher => launcher.Name)] : Stores;
+        /// <summary>The stores, and the launchers whose games are listed too (LauncherGames).</summary>
+        private static readonly string[] LibrarySources = [.. Stores, .. LauncherGames.All.Select(launcher => launcher.Name)];
 
         private readonly LibraryFeed _libraryFeed;
 
@@ -112,12 +112,12 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Preload game launchers and, while it is on, a switch for each installed launcher (library.launchers): on the
-        /// Experimental channel, where one of them is installed.
+        /// Preload game launchers and, while it is on, a switch for each installed launcher (library.launchers): where
+        /// one of them is installed.
         /// </summary>
         private PadRow[] LauncherRows()
         {
-            if (!PreloadLaunchers.Offered || PreloadLaunchers.Installed() is not { Count: > 0 } installed) return [];
+            if (PreloadLaunchers.Installed() is not { Count: > 0 } installed) return [];
             var d = SettingsStore.Data;
             var rows = new List<PadRow>
             {

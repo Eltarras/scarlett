@@ -8,10 +8,11 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.Streaming
 {
     /// <summary>
-    /// Every streaming route Scarlett knows of (Experimental: ExperimentalFeature.Streaming). The game page asks
+    /// Every streaming route Scarlett knows of. The game page asks
     /// <see cref="For"/> when it shows a title and again whenever <see cref="Changed"/> says something new was found; the
     /// route a title was last streamed with is kept (<see cref="Remember"/>) so its one press picks it first. Nothing is read
-    /// before a game's page or the Streaming settings are opened (<see cref="RefreshSoon"/>).
+    /// before a game's page or the Streaming settings are opened (<see cref="RefreshSoon"/>), or the Library for the consoles
+    /// (<see cref="XboxConsoleShelf"/>).
     /// </summary>
     internal static class StreamRoutes
     {
@@ -22,14 +23,12 @@ namespace Scarlett.Services.Streaming
         /// <summary>The catalog or the consoles were read (another thread): routes asked for again may differ.</summary>
         public static event Action? Changed;
 
-        public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.Streaming);
-
         public static StreamingSettings Settings => SettingsStore.Data.Streaming ??= new StreamingSettings();
 
-        /// <summary>A title's streaming routes, as last found, in Play on…'s order. None when streaming is off or it isn't a game.</summary>
+        /// <summary>A title's streaming routes, as last found, in Play on…'s order. None when it isn't a game.</summary>
         public static IReadOnlyList<StreamRoute> For(StreamTitle? title)
         {
-            if (!On || title is not { IsGame: true }) return [];
+            if (title is not { IsGame: true }) return [];
             var routes = new List<StreamRoute>();
             if (Settings.XboxConsoles) routes.AddRange(Consoles.RoutesFor(title));
             if (Settings.XboxCloud) routes.AddRange(Cloud.RoutesFor(title));
@@ -52,7 +51,7 @@ namespace Scarlett.Services.Streaming
         /// </summary>
         public static void RefreshSoon()
         {
-            if (!On || Interlocked.Exchange(ref _looking, 1) == 1) return;
+            if (Interlocked.Exchange(ref _looking, 1) == 1) return;
             bool cloud = Settings.XboxCloud, consoles = Settings.XboxConsoles;
             _ = Task.Run(async () =>
             {
@@ -62,6 +61,13 @@ namespace Scarlett.Services.Streaming
                 Interlocked.Exchange(ref _looking, 0);
                 if (read.Contains(true)) Changed?.Invoke();
             });
+        }
+
+        /// <summary>The consoles alone, for the Library (<see cref="XboxConsoleShelf.LookSoon"/>). Off the UI thread.</summary>
+        public static async Task ReadConsolesAsync()
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            if (await LookAsync("consoles", Consoles.RefreshAsync, cts.Token)) Changed?.Invoke();
         }
 
         private static async Task<bool> LookAsync(string what, Func<CancellationToken, Task<bool>> look, CancellationToken ct)

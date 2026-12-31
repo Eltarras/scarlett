@@ -122,13 +122,14 @@ namespace Scarlett.Surfaces
             // rail then sorts nothing.
             LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,
                 () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)), () => LibraryService.Hidden, PlayStats.SecondsPlayed,
-                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, System.Threading.Interlocked.Read(ref _playVersion)));
+                L10n.Get, () => (feed.Entries, LibraryService.Apps, LibraryService.Hidden, RemotePlayShows, System.Threading.Interlocked.Read(ref _playVersion)),
+                () => RemotePlayShows);
             _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => Services.Updates.GameUpdates.Listed().Count, () => DownloadManager.Jobs.Count,
                 OpenTitle, OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
                 LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
                 sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); },
-                () => SettingsStore.Data.EmulatedBySystem, Build);
+                () => SettingsStore.Data.EmulatedBySystem, Build, OpenRemotePlay);
             var drawn = arrange(_model);
             var layout = drawn?.Plan ?? LibraryLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
@@ -137,6 +138,7 @@ namespace Scarlett.Surfaces
                 : LibraryLayout.Focus(layout, () => _search.Visibility == Visibility.Visible);
             // The feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
             host.Lifetime.On(() => feed.OwnedChanged += Build, () => feed.OwnedChanged -= Build, "LibraryFeed.OwnedChanged");
+            FollowConsoles();
             // Plugins' collections came, went or listed other games: the rail and the grid follow, now or the next time they show.
             host.Lifetime.On(() => plugins.CollectionsChanged += Build, () => plugins.CollectionsChanged -= Build, "PluginHost.CollectionsChanged");
             // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
@@ -169,7 +171,7 @@ namespace Scarlett.Surfaces
         /// <summary>Library → Achievements is in view (its tiles open a game's achievements rather than the game).</summary>
         private bool InAchievements => _host.IsShowing(this) && _model.Section == LibraryViewModel.Achievements;
 
-        public void Activate() { }
+        public void Activate() => LookAtConsoles();
 
         public void Deactivate() { }
 
@@ -403,6 +405,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private string PressLabel => InAchievements ? "Select" : _grid.Current?.Tag switch
         {
+            LibraryViewModel.RemotePlayTag => "Open",
             string => "Select",
             LibraryEntry entry when GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) != null => "Play",
             Game game when !game.IsApp && StartsHere(game) => "Play",
@@ -1051,6 +1054,7 @@ namespace Scarlett.Surfaces
             {
                 Title = e.Name, Tag = e, Cartridge = LibraryFeed.CartridgeFor(e.Primary), DecodeWidth = 360, Artwork = () => LibraryFeed.TileArtAsync(e.Primary!),
             },
+            LibraryEntry { OnConsoleOnly: true } e => ConsoleCover(e),
             LibraryEntry e => new CoverItem
             {
                 HasUpdate = HasUpdate(e), Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get(e.Owned.Any(EpicHandovers.EpicInstalls) ? "DownloadBadgeInstalling" : "NotInstalled"),
@@ -1061,6 +1065,7 @@ namespace Scarlett.Surfaces
             LibraryViewModel.RecentUnlocksTag => new CoverItem { Title = L10n.Get("RecentUnlocks"), Icon = "", Tag = tile.Tag },
             LibraryViewModel.AddAppTag => new CoverItem { Title = L10n.Get("AddAnApp"), Icon = "", Tag = tile.Tag },
             LibraryViewModel.AddEmulatedTag => new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "", Tag = tile.Tag },
+            LibraryViewModel.RemotePlayTag => new CoverItem { Title = L10n.Get("XboxRemotePlay"), Icon = "\uE7FC" /* Game */, Tag = tile.Tag },
             _ => new CoverItem { Title = L10n.Get("AddAGame"), Icon = "", Tag = tile.Tag },
         };
 
