@@ -142,7 +142,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { XboxConsoleRemote.WebTargetId }, ConsoleGames.RemotePlayRoutes([], "Xbox remote play").Select(r => r.TargetId));
             var routes = ConsoleGames.RemotePlayRoutes([new("A", "Living room"), new("B", "Bedroom")], "Xbox remote play");
             Assert.Equal(new[] { "Living room", "Bedroom" }, routes.Select(r => r.TargetName));
-            Assert.All(routes, r => Assert.Null(r.Product)); // no game is started: the console is at its Home
+            Assert.All(routes, r => Assert.Null(r.TitleRef)); // no game is started: the console is at its Home
         }
 
         // ── In the library ──────────────────────────────────────────────
