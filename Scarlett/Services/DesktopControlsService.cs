@@ -64,7 +64,7 @@ namespace Scarlett.Services
         internal static event Action<string>? ActionRequested;
 
         /// <summary>Desktop controls are on right now.</summary>
-        internal static bool Active => _instance?._snapshot is { TaskView: false };
+        internal static bool Active => _instance?._snapshot is { TaskView: false, Keys: AppKeysView.None };
         /// <summary>Steam asks the player something in this window (DesktopFacts.SteamQuestion), also while desktop controls can't come on. UI thread.</summary>
         internal static bool SteamAsksIn(IntPtr window) => _instance?._steamQuestion(window) == true;
 
@@ -129,7 +129,8 @@ namespace Scarlett.Services
             _introTimer.IsRepeating = false;
             _introTimer.Interval = TimeSpan.FromMilliseconds(IntroCardMs);
             _introTimer.Tick += (_, _) => { if (_cardIntro) CloseCard(); };
-            // While Game Bar is on screen: it says nothing when it leaves, its widget only stops reporting.
+            // While Game Bar is on screen: it says nothing when it leaves, its widget only stops reporting. And while the controller
+            // presses a program's keys: Windows says nothing when it goes from one of its views to the other.
             _gameBar = dispatcher.CreateTimer();
             _gameBar.Interval = TimeSpan.FromMilliseconds(250);
             _gameBar.Tick += (_, _) => Refresh();
@@ -210,31 +211,32 @@ namespace Scarlett.Services
             if (!_maintenance.IsRunning) _maintenance.Start();
 
             var (window, foregroundPid, facts) = Gather(menu);
-            if (facts.GameBarOnScreen)
-            {
-                if (!_gameBar.IsRunning) _gameBar.Start();
-                // Coming back from Game Bar is no news: no pill for it.
-                _pillQuietUntil = Math.Max(_pillQuietUntil, Environment.TickCount64 + 2500);
-            }
-            else _gameBar.Stop();
+            // Coming back from Game Bar is no news: no pill for it.
+            if (facts.GameBarOnScreen) _pillQuietUntil = Math.Max(_pillQuietUntil, Environment.TickCount64 + 2500);
             var decision = DesktopControls.Decide(settings, facts);
+            bool keys = decision.Keys != AppKeysView.None;
+            if (!facts.GameBarOnScreen && !keys) _gameBar.Stop();
+            else if (!_gameBar.IsRunning) _gameBar.Start();
+            LogAppKeys(settings, decision, facts, window);
             _onBehind = DesktopControls.OnBehindNext(_onBehind, facts, decision, Active);
             if (facts.ScarlettInFront && !facts.MenuOpen && !facts.GameBarOnScreen) _lastLeft = true;
             if (decision.CanToggle && decision.App != null) _lastLeft = false;
             _last = DesktopControls.ToggleTarget(decision, facts, _last);
             PublishAppState(settings);
 
-            if (!decision.TaskView && (!decision.On || decision.App == null))
+            if (!decision.TaskView && !keys && (!decision.On || decision.App == null))
             {
                 TurnOff(decision.Reason);
                 return;
             }
-            // Between desktop controls and Task View's keys, or the layout for Steam's question, nothing carries over: one
+            // Between desktop controls and Task View's keys, a program's or the layout for Steam's question, nothing carries over: one
             // ends before the other starts, and a button held meanwhile does nothing until it is let go.
             if (_snapshot is { } running && running.TaskView != decision.TaskView)
                 TurnOff(decision.TaskView ? "Task View came up" : "Task View went");
             else if (_snapshot is { } other && other.Question != decision.Question)
                 TurnOff(decision.Question ? "Steam asks something" : "Steam's question went");
+            else if (_snapshot is { } view && view.Keys != decision.Keys)
+                TurnOff(keys ? "the controller presses the program's keys" : "the program's keys are no longer pressed");
             if (_snapshot == null)
             {
                 long now = Environment.TickCount64;
@@ -251,14 +253,15 @@ namespace Scarlett.Services
             // Desktop map, as in an app.
             string? mouseGame = GameControlsService.Available ? decision.GameKey : null;
             var used = mouseGame != null ? GameControlsService.Resolved(mouseGame, settings) : settings;
-            var snapshot = BuildSnapshot(used, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView, decision.Question, mouseGame);
+            var snapshot = BuildSnapshot(used, window, foregroundPid, decision.App ?? DesktopControls.ShellHost, decision.PointerOnly, decision.TaskView, decision.Question, keys ? null : mouseGame, decision.Keys);
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
-            if (decision.TaskView)
+            if (decision.TaskView || keys)
             {
-                // Always held back here, the widget running or not: Windows closing a window for X as well as Scarlett
+                // Always held back in Task View, the widget running or not: Windows closing a window for X as well as Scarlett
                 // would close two. Game Bar opened over Task View without the widget gets no controller until Task View goes.
-                GamepadKeyMute.Set(window);
+                // In a program they pass without the widget, as with desktop controls below.
+                GamepadKeyMute.Set(decision.TaskView || CommandCenterBridge.WidgetRunning ? window : IntPtr.Zero);
                 if (current == null)
                 {
                     _candidate = IntPtr.Zero;
@@ -267,7 +270,7 @@ namespace Scarlett.Services
                     BackgroundGamepad.SetDesktopActive(true);
                     StartOutput();
                 }
-                Announce("off (Task View in Xbox mode: the controller presses its keys)");
+                Announce(keys ? $"off (the controller presses {DesktopMap.AppName(facts.ProgramPath)}'s keys)" : "off (Task View in Xbox mode: the controller presses its keys)");
                 return;
             }
             // Game Bar takes the same keys, and only its widget tells Scarlett when it comes up: without the widget
@@ -359,6 +362,36 @@ namespace Scarlett.Services
             next.IntroShown = true;
             SettingsStore.Data.DesktopControls = next;
             SettingsStore.Save();
+        }
+
+        private string _appKeysState = "";
+        /// <summary>Buttons pressed while the controller pressed a program's keys, since that program came to the front.</summary>
+        private int _appKeyPresses;
+
+        /// <summary>
+        /// For a report: while a program whose keys are known is in front, whether Scarlett presses them and who has the
+        /// keyboard focus, chosen or not; and when it leaves, how many buttons were pressed. Said when it changes. UI thread.
+        /// </summary>
+        private void LogAppKeys(DesktopControlsSettings settings, DesktopDecision decision, DesktopFacts facts, IntPtr window)
+        {
+            string? app = DesktopMap.AppName(facts.ProgramPath);
+            string state = "";
+            if (AppKeys.Knows(app))
+                state = AppKeys.Describe(app!, decision.Keys, AppKeys.Decide(settings, facts).Off, decision.On, facts.FullScreen, FocusedProgram(window));
+            if (state == _appKeysState) return;
+            bool left = state.Length == 0;
+            _appKeysState = state;
+            int presses = left ? Interlocked.Exchange(ref _appKeyPresses, 0) : 0;
+            DebugLogger.Log("[AppKeys] " + (left ? $"no longer in front; buttons pressed as keys: {presses}" : state));
+        }
+
+        /// <summary>The program that has the keyboard focus in this window, by file name; null when nothing has it or it can't be read.</summary>
+        private static string? FocusedProgram(IntPtr window)
+        {
+            var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+            if (!GetGUIThreadInfo(GetWindowThreadProcessId(window, out _), ref info) || info.hwndFocus == IntPtr.Zero) return null;
+            GetWindowThreadProcessId(info.hwndFocus, out uint pid);
+            return DesktopMap.AppName(ProgramPath((int)pid));
         }
 
         /// <summary>Log when the state changes, not on every refresh.</summary>
@@ -488,9 +521,19 @@ namespace Scarlett.Services
             if (window == IntPtr.Zero) return 0;
             GetWindowThreadProcessId(window, out uint raw);
             int pid = (int)raw;
-            if (ClassName(window) == "ApplicationFrameWindow" && HostedProcess(window) is int hosted) pid = hosted;
+            if (IsStoreFrame(window) && HostedProcess(window) is int hosted) pid = hosted;
             return pid;
         }
+
+        /// <summary>
+        /// The process to freeze or end for a window: null for a Store app's frame without its app, whose own process has
+        /// the frames of every Store app.
+        /// </summary>
+        internal static int? OwnProcessId(IntPtr window) =>
+            window == IntPtr.Zero ? null : IsStoreFrame(window) ? HostedProcess(window) : WindowProcessId(window);
+
+        /// <summary>The frame Windows puts around a Store (UWP) app, owned by ApplicationFrameHost.</summary>
+        internal static bool IsStoreFrame(IntPtr window) => ClassName(window) == "ApplicationFrameWindow";
 
         /// <summary>
         /// The name for people of the program a window belongs to, as the desktop controls pill names it ("Microsoft
@@ -520,7 +563,7 @@ namespace Scarlett.Services
         {
             if (!_cardOpen) return;
             if (_snapshot is not { } snapshot) { CloseCard(); return; }
-            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: _last?.GameKey != null, mouseControls: snapshot.GameKey != null, everywhere: _byHand)); }
+            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: _last?.GameKey != null, mouseControls: snapshot.GameKey != null, everywhere: _byHand, intro: _cardIntro)); }
             catch (Exception ex) { DebugLogger.Log($"[Desktop] the layout card can't be shown: {ex.Message}"); CloseCard(); return; }
             _introTimer.Stop();
             if (_cardIntro) _introTimer.Start();
@@ -550,7 +593,7 @@ namespace Scarlett.Services
         /// on the left and in the middle, the face buttons and the paddles (where Scarlett writes the chip) on the right.
         /// </summary>
         /// <param name="everywhere">They were turned on by hand with automatic switching off: Y turns them off altogether, not in one app.</param>
-        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame, bool mouseControls, bool everywhere)
+        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame, bool mouseControls, bool everywhere, bool intro)
         {
             DesktopCardRow Row(GamepadInputId id, string? cap = null, string? note = null) =>
                 new(cap ?? DesktopMapNames.Button(id), DesktopMapNames.Function(settings, id), note);
@@ -580,6 +623,7 @@ namespace Scarlett.Services
             {
                 new("A", L10n.Get("DesktopCardChange")), new("Y", L10n.Get(inGame ? "DesktopCardOffInGame" : everywhere ? "DesktopCardTurnOff" : "DesktopCardOffHere")), new("B", L10n.Get("DesktopCardClose")),
             };
+            if (mouseControls && !intro) hints.Insert(1, new("X", L10n.Get("MouseSpotSet")));
             return new DesktopCard(L10n.Get(mouseControls ? "MouseControls" : "DesktopControls"), new IReadOnlyList<DesktopCardRow>[] { left, middle, right }, hints);
         }
 
@@ -632,6 +676,8 @@ namespace Scarlett.Services
                 ProgramPath = path,
                 WindowClass = windowClass,
                 FullScreen = window != IntPtr.Zero && FullScreen(window),
+                WindowTitle = AppKeys.Knows(DesktopMap.AppName(path)) ? Title(window) : null,
+                AppKeysOffered = ExperimentalFeatures.IsOn(ExperimentalFeature.ControllerAsAppKeys),
                 TurnedOnByHand = _byHand,
                 TurnedOnIn = _byHandIn,
                 OnBehind = _onBehind,
@@ -700,13 +746,41 @@ namespace Scarlett.Services
             return GetClassName(hwnd, sb, sb.Capacity) > 0 ? sb.ToString() : "";
         }
 
+        private static string Title(IntPtr hwnd)
+        {
+            var sb = new StringBuilder(256);
+            return GetWindowText(hwnd, sb, sb.Capacity) > 0 ? sb.ToString() : "";
+        }
+
+        /// <summary>The app last seen in each Store app's frame.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, int> InFrame = new();
+
+        /// <summary>
+        /// The app in a Store app's frame. Windows takes a minimised app's window out of its frame until it is restored: the
+        /// frame then still counts as the app last seen in it, as long as that one's window waits outside.
+        /// </summary>
         private static int? HostedProcess(IntPtr frame)
         {
-            var core = FindWindowEx(frame, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
-            if (core == IntPtr.Zero) return null;
+            var core = FindWindowEx(frame, IntPtr.Zero, StoreAppWindow, null);
+            if (core == IntPtr.Zero) return InFrame.TryGetValue(frame, out int last) && WaitsOutside(last) ? last : null;
             GetWindowThreadProcessId(core, out uint pid);
-            return pid == 0 ? null : (int)pid;
+            if (pid == 0) return null;
+            InFrame[frame] = (int)pid;
+            return (int)pid;
+
+            static bool WaitsOutside(int app)
+            {
+                var window = IntPtr.Zero;
+                while ((window = FindWindowEx(IntPtr.Zero, window, StoreAppWindow, null)) != IntPtr.Zero)
+                    if (GetWindowThreadProcessId(window, out uint owner) != 0 && owner == (uint)app) return true;
+                return false;
+            }
         }
+
+        private const string StoreAppWindow = "Windows.UI.Core.CoreWindow";
+
+        /// <summary>A Store app's own window, which only shows inside its frame: never the one to bring up, or to ask to close.</summary>
+        internal static bool IsStoreAppWindow(IntPtr window) => ClassName(window) == StoreAppWindow;
 
         private static string? ProgramPath(int pid)
         {
@@ -722,7 +796,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>The window covers its monitor exactly, with no caption (DesktopControls.CoversMonitor).</summary>
-        private static bool FullScreen(IntPtr hwnd)
+        internal static bool FullScreen(IntPtr hwnd)
         {
             if (!GetWindowRect(hwnd, out var r) || !MonitorBounds(hwnd, out var m)) return false;
             bool caption = (GetWindowLong(hwnd, -16 /*GWL_STYLE*/) & 0x00C00000 /*WS_CAPTION*/) == 0x00C00000;
@@ -744,7 +818,7 @@ namespace Scarlett.Services
         // Bits for the back paddles beside XInput's buttons and the trigger bits; the paddles are read through the
         // stand-in keys their chip types (GameControllerMapping.BackDown).
         private const uint PaddleLeft = 1u << 18, PaddleRight = 1u << 19;
-        private const uint ViewBit = 0x0020, MenuBit = 0x0010, ABit = 0x1000, BBit = 0x2000, YBit = 0x8000;
+        private const uint ViewBit = 0x0020, MenuBit = 0x0010, ABit = 0x1000, BBit = 0x2000, XBit = 0x4000, YBit = 0x8000;
 
         /// <summary>A button's function, resolved once for the output thread.</summary>
         private sealed class Binding
@@ -760,6 +834,9 @@ namespace Scarlett.Services
             public int Mouse = -1;
             /// <summary>The wheel, one notch a time: 1 up, -1 down, 0 for anything else.</summary>
             public int Wheel;
+            /// <summary>A click on a spot (ClickSpot): 0 left, 1 right, -1 for anything else; and the spot, null until it is set.</summary>
+            public int SpotButton = -1;
+            public (double X, double Y)? Spot;
             public string? Action;
         }
 
@@ -796,19 +873,21 @@ namespace Scarlett.Services
             public bool TaskView;
             /// <summary>The layout for a window Steam asks something in (DesktopControls.QuestionSettings); holding Menu opens no card.</summary>
             public bool Question;
+            /// <summary>The keys of the program in front instead of the Desktop map (AppKeys.Layout); desktop controls are off, holding Menu opens no card.</summary>
+            public AppKeysView Keys;
 
             public bool SameAs(Snapshot other) =>
                 TaskView == other.TaskView && GameKey == other.GameKey && ReferenceEquals(Source, other.Source) && Window == other.Window && ScreenHeight == other.ScreenHeight
-                && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask && PointerOnly == other.PointerOnly && Question == other.Question;
+                && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask && PointerOnly == other.PointerOnly && Question == other.Question && Keys == other.Keys;
         }
 
-        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, bool question, string? gameKey)
+        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly, bool taskView, bool question, string? gameKey, AppKeysView keys)
         {
-            var settings = taskView ? DesktopControls.TaskViewSettings() : question ? DesktopControls.QuestionSettings(source) : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
+            var settings = keys != AppKeysView.None ? AppKeys.Layout(source, keys) : taskView ? DesktopControls.TaskViewSettings() : question ? DesktopControls.QuestionSettings(source) : pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
             bool paddles = GameControllerMapping.BackButtonsMappable && !PowerService.AppHasMapping;
             var s = new Snapshot
             {
-                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, Question = question, GameKey = gameKey,
+                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly, TaskView = taskView, Question = question, GameKey = gameKey, Keys = keys,
                 GameLayout = gameKey != null && MouseLayouts.Get(GameControlsService.Saved(gameKey)?.Layout).Id != MouseLayouts.SameAsDesktop,
                 Aim = AimSettings.Of(gameKey != null ? GameControlsService.Saved(gameKey) : null),
                 LeftStick = DesktopMap.StickMode(settings, left: true), RightStick = DesktopMap.StickMode(settings, left: false),
@@ -831,11 +910,17 @@ namespace Scarlett.Services
                 {
                     case DesktopFunctionKind.Key:
                         b.Keys = KeyCombo.Keys(function.Key).ToArray();
-                        b.RepeatKey = DesktopPointer.Repeats(function.Key) && (!taskView || DesktopControls.RepeatsInTaskView(function.Key)) ? (ushort)KeyCombo.Key(function.Key) : (ushort)0;
+                        b.RepeatKey = DesktopPointer.Repeats(function.Key) && (!taskView || DesktopControls.RepeatsInTaskView(function.Key))
+                            && (keys == AppKeysView.None || AppKeys.Repeats(function.Key)) ? (ushort)KeyCombo.Key(function.Key) : (ushort)0;
                         break;
                     case DesktopFunctionKind.Mouse:
                         b.Mouse = Array.IndexOf(DesktopMap.MouseFunctions, function.Mouse);
                         b.Wheel = function.Mouse == MouseLayouts.WheelUp ? 1 : function.Mouse == MouseLayouts.WheelDown ? -1 : 0;
+                        if (ClickSpot.Is(function.Mouse))
+                        {
+                            b.SpotButton = function.Mouse == ClickSpot.Right ? 1 : 0;
+                            b.Spot = ClickSpot.Of(function);
+                        }
                         if (b.Mouse is >= 0 and <= 2) s.MouseMask |= mask;
                         break;
                     case DesktopFunctionKind.Action:
@@ -932,6 +1017,7 @@ namespace Scarlett.Services
             finally
             {
                 try { loop.ReleaseAll(); } catch { }
+                try { loop.EndSetup(); } catch { }
                 try { loop.LogPointerTiming(_snapshot); } catch { }
                 try { loop.CloseAim(); } catch { }
                 try { loop.ClosePointer(); } catch { }
@@ -962,6 +1048,132 @@ namespace Scarlett.Services
         }
 
         private void RaiseAction(string action) => _dispatcher.TryEnqueue(() => { if (!_disposed) ActionRequested?.Invoke(action); });
+
+        /// <summary>
+        /// A button that clicks a spot was pressed in its game without having one: the pointer's place becomes it, or with the
+        /// pointer outside the game (null) the player is told what to do.
+        /// </summary>
+        private void SetSpot(string gameKey, GamepadInputId id, (double X, double Y)? spot) => _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed) return;
+            if (spot is not { } place)
+            {
+                DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Get("MouseSpotOutside"));
+                return;
+            }
+            // Changed or set in the meantime: that counts.
+            var function = MouseLayouts.Get(GameControlsService.Saved(gameKey), ControllerMap.Desktop, id);
+            if (!ClickSpot.Is(function.Mouse) || ClickSpot.Of(function) != null) return;
+            GameControlsService.Change(gameKey, game => MouseLayouts.With(game, ControllerMap.Desktop, id, ClickSpot.With(function.Mouse!, place)));
+            DebugLogger.Log(FormattableString.Invariant($"[Controls] {id} clicks at {place.X:0.000}, {place.Y:0.000} of the game's window"));
+            DesktopControlsOverlay.ShowPill(L10n.Get("MouseControls"), L10n.Format("MouseSpotSaved0", DesktopMapNames.Button(id)));
+        });
+
+        /// <summary>Over the game while a spot is being set (SpotSetup): it stays up as long as that waits for a button.</summary>
+        /// <param name="view">The text of what View does now; null when that is nothing of use.</param>
+        private void SetupPill(Func<string> text, string? view) => _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed) return;
+            var hints = new List<SpotHint>();
+            if (view != null) hints.Add(new(SpotIcon.View, L10n.Get(view)));
+            hints.Add(new(SpotIcon.Menu, L10n.Get("Cancel")));
+            DesktopControlsOverlay.ShowSpotMessage(text(), hints, (long)(SpotSetup.Seconds * 1000));
+        });
+
+        /// <summary>Setting a spot is over: the badges go, and the message is replaced by this one (null: it goes too).</summary>
+        /// <param name="undo">View takes it back while the message is up.</param>
+        private void SetupEnded(Func<string>? text, bool undo = false) => _dispatcher.TryEnqueue(() =>
+        {
+            DesktopSpotMarkers.Hide();
+            if (text == null) DesktopControlsOverlay.HidePill();
+            else if (!_disposed)
+                DesktopControlsOverlay.ShowSpotMessage(text(), undo ? new[] { new SpotHint(SpotIcon.View, L10n.Get("MouseSpotViewUndo"), Main: true) } : Array.Empty<SpotHint>(), ResultPillMs);
+        });
+
+        /// <summary>What was set or removed can be a line to read. View takes it back for as long.</summary>
+        private const long ResultPillMs = (long)(SpotUndo.Seconds * 1000);
+
+        /// <summary>
+        /// What a button had of its own in the game (null: nothing, it did what the layout says) before its spot was last set
+        /// or removed there. UI thread.
+        /// </summary>
+        private (string GameKey, GamepadInputId Id, DesktopFunction? Own)? _spotUndo;
+
+        private void KeepForUndo(string gameKey, GamepadInputId id) =>
+            _spotUndo = (gameKey, id, GameControlsService.Saved(gameKey)?.Map.TryGetValue(id, out var own) == true ? own?.Copy() : null);
+
+        /// <summary>View was pressed while the message about a set or removed spot was up: the button is as it was before.</summary>
+        private void UndoSpot() => _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed || _spotUndo is not { } undo) return;
+            _spotUndo = null;
+            GameControlsService.Change(undo.GameKey, game => MouseLayouts.With(game, ControllerMap.Desktop, undo.Id, undo.Own));
+            DebugLogger.Log($"[Controls] {undo.Id}: the change of its spot was undone");
+            var now = MouseLayouts.Get(GameControlsService.Saved(undo.GameKey), ControllerMap.Desktop, undo.Id);
+            SetupEnded(() => L10n.Format("MouseSpotUndone01", DesktopMapNames.Button(undo.Id), DesktopMapNames.Function(now)));
+        });
+
+        /// <summary>The saved spots over the game, each with its button. Through the dispatcher like the messages, so what is asked for last is what shows.</summary>
+        private void ShowSpots(Snapshot s, AimArea area, bool removing) => _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed) return;
+            var marks = new List<SpotMark>();
+            foreach (var b in s.Buttons) Add(b);
+            // While removing, View goes back and Menu cancels: their own spots go in the game's Buttons.
+            if (!removing)
+            {
+                Add(s.View);
+                Add(s.Menu);
+            }
+            DesktopSpotMarkers.Show(marks, area, s.Window, removing);
+
+            void Add(Binding b)
+            {
+                if (b.SpotButton < 0 || b.Spot is not { } spot) return;
+                var (x, y) = ClickSpot.Pixel(area, spot);
+                marks.Add(new SpotMark(BadgeLabel(b.Id), (float)(x - area.Left), (float)(y - area.Top), b.SpotButton == 1));
+            }
+        });
+
+        /// <summary>A button's name on a badge: an arrow for the D-pad, whose names are long.</summary>
+        private static string BadgeLabel(GamepadInputId id) => id switch
+        {
+            GamepadInputId.DPadUp => "↑",
+            GamepadInputId.DPadDown => "↓",
+            GamepadInputId.DPadLeft => "←",
+            GamepadInputId.DPadRight => "→",
+            _ => DesktopMapNames.Button(id),
+        };
+
+        /// <summary>
+        /// This button was pressed while a spot is being set: it clicks there from now on. What it did before is named, unless
+        /// it did nothing or clicked a spot already.
+        /// </summary>
+        private void SaveSetupSpot(string gameKey, GamepadInputId id, (double X, double Y) spot) => _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed) return;
+            var before = MouseLayouts.Get(GameControlsService.Saved(gameKey), ControllerMap.Desktop, id);
+            _spotUndo = null;
+            if (SpotSetup.FunctionFor(before) is not { } function) { SetupEnded(null); return; }
+            KeepForUndo(gameKey, id);
+            GameControlsService.Change(gameKey, game => MouseLayouts.With(game, ControllerMap.Desktop, id, ClickSpot.With(function, spot)));
+            DebugLogger.Log(FormattableString.Invariant($"[Controls] {id} set in the game: clicks at {spot.X:0.000}, {spot.Y:0.000} of the game's window"));
+            bool named = !ClickSpot.Is(before.Mouse) && DesktopMap.KindOf(before) != DesktopFunctionKind.Nothing;
+            SetupEnded(() => named
+                ? L10n.Format("MouseSpotSavedWas01", DesktopMapNames.Button(id), DesktopMapNames.Function(before))
+                : L10n.Format("MouseSpotSaved0", DesktopMapNames.Button(id)), undo: true);
+        });
+
+        /// <summary>This button was pressed while a spot is being removed: it does what the game's layout has on it again.</summary>
+        private void RemoveSetupSpot(string gameKey, GamepadInputId id) => _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed) return;
+            KeepForUndo(gameKey, id);
+            GameControlsService.Change(gameKey, game => MouseLayouts.With(game, ControllerMap.Desktop, id, null));
+            DebugLogger.Log($"[Controls] {id} lost its spot in the game");
+            var now = MouseLayouts.Get(GameControlsService.Saved(gameKey), ControllerMap.Desktop, id);
+            SetupEnded(() => L10n.Format("MouseSpotRemoved01", DesktopMapNames.Button(id), DesktopMapNames.Function(now)), undo: true);
+        });
 
         /// <summary>B was pressed with the touch keyboard up and it is still up: close it (UI thread, looking once more first).</summary>
         private void HideKeyboard() => _dispatcher.TryEnqueue(() =>
@@ -1007,6 +1219,12 @@ namespace Scarlett.Services
             /// <summary>The button turning the wheel, and which way.</summary>
             private uint _wheelButton;
             private int _wheelWay;
+            private readonly SpotClick _spot = new();
+            private readonly SpotSetup _setup = new();
+            private readonly SpotUndo _undo = new();
+            /// <summary>What the badges over the game were last shown for: the settings and the game's window.</summary>
+            private Snapshot? _spotsShown;
+            private AimArea _spotsArea;
             /// <summary>View and Menu tapped in a game: held until then (NaN: not tapped).</summary>
             private double _viewTapUntil = double.NaN, _menuTapUntil = double.NaN;
             private readonly ViewMenuPresses _viewMenu = new();
@@ -1122,6 +1340,7 @@ namespace Scarlett.Services
                     if (!_card)
                     {
                         _card = true;
+                        _undo.End(); // the card takes the message's place
                         ReleaseKeys();
                         ReleaseMouse();
                         _viewMenu.Reset();
@@ -1132,6 +1351,13 @@ namespace Scarlett.Services
                     uint pushed = live & ~_previous;
                     _previous = live;
                     if ((pushed & ABit) != 0) _service.Choose(CardChoice.ChangeLayout);
+                    else if ((pushed & XBit) != 0 && !_service._cardIntro && TakesSpots(s))
+                    {
+                        _service.Choose(CardChoice.Close);
+                        _setup.Start(now);
+                        _spotsShown = null;
+                        SaySetup(s, () => L10n.Get("MouseSpotPoint"));
+                    }
                     else if ((pushed & YBit) != 0) _service.Choose(CardChoice.OffHere);
                     else if ((pushed & (BBit | MenuBit)) != 0 || (pushed != 0 && _service._cardIntro)) _service.Choose(CardChoice.Close);
                     Sticks(s, pad, elapsed, slow: false);
@@ -1143,6 +1369,30 @@ namespace Scarlett.Services
                     _card = false;
                     _blocked |= pressed;
                     live = 0;
+                }
+
+                // A spot is being set: no button functions, the next button gets the spot. The sticks keep pointing.
+                if (_setup.Active)
+                {
+                    if (!TakesSpots(s)) EndSetup();
+                    else
+                    {
+                        uint pushed = live & ~_previous;
+                        _previous = live;
+                        SetUpSpot(s, _setup.Update(pushed, MenuBit, ViewBit, now, out uint button), button, now);
+                        if (!_setup.Active) _blocked |= pressed; // the press that ended it does nothing else
+                        else ShowSpots(s);
+                        Sticks(s, pad, elapsed, slow: false);
+                        return true;
+                    }
+                }
+
+                // A spot was just set or removed, and the message about it says View takes it back.
+                if (_undo.Take(live & ~_previous, ViewBit, now) && TakesSpots(s))
+                {
+                    _service.UndoSpot();
+                    _blocked |= ViewBit; // not View's own function too
+                    live &= ~ViewBit;
                 }
 
                 // The secondary layer: while a Secondary-function paddle is held, GameControllerMapping runs the other
@@ -1164,6 +1414,7 @@ namespace Scarlett.Services
                 uint edges = live & ~_previous;
                 _previous = live;
                 if (edges != 0) TrackpadStartInput.EndGlide(GlideEnd.Controller);
+                if (edges != 0 && s.Keys != AppKeysView.None) Interlocked.Add(ref _service._appKeyPresses, System.Numerics.BitOperations.PopCount(edges));
                 _gated &= live;
                 _keyboardNow = 0;
 
@@ -1193,7 +1444,8 @@ namespace Scarlett.Services
                             if (edge && b.RepeatKey != 0) StartRepeat(b.RepeatKey, now);
                             break;
                         case DesktopFunctionKind.Mouse:
-                            if (b.Wheel != 0) { if (edge) StartWheel(b, now); }
+                            if (b.SpotButton >= 0) { if (edge) PressSpot(s, b, now); }
+                            else if (b.Wheel != 0) { if (edge) StartWheel(b, now); }
                             else if (b.Mouse == 3) slow = true;
                             else if (b.Mouse >= 0) mouseWanted |= 1 << b.Mouse;
                             break;
@@ -1208,7 +1460,7 @@ namespace Scarlett.Services
                 if ((taps & ViewMenuEvents.TapView) != 0) { if (s.GameKey != null) _viewTapUntil = StartTap(s.View, now); else Tap(s.View); }
                 if ((taps & ViewMenuEvents.TapMenu) != 0) { if (s.GameKey != null) _menuTapUntil = StartTap(s.Menu, now); else Tap(s.Menu); }
                 bool tapping = HoldTap(s.View, ref _viewTapUntil, now, ref mouseWanted) | HoldTap(s.Menu, ref _menuTapUntil, now, ref mouseWanted);
-                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly && !s.TaskView && !s.Question) _service.OpenCard(intro: false);
+                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly && !s.TaskView && !s.Question && s.Keys == AppKeysView.None) _service.OpenCard(intro: false);
 
                 bool turning = TurnWheel(live, now);
 
@@ -1222,8 +1474,10 @@ namespace Scarlett.Services
                     if (!_held.Contains(_repeatKey)) StopRepeat();
                     else if (_repeat.Due(now)) SendKey(_repeatKey, down: true);
                 }
-                ApplyMouse(mouseWanted);
-                bool moving = Sticks(s, pad, elapsed, slow);
+                // While a spot is being clicked the pointer and the mouse buttons are its own.
+                bool clicking = ClickOnSpot(s, now);
+                ApplyMouse(clicking ? 0 : mouseWanted);
+                bool moving = clicking || Sticks(s, pad, elapsed, slow);
 
                 return pressed != 0 || _held.Count > 0 || _mouseHeld != 0 || moving || arrows || tapping || turning || !double.IsNaN(_keyboardCheckAt);
             }
@@ -1253,6 +1507,7 @@ namespace Scarlett.Services
                     if (!keepMouse) ReleaseMouse();
                     ResetSticks();
                     _viewMenu.Reset();
+                    EndSetup();
                     _previous = 0;
                 }
                 if (!keepMouse && _mouseHeld != 0) ReleaseMouse();
@@ -1315,6 +1570,11 @@ namespace Scarlett.Services
             /// </summary>
             private double StartTap(Binding b, double now)
             {
+                if (b.SpotButton >= 0)
+                {
+                    if (_last != null) PressSpot(_last, b, now);
+                    return double.NaN;
+                }
                 if (b.Kind == DesktopFunctionKind.Key || b.Mouse is >= 0 and <= 2)
                     return DesktopControls.HeldBackByKeyboard(b.Kind) && Keyboard() ? double.NaN : now + GameTapSeconds;
                 if (b.Wheel != 0) _service.Sent(GameSession.Wheel(b.Wheel * WheelNotch, horizontal: false));
@@ -1330,6 +1590,137 @@ namespace Scarlett.Services
                 if (b.Mouse is >= 0 and <= 2) mouseWanted |= 1 << b.Mouse;
                 else foreach (var key in b.Keys) Want(key);
                 return true;
+            }
+
+            /// <summary>
+            /// A button that clicks a spot went down: the pointer goes there, and <see cref="ClickOnSpot"/> does the rest.
+            /// Without a spot the pointer's place becomes it, and nothing is clicked. Only with the game in front (asked again
+            /// here: the look every tick relies on can be a moment old), and not in the middle of a drag.
+            /// </summary>
+            private void PressSpot(Snapshot s, Binding b, double now)
+            {
+                if (s.GameKey == null || _spot.Running || _mouseHeld != 0 || GetForegroundWindow() != s.Window) return;
+                if (!ClientArea(s.Window, out var area) || !GameSession.CursorPosition(out int x, out int y)) return;
+                if (b.Spot is not { } spot)
+                {
+                    _service.SetSpot(s.GameKey, b.Id, ClickSpot.At(area, x, y));
+                    return;
+                }
+                var target = ClickSpot.Pixel(area, spot);
+                PageChanged();
+                Send(target.X, target.Y);
+                _spot.Start(b.SpotButton, target, (x, y), now);
+            }
+
+            /// <summary>Spots belong to a game's own Mouse controls.</summary>
+            private static bool TakesSpots(Snapshot s) => s.GameKey != null && !s.PointerOnly && !s.TaskView && !s.Question;
+
+            /// <summary>
+            /// One step of setting or removing a spot. A button that can't have one (the left click) or has none to remove, or a
+            /// pointer outside the game, says so and waits on: the player chose to do it.
+            /// </summary>
+            private void SetUpSpot(Snapshot s, SpotSetupStep step, uint button, double now)
+            {
+                if (step == SpotSetupStep.Cancelled) { _service.SetupEnded(() => L10n.Get("MouseSpotCancelled")); return; }
+                if (step == SpotSetupStep.Switched)
+                {
+                    bool none = _setup.Removing && !HasSpots(s);
+                    if (none) _setup.OnlySet();
+                    string text = none ? "MouseSpotNoneYet" : _setup.Removing ? "MouseSpotPointRemove" : "MouseSpotPoint";
+                    _spotsShown = null;
+                    SaySetup(s, () => L10n.Get(text));
+                    return;
+                }
+                if (step != SpotSetupStep.Button) return;
+                Binding? pressed = null;
+                foreach (var b in s.Buttons)
+                    if ((button & b.Mask) != 0) { pressed = b; break; }
+                if (pressed == null || GetForegroundWindow() != s.Window) return;
+                var id = pressed.Id;
+                if (_setup.Removing)
+                {
+                    if (pressed.Spot != null)
+                    {
+                        _setup.End();
+                        _service.RemoveSetupSpot(s.GameKey!, id);
+                        _undo.Start(now);
+                        return;
+                    }
+                    SaySetup(s, () => L10n.Format("MouseSpotNone0", DesktopMapNames.Button(id)));
+                    _setup.Again(now);
+                    return;
+                }
+                if (!ClientArea(s.Window, out var area) || !GameSession.CursorPosition(out int x, out int y)) return;
+                if (pressed.Mouse == 0) SaySetup(s, () => L10n.Format("MouseSpotIsClick0", DesktopMapNames.Button(id)));
+                else if (ClickSpot.At(area, x, y) is not { } spot) SaySetup(s, () => L10n.Get("MouseSpotOutside"));
+                else
+                {
+                    _setup.End();
+                    _service.SaveSetupSpot(s.GameKey!, id, spot);
+                    _undo.Start(now);
+                    return;
+                }
+                _setup.Again(now);
+            }
+
+            private static bool HasSpots(Snapshot s) => Array.Exists(s.Buttons, b => b.Spot != null);
+
+            /// <summary>The message while a spot is being set or removed, with what View does now: nothing worth showing with no spot to remove.</summary>
+            private void SaySetup(Snapshot s, Func<string> text) =>
+                _service.SetupPill(text, view: _setup.Removing ? "Back" : HasSpots(s) ? "MouseSpotViewRemove" : null);
+
+            /// <summary>The badges over the game, again when the spots, the mode or the game's window changed.</summary>
+            private void ShowSpots(Snapshot s)
+            {
+                if (!ClientArea(s.Window, out var area)) return;
+                if (ReferenceEquals(s, _spotsShown) && area.Left == _spotsArea.Left && area.Top == _spotsArea.Top
+                    && area.Width == _spotsArea.Width && area.Height == _spotsArea.Height) return;
+                _spotsShown = s;
+                _spotsArea = area;
+                _service.ShowSpots(s, area, _setup.Removing);
+            }
+
+            /// <summary>Setting a spot stops because the game isn't in front any more, a menu opened or desktop controls end.</summary>
+            public void EndSetup()
+            {
+                if (!_setup.Active && !_undo.Open(_now)) return;
+                _setup.End();
+                _undo.End();
+                _service.SetupEnded(null);
+            }
+
+            /// <summary>The next step of a click on a spot, when it is due. True while one runs, its last step included.</summary>
+            private bool ClickOnSpot(Snapshot s, double now)
+            {
+                if (!_spot.Running) return false;
+                switch (_spot.Step(now))
+                {
+                    case SpotStep.Down:
+                        // Another window came in front since the press: it mustn't get the click.
+                        if (GetForegroundWindow() != s.Window) { _spot.Cancel(); break; }
+                        // Gyro or the trackpad moved the pointer since: back on the spot, or a small button is missed.
+                        if (GameSession.CursorPosition(out int atX, out int atY) && !_spot.StillThere(atX, atY))
+                        {
+                            Send(_spot.Target.X, _spot.Target.Y);
+                            if (_spot.WaitAgain(now)) break;
+                        }
+                        _service.Sent(GameSession.SetMouseButton(_spot.Button, down: true));
+                        break;
+                    case SpotStep.Up:
+                        _service.Sent(GameSession.SetMouseButton(_spot.Button, down: false));
+                        break;
+                    case SpotStep.Back:
+                        if (GetForegroundWindow() == s.Window && GameSession.CursorPosition(out int x, out int y) && _spot.StillThere(x, y))
+                            Send(_spot.From.X, _spot.From.Y);
+                        break;
+                }
+                return true;
+            }
+
+            /// <summary>Another window, a menu or the end of desktop controls: the click stops, and its mouse button goes up.</summary>
+            private void CancelSpot()
+            {
+                if (_spot.Cancel()) _service.Sent(GameSession.SetMouseButton(_spot.Button, down: false));
             }
 
             private void StartWheel(Binding b, double now)
@@ -1715,6 +2106,7 @@ namespace Scarlett.Services
                 _held.Clear();
                 StopRepeat();
                 StopWheel();
+                CancelSpot();
                 _viewTapUntil = _menuTapUntil = double.NaN;
             }
 
@@ -1821,6 +2213,13 @@ namespace Scarlett.Services
         }
 
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize, flags;
+            public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+            public RECT rcCaret;
+        }
         [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)] private struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
 
@@ -1839,6 +2238,8 @@ namespace Scarlett.Services
         private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref int size);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
         [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out RECT rect);

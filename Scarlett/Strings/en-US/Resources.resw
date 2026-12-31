@@ -36,6 +36,30 @@
     <value>Armoury Crate is switched off, but Scarlett isn't set to control performance. A switch that didn't finish can leave it this way. Until you choose, nothing manages power and the Command Center button does nothing.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LegionSpaceIsOffDescription" xml:space="preserve">
+    <value>Legion Space is switched off, so nothing manages power, and Legion L and Legion R do nothing. This can happen when Scarlett was installed again.</value>
+    <comment>ControlSwitchFlow.cs — ASwitchDidNotFinishDescription on a Legion Go, with its buttons</comment>
+  </data>
+  <data name="ControlAppOff0" xml:space="preserve">
+    <value>{0} (off)</value>
+    <comment>Performance control: the maker's software has the device in name but is switched off; {0} is its name</comment>
+  </data>
+  <data name="NothingInControlNote0" xml:space="preserve">
+    <value>{0} is switched off, so nothing controls performance and its buttons do nothing. Choose {0} to turn it back on, or choose Scarlett.</value>
+    <comment>Performance control and first-run setup: {0} is Armoury Crate or Legion Space</comment>
+  </data>
+  <data name="NothingInControlInSettings0" xml:space="preserve">
+    <value>{0} is switched off, so nothing controls performance. Choose {0} or Scarlett in Settings, under Performance control.</value>
+    <comment>Where only Settings can change it: the in-game menu, game presets and the update page. {0} = Legion Space or Armoury Crate; Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="DeviceControlSwitchedOffNow" xml:space="preserve">
+    <value>Switched off now. Choosing it turns it back on (one admin prompt).</value>
+    <comment>Performance control: beside the option of the maker's software while it is switched off</comment>
+  </data>
+  <data name="LeaveControlAppOff" xml:space="preserve">
+    <value>Leave it off</value>
+    <comment>First-run setup, Device control: a short button to go on with Legion Space or Armoury Crate switched off, as the text above it says</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Toggle page   ·   Settings → Home</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -945,7 +969,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
-    <value>Scarlett switches to Armoury Crate's modes instead of its own watts.</value>
+    <value>Armoury Crate sets the power with its own modes. Your watts in Scarlett are kept, but not used.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LetScarlettControlPerformance" xml:space="preserve">
@@ -1063,6 +1087,14 @@
   <data name="Message0UseTouchControllerYReturns" xml:space="preserve">
     <value>{0}  ·  use touch or the controller  ·  Y returns to the loading screen</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="DateAdded" xml:space="preserve">
+    <value>Date added</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
+  </data>
+  <data name="ByWhenAGameWasFirstInstalledOrAdded" xml:space="preserve">
+    <value>By when a game was first installed or added, newest first</value>
+    <comment>LibrarySurface.cs — Sort and filter</comment>
   </data>
   <data name="MostPlayed" xml:space="preserve">
     <value>Most played</value>
@@ -2849,6 +2881,36 @@
   <data name="EmulatedCartridgesDescription" xml:space="preserve">
     <value>Show emulated games as their platform's cartridge or disc case. Off shows their cover art, like any other game.</value>
   </data>
+  <data name="EmulatedBySystem" xml:space="preserve">
+    <value>Emulated games by system</value>
+  </data>
+  <data name="EmulatedBySystemDescription" xml:space="preserve">
+    <value>Library → Emulated opens with a tile for each system. Off shows all emulated games in one list.</value>
+  </data>
+  <data name="AllEmulatedGames" xml:space="preserve">
+    <value>All emulated games</value>
+  </data>
+  <data name="OtherSystems" xml:space="preserve">
+    <value>Other systems</value>
+  </data>
+  <data name="AllSystems" xml:space="preserve">
+    <value>All systems</value>
+  </data>
+  <data name="SystemCount" xml:space="preserve">
+    <value>{0} systems</value>
+  </data>
+  <data name="SearchEmulatedGames" xml:space="preserve">
+    <value>Search emulated games</value>
+  </data>
+  <data name="SearchIn0" xml:space="preserve">
+    <value>Search {0}</value>
+  </data>
+  <data name="OneList" xml:space="preserve">
+    <value>One list</value>
+  </data>
+  <data name="BySystem" xml:space="preserve">
+    <value>By system</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>Which device is this?</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -3036,18 +3098,6 @@
   <data name="HidesItFromHomeAndTheLibrary" xml:space="preserve">
     <value>Hides it from Home and the Library. It stays under Library → Hidden.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
-    <value>Default on battery</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
-    <value>Default plugged in</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ModeSuffix" xml:space="preserve">
-    <value> (mode)</value>
-    <comment>ShellPage.Panels.cs — follows a power default when Armoury Crate sets a mode instead of watts</comment>
   </data>
   <data name="OutsideGamesAndForGamesWithoutLimit" xml:space="preserve">
     <value>Outside games, and for games without their own limit</value>
@@ -3616,6 +3666,10 @@
   <data name="StopBoostingOtherApp0" xml:space="preserve">
     <value>{0} is in control: choose Scarlett under Performance control first</value>
     <comment>Why Stop boosting is greyed out, in the same places; {0} is the app in control (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
+  </data>
+  <data name="PowerSetByOtherApp0" xml:space="preserve">
+    <value>{0} sets the power. Your watts in Scarlett aren't used until you choose Scarlett under Performance control</value>
+    <comment>Settings → Performance, On battery and Plugged in, greyed out while another app has control; {0} is that app (Armoury Crate, Legion Space). Performance control is the setting's name (PerformanceControl)</comment>
   </data>
   <data name="StopBoostingFollowsSettings" xml:space="preserve">
     <value>Same as in Settings</value>
@@ -7685,6 +7739,86 @@
     <value>{0} (layout)</value>
     <comment>ControllerPages.GameControls.cs</comment>
   </data>
+  <data name="MouseSpotLeft" xml:space="preserve">
+    <value>Left click on a spot</value>
+    <comment>DesktopMapNames.cs — a button clicks one saved place in the game with the left mouse button</comment>
+  </data>
+  <data name="MouseSpotRight" xml:space="preserve">
+    <value>Right click on a spot</value>
+    <comment>DesktopMapNames.cs — the same with the right mouse button</comment>
+  </data>
+  <data name="MouseSpotDetail" xml:space="preserve">
+    <value>In the game, point at the spot and press the button once to save it. To change it later, hold Menu in the game and choose Set a click spot.</value>
+    <comment>ControllerPages.Desktop.cs — how to set the spot; "the button" is the controller button being set</comment>
+  </data>
+  <data name="MouseSpotNotSet0" xml:space="preserve">
+    <value>{0} (not set)</value>
+    <comment>DesktopMapNames.cs — {0} is "Left click on a spot"; no spot has been set yet</comment>
+  </data>
+  <data name="MouseSpotSaved0" xml:space="preserve">
+    <value>Saved. {0} now clicks here</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button</comment>
+  </data>
+  <data name="MouseSpotOutside" xml:space="preserve">
+    <value>Move the pointer onto the game first</value>
+    <comment>DesktopControlsService.cs — a message over the game: the pointer was outside its window</comment>
+  </data>
+  <data name="MouseSpotIsClick0" xml:space="preserve">
+    <value>{0} is your mouse click. Press another button</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is the controller button that is the left mouse click, which can't get a spot this way</comment>
+  </data>
+  <data name="MouseSpotSet" xml:space="preserve">
+    <value>Set a click spot</value>
+    <comment>DesktopControlsService.cs — a choice on the layout card over a game: pick a place and the button that clicks it</comment>
+  </data>
+  <data name="MouseSpotPoint" xml:space="preserve">
+    <value>Point at the spot, then press the button for it</value>
+    <comment>DesktopControlsService.cs — a message over the game after "Set a click spot"</comment>
+  </data>
+  <data name="MouseSpotCancelled" xml:space="preserve">
+    <value>Cancelled. No spot was set</value>
+    <comment>DesktopControlsService.cs — a message over the game: setting a click spot was cancelled</comment>
+  </data>
+  <data name="MouseSpotPointRemove" xml:space="preserve">
+    <value>Press a button to remove its spot</value>
+    <comment>DesktopControlsService.cs — a message over the game after View was pressed while setting a click spot</comment>
+  </data>
+  <data name="MouseSpotNone0" xml:space="preserve">
+    <value>{0} has no spot. Press another button</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button that clicks no spot, pressed to remove one</comment>
+  </data>
+  <data name="MouseSpotNoneYet" xml:space="preserve">
+    <value>No spots to remove yet. Point at one and press a button</value>
+    <comment>DesktopControlsService.cs — a message over the game: View was pressed to remove a click spot, and the game has none</comment>
+  </data>
+  <data name="MouseSpotRemoved01" xml:space="preserve">
+    <value>Removed. {0} is back to: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it does now, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotViewUndo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: takes back the click spot just set or removed. Short</comment>
+  </data>
+  <data name="MouseSpotViewRemove" xml:space="preserve">
+    <value>Remove a spot</value>
+    <comment>DesktopControlsService.cs — beside a message over the game, after the View button's icon: removes a click spot instead of setting one. Short</comment>
+  </data>
+  <data name="MouseSpotUndone01" xml:space="preserve">
+    <value>Undone. {0} is back to: {1}</value>
+    <comment>DesktopControlsService.cs — a message over the game after View took a change back; {0} is a controller button, {1} what it does again, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotSavedWas01" xml:space="preserve">
+    <value>Saved. {0} now clicks here (was: {1})</value>
+    <comment>DesktopControlsService.cs — a message over the game; {0} is a controller button, {1} what it did before, such as "Space"</comment>
+  </data>
+  <data name="MouseSpotRemove" xml:space="preserve">
+    <value>Remove this spot</value>
+    <comment>ControllerPages.Desktop.cs — under a button's click on a spot: take the spot away</comment>
+  </data>
+  <data name="MouseSpotRemoveDetail0" xml:space="preserve">
+    <value>The button goes back to what the layout has: {0}</value>
+    <comment>ControllerPages.Desktop.cs — {0} is what the button does in the game's layout, such as "Space"</comment>
+  </data>
   <data name="MouseWheelUp" xml:space="preserve">
     <value>Wheel up</value>
     <comment>DesktopMapNames.cs</comment>
@@ -8448,6 +8582,22 @@
     <value>The controller buttons and Quick access stop working until Scarlett is opened again.</value>
     <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
   </data>
+  <data name="ArmouryCrateStaysOffWhenClosed" xml:space="preserve">
+    <value>Armoury Crate stays switched off unless you turn it back on.</value>
+    <comment>In the question before Scarlett closes, after what stops working</comment>
+  </data>
+  <data name="CloseAndTurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Close and turn Armoury Crate back on</value>
+    <comment>A button of that question: Armoury Crate is turned back on first</comment>
+  </data>
+  <data name="TurnedBackOnWhenScarlettClosed" xml:space="preserve">
+    <value>You turned it back on when you closed Scarlett.</value>
+    <comment>ControlSwitchFlow.cs — at the next start, under "Armoury Crate is controlling performance"</comment>
+  </data>
+  <data name="ScarlettWontAskAgainAtStart" xml:space="preserve">
+    <value>Scarlett won’t ask again when it starts.</value>
+    <comment>ControlSwitchFlow.cs — under "Keep Armoury Crate"</comment>
+  </data>
   <data name="QuickAccessDesktop" xml:space="preserve">
     <value>Desktop</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>
@@ -8467,6 +8617,14 @@
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} keeps running on the desktop, so nothing is lost.</value>
     <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
+  </data>
+  <data name="DesktopModeWhereToClose" xml:space="preserve">
+    <value>Scarlett keeps running in the background. To close it, open Quick access on the desktop and choose System → Close Scarlett.</value>
+    <comment>Surfaces/GameMenu, Settings → System — under the question before Switch to desktop mode; “System” is Quick access's tab (System) and “Close Scarlett” its row (CloseScarlett)</comment>
+  </data>
+  <data name="CloseScarlettSuspendedGames" xml:space="preserve">
+    <value>Your suspended games stay suspended until you open Scarlett again. If you restart or shut down the device first, they close without saving.</value>
+    <comment>Surfaces/GameMenu, Settings → System — in the question before Close Scarlett, after CloseScarlettDescription, only while games are suspended in Quick Resume</comment>
   </data>
   <data name="CommandCenterEdit" xml:space="preserve">
     <value>Edit</value>
@@ -12998,10 +13156,6 @@
     <value>Always start the one I pick</value>
     <comment>LaunchSurface.cs — a switch under the versions in that question</comment>
   </data>
-  <data name="AlwaysUseThisVersionDescription" xml:space="preserve">
-    <value>Change it later in ≡ Options → Version</value>
-    <comment>LaunchSurface.cs — under that switch. The path is the game's ≡ Options, SteamVersion</comment>
-  </data>
   <data name="SteamVersion" xml:space="preserve">
     <value>Version</value>
     <comment>GameOptionsPanels.cs — a row in a Steam game's ≡ Options: which version starts</comment>
@@ -13471,6 +13625,26 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>The game starts once you answer in Steam. Show Steam to read it and answer.</value>
     <comment>LaunchMonitor.cs — the loading screen's card, under one of the headings about what Steam asks</comment>
   </data>
+  <data name="CloudSavesChecking" xml:space="preserve">
+    <value>Checking cloud saves…</value>
+    <comment>LaunchSurface.cs — small line on the loading screen, while Steam compares a game's cloud saves for longer than two seconds</comment>
+  </data>
+  <data name="CloudSavesUpToDate" xml:space="preserve">
+    <value>✓ Cloud saves are up to date</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam compared the game's saves with its cloud at this start and they are the same. Keep the check mark</comment>
+  </data>
+  <data name="CloudSavesNotChecked" xml:space="preserve">
+    <value>Cloud saves weren't checked: Steam is offline</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam starts the game without having reached its cloud</comment>
+  </data>
+  <data name="CloudSavesNotSynced" xml:space="preserve">
+    <value>Cloud saves aren't synced for this game</value>
+    <comment>LaunchSurface.cs — small line on the loading screen: Steam doesn't sync this game's saves. It can be turned off in Steam, or Steam isn't signed in; so not "turned off"</comment>
+  </data>
+  <data name="CloudSavesOf0NotUploaded" xml:space="preserve">
+    <value>The saves of {0} aren't in the cloud yet. Open Steam to try again.</value>
+    <comment>SteamCloudSaves.cs — notice after a game closed, when Steam couldn't send its saves to its cloud. {0} = the game</comment>
+  </data>
   <data name="SteamQuestionControls" xml:space="preserve">
     <value>Left stick: pointer · Right stick: scroll · A: choose · Y: back to Scarlett</value>
     <comment>DesktopControlsService.cs — shown for six seconds over Steam's window while it asks something (a license, cloud saves), after the word "Steam": what the controller does there</comment>
@@ -13558,5 +13732,485 @@ Don't press Install in Epic: it may download the whole game again.</value>
   <data name="ArmouryCrateControlsButtonsX20Description" xml:space="preserve">
     <value>While Armoury Crate has performance control, Scarlett leaves M1 and M2 to it. Scarlett’s controller maps, per-game maps and keys do nothing then. They are kept for when you switch back.</value>
     <comment>ControllerPages.Owner.cs — as ArmouryCrateControlsButtonsDescription, on a ROG Xbox Ally X20, where only M1 and M2 are Scarlett's</comment>
+  </data>
+  <data name="ArtworkInUse" xml:space="preserve">
+    <value>In use</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOriginal" xml:space="preserve">
+    <value>Original</value>
+    <comment>GameOptionsPanels.Artwork.cs — on the picture a game has without a choice by the player. Keep it short.</comment>
+  </data>
+  <data name="ArtworkOwn" xml:space="preserve">
+    <value>My own image</value>
+    <comment>GameOptionsPanels.Artwork.cs — on a picture of the player's own, chosen with 'Use my own image'. Keep it short.</comment>
+  </data>
+  <data name="FamilyLibrary" xml:space="preserve">
+    <value>Family library</value>
+    <comment>A game shared through Steam Families, where others show "Owned" or "in your library".  StoreSurface.cs, GamePageSurface.cs</comment>
+  </data>
+  <data name="ShowSteamFamilyGames" xml:space="preserve">
+    <value>Show Steam Family games</value>
+    <comment>LibrarySettingsRows.cs — a switch under the Steam source in Settings → Library, and in the Library’s Sort and filter. Steam Family: Steam’s own feature, up to six people sharing games</comment>
+  </data>
+  <data name="ShowSteamFamilyGamesDescription" xml:space="preserve">
+    <value>Games others in your Steam Family share with you are under All games before you install them. Installed ones always show. Needs the Steam sign-in under Accounts.</value>
+    <comment>LibrarySettingsRows.cs — “All games” and “Accounts” as their own texts say</comment>
+  </data>
+  <data name="WindowsUpdates" xml:space="preserve">
+    <value>Windows updates</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the row and its page, beside Drivers</comment>
+  </data>
+  <data name="WindowsUpdatesDescription" xml:space="preserve">
+    <value>See what Windows Update offers and install it here</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesSource" xml:space="preserve">
+    <value>From Windows Update, checked once a day</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under the page's title</comment>
+  </data>
+  <data name="CheckForWindowsUpdates" xml:space="preserve">
+    <value>Check for Windows updates</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="RestartToFinishWindowsUpdates" xml:space="preserve">
+    <value>Restart to finish the updates</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsHasUpdatesToFinish" xml:space="preserve">
+    <value>Windows has updates to finish.</value>
+    <comment>UpdatesSettingsRows.Windows.cs, GameMenuSurface.WindowsUpdates.cs, GameMenuSurface.cs</comment>
+  </data>
+  <data name="UpdatesWaiting" xml:space="preserve">
+    <value>Updates waiting</value>
+    <comment>GameMenuSurface.cs — value of the Restart and Shut down rows in the narrow menu</comment>
+  </data>
+  <data name="WindowsUpdatesManaged" xml:space="preserve">
+    <value>Windows’ updates are managed for this PC</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesManagedDetail" xml:space="preserve">
+    <value>An organisation or a rule on this PC decides about them, so Scarlett doesn’t install any.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — under WindowsUpdatesManaged</comment>
+  </data>
+  <data name="WindowsUpdatesPaused" xml:space="preserve">
+    <value>Updates are paused in Windows Settings</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesPausedUntil0" xml:space="preserve">
+    <value>Until {0}. You can resume them there.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — {0} is a date</comment>
+  </data>
+  <data name="WindowsUpdateDone" xml:space="preserve">
+    <value>Installed. The restart finished it.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="WindowsUpdateNotDone" xml:space="preserve">
+    <value>Windows couldn’t finish it and undid it.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — after the restart</comment>
+  </data>
+  <data name="InstallAllWindowsDetail0" xml:space="preserve">
+    <value>{0} updates, one after another. Windows asks for administrator approval once.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesOptional" xml:space="preserve">
+    <value>Optional</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="InWindowsSettings" xml:space="preserve">
+    <value>In Windows Settings</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a group's heading</comment>
+  </data>
+  <data name="WindowsUpdateNewVersion" xml:space="preserve">
+    <value>A new version of Windows is installed from Windows Settings.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateFailedTwice" xml:space="preserve">
+    <value>It failed twice here. Windows Settings says more about why.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateHasTerms" xml:space="preserve">
+    <value>Windows has something to ask you first, such as accepting terms. Open Windows Settings for that.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdatesNote" xml:space="preserve">
+    <value>Scarlett never restarts by itself. Drivers aren’t listed here, and Windows installs Microsoft Defender’s updates on its own.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines</comment>
+  </data>
+  <data name="WindowsUpdatesNoteMessages" xml:space="preserve">
+    <value>Turning off Update messages also turns off these messages and the restart question.</value>
+    <comment>UpdatesSettingsRows.Windows.cs — the page's last lines; Update messages is the switch named UpdateMessages</comment>
+  </data>
+  <data name="MayNeedRestart" xml:space="preserve">
+    <value>may need a restart</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an update's line, like RestartNeeded</comment>
+  </data>
+  <data name="NotInInstallAll" xml:space="preserve">
+    <value>not part of Install all</value>
+    <comment>UpdatesSettingsRows.Windows.cs — in an optional update's line; Install all is the row named InstallAll</comment>
+  </data>
+  <data name="WindowsUpdateInstalling0" xml:space="preserve">
+    <value>Installing {0}%</value>
+    <comment>UpdatesSettingsRows.Windows.cs — a row's value; {0} is a percentage</comment>
+  </data>
+  <data name="WindowsUpdateDeclined" xml:space="preserve">
+    <value>Nothing was installed: administrator approval was declined</value>
+    <comment>UpdatesSettingsRows.Windows.cs, ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateNotOffered" xml:space="preserve">
+    <value>Windows Update no longer offers it, or didn’t answer. Check again.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateDownloadFailed" xml:space="preserve">
+    <value>Windows couldn’t download the update. Nothing was installed.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateRestartFirst" xml:space="preserve">
+    <value>Windows has to restart before it can install this one.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateWindowsBusy" xml:space="preserve">
+    <value>Windows is updating by itself right now. Try again later.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedBusy" xml:space="preserve">
+    <value>A Windows update is being installed</value>
+    <comment>UpdatesSettingsRows.Windows.cs, UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="WindowsUpdateInstallFailed" xml:space="preserve">
+    <value>Windows couldn’t install the update.</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsUpdateBlockedMetered" xml:space="preserve">
+    <value>This connection is metered: use another one for updates</value>
+    <comment>UpdatesSettingsRows.Windows.cs</comment>
+  </data>
+  <data name="WindowsRestartPlugIn" xml:space="preserve">
+    <value>Plug in the charger first.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartDownloads0" xml:space="preserve">
+    <value>Downloads that will stop: {0}.</value>
+    <comment>WindowsUpdateTexts.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsRestartByItself01" xml:space="preserve">
+    <value>Windows may also restart by itself outside your active hours ({0} – {1}).</value>
+    <comment>WindowsUpdateTexts.cs — {0} and {1} are times of day</comment>
+  </data>
+  <data name="WindowsRestartInstalling" xml:space="preserve">
+    <value>Something is still being installed. Wait until it is done.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsRestartOthersSignedIn" xml:space="preserve">
+    <value>Someone else is signed in to this PC. Restart from Windows instead.</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndRestart" xml:space="preserve">
+    <value>Update and restart</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="UpdateAndShutDown" xml:space="preserve">
+    <value>Update and shut down</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="RestartAnyway" xml:space="preserve">
+    <value>Restart anyway</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="ShutDownAnyway" xml:space="preserve">
+    <value>Shut down anyway</value>
+    <comment>WindowsUpdateTexts.cs</comment>
+  </data>
+  <data name="WindowsUpdateAvailable0" xml:space="preserve">
+    <value>A Windows update is available: {0} · Settings → Updates and about → Windows updates</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAvailable0" xml:space="preserve">
+    <value>{0} Windows updates are available · Settings → Updates and about → Windows updates</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartFailed0" xml:space="preserve">
+    <value>Windows couldn’t finish this update: {0}. Try again in Settings → Updates and about → Windows updates.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdateAfterRestartDone0" xml:space="preserve">
+    <value>Windows is updated: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesAfterRestartDone0" xml:space="preserve">
+    <value>Windows is updated: {0} updates finished</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesPartlyInstalled01" xml:space="preserve">
+    <value>{0} of {1} updates installed. Settings → Updates and about → Windows updates says why the others weren’t.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesInstalled0" xml:space="preserve">
+    <value>{0} Windows updates installed</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsUpdatesHeld0" xml:space="preserve">
+    <value>{0} held back: install them later from Settings → Updates and about → Windows updates.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is how many</comment>
+  </data>
+  <data name="WindowsUpdatesRestartLater" xml:space="preserve">
+    <value>A restart finishes it. Scarlett asks you on Home.</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartClosesGames0" xml:space="preserve">
+    <value>Suspended games that will close: {0}. Anything you haven’t saved in them is lost.</value>
+    <comment>ShellPage.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="WindowsRestartCloses0" xml:space="preserve">
+    <value>Games that will close: {0}. Anything you haven’t saved is lost.</value>
+    <comment>GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names, the one being played too</comment>
+  </data>
+  <data name="FinishWindowsUpdatesQuestion" xml:space="preserve">
+    <value>Restart to finish updating?</value>
+    <comment>ShellPage.WindowsUpdates.cs</comment>
+  </data>
+  <data name="WindowsRestartLaterDetail" xml:space="preserve">
+    <value>Asks again tomorrow at the earliest</value>
+    <comment>ShellPage.WindowsUpdates.cs — under Later</comment>
+  </data>
+  <data name="UpdateCanTakeMinutes" xml:space="preserve">
+    <value>It can take several minutes.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="GameDidntClose0" xml:space="preserve">
+    <value>Didn’t close: {0}</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="GameDidntCloseDetail0" xml:space="preserve">
+    <value>{0} may still be saving, or asking you something. If you go on, it is ended right away and anything not saved is lost.</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs — {0} is one or more game names</comment>
+  </data>
+  <data name="RestartingForUpdates" xml:space="preserve">
+    <value>Restarting to finish the updates…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ShuttingDownForUpdates" xml:space="preserve">
+    <value>Shutting down to finish the updates…</value>
+    <comment>ShellPage.WindowsUpdates.cs, GameMenuSurface.WindowsUpdates.cs</comment>
+  </data>
+  <data name="ControllerPressesItsKeys" xml:space="preserve">
+    <value>Controller presses its keys</value>
+    <comment>ControllerPages.Desktop.cs — a switch under the app's name (RecompLauncher): its keys, not the controller's (Experimental)</comment>
+  </data>
+  <data name="ControllerPressesItsKeys0Detail" xml:space="preserve">
+    <value>For when the controller does nothing in {0}. Scarlett presses its keys instead: the D-pad moves, A chooses and B goes back. In its desktop view, the sticks also point and scroll, RT clicks and Menu opens Big Picture. Leave this off if the controller already works there: each press would count twice.</value>
+    <comment>ControllerPages.Desktop.cs — under ControllerPressesItsKeys; {0} is the app's name, Big Picture its name for its full-screen view</comment>
+  </data>
+  <data name="WindowsAsksForPermission" xml:space="preserve">
+    <value>Windows is asking for your permission</value>
+    <comment>LaunchMonitor.cs — the loading screen's stage and its card's heading: Windows' administrator prompt (UAC) waits for an answer</comment>
+  </data>
+  <data name="WindowsAsksForPermissionText" xml:space="preserve">
+    <value>The game, or something it starts, needs administrator rights. Answer Windows’ question by touch, with a trackpad or mouse, or on a keyboard. The controller usually doesn’t work there.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, under WindowsAsksForPermission. Windows' administrator prompt can't be answered from Scarlett</comment>
+  </data>
+  <data name="0NotStartedNoPermission" xml:space="preserve">
+    <value>{0} wasn’t started: Windows didn’t get your permission</value>
+    <comment>LaunchMonitor.cs, LibraryService.cs — back on the game's page: Windows' administrator prompt was answered with No, or ran out. {0} = the game</comment>
+  </data>
+  <data name="0Asks" xml:space="preserve">
+    <value>{0} asks</value>
+    <comment>LaunchSurface.cs — small line over a question on the loading screen's card. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YourSavesOf0Differ" xml:space="preserve">
+    <value>Your saves of {0} differ</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourSavesDifferSteamOverwritesOne" xml:space="preserve">
+    <value>The ones on this device and in the Steam Cloud aren't the same. Steam overwrites the ones you don't keep. Show Steam to compare and choose.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamCouldntSyncYourSavesOf0" xml:space="preserve">
+    <value>Steam couldn't sync your saves of {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotSyncedMayLoseProgress" xml:space="preserve">
+    <value>If you play anyway, your latest progress may be missing, and you may lose it for good. Show Steam to decide.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourLatestSaveOf0IsntInTheCloud" xml:space="preserve">
+    <value>Your latest save of {0} isn't in the cloud yet</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SavesNotUploadedMayDiffer" xml:space="preserve">
+    <value>You played on another device, and its save hasn't arrived. If you play anyway, the two may not match later. Show Steam to decide.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YourControllerLayoutsDiffer" xml:space="preserve">
+    <value>Your controller layouts differ</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="YourLayoutsDifferSteamOverwritesOne" xml:space="preserve">
+    <value>The ones on this device and in the Steam Cloud aren't the same. Steam overwrites the ones you don't keep. Show Steam to choose.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="YoureAlreadyPlayingOnAnotherPc" xml:space="preserve">
+    <value>You're already playing on another PC</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="OtherSessionEndsThere" xml:space="preserve">
+    <value>If you go on here, Steam is disconnected there. Show Steam to decide.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="TheSetupOf0Failed" xml:space="preserve">
+    <value>The setup of {0} failed</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SetupFailedMayHaveProblems" xml:space="preserve">
+    <value>Windows parts the game needs weren't installed. You can start it anyway, but it may have problems. Show Steam to decide.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SteamAsksAboutYourVrHeadset" xml:space="preserve">
+    <value>Steam has a question about your VR headset</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="SteamShowsTheProductKeyOf0" xml:space="preserve">
+    <value>Steam shows the product key of {0}</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ProductKeyMayBeNeeded" xml:space="preserve">
+    <value>The game may ask you for it later. Show Steam to write it down and go on.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="SomethingStarts0WithParameters" xml:space="preserve">
+    <value>{0} would start with extra launch options</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="ParametersCancelIfNotYou" xml:space="preserve">
+    <value>Show Steam to see them. If you didn't ask for this, choose Cancel there.</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, under one of the headings about what Steam asks. "Show Steam" is the card's button</comment>
+  </data>
+  <data name="0HasANoticeBeforeItStarts" xml:space="preserve">
+    <value>{0} has a notice before it starts</value>
+    <comment>SteamQuestionText.cs — the loading screen's card, about what Steam asks. {0} = the game</comment>
+  </data>
+  <data name="AnswerThisInItsOwnWindow" xml:space="preserve">
+    <value>There is something to read, tick or fill in, so answer it in its own window.</value>
+    <comment>LaunchMonitor.cs — the loading screen's card, for a Windows box with something to tick, to fill in or to read (a license): Scarlett doesn't answer it. The card's button is ShowIt</comment>
+  </data>
+  <data name="ThereIsAnUpdateFor0" xml:space="preserve">
+    <value>There is an update for {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicUpdateOrOldVersion" xml:space="preserve">
+    <value>You can also play the version you have. Online play may not work then.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are UpdateNow and PlayWithoutUpdate</comment>
+  </data>
+  <data name="EpicCantBeReached" xml:space="preserve">
+    <value>Epic can't be reached</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicCantBeReachedPlayOffline" xml:space="preserve">
+    <value>You can play offline: online play and your friends aren't available then.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The buttons are PlayOffline and TryAgain</comment>
+  </data>
+  <data name="0NeedsEpicToStart" xml:space="preserve">
+    <value>{0} doesn't start without it. Check your connection, then try again.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is TryAgain</comment>
+  </data>
+  <data name="SignInToEpicToPlay0" xml:space="preserve">
+    <value>Sign in to Epic to play {0}</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game</comment>
+  </data>
+  <data name="EpicSignInHasEnded" xml:space="preserve">
+    <value>You aren't signed in, or the sign-in has ended. The game starts once you are signed in.</value>
+    <comment>EpicStart.cs — the loading screen's card, when Epic's downloader didn't start the game. {0} = the game. The button is SignIn</comment>
+  </data>
+  <data name="PlayOffline" xml:space="preserve">
+    <value>Play offline</value>
+    <comment>EpicStart.cs — button on the loading screen's card, when Epic can't be reached</comment>
+  </data>
+  <data name="Show0" xml:space="preserve">
+    <value>Show {0}</value>
+    <comment>LaunchSurface.cs — button that brings a launcher's own window over the loading screen. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="0MayNotHaveYourAnswer" xml:space="preserve">
+    <value>{0} may not have got your answer</value>
+    <comment>LaunchMonitor.cs — heading on the loading screen's card: the option the player picked was passed on, and the launcher still waits. {0} = the launcher, as Steam</comment>
+  </data>
+  <data name="YouChose0AnswerIn1" xml:space="preserve">
+    <value>You chose {0}, but {1} is still waiting. Answer in {1}’s own window.</value>
+    <comment>LaunchMonitor.cs — under 0MayNotHaveYourAnswer. {0} = the option's own words in the launcher, as Play anyway, {1} = the launcher, as Steam</comment>
+  </data>
+  <data name="Telling01" xml:space="preserve">
+    <value>Telling {0}: {1}…</value>
+    <comment>LaunchSurface.cs — line on the loading screen's card while the picked option is passed on. {0} = the launcher, as Steam, {1} = the option's own words, as Play anyway</comment>
+  </data>
+  <data name="CancelStart" xml:space="preserve">
+    <value>Cancel start</value>
+    <comment>Home — X on the tile of a game that is starting, and on the tile itself: stop starting it</comment>
+  </data>
+  <data name="NeedsYou" xml:space="preserve">
+    <value>Needs you</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game that is starting: something waits for the player's answer</comment>
+  </data>
+  <data name="StartingFor0" xml:space="preserve">
+    <value>Starting · {0}</value>
+    <comment>HomeFeed.cs — badge on the tile of a game that is starting. {0} = how long already, as 0:34</comment>
+  </data>
+  <data name="0NeedsYouBeforeItStarts" xml:space="preserve">
+    <value>{0} needs you before it starts</value>
+    <comment>HomeFeed.cs — line under the title of a game that is starting. {0} = who asks, as Steam or Windows</comment>
+  </data>
+  <data name="0NeedsYouBefore1Starts" xml:space="preserve">
+    <value>{0} needs you before {1} starts</value>
+    <comment>LaunchSurface.Away.cs — notification while the player is elsewhere. {0} = who asks, as Steam or Windows; {1} = the game</comment>
+  </data>
+  <data name="0KeepsStartingXCancelsIt" xml:space="preserve">
+    <value>{0} keeps starting. [X] cancels it.</value>
+    <comment>LaunchSurface.Away.cs — notification on Home after B on the loading screen, the first three times. {0} = the game. Keep [X] as it is: it is the button</comment>
+  </data>
+  <data name="NoLauncherToShow" xml:space="preserve">
+    <value>No launcher window to show</value>
+    <comment>LaunchSurface.Away.cs — notification: Y was pressed on the loading screen, but no launcher has a window to show</comment>
+  </data>
+  <data name="DidntStart" xml:space="preserve">
+    <value>Didn't start</value>
+    <comment>HomeFeed.cs — short badge on the tile of a game whose start failed</comment>
+  </data>
+  <data name="0DidntStart" xml:space="preserve">
+    <value>{0} didn't start</value>
+    <comment>LaunchSurface.Ends.cs — title of the card on the loading screen when a start failed. {0} = the game</comment>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+    <comment>HomeSurface.Start.cs — X on the tile of a game whose start failed: the word about it goes</comment>
+  </data>
+  <data name="0StartedAnyway" xml:space="preserve">
+    <value>{0} started anyway</value>
+    <comment>LaunchSurface.Ends.cs — a start the player cancelled came up all the same. {0} = the game</comment>
+  </data>
+  <data name="StartedAnywayText" xml:space="preserve">
+    <value>You cancelled it, but it was already on its way.</value>
+    <comment>LaunchSurface.Ends.cs — under 0StartedAnyway, with the choices Play and Close game</comment>
+  </data>
+  <data name="UsuallyAbout0Seconds" xml:space="preserve">
+    <value>usually about {0} seconds</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: after the time a start has taken so far ("0:14 · usually about 25 seconds"). {0} is a multiple of 5, 5 to 55</comment>
+  </data>
+  <data name="UsuallyAbout0" xml:space="preserve">
+    <value>usually about {0}</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: as "usually about 25 seconds", from a minute on. {0} = minutes and seconds, "1:20"</comment>
+  </data>
+  <data name="LongerThanUsual" xml:space="preserve">
+    <value>longer than usual</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: after the time a start has taken so far ("1:20 · longer than usual")</comment>
+  </data>
+  <data name="LastStarts" xml:space="preserve">
+    <value>Last starts</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details: how long the game took to start the last times ("0:24 · 0:26 · 0:25")</comment>
+  </data>
+  <data name="0WUntilTheGameIsUp" xml:space="preserve">
+    <value>{0} W until the game is up</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details, beside Quick launch. {0} = watts</comment>
+  </data>
+  <data name="0ClosedToMakeRoom" xml:space="preserve">
+    <value>{0} closed to make room</value>
+    <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
 </root>

@@ -122,6 +122,19 @@ namespace Scarlett.Services.Library
             return game;
         }
 
+        /// <summary>
+        /// Give a game another system: where it was found said the wrong one, or none. Its key, name, play time and emulator
+        /// stay, and a later search leaves it (<see cref="EmulationScan.Update"/>). Returns whether that changed anything.
+        /// </summary>
+        internal static bool SetPlatform(string key, EmuPlatform platform)
+        {
+            if (Entries.FirstOrDefault(e => e.Key == key) is not { } entry || entry.Platform == platform.Id) return false;
+            DebugLogger.Log($"[Emulation] {entry.Name}: {entry.Platform} is now {platform.Id}");
+            entry.Platform = platform.Id;
+            Save();
+            return true;
+        }
+
         /// <summary>How a game's emulator reads in the interface: "PCSX2", "RetroArch (snes9x)", or the name of one you added.</summary>
         public static string Describe(Game game)
         {

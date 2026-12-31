@@ -279,23 +279,18 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The built-in gamepad is missing from Windows although the chip is there: something switched it off and never
-        /// back on (a switch that failed halfway, a crash). Only judged on the Ally X and the Xbox Allys, whose gamepad
-        /// is an interface of the same USB device as the chip.
+        /// back on (a switch that failed halfway, a crash). On the original Ally only judged after a switch-off of
+        /// Scarlett's or a wake (<see cref="AllyOwnGamepad"/>).
         /// </summary>
         public static bool LeftOff()
         {
-            lock (_lock)
-            {
-                bool chip = false, gamepad = false;
-                foreach (var path in DevicePaths())
-                {
-                    if (!path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)) continue;
-                    chip = true;
-                    if (path.Contains("&ig_", StringComparison.OrdinalIgnoreCase)) gamepad = true;
-                }
-                return chip && !gamepad;
-            }
+            lock (_lock) return OwnGamepad.Missing(DevicePaths());
         }
+
+        private static readonly AllyOwnGamepad OwnGamepad = new(Xbox360Pads.BuiltInPresent);
+
+        /// <summary>The device woke (any thread, returns at once): the original Ally's gamepad is to come back.</summary>
+        internal static void Woke() => OwnGamepad.Woke();
 
         /// <summary>The Ally's controller chip is on the bus, whatever its gamepad does. Takes a few milliseconds.</summary>
         public static bool ChipThere()
@@ -304,14 +299,12 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Windows has the built-in gamepad (its XInput HID collection, IG_ in the path) on the Ally's controller. False
+        /// Windows has the Ally's built-in gamepad (<see cref="AllyOwnGamepad"/>: where it is on each model). False
         /// while it is switched off, by the chip or in Windows (<see cref="GamepadRestart"/>). Takes a few milliseconds.
         /// </summary>
         public static bool GamepadPresent()
         {
-            lock (_lock)
-                return DevicePaths().Any(p => p.Contains("&ig_", StringComparison.OrdinalIgnoreCase)
-                    && (p.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || p.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase)));
+            lock (_lock) return OwnGamepad.Present(DevicePaths());
         }
 
         /// <summary>
@@ -325,6 +318,7 @@ namespace Scarlett.Services
             LetGoOfLights();
             using var h = OpenConfig();
             if (h == null) return null;
+            OwnGamepad.SwitchingOff(DevicePaths());
             if (HidD_SetFeature(h, AllyChipReports.Switch(off: true), ReportLength)) return true;
             DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
             return false;

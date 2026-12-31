@@ -26,10 +26,12 @@ namespace Scarlett.Services.Library
             {
                 g.StoreName = store;
                 g.Name = custom;
+                g.Renamed = true;
                 return;
             }
             var display = GameDisplayName.Of(g, store, code, apps);
             g.Name = display;
+            g.Renamed = false;
             g.StoreName = display == store ? null : store;
         }
 

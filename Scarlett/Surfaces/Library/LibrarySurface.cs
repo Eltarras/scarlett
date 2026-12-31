@@ -68,8 +68,8 @@ namespace Scarlett.Surfaces
         /// <summary>The cells the grid is laid out in now (CoverGrid.xaml starts with cover cells).</summary>
         private GridCells _cells = GridCells.Covers;
 
-        /// <summary>The grid's cells: covers, squares (Emulated's cartridges and cases), or icon tiles (a collection drawn as icons).</summary>
-        private enum GridCells { Covers, Squares, Icons }
+        /// <summary>The grid's cells: covers, squares (Emulated's cartridges and cases), icon tiles (a collection drawn as icons), or Emulated's systems.</summary>
+        private enum GridCells { Covers, Squares, Icons, Systems }
 
         /// <summary>Plugins: their collections are on the rail, and the Library asks them for fresh lists when it comes on screen.</summary>
         private readonly Plugins.PluginHost _plugins;
@@ -127,7 +127,8 @@ namespace Scarlett.Surfaces
                 () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => Services.Updates.GameUpdates.Listed().Count, () => DownloadManager.Jobs.Count,
                 OpenTitle, OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated,
                 LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort),
-                sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); });
+                sort => { SettingsStore.Data.LibrarySort = sort.ToString(); SettingsStore.Save(); },
+                () => SettingsStore.Data.EmulatedBySystem, Build);
             var drawn = arrange(_model);
             var layout = drawn?.Plan ?? LibraryLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
@@ -330,7 +331,7 @@ namespace Scarlett.Surfaces
                 case WarmPiece.Items:
                 {
                     var listing = _warmListing!;
-                    _warmTile = KeepItems(_model.Section ?? LibraryViewModel.Installed, listing, listing.Shape == LibraryTileShape.Icon, _warmTile, WarmPieceMs);
+                    _warmTile = KeepItems(_model.Section ?? LibraryViewModel.Installed, listing, _warmTile, WarmPieceMs);
                     if (_warmTile >= listing.Tiles.Count) _warmNext = WarmPiece.Grid;
                     return true;
                 }
@@ -360,6 +361,8 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton b)
         {
+            // B inside a system goes back to the systems (a search in it is cleared first).
+            if (b == PadButton.B && !InList && _search.Query.Length == 0 && CloseSystem()) return true;
             if (_drawn != null && _drawn.Input(_host, this, b)) return true;
             switch (b)
             {
@@ -384,6 +387,16 @@ namespace Scarlett.Surfaces
             return true;
         }
 
+        /// <summary>Back from a system to Emulated's tiles, with the cursor on the one it was. Returns whether one was open.</summary>
+        private bool CloseSystem()
+        {
+            if (_model.OpenSystem is not { } system || !_model.CloseSystem()) return false;
+            _focusNext = LibraryViewModel.SystemKey(system);
+            Build();
+            UiSound.Play(ElementSoundKind.GoBack);
+            return true;
+        }
+
         /// <summary>
         /// The string for what A does on the tile the cursor is on: Play where it starts the game, Open where it opens its
         /// page (and for an app, which opens either way), Select on a tile that adds a game and in the achievements.
@@ -400,6 +413,8 @@ namespace Scarlett.Surfaces
         private void OpenTitle(LibraryEntry entry)
         {
             HomeFeed.ConfirmOpen(); // ended since: it counts as closed
+            // One that is starting: its loading screen again.
+            if (entry.Games.FirstOrDefault(copy => HomeFeed.RunState(copy) == GameRunState.Starting) is { } starting) { _host.StartGame(starting); return; }
             if (GamePress.Starting(entry, HomeFeed.RunState, SettingsStore.Data, Services.Updates.GameUpdates.NeedsUpdate) is { } game) _host.StartGame(game);
             else _host.OpenEntry(entry);
         }
@@ -408,7 +423,7 @@ namespace Scarlett.Surfaces
         private void OpenGame(Game game)
         {
             HomeFeed.ConfirmOpen();
-            if (StartsHere(game)) _host.StartGame(game);
+            if (HomeFeed.RunState(game) == GameRunState.Starting || StartsHere(game)) _host.StartGame(game);
             else _host.OpenGame(game);
         }
 
@@ -435,7 +450,7 @@ namespace Scarlett.Surfaces
             }
             hints.Add(("A", L10n.Get(PressLabel)));
             if (_model.HasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
-            hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(_search.Query.Length > 0 ? "ClearSearch" : "Home")));
+            hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(_search.Query.Length > 0 ? "ClearSearch" : _model.OpenSystem != null ? "AllSystems" : "Home")));
         }
 
         public void RefreshFocus()
@@ -486,16 +501,19 @@ namespace Scarlett.Surfaces
             if (InAchievements) Build();
         }
 
-        /// <summary>The next time the page is laid out it shows this rail entry, by its ID (where something just added landed).</summary>
-        public void ShowNext(string id)
+        /// <summary>
+        /// The next time the page is laid out it shows this rail entry, by its ID (where something just added landed), with
+        /// <paramref name="system"/> open in Emulated when that shows its games by system.
+        /// </summary>
+        public void ShowNext(string id, string? system = null)
         {
-            _model.ShowNext(id);
+            _model.ShowNext(id, system);
             _dirty = true;
             _changes++;
         }
 
-        /// <summary>The Library's own pick, for a live rebuild to put back: its section, sort, store filter and search text.</summary>
-        internal LibraryState SavePick() => new(_model.Section, _model.Sort.ToString(), _model.StoreFilter?.ToString(), _model.Query);
+        /// <summary>The Library's own pick, for a live rebuild to put back: its section, sort, store filter, search text and system.</summary>
+        internal LibraryState SavePick() => new(_model.Section, _model.Sort.ToString(), _model.StoreFilter?.ToString(), _model.Query, _model.OpenSystem);
 
         /// <summary>
         /// Puts back a pick saved by <see cref="SavePick"/> on a Library just built: the sort and filter by name, the
@@ -505,7 +523,7 @@ namespace Scarlett.Surfaces
         {
             if (Enum.TryParse<LibrarySort>(pick.Sort, out var sort)) _model.Run(LibraryViewModel.SortBy, sort);
             if (pick.StoreFilter != null && Enum.TryParse<GameSource>(pick.StoreFilter, out var store)) _model.Run(LibraryViewModel.FilterStore, store);
-            if (pick.Section != null) ShowNext(pick.Section);
+            if (pick.Section != null) ShowNext(pick.Section, pick.System);
             // As if typed: the box's change runs the search and builds the page.
             if (pick.Query.Length > 0) _search.SetQuery(pick.Query);
             Build();
@@ -758,10 +776,14 @@ namespace Scarlett.Surfaces
             return false;
         }
 
+        /// <summary>The key of the tile the next build puts the cursor on, in place of the one it is on (a system just closed).</summary>
+        private string? _focusNext;
+
         /// <summary>What the picked entry lists now, and the key of the tile the cursor is on (it stays on it).</summary>
         private (LibraryListing Listing, string? FocusKey) ListGrid()
         {
-            string? focusKey = LibraryViewModel.TileKey(_grid.Current?.Tag);
+            string? focusKey = _focusNext ?? LibraryViewModel.TileKey(_grid.Current?.Tag);
+            _focusNext = null;
             long t = FrameProbe.Stamp();
             var listing = _model.List();
             FrameProbe.AddWorkSince("lib:list", t);
@@ -773,12 +795,11 @@ namespace Scarlett.Surfaces
         {
             var section = _model.Section ?? LibraryViewModel.Installed;
             string query = _model.Query;
-            bool icons = listing.Shape == LibraryTileShape.Icon;
             // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
-            bool cellsChanged = LayOutCells(icons ? GridCells.Icons
+            bool cellsChanged = LayOutCells(listing.Shape == LibraryTileShape.Icon ? GridCells.Icons : listing.Shape == LibraryTileShape.System ? GridCells.Systems
                 : section == LibraryViewModel.Emulated && !SettingsStore.Data.HideEmulatedCartridges ? GridCells.Squares : GridCells.Covers);
             long t = FrameProbe.Stamp();
-            var items = Items(section, listing, icons);
+            var items = Items(section, listing);
             FrameProbe.AddWorkSince("lib:items", t);
             // The titles may be new objects (a change to the library groups them again): the cursor stays on the same one by its key.
             object? focusTag = listing.Find(focusKey)?.Tag;
@@ -788,12 +809,14 @@ namespace Scarlett.Surfaces
                 LibraryViewModel.Hidden => (count == 1 ? L10n.Format("OneHidden", count) : L10n.Format("HiddenCount", count)) + L10n.Get("ShowInLibraryHint"),
                 LibraryViewModel.Apps => L10n.Format(count == 1 ? "OneApp" : "AppCount", count),
                 LibraryViewModel.Achievements => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements"),
-                LibraryViewModel.Emulated => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Emulated"),
+                LibraryViewModel.Emulated => GameCount(count) + "  ·  " + EmulatedCaption(listing),
                 // A plugin's collection: its own order, with no store filter to name.
                 _ when !_model.IsBuiltIn(section) && _model.Collection(section) != null =>
                     L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + Label(section),
                 _ => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + (_model.StoreFilter is GameSource sf ? StoreName(sf) : L10n.Get("AllStores")),
             });
+            string searches = SearchWords(section);
+            if (_search.Placeholder != searches) _search.Placeholder = searches;
             string empty = query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
                 section == LibraryViewModel.Apps ? L10n.Get("NoAppsYet") : section == LibraryViewModel.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet");
             t = FrameProbe.Stamp();
@@ -811,6 +834,26 @@ namespace Scarlett.Surfaces
             // The head's own call came before these tiles, and what A does depends on the one under the cursor.
             if (_host.IsShowing(this)) _host.UpdateFooter();
         }
+
+        private static string GameCount(int count) => L10n.Format(count == 1 ? "OneGame" : "GameCount", count);
+
+        /// <summary>What the line above Emulated's grid says after the number of games: how many systems (those Scarlett knows), the one open, or Emulated.</summary>
+        private string EmulatedCaption(LibraryListing listing)
+        {
+            if (OpenSystemName() is { } name) return name;
+            int systems = listing.Shape != LibraryTileShape.System ? 0
+                : listing.Tiles.Count(tile => tile.Tag is EmulatedSystem { Id: var id } && id != EmulatedSystems.All && id != EmuPlatforms.Other.Id);
+            return systems > 1 ? L10n.Format("SystemCount", systems) : L10n.Get("Emulated");
+        }
+
+        /// <summary>The name of the one system open in Emulated; null for the tiles, all games and everywhere else.</summary>
+        private string? OpenSystemName() => _model.OpenSystem is { } open && open != EmulatedSystems.All
+            ? _model.Systems().FirstOrDefault(system => system.Id == open)?.Name : null;
+
+        /// <summary>The search bar's words: the Library, or what a search in Emulated by system looks through.</summary>
+        private string SearchWords(string section) =>
+            section != LibraryViewModel.Emulated || !_model.BySystem ? L10n.Get("SearchLibrary")
+            : OpenSystemName() is { } name ? L10n.Format("SearchIn0", name) : L10n.Get("SearchEmulatedGames");
 
         private static void SetText(TextBlock block, string text)
         {
@@ -834,15 +877,17 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Lays the grid out in these cells, when it isn't already: six across for covers and icon tiles, five for squares.
+        /// Lays the grid out in these cells, when it isn't already: six across for covers and icon tiles, five for squares and systems.
         /// Returns whether it changed.
         /// </summary>
         private bool LayOutCells(GridCells cells)
         {
             if (cells == _cells) return false;
             _cells = cells;
+            _grid.CaptionHeight = cells == GridCells.Systems ? Metrics.CoverGrid.CaptionHeight : 0;
             switch (cells)
             {
+                case GridCells.Systems: _grid.SetAspectColumns(5, 8.0 / 5); break; // the pictures' shape (scripts/cartridges.py)
                 case GridCells.Squares: _grid.SetAspectColumns(5, 1); break;
                 case GridCells.Icons: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, Metrics.CoverGrid.IconTileHeight); break;
                 default: _grid.SetCoverColumns(6); break;
@@ -861,8 +906,8 @@ namespace Scarlett.Surfaces
 
         private enum CoverKind { Hidden, Game, Achievement, Emulated, Entry, Extra }
 
-        /// <summary>What a tile shows: drawn as an icon or not, in which way, for what, and an achievement tile's progress.</summary>
-        private readonly record struct CoverKey(bool Icons, CoverKind Kind, object Tag, int Unlocked, int Total);
+        /// <summary>What a tile shows: drawn in which shape, in which way, for what, and an achievement tile's progress.</summary>
+        private readonly record struct CoverKey(LibraryTileShape Shape, CoverKind Kind, object Tag, int Unlocked, int Total);
 
         private const int MaxKeptItems = 4096;
         private readonly Dictionary<CoverKey, CoverItem> _keptItems = new();
@@ -870,18 +915,18 @@ namespace Scarlett.Surfaces
         private bool _keptItemsCartridges;
 
         /// <summary>The grid's tiles for a listing, kept ones where they show the same thing.</summary>
-        private List<CoverItem> Items(string section, LibraryListing listing, bool icons)
+        private List<CoverItem> Items(string section, LibraryListing listing)
         {
             FollowKeptItems();
             var items = new List<CoverItem>(listing.Tiles.Count);
             var used = new HashSet<CoverItem>(listing.Tiles.Count);
             foreach (var tile in listing.Tiles)
             {
-                var item = KeptItem(section, tile, icons);
+                var item = KeptItem(section, tile, listing.Shape);
                 // A tile listed twice gets an object of its own the second time: the grid finds a tapped tile by its object.
                 if (!used.Add(item))
                 {
-                    item = icons ? IconItem(section, tile) : Cover(section, tile);
+                    item = Tile(section, tile, listing.Shape);
                     used.Add(item);
                 }
                 items.Add(item);
@@ -889,12 +934,12 @@ namespace Scarlett.Surfaces
             return items;
         }
 
-        /// <summary>The kept tiles go when the titles are grouped again or the cartridges setting changes (see above), or past a few thousand.</summary>
+        /// <summary>The kept tiles go when the titles are grouped again or the cartridges setting changes (see above), or past a few thousand (in a larger library, past twice its titles, so its longest list still fits).</summary>
         private void FollowKeptItems()
         {
             var entries = _feed.Entries;
             bool cartridges = !SettingsStore.Data.HideEmulatedCartridges;
-            if (!ReferenceEquals(entries, _keptItemsEntries) || cartridges != _keptItemsCartridges || _keptItems.Count > MaxKeptItems)
+            if (!ReferenceEquals(entries, _keptItemsEntries) || cartridges != _keptItemsCartridges || _keptItems.Count > Math.Max(MaxKeptItems, 2 * entries.Count))
             {
                 _keptItems.Clear();
                 _keptItemsEntries = entries;
@@ -903,29 +948,36 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The kept tile for <paramref name="tile"/>, made and kept when there is none that can be shown again.</summary>
-        private CoverItem KeptItem(string section, LibraryTile tile, bool icons)
+        private CoverItem KeptItem(string section, LibraryTile tile, LibraryTileShape shape)
         {
-            var key = KeyOf(section, tile, icons);
+            var key = KeyOf(section, tile, shape);
             if (!_keptItems.TryGetValue(key, out var item) || !Keepable(item))
             {
-                item = icons ? IconItem(section, tile) : Cover(section, tile);
+                item = Tile(section, tile, shape);
                 _keptItems[key] = item;
             }
             return item;
         }
 
+        private CoverItem Tile(string section, LibraryTile tile, LibraryTileShape shape) => shape switch
+        {
+            LibraryTileShape.Icon => IconItem(section, tile),
+            LibraryTileShape.System => SystemItem(section, tile),
+            _ => Cover(section, tile),
+        };
+
         /// <summary>
         /// Makes and keeps a listing's tiles from <paramref name="from"/> on, for about <paramref name="budgetMs"/>, so that
         /// <see cref="Items"/> finds them kept; returns where it stopped (the listing's length when it got through).
         /// </summary>
-        private int KeepItems(string section, LibraryListing listing, bool icons, int from, double budgetMs)
+        private int KeepItems(string section, LibraryListing listing, int from, double budgetMs)
         {
             FollowKeptItems();
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             int at = from;
             while (at < listing.Tiles.Count)
             {
-                KeptItem(section, listing.Tiles[at++], icons);
+                KeptItem(section, listing.Tiles[at++], listing.Shape);
                 if (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds >= budgetMs) break;
             }
             return at;
@@ -935,14 +987,14 @@ namespace Scarlett.Surfaces
         private static bool Keepable(CoverItem item) => item.Artwork == null || !item.ArtSettled || item.ArtPath != null;
 
         /// <summary>The key a tile is kept by: the same as <see cref="Cover"/>'s cases, with what each one's tile shows.</summary>
-        private static CoverKey KeyOf(string section, LibraryTile tile, bool icons) => tile.Tag switch
+        private static CoverKey KeyOf(string section, LibraryTile tile, LibraryTileShape shape) => tile.Tag switch
         {
-            Game g when section == LibraryViewModel.Hidden => new(icons, CoverKind.Hidden, g, 0, 0),
-            Game g => new(icons, CoverKind.Game, g, 0, 0),
-            AchievementTile a => new(icons, CoverKind.Achievement, a.Game, tile.Achievements?.Unlocked ?? -1, tile.Achievements?.Total ?? -1),
-            LibraryEntry e when section == LibraryViewModel.Emulated => new(icons, CoverKind.Emulated, e, 0, 0),
-            LibraryEntry e => new(icons, CoverKind.Entry, e, 0, 0),
-            _ => new(icons, CoverKind.Extra, tile.Tag, 0, 0),
+            Game g when section == LibraryViewModel.Hidden => new(shape, CoverKind.Hidden, g, 0, 0),
+            Game g => new(shape, CoverKind.Game, g, 0, 0),
+            AchievementTile a => new(shape, CoverKind.Achievement, a.Game, tile.Achievements?.Unlocked ?? -1, tile.Achievements?.Total ?? -1),
+            LibraryEntry e when section == LibraryViewModel.Emulated => new(shape, CoverKind.Emulated, e, 0, 0),
+            LibraryEntry e => new(shape, CoverKind.Entry, e, 0, 0),
+            _ => new(shape, CoverKind.Extra, tile.Tag, 0, 0),
         };
 
         // An icon tile's art is decoded at twice the icon's size, for a sharp picture on a dense screen.
@@ -963,6 +1015,22 @@ namespace Scarlett.Surfaces
                 Icon = cover.Icon.Length > 0 ? cover.Icon : "\uECAA" /* AppIconDefault */, DecodeWidth = IconPixels,
                 Artwork = game != null ? () => LibraryFeed.IconArtAsync(game) : null,
             };
+        }
+
+        /// <summary>
+        /// A tile of Emulated by system: the system's picture (bundled, nothing to look up) with its name and number of
+        /// games under it, or the Add tile in the same shape.
+        /// </summary>
+        private CoverItem SystemItem(string section, LibraryTile tile)
+        {
+            if (tile.Tag is EmulatedSystem system)
+                return new CoverItem
+                {
+                    Shape = CoverTileShape.Captioned, Title = system.Name, Byline = GameCount(system.Count), Tag = system, Glows = false, DecodeWidth = 360,
+                    Artwork = () => Task.FromResult<string?>(CartridgeArt.SystemPicture(system.Id)),
+                };
+            var cover = Cover(section, tile);
+            return new CoverItem { Shape = CoverTileShape.Captioned, Title = cover.Title, TitleLines = 2, Icon = cover.Icon, Tag = cover.Tag };
         }
 
         /// <summary>A tile of the grid: a game or app (hidden ones dimmed), a title with its stores, a game's achievements, or an extra.</summary>
@@ -1052,38 +1120,75 @@ namespace Scarlett.Surfaces
         {
             LibrarySort.Alphabetical => L10n.Get("AZ"),
             LibrarySort.MostPlayed => L10n.Get("MostPlayed"),
+            LibrarySort.DateAdded => L10n.Get("DateAdded"),
             _ => L10n.Get("RecentlyPlayed"),
         };
 
         /// <summary>
-        /// X in the Library: how the games are sorted and which store they're from. A applies a choice straight away
+        /// X in the Library: how the games are sorted and which store they're from, or, in Emulated by system, how they are
+        /// shown (no store sells those: the store does nothing there). While Emulated is one list, the choice to show it by system
+        /// comes after the stores, once there are two systems. A applies a choice straight away
         /// (the list updates behind the panel); B closes it.
         /// </summary>
         private void OpenSortAndFilter()
         {
             var panel = new PadPanel(PanelSide.Right, L10n.Get("Library"), L10n.Get("SortAndFilter"));
-            void Fill(int focus)
+            void Fill(int focus, bool onShow = false)
             {
                 var rows = new List<PadRow> { PadRow.Section(L10n.Get("SortBy")) };
                 foreach (var mode in LibraryViewModel.Sorts)
                     rows.Add(new PadRow
                     {
                         Label = SortName(mode), Glyph = _model.Sort == mode ? "" : "",
-                        Detail = mode == LibrarySort.MostPlayed ? L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett") : null,
+                        Detail = mode switch
+                        {
+                            LibrarySort.MostPlayed => L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett"),
+                            LibrarySort.DateAdded => L10n.Get("ByWhenAGameWasFirstInstalledOrAdded"),
+                            _ => null,
+                        },
                         Invoke = () => { int at = panel.List.Index; _model.Run(LibraryViewModel.SortBy, mode); Build(); _host.UpdateFooter(); Fill(at); },
                     });
-                rows.Add(PadRow.Section(L10n.Get("Store")));
-                foreach (var store in _model.Stores())
-                    rows.Add(new PadRow
-                    {
-                        Label = store is GameSource s ? StoreName(s) : L10n.Get("AllStores"), Glyph = _model.StoreFilter == store ? "" : "",
-                        Invoke = () => { int at = panel.List.Index; _model.Run(LibraryViewModel.FilterStore, store); Build(); _host.UpdateFooter(); Fill(at); },
-                    });
+                if (!_model.BySystem)
+                {
+                    rows.Add(PadRow.Section(L10n.Get("Store")));
+                    foreach (var store in _model.Stores())
+                        rows.Add(new PadRow
+                        {
+                            Label = store is GameSource s ? StoreName(s) : L10n.Get("AllStores"), Glyph = _model.StoreFilter == store ? "" : "",
+                            Invoke = () => { int at = panel.List.Index; _model.Run(LibraryViewModel.FilterStore, store); Build(); _host.UpdateFooter(); Fill(at); },
+                        });
+                }
+                if (_model.Section == LibraryViewModel.Emulated && (_model.BySystem || _model.Systems().Count > 0))
+                {
+                    rows.Add(PadRow.Section(L10n.Get("Show")));
+                    if (onShow) focus = rows.Count + (SettingsStore.Data.EmulatedBySystem ? 1 : 0); // the stores above came or went
+                    foreach (bool bySystem in new[] { false, true })
+                        rows.Add(new PadRow
+                        {
+                            Label = L10n.Get(bySystem ? "BySystem" : "OneList"), Glyph = SettingsStore.Data.EmulatedBySystem == bySystem ? "" : "",
+                            Invoke = () => { ShowBySystem(bySystem); Fill(0, onShow: true); },
+                        });
+                }
+                // Last, so that the rows above keep their places. Without a Steam Family there is nothing to choose.
+                if (_model.Section == LibraryViewModel.AllGames && _feed.HasFamilyGames)
+                {
+                    rows.Add(PadRow.Section("Steam"));
+                    rows.Add(LibrarySettingsRows.FamilyGamesRow(_feed, indent: false));
+                }
                 panel.List.SetRows(rows, focus);
             }
             Fill(1 + Array.IndexOf(LibraryViewModel.Sorts, _model.Sort));
             panel.SetHints(("A", L10n.Get("Choose")), ("B", L10n.Get("Done")));
             _host.OpenPanel(panel);
+        }
+
+        /// <summary>Emulated as its systems' tiles or as one list, as Settings → Library → Display has it too.</summary>
+        private void ShowBySystem(bool bySystem)
+        {
+            SettingsStore.Data.EmulatedBySystem = bySystem;
+            SettingsStore.Save();
+            Build();
+            _host.UpdateFooter();
         }
 
         // ── Search: the bar filters the list as you type ────────────────

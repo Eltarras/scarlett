@@ -26,7 +26,7 @@ namespace Scarlett.Tests
                 ElevatedScripts.Normal(Statement) == removal.Statement && (When == null || removal.Before.Contains(When, StringComparison.Ordinal)) && (In == null || In == removal.Function);
         }
 
-        private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs", MakerReturn = "MakerReturnScripts.cs";
+        private const string Drivers = "DriverScripts.cs", Repair = "DriverScripts.Repair.cs", WindowsUpdate = "WindowsUpdateScripts.cs", PanelOff = "PanelOffSetupScript.cs", HidHide = "HidHideSetupScript.cs", PowerButton = "PowerButtonAccess.cs", MakerReturn = "MakerReturnScripts.cs";
         private const string GameBarSlot = @"Remove-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration' OEMGameBarWidget -ErrorAction SilentlyContinue";
 
         private const string Empty = "@(Get-ChildItem -LiteralPath $parent -Force).Count -eq 0) {";
@@ -52,6 +52,9 @@ namespace Scarlett.Tests
 
             .. DriverCleanUp(Drivers),
             new(Drivers, "Remove-Item -LiteralPath $_.FullName -Recurse -Force", "the same device's earlier kept driver, once the new one is kept", Source: "backups", When: ".instanceId -eq $device) {"),
+
+            // Windows updates delete nothing of their own: they only share the drivers' result files and folders.
+            .. DriverCleanUp(WindowsUpdate).Where(r => !r.Statement.Contains("$stage ", StringComparison.Ordinal)),
 
             .. DriverCleanUp(Repair),
             new(Repair, "Remove-Item -LiteralPath $script:copy.dir -Recurse -Force -ErrorAction SilentlyContinue", "the copy this run made of the driver in use, when nothing was removed", When: "if ($script:copy) {", In: "Stop-Repair"),
@@ -135,6 +138,7 @@ namespace Scarlett.Tests
                 // Putting one back reads its folder as $dir; the removal is of the $dir KeepCopy sets, which hides it.
                 ["dir"] = new[] { NewBackup, "Join-Path $backups '20260101-000000-ffffffff'" },
             },
+            [WindowsUpdate] = new(DriverFolders) { ["dir"] = new[] { NewBackup } },
             [Repair] = new(DriverFolders)
             {
                 ["item"] = new[] { "'repair'" },
@@ -369,6 +373,7 @@ namespace Scarlett.Tests
             ["Scarlett/Services/Sleep/PanelOffSetup.cs"] = false,
             ["Scarlett/Services/Sleep/PanelOffSetupScript.cs"] = true,
             ["Scarlett/Services/Sleep/PowerButtonAccess.cs"] = true,
+            ["Scarlett/Services/WindowsUpdates/WindowsUpdateScripts.cs"] = true,
             ["Installer/Setup.cs"] = false,
         };
 

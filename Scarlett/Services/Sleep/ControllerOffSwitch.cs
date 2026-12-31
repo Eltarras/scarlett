@@ -149,8 +149,8 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// The chip took a switch-on: is the gamepad back in Windows? The chip can say yes with no gamepad following (Xbox
-        /// Ally X, back from hibernation). Where a missing gamepad can't be judged (AllyController.LeftOff: the original
-        /// Ally), the chip's word is enough.
+        /// Ally X, back from hibernation). Where a missing gamepad can't be judged (AllyOwnGamepad: an original Ally
+        /// without its gamepad before the switch-off), the chip's word is enough.
         /// </summary>
         private bool CameBack()
         {

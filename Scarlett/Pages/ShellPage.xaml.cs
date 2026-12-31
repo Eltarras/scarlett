@@ -235,7 +235,7 @@ namespace Scarlett.Pages
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
-                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpTimes = GpTimes, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
+                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpSideShade = GpSideShade, GpArtFade = GpArtFade, GpPerformance = GpPerformance, GpTimes = GpTimes, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpFacts = GpFacts, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost, MediaStepHint = MediaStepHint, MediaCloseHint = MediaCloseHint,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
@@ -245,16 +245,16 @@ namespace Scarlett.Pages
                 {
                     Parts = new Dictionary<string, FrameworkElement>
                     {
-                        [LaunchLayout.Stage] = GpStageText, [LaunchLayout.Progress] = GpStageBar, [LaunchLayout.Prompt] = GpPromptCard,
+                        [LaunchLayout.Stage] = GpStageBlock, [LaunchLayout.Progress] = GpStageBar, [LaunchLayout.Prompt] = GpPromptCard,
                         [LaunchLayout.Hint] = GpHint,
                     },
                     Dispatcher = DispatcherQueue,
                 });
             _launch = new LaunchSurface(this, _gamePage, _homeFeed, new LaunchParts
             {
-                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpStageBar = GpStageBar,
+                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpTimeText = GpTimeText, GpCloudText = GpCloudText, GpStageBar = GpStageBar,
                 GpPromptCard = GpPromptCard, GpPromptOwner = GpPromptOwner, GpPromptTitle = GpPromptTitle,
-                GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
+                GpPromptText = GpPromptText, GpPromptScroll = GpPromptScroll, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _resume = new ResumeTransition(this, _gamePage, _homeFeed, Root);
             Lifetime.On(() => QuickResume.HandedOver += OnResumedGameInFront, () => QuickResume.HandedOver -= OnResumedGameInFront, "QuickResume.HandedOver");
@@ -377,6 +377,7 @@ namespace Scarlett.Pages
             Action graphicsInstalling = () => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Get("DriverGraphicsInstalling")));
             Services.Drivers.DriverUpdates.GraphicsInstalling += graphicsInstalling;
             Lifetime.Defer(() => Services.Drivers.DriverUpdates.GraphicsInstalling -= graphicsInstalling, "the graphics driver notice");
+            FollowWindowsUpdates();
             // A graphics change the driver turned down is tried again once AMD Software runs (AmdGraphics, AmdSoftware).
             Action<string> amdStarting = name => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("AmdSoftwareStarting0", name)));
             Action<string, string?> amdRetried = (name, error) => DispatcherQueue.TryEnqueue(() =>
@@ -535,6 +536,17 @@ namespace Scarlett.Pages
             Focus(FocusState.Programmatic);
         }
 
+        /// <summary>
+        /// Gives the page the keyboard when nothing at all in the window has it, and says whether that was so. The controller
+        /// doesn't need it (its presses come from ControllerInput); keys do.
+        /// </summary>
+        internal bool GiveMissingKeyboardFocus()
+        {
+            if (!_shellActive || !IsLoaded || XamlRoot is not { } root || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) != null) return false;
+            Focus(FocusState.Programmatic);
+            return true;
+        }
+
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
         public void Activate()
         {
@@ -551,6 +563,7 @@ namespace Scarlett.Pages
             _ = _controlSwitchFlow.CheckArmouryCrateAsync();
             _ = _controlSwitchFlow.CheckGHelperControllerModeAsync();
             _ = _controlSwitchFlow.CheckUnfinishedSwitchAsync();
+            _ = _controlSwitchFlow.CheckGivenBackAsync();
             _ = TellFailedHibernateAsync();
             // The first time: the start marker's ten seconds, the theme toast, safe mode's page (ShellPage.Recovery.cs).
             OnShellStarted();
@@ -574,7 +587,7 @@ namespace Scarlett.Pages
         /// <summary>The dot on Settings while a new version or a newer driver is out (unless update messages are off).</summary>
         private void UpdateUpdateDot() =>
             UpdateDot.Visibility = SettingsStore.Data.UpdateNotify
-                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0 || Surfaces.Themes.CatalogueAnnouncer.UpdatesWaiting > 0) ? Visibility.Visible : Visibility.Collapsed;
+                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0 || Surfaces.Themes.CatalogueAnnouncer.UpdatesWaiting > 0 || WindowsUpdatesWaiting) ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>
         /// Checks for a new version (GitHub is asked at most every 6 hours). Automatic updates install it when it's a
@@ -582,7 +595,7 @@ namespace Scarlett.Pages
         /// </summary>
         private async Task AnnounceUpdateAsync()
         {
-            _ = AnnounceDriversAsync();
+            _ = AnnounceDriversAndWindowsAsync();
             _ = Services.Updates.GameUpdates.TickAsync();
             _ = Surfaces.Themes.CatalogueAnnouncer.AnnounceAsync(ShowToast, UpdateUpdateDot);
             var state = await UpdateCheck.CheckAsync();
@@ -609,8 +622,8 @@ namespace Scarlett.Pages
         /// </summary>
         private async Task AnnounceDriversAsync()
         {
-            // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
-            if (!Services.Drivers.DriverUpdates.Supported || PowerService.Playing) return;
+            // Not while a game runs or starts: the Windows Update scan is heavy. The next hourly tick checks instead.
+            if (!Services.Drivers.DriverUpdates.Supported || PowerService.Playing || LaunchUnderWay) return;
             SayDriversAfterRestart(await Services.Drivers.DriverUpdates.AfterRestartAsync());
             await Services.Drivers.DriverUpdates.CheckAsync();
             UpdateUpdateDot();
@@ -681,7 +694,7 @@ namespace Scarlett.Pages
                     Services.Drivers.DriverInstallBlock.OnBattery or Services.Drivers.DriverInstallBlock.BatteryLow => L10n.Format("DriversHeldPower01", o.Held, Services.Drivers.DriverMatching.MinBatteryPercent),
                     _ => L10n.Format("DriversHeld0", o.Held),
                 });
-            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing;
+            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing && !LaunchUnderWay;
             if (o.RestartNeeded && !ask) parts.Add(L10n.Get("DriversRestartLater"));
             if (parts.Count > 0) ShowToast(string.Join(" ", parts), kind);
             if (ask) AskRestartForDrivers();
@@ -691,6 +704,8 @@ namespace Scarlett.Pages
         private void AskRestartForDrivers()
         {
             string question = L10n.Get("RestartToFinishDriver");
+            // Windows' own question about the same restart doesn't follow on Home.
+            if (Services.WindowsUpdates.WindowsUpdateService.Supported) Services.WindowsUpdates.WindowsRestart.Asked();
             var p = new PadPanel(PanelSide.Full, L10n.Get("Drivers"), question, 360, settingsRows: true);
             p.List.SetRows(new[]
             {
@@ -700,10 +715,10 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Drivers"), question);
         }
 
-        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
+        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running or starting and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !Services.Drivers.DriverUpdates.Installing
+            && !QuickResume.HasSuspendedGames && !PowerService.Playing && !LaunchUnderWay && !Services.Drivers.DriverUpdates.Installing && !Services.WindowsUpdates.WindowsUpdateService.Installing
             // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
             && !Surfaces.Themes.ThemeChange.TrialOn;
 
@@ -786,6 +801,8 @@ namespace Scarlett.Pages
         internal void SetLauncherForeground(bool foreground)
         {
             if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");
+            // Back from Windows Settings, where updates can have been paused or let go on.
+            if (foreground && !_launcherForeground && ActiveSettings != null) _ = Services.WindowsUpdates.WindowsUpdateService.RefreshAsync();
             // Another app took the screen from the menu over Home: it closes, so it isn't still open when Scarlett is
             // next in front, or counted as a menu while a game has the screen.
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
@@ -1330,6 +1347,7 @@ namespace Scarlett.Pages
             if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
             if (_panels.Count > 0) DebugLogger.Log($"[Shell] going to {where ?? "the front"}: closing {_panels.Count} open panels ({_panels[^1].Title})");
             CloseAllPanels();
+            _launch.StepAside(); // a game that is starting goes on, where its screen goes for this
             _gamePage.Close();
             if (where == ShellTabs.Library) { _librarySurface.LeaveDownloads(); ShowTab(_librarySurface); }
             else if (where == ShellTabs.Home) ShowTab(_homeSurface);

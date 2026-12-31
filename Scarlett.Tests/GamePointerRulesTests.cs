@@ -197,6 +197,28 @@ namespace Scarlett.Tests
             Assert.True(rules.LeftAlone);
         }
 
+        /// <summary>
+        /// Clicks on a spot (Mouse controls) over a pointer that is hidden still: Scarlett sends them as mouse input, so they
+        /// bring it back as a mouse would, and never count as the game moving it.
+        /// </summary>
+        [Fact]
+        public void ClicksOnASpotBringItBackAndArentTheGame()
+        {
+            var rules = HiddenAt(500);
+            var click = new SpotClick();
+            long now = 1000;
+            for (int i = 0; i < 2 * GamePointerRules.OwnMoves; i++)
+            {
+                now += 100;
+                click.Start(0, target: (900, 500), from: (500, 500), now: now / 1000.0);
+                Assert.True(rules.Moved(At(click.Target.X, input: 5), now, noticed: true));
+                while (click.Step(now / 1000.0) != SpotStep.Back) now += 10;
+                Assert.False(rules.ControllerUsed(At(click.From.X, input: 5), now)); // back where it was
+                Assert.True(rules.ControllerUsed(At(click.From.X), now += GamePointerRules.StillMs));
+            }
+            Assert.False(rules.LeftAlone);
+        }
+
         [Fact]
         public void AnotherWindowInFrontShowsItAndStartsOver()
         {

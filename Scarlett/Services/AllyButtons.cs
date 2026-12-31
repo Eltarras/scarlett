@@ -198,6 +198,7 @@ namespace Scarlett.Services
         private static readonly System.Collections.Generic.Dictionary<IntPtr, Power.LegionControllerKind?> _legionDevices = new();
         // With the raw log on: a Legion controller's other collections on the same usage, logged but never decoded.
         private static readonly System.Collections.Generic.HashSet<IntPtr> _legionRawOnly = new();
+        private static readonly LegionButtons.UnreadHeaders _legionUnread = new();
 
         private static void RunLegion()
         {
@@ -285,6 +286,8 @@ namespace Scarlett.Services
                                     newDevice = false;
                                     LegionChanged(held);
                                 }
+                                else if (kind is { } other && _legionUnread.First(report) is { } start)
+                                    DebugLogger.Log($"[AllyButtons] Legion: a report of {report.Length} bytes that starts {start} has no buttons Scarlett can read ({other})");
                             }
                         }
                     }

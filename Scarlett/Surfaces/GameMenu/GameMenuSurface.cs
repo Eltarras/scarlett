@@ -15,6 +15,7 @@ using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
+using Scarlett.Services.WindowsUpdates;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
@@ -308,8 +309,8 @@ namespace Scarlett.Surfaces
         private DateTime _menuCloseAt;
         private Border? _menuDialog;
         private DateTime _menuLocalAt;
-        // A question over the menu waiting for A / B ("force close this suspended game?", "restart the device?").
-        private (string Title, string Text, string Yes, Color? YesColor, Action Confirm)? _menuAsk;
+        // A question over the menu waiting for A / B ("force close this suspended game?", "restart the device?"), and X where it has a second answer.
+        private (string Title, string Text, string Yes, Color? YesColor, Action Confirm, (string Label, Action Run)? Other)? _menuAsk;
         private Border? _menuAskEl;
         // Gameplay clips on the Switch to cards: the highlighted card plays its clip.
         private readonly Dictionary<Border, (ImageBrush Brush, ClipSheet Sheet)> _menuSheets = new();
@@ -1483,12 +1484,13 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Desktop mode, after a question over the menu. Scarlett leaves Xbox mode (Windows may ask to confirm) and stays
         /// in the background for Quick access (DesktopMode); nothing closes a game, so over a game the menu first hands the
-        /// game the screen, still paused, and the question says the game keeps running.
+        /// game the screen, still paused, and the question says the game keeps running. It also says that Scarlett does, and
+        /// where to close it (<see cref="DesktopQuestions"/>).
         /// </summary>
         private void MenuAskDesktopMode()
         {
             bool game = !_menuHome && _menuGame != null;
-            string text = game ? L10n.Format("DesktopModeKeepsGameRunning0", _menuGame!.Name) : "";
+            string text = string.Join(" ", DesktopQuestions.Switch(game).Select(key => L10n.Format(key, _menuGame?.Name)));
             AskInMenu(L10n.Get("SwitchToDesktopMode2"), text, L10n.Get("SwitchToDesktop"), () =>
             {
                 if (_menuHome) HideGameMenu();
@@ -1593,10 +1595,11 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// A question over the menu: A runs <paramref name="confirm"/>, B cancels. <paramref name="text"/> may be empty;
         /// <paramref name="yesColor"/> marks a button that loses something (red), otherwise the button is white.
+        /// <paramref name="other"/> is a second answer, on X.
         /// </summary>
-        private void AskInMenu(string title, string text, string yes, Action confirm, Color? yesColor = null)
+        private void AskInMenu(string title, string text, string yes, Action confirm, Color? yesColor = null, (string Label, Action Run)? other = null)
         {
-            _menuAsk = (title, text, yes, yesColor, confirm);
+            _menuAsk = (title, text, yes, yesColor, confirm, other);
             ShowMenuAsk();
             UiSound.Play(ElementSoundKind.Show);
         }
@@ -1618,8 +1621,10 @@ namespace Scarlett.Surfaces
             if (_menuAskEl != null) GameMenuOverlay.Children.Remove(_menuAskEl);
             _menuAskEl = null;
             if (_menuAsk is not { } ask) return;
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
+            // Three answers stand under each other: side by side they don't fit in every language.
+            var buttons = new StackPanel { Orientation = ask.Other == null ? Orientation.Horizontal : Orientation.Vertical, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
             buttons.Children.Add(DialogButton(PadButton.A, ask.Yes, true, ask.YesColor));
+            if (ask.Other is { } other) buttons.Children.Add(DialogButton(PadButton.X, other.Label, false));
             buttons.Children.Add(DialogButton(PadButton.B, L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
@@ -1644,10 +1649,18 @@ namespace Scarlett.Surfaces
         {
             var bg = color is Color c ? new SolidColorBrush(c) : primary ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Hairline));
             var fg = primary && color == null ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
+            // A long label goes on to a second line where the buttons stand under each other, instead of being cut off.
+            var text = new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords };
+            Grid.SetColumn(text, 1);
             var button = new Border
             {
                 Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(press.ToString(), fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Child = new Grid
+                {
+                    ColumnSpacing = 8,
+                    ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) } },
+                    Children = { KeyGlyph(press.ToString(), fg, primary && color == null), text },
+                },
             };
             button.Tapped += (_, e) => { e.Handled = true; GameMenuInput(press); };
             return button;
@@ -1661,10 +1674,11 @@ namespace Scarlett.Surfaces
             if (_picker != null) { PickerInput(b); return; }
             if (_menuAsk is { } ask)
             {
-                if (b is not (PadButton.A or PadButton.B)) return;
+                if (b is not (PadButton.A or PadButton.B) && !(b == PadButton.X && ask.Other != null)) return;
                 _menuAsk = null;
                 ShowMenuAsk();
                 if (b == PadButton.A) { UiSound.Play(ElementSoundKind.Invoke); ask.Confirm(); }
+                else if (b == PadButton.X) { UiSound.Play(ElementSoundKind.Invoke); ask.Other!.Value.Run(); }
                 else UiSound.Play(ElementSoundKind.GoBack);
                 return;
             }
@@ -2360,7 +2374,7 @@ namespace Scarlett.Surfaces
 
         private string MenuModeLabel(JsonObject st)
         {
-            if (Bool(st, "scarlett") == false) return PowerService.OemSoftware;
+            if (Bool(st, "scarlett") == false) return PowerService.OemSoftwareShown;
             if (MenuWay(st) is var way && way != PowerWays.ManualId) return MenuWayLabel(st, way, "  ·  ");
             int w = MenuWatts(st);
             string mode = MenuMode(st);
@@ -2435,7 +2449,7 @@ namespace Scarlett.Surfaces
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                ShowToast(PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 return;
             }
             string now = MenuWay(st), next = MenuNextWay(st);
@@ -2511,7 +2525,7 @@ namespace Scarlett.Surfaces
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                ShowToast(PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
                 return;
             }
             // At an end of the levels under Dynamic or Battery life the press still counts: the level itself, back in Manual.
@@ -4799,11 +4813,12 @@ namespace Scarlett.Surfaces
                 }
             }
             // The big actions (sleep, restart, shut down): tiles side by side, an icon over the name. In the sidebar, rows.
-            void ActionTiles(StackPanel host, params (string Label, string Icon, Action Run, string? Detail)[] tiles)
+            // A dot marks one with something waiting (Restart, while Windows has updates to finish); a row says it in words.
+            void ActionTiles(StackPanel host, params (string Label, string Icon, Action Run, string? Detail, string? Waiting)[] tiles)
             {
                 if (narrow)
                 {
-                    foreach (var t in tiles) Row(host, RowKind.Button, t.Label, _ => "", t.Run, null, t.Detail);
+                    foreach (var t in tiles) Row(host, RowKind.Button, t.Label, _ => t.Waiting ?? "", t.Run, null, t.Detail);
                     return;
                 }
                 // Side by side while the names fit; four with a longer name (in Russian, say) stand two by two.
@@ -4823,13 +4838,25 @@ namespace Scarlett.Surfaces
                         Overflow = TextOverflow.Scroll, HorizontalAlignment = HorizontalAlignment.Center,
                         Block = { Text = t.Label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold },
                     };
+                    var face = new StackPanel
+                    {
+                        Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+                        Children = { t.Icon == Snowflake ? SnowflakeIcon() : new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
+                    };
                     var tile = new Border
                     {
                         Height = 82, CornerRadius = Shape.CornerXL, Background = ControlFill,
-                        Child = new StackPanel
+                        Child = t.Waiting == null ? face : new Grid
                         {
-                            Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-                            Children = { t.Icon == Snowflake ? SnowflakeIcon() : new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title }, name },
+                            Children =
+                            {
+                                face,
+                                new Microsoft.UI.Xaml.Shapes.Ellipse
+                                {
+                                    Width = 9, Height = 9, Fill = Paint(Palette.Accent), Margin = new Thickness(0, 9, 9, 0),
+                                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                                },
+                            },
                         },
                     };
                     Grid.SetColumn(tile, i % across);
@@ -4955,7 +4982,7 @@ namespace Scarlett.Surfaces
                         bool hasGame = !_menuHome && (st0 == null || Obj(st0, "game") != null);
                         if (!scarlett)
                         {
-                            Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
+                            Note(body, PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance"), noteColor, TypeRamp.Body, 0);
                             if (PowerService.StopBoostingBlocked() != null) StopBoostingRow(body);
                             return;
                         }
@@ -5200,7 +5227,9 @@ namespace Scarlett.Surfaces
                     Row(body, RowKind.Switch, L10n.Get("Mute"), st => OnOff(Bool(Obj(st, "sys"), "mute") == true), null, _ => MenuToggleMute(),
                         on: st => Bool(Obj(st, "sys"), "mute") == true);
                 });
-                if (PowerService.Supported && Services.Devices.Handheld.Current.ChargeLimit is { } charge)
+                void BatteryCard()
+                {
+                    if (!PowerService.Supported || Services.Devices.Handheld.Current.ChargeLimit is not { } charge) return;
                     AddCard(L10n.Get("Battery"), body =>
                     {
                         var limits = charge.Choices;
@@ -5209,6 +5238,10 @@ namespace Scarlett.Surfaces
                             i => MenuSetChargeLimit(limits[i]),
                             MenuChargeLimitLabel, L10n.Get(charge.DescriptionKey));
                     });
+                }
+                // On the card it comes under Power, so that Close Scarlett is in view on a handheld's screen at the largest
+                // Interface size too. Full screen the cards stand side by side, as they were.
+                if (!narrow) BatteryCard();
                 AddCard(L10n.Get("PowerCard"), body =>
                 {
                     // The quick menu hands the game its focus back first, so sleep finds it in front and freezes it as usual,
@@ -5224,14 +5257,17 @@ namespace Scarlett.Surfaces
                             HideGameMenu();
                             CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" });
                         };
-                    var tiles = new List<(string Label, string Icon, Action Run, string? Detail)>
+                    // While Windows' updates wait for a restart, both questions offer to finish them (GameMenuSurface.WindowsUpdates.cs).
+                    bool updates = WindowsUpdateService.RestartPending;
+                    string? waiting = updates ? L10n.Get("UpdatesWaiting") : null, finish = updates ? L10n.Get("WindowsHasUpdatesToFinish") : null;
+                    var tiles = new List<(string Label, string Icon, Action Run, string? Detail, string? Waiting)>
                     {
-                        (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
-                        (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),
-                        (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null),
+                        (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps"), null),
+                        (L10n.Get("Restart"), "", () => { if (!MenuAskUpdates(UpdateRestartWay.Restart)) MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart); }, finish, waiting),
+                        (L10n.Get("ShutDown"), "", () => { if (!MenuAskUpdates(UpdateRestartWay.ShutDown)) MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown); }, finish, waiting),
                     };
                     if (HibernateTile.Shown)
-                        tiles.Insert(1, (L10n.Get("Hibernate"), Snowflake, MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere))));
+                        tiles.Insert(1, (L10n.Get("Hibernate"), Snowflake, MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere)), null));
                     ActionTiles(body, tiles.ToArray());
                     // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
                     // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
@@ -5251,6 +5287,7 @@ namespace Scarlett.Surfaces
                     }
                     Row(body, RowKind.Button, L10n.Get("TaskManager"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null, icon: "");
                 });
+                if (narrow) BatteryCard();
                 AddCard("Scarlett", body =>
                 {
                     if (_menuHome && DeviceProfile.IsLivingRoom)

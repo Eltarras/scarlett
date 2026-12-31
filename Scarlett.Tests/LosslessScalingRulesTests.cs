@@ -738,6 +738,29 @@ namespace Scarlett.Tests
             Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(Generating("LSFG5"), HadesExe, "Hades", 3, 4));
 
         [Fact]
+        public void LosslessScalingStaysOpenAtTheStartWhenItsSettingsHoldTheChoice()
+        {
+            Assert.True(LosslessScalingRules.HeldAtStart(WithOwn("LSFG4", "FIXED", 2), HadesExe, "Hades", 2, 4));
+            Assert.True(LosslessScalingRules.HeldAtStart(WithOwn("LSFG3", "FIXED", 3, drawFps: "true"), HadesExe, "Hades", 3, 3));
+            Assert.True(LosslessScalingRules.HeldAtStart(WithOwn("Off", "FIXED", 2), @"C:\G\other.exe", "Other", 2, 4)); // Default has it
+        }
+
+        [Theory]
+        [InlineData(3, 4)] // another multiplier or version than Default's LSFG 4 2x: only a restart brings it
+        [InlineData(2, 3)]
+        public void LosslessScalingIsStillRestartedAtTheStartForSettingsItDoesNotHave(int multiplier, int lsfg) =>
+            Assert.False(LosslessScalingRules.HeldAtStart(WithOwn("Off", "FIXED", 2), @"C:\G\other.exe", "Other", multiplier, lsfg));
+
+        [Fact]
+        public void SettingsThatAreNotTheChoiceDoNotCountAsHeld()
+        {
+            Assert.False(LosslessScalingRules.HeldAtStart(WithOwn("LSFG4", "ADAPTIVE", 2), HadesExe, "Hades", 2, 4)); // the player's own, left alone elsewhere
+            Assert.False(LosslessScalingRules.HeldAtStart(WithOwn("LSFG4", "FIXED", 2), HadesExe, "Hades", 0, 4)); // nothing chosen
+            Assert.False(LosslessScalingRules.HeldAtStart(null, HadesExe, "Hades", 2, 4));
+            Assert.False(LosslessScalingRules.HeldAtStart("<Settings>", HadesExe, "Hades", 2, 4));
+        }
+
+        [Fact]
         public void AProfileNamedByWindowTitleIsTheGamesOwnToo()
         {
             string byTitle = WithOwn("LSFG4", "ADAPTIVE", 2).Replace("<Path>hades.exe</Path>", "<Filter>Hades II;Hades</Filter>");

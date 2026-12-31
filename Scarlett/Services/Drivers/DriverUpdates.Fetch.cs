@@ -54,7 +54,7 @@ namespace Scarlett.Services.Drivers
         }
 
         private static bool MayFetchNow() => DriverChecks.MayFetch(
-            gameRunning: PowerService.Playing,
+            gameRunning: PowerService.Playing || Downloads.SteamInstaller.GameLaunching?.Invoke() == true,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             downloading: DownloadManager.ActiveJobs.Any(),
             busy: Installing,
@@ -267,7 +267,7 @@ namespace Scarlett.Services.Drivers
         /// This run of Windows: the number it counts its starts with, or when it started (to 10 minutes) where that can't
         /// be read.
         /// </summary>
-        private static string BootNow() => Boot.Value;
+        internal static string BootNow() => Boot.Value;
         private static readonly Lazy<string> Boot = new(ReadBoot);
 
         private static string ReadBoot()

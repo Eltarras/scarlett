@@ -144,6 +144,18 @@ namespace Scarlett.Services
             return External;
         }
 
+        /// <summary>
+        /// Whether a present 045E:028E device is a gamepad built into this PC, on its own USB port: the original ROG
+        /// Ally's. A virtual one hangs off its driver's bus instead, whatever Windows says it is part of.
+        /// </summary>
+        /// <param name="partOfThisPc">As in <see cref="JudgeXbox360"/>, like <paramref name="parents"/>.</param>
+        public static bool IsBuiltInXbox360(bool partOfThisPc, IEnumerable<string> parents)
+        {
+            if (!partOfThisPc) return false;
+            foreach (var nearest in parents) return nearest.StartsWith(@"USB\", StringComparison.OrdinalIgnoreCase);
+            return false;
+        }
+
         /// <summary>The VID and PID in a device id such as USB\VID_0B05&PID_1ABE&MI_02\…, or null.</summary>
         private static (ushort, ushort)? UsbIds(string id)
         {

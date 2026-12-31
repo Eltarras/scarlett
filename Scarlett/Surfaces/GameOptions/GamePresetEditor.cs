@@ -420,7 +420,7 @@ namespace Scarlett.Surfaces
         public static GamePresets.PresetChange? CycleWay(Game game, PresetRow row)
         {
             if (!IsPower(row)) return null;
-            if (!PowerRows) return new GamePresets.PresetChange(false, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+            if (!PowerRows) return new GamePresets.PresetChange(false, PowerService.OemInControlText("ArmouryCrateControlSwitchScarlettPerformance2"));
             var source = SourceOf(row);
             var now = GamePresets.PowerOf(game, source).Way;
             var next = PowerWays.Next(now, source == PowerSource.Battery, GamePresets.DynamicOffered());

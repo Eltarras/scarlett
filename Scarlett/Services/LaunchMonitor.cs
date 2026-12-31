@@ -12,9 +12,6 @@ using System.Text;
 
 namespace Scarlett.Services
 {
-    /// <summary>A button in a relayed dialog.</summary>
-    public sealed record PromptButton(string Label, IntPtr Hwnd);
-
     /// <summary>
     /// A window from a launcher or the game that wants the player's attention while the game starts.
     /// Native Windows dialogs can be relayed (text + buttons read and clicked for the player); anything else
@@ -36,6 +33,21 @@ namespace Scarlett.Services
         /// <summary>What Steam asks in it, by Steam's own word (<see cref="LaunchMonitor.SteamAsks"/>).</summary>
         internal SteamQuestion Asks { get; init; }
 
+        /// <summary>Steam's question is answered with Steam's own options (<see cref="SteamWindowAnswer"/>): what a pick does.</summary>
+        internal Func<int, bool>? Answer { get; init; }
+
+        /// <summary>Which of the start's questions it is (<see cref="SteamLaunchLog.Turn"/>).</summary>
+        internal int Question { get; init; }
+
+        /// <summary>The option the cursor starts on.</summary>
+        internal int Start { get; init; }
+
+        /// <summary>The option picked, while it is on its way to the launcher. Nothing can be picked meanwhile.</summary>
+        internal int? OnItsWay { get; init; }
+
+        /// <summary>Windows' own administrator prompt (<see cref="AdminPrompt"/>): it is brought forward, not shown over the loading screen.</summary>
+        internal bool Permission { get; init; }
+
         public bool Native => Buttons.Count > 0;
     }
 
@@ -44,7 +56,14 @@ namespace Scarlett.Services
     /// The launch failed and the loading screen should end, with this reason: an update error, or the game (or Xbox's
     /// launch screen) closing before the game's window appeared.
     /// </param>
-    public sealed record LaunchStage(string Text, double Progress, IntPtr GameWindow, LaunchPrompt? Prompt, string? Failure = null);
+    public sealed record LaunchStage(string Text, double Progress, IntPtr GameWindow, LaunchPrompt? Prompt, string? Failure = null)
+    {
+        /// <summary>How far it is, 0 to 1, where Windows or the launcher says so. Null otherwise: <see cref="Progress"/> is only a rough guess at each step.</summary>
+        public double? Done { get; init; }
+
+        /// <summary>What the start is doing, for the loading screen's table (<see cref="LaunchTable"/>).</summary>
+        internal LaunchDoing Doing { get; init; } = LaunchDoing.WithTheStore;
+    }
 
     /// <summary>
     /// Watches a game start: store clients, intermediate launchers (e.g. Epic → Rockstar → GTA V), anti-cheat,
@@ -146,7 +165,15 @@ namespace Scarlett.Services
         private Dictionary<uint, string?> _paths = new();
         private uint _gameWindowPid;
         private readonly HashSet<uint> _baseline = new();   // launcher processes already running before the launch
-        private readonly DateTime _started = DateTime.UtcNow;
+        private LaunchClock _clock;
+        private bool _heldBefore;
+        /// <summary>An update, a question or a sleep was part of this start so far.</summary>
+        internal bool Held => _heldBefore || _clock.Left > TimeSpan.Zero;
+        /// <summary>What the last look found, for one that fails.</summary>
+        private LaunchStage? _lastStage;
+        private int _failedLooks;
+        /// <summary>How many looks in a row may fail: one that does says nothing about the game, which may be starting well.</summary>
+        private const int FailedLooks = 10;
         private DateTime? _windowSeenAt;
         private IntPtr _startingWindow;
         private readonly Dictionary<IntPtr, DateTime> _seenWindows = new();
@@ -178,10 +205,12 @@ namespace Scarlett.Services
         private DateTime _xboxPlayTriedAt;
         private DateTime? _xboxPlayPressedAt;
         private DateTime? _gameGoneAt;
+        /// <summary>When the game was first seen since it was last gone.</summary>
+        private DateTime? _gameCameAt;
+        /// <summary>The game is being updated, by Windows' install queue.</summary>
+        private bool _updating;
         /// <summary>How many <see cref="GameRunning"/> asks in a row found the game gone.</summary>
         private int _goneAsks;
-        /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
-        private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(30);
         /// <summary>
         /// How long a sidekick's game-like window must stay up, with nothing started from it, before it is taken for
         /// the game: a launcher that is going to start the game will have started it by then.
@@ -200,39 +229,78 @@ namespace Scarlett.Services
         public LaunchMonitor(Game game, int? rootProcess = null, DateTime? launchedAt = null)
         {
             _game = game;
-            _lastNewsAt = _started;
-            _familyGrewAt = _started;
+            var now = DateTime.UtcNow;
+            _clock = new LaunchClock(now);
+            _lastNewsAt = _familyGrewAt = now;
             _dir = GameIdentity.Folder(game);
             _programs = GameIdentity.Programs(game);
             var package = LaunchIdentity.PackageFamily(game);
-            _launchedAt = (launchedAt ?? _started) - TimeSpan.FromSeconds(1);
+            _launchedAt = (launchedAt ?? now) - TimeSpan.FromSeconds(1);
             _followChildren = game.Source == GameSource.Manual;
+            if (game.Source == GameSource.Manual)
+                DebugLogger.Log($"[Launch] {game.Name} was added by hand: folder {_dir ?? "unknown"}, package {package ?? "none"}, "
+                    + $"programs {(_programs.Count > 0 ? string.Join(", ", _programs) : "unknown")}");
+            Begin(rootProcess);
+        }
+
+        /// <summary>
+        /// The start has been given to Windows or the store: the clocks run from here, and what goes wrong counts. A monitor
+        /// made before that has been looking meanwhile, for what needs the player.
+        /// </summary>
+        /// <param name="rootProcess">The process Windows started for the launch, when there was one.</param>
+        internal void Begin(int? rootProcess)
+        {
+            var now = DateTime.UtcNow;
+            _heldBefore = Held;
+            _clock = new LaunchClock(now);
+            _lastNewsAt = _familyGrewAt = now;
+            (_gameSeen, _gameGoneAt, _gameCameAt, _failedLooks, Early) = (false, null, null, 0, false);
+            if (rootProcess != null) DebugLogger.Log($"[Launch] {_game.Name}: started process {rootProcess}");
             // The started process may already have handed over and exited; it started when the launch did. Either way its
             // start time is kept, so its id isn't mistaken for it if Windows reuses the id later.
             if (rootProcess is int root && root > 4)
                 _family.Add((uint)root, Describe((uint)root).Started ?? _launchedAt);
-            if (game.Source == GameSource.Manual)
-                DebugLogger.Log($"[Launch] {game.Name} was added by hand: folder {_dir ?? "unknown"}, package {package ?? "none"}, "
-                    + $"programs {(_programs.Count > 0 ? string.Join(", ", _programs) : "unknown")}, started process {rootProcess?.ToString() ?? "none"}");
             // A launcher's own game starts by starting the launcher: one that came up with this launch counts as started by it,
             // though it is there already at this first look.
-            bool startsLauncher = LauncherGames.Of(game.Source) != null;
+            bool startsLauncher = LauncherGames.Of(_game.Source) != null;
             foreach (var p in Snapshot())
                 if (p.Launcher != null && !(startsLauncher && p.Started >= _launchedAt)) _baseline.Add(p.Pid);
         }
 
-        public TimeSpan Elapsed => DateTime.UtcNow - _started;
+        /// <summary>How long the launch has been waited for (<see cref="LaunchClock"/>): without sleep, updates and questions.</summary>
+        public TimeSpan Elapsed => _clock.Elapsed(DateTime.UtcNow);
 
         /// <summary>Steam's log from before the launch on, for a game Steam starts.</summary>
         internal SteamLaunchLog? SteamLog { get; init; }
+
+        /// <summary>Reads Steam's question and passes the player's answer on. Null: it is answered in Steam's own window.</summary>
+        internal SteamWindowAnswer? SteamAnswers { get; init; }
+
+        /// <summary>The player picked Cancel in Steam's question, and Steam has that answer: the start is over.</summary>
+        internal bool CancelledInSteam => SteamAnswers is { Cancelled: true };
 
         /// <summary>Steam's log from here on, for a game started through Steam (taken before the start). Null for any other game.</summary>
         internal static SteamLaunchLog? SteamLogNow(Game game) =>
             game.Source == GameSource.Steam && GameSources.SteamPath() is { } steam
                 ? new SteamLaunchLog(game.SourceId, LogTail.FromEnd(Path.Combine(steam, "logs", "console_log.txt")).ReadNew) : null;
 
+        /// <summary>
+        /// The start isn't given to Windows or the store yet (<see cref="Begin"/>): this only looks for what needs the player.
+        /// A game that is there already is handed over to right after.
+        /// </summary>
+        internal bool Early { get; set; }
+
         /// <summary>What Steam asked the player at the last look, by its log.</summary>
         internal SteamQuestion SteamAsks { get; private set; }
+
+        /// <summary>Windows' administrator prompt during this launch, watched since before the start.</summary>
+        internal AdminPrompt? Admin { get; init; }
+
+        /// <summary>Steam's log of the game's cloud saves from before the launch on (<see cref="SteamCloudSaves.Starting"/>), or null.</summary>
+        internal SteamCloudLog? CloudLog { get; init; }
+
+        /// <summary>What was known about the game's cloud saves at the last look.</summary>
+        internal CloudSaves CloudSaves { get; private set; }
 
         /// <summary>The windows on screen before the launch began (<see cref="WindowsNow"/>): none of them is a question of this launch.</summary>
         internal IReadOnlySet<IntPtr>? WindowsBefore { get; init; }
@@ -277,6 +345,40 @@ namespace Scarlett.Services
 
         public LaunchStage Poll()
         {
+            var away = _clock.Look(DateTime.UtcNow);
+            if (away > TimeSpan.Zero)
+            {
+                // The PC slept: nothing could happen meanwhile, so nothing has been quiet or gone for that long.
+                DebugLogger.Log($"[Launch] {_game.Name}: no look for {away.TotalSeconds:0} s (asleep); the clocks go on from here");
+                _lastNewsAt += away;
+                _gameGoneAt += away;
+                _gameCameAt += away;
+                _xboxPlayPressedAt += away;
+            }
+            try
+            {
+                var stage = Look();
+                stage = stage with { Doing = DoingIn(stage) };
+                _failedLooks = 0;
+                // An update or a question takes as long as it takes.
+                _clock.Hold(!LaunchTable.Counts(stage.Doing));
+                return _lastStage = stage;
+            }
+            catch (Exception ex) when (++_failedLooks < FailedLooks)
+            {
+                if (_failedLooks == 1) DebugLogger.Log($"[Launch] {_game.Name}: a look failed, looking again: {ex}");
+                return _lastStage ?? new LaunchStage(L10n.Get("Starting"), 0, IntPtr.Zero, null);
+            }
+        }
+
+        private LaunchDoing DoingIn(LaunchStage stage) => stage.Failure != null ? LaunchDoing.Failed
+            : stage.GameWindow != IntPtr.Zero ? LaunchDoing.Up
+            : Admin is { Waiting: true } || SteamAsks != SteamQuestion.None || stage.Prompt is { Native: true } ? LaunchDoing.NeedsYou
+            : _updating || _progressDialog != null ? LaunchDoing.Updating
+            : _gamePids.Count > 0 ? LaunchDoing.Starting : LaunchDoing.WithTheStore;
+
+        private LaunchStage Look()
+        {
             var all = Snapshot();
             // An app is whatever it runs; the not-the-game list is for helpers in a game's folder.
             var gamePids = _gamePids;
@@ -286,10 +388,23 @@ namespace Scarlett.Services
                              .Select(p => p.Launcher!).Distinct().ToList();
             StartedLaunchers = _folderLauncherName is string own ? running.Append(own).ToList() : running;
 
+            if (SteamLog != null)
+                SteamLog.ClientSince = all.Where(p => p.Launcher == "Steam" && p.Name.Equals("steam", StringComparison.OrdinalIgnoreCase)).Select(p => p.Started).Min();
             SteamAsks = SteamLog?.Look(DateTime.UtcNow, _steamProgress) ?? SteamQuestion.None;
             if (SteamAsks != SteamQuestion.None) _lastNewsAt = DateTime.UtcNow; // it waits for the player, however long that takes
+            // After Steam's launch log: a line about the saves that Steam wrote before it went on is there by now.
+            if (CloudLog != null && SteamLog != null) CloudSaves = CloudLog.LookAtStart(DateTime.UtcNow, SteamLog.AskedAboutCloud, SteamLog.StartsProgram);
             var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
-            if (gameWindow != IntPtr.Zero)
+            // Windows asks whether something may start as administrator: nothing goes on until the player has answered, so no
+            // clock runs meanwhile. A game's own launcher can ask with its window open: handing over to that would cover it.
+            Admin?.Look(_processes);
+            if (Admin is { Waiting: true })
+            {
+                _lastNewsAt = DateTime.UtcNow;
+                (_gameGoneAt, _windowSeenAt) = (null, null);
+                return new LaunchStage(L10n.Get("WindowsAsksForPermission"), 0.3, IntPtr.Zero, AdminPrompt.Card);
+            }
+            if (gameWindow != IntPtr.Zero && !Early)
             {
                 // Wait a beat once the window shows so we don't reveal a half-drawn splash.
                 if (_startingWindow != gameWindow)
@@ -314,14 +429,15 @@ namespace Scarlett.Services
             if (update is { Error: int error })
                 return new LaunchStage(L10n.Get("UpdateFailed"), 0, IntPtr.Zero, null,
                     Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
-            bool updating = update != null;
+            bool updating = _updating = update != null;
             // Battle.net is still coming up and hasn't been asked for the game yet: its minute starts after that.
-            if (updating || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
+            // Steam's progress window isn't offered to the player, and it says that Steam is at work.
+            if (updating || _steamProgress || BattleNetClient.Waiting) _lastNewsAt = DateTime.UtcNow;
 
             // Nothing of the game after a while, but the Xbox app is there: Xbox sent the launch to the game's page in the
             // app instead of starting it (seen for every Xbox game on one Xbox Ally X with the new Xbox app), and the page
             // waits there. Its Play button does start the game: press it, and point the player at the page only if that fails.
-            if (_xboxApp != IntPtr.Zero && gamePids.Count == 0 && !_xboxScreen && !updating && _progressDialog == null
+            if (_xboxApp != IntPtr.Zero && !Early && gamePids.Count == 0 && !_xboxScreen && !updating && _progressDialog == null
                 && Elapsed > XboxAppAfter && prompt is not { Native: true } && prompt is not { Alert: true })
             {
                 if (XboxPlayPending())
@@ -332,18 +448,33 @@ namespace Scarlett.Services
                 return new LaunchStage(L10n.Format("WaitingFor0", "Xbox app"), 0.35, IntPtr.Zero, prompt);
             }
 
+            var storeClient = _game.Source switch { GameSource.Steam => "Steam", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG Galaxy", GameSource.Xbox => "Xbox", _ => "" };
+
             // The game (or Xbox's launch screen) ran and closed without the game's window appearing: it crashed,
             // or showed an error and quit.
             // The game's own launcher counts too: closed without Play, the launch is over.
-            if (gamePids.Count > 0 || _folderLaunchers.Count > 0 || _xboxScreen || updating || _progressDialog != null) { _gameSeen = true; _gameGoneAt = null; }
+            if (gamePids.Count > 0 || _folderLaunchers.Count > 0 || _xboxScreen || updating || _progressDialog != null)
+            {
+                (_gameSeen, _gameGoneAt) = (true, null);
+                _gameCameAt ??= DateTime.UtcNow;
+            }
             else if (_gameSeen && prompt == null && running.Count == 0)
             {
                 _gameGoneAt ??= DateTime.UtcNow;
-                if (DateTime.UtcNow - _gameGoneAt > GoneFor)
+                bool launcherOpenBefore = all.Any(p => p.Launcher is string name && name != storeClient && name is not ("Steam" or "Epic Games" or "Xbox" or "Xbox app")
+                    && _baseline.Contains(p.Pid) && !BackgroundHelpers.Contains(p.Name));
+                if (DateTime.UtcNow - _gameGoneAt > LaunchTable.GoneFor(launcherOpenBefore, _gameGoneAt - _gameCameAt ?? TimeSpan.MaxValue))
                     return new LaunchStage(L10n.Format("0Closed", _game.Name), 0, IntPtr.Zero, null,
                         Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
             }
             else _gameGoneAt = null;
+            if (_gameGoneAt == null && gamePids.Count == 0) _gameCameAt = null;
+
+            // The player didn't allow it. Only with nothing else going on: a launcher may go on without what it asked for, or
+            // have something to say about it itself.
+            if (Admin is { NotAllowed: true } && gamePids.Count == 0 && _folderLaunchers.Count == 0 && running.Count == 0 && !_xboxScreen
+                && !updating && _progressDialog == null && prompt is not ({ Native: true } or { Alert: true }))
+                return new LaunchStage(L10n.Get("StartingTheGame"), 0, IntPtr.Zero, null, Failure: L10n.Format("0NotStartedNoPermission", _game.Name));
 
             // The player cancelled what Steam asked (its license, say): Steam ended the start, and nothing more comes.
             if (SteamLog is { GivenUp: true } log && gamePids.Count == 0 && _folderLaunchers.Count == 0 && prompt is not { Native: true })
@@ -365,17 +496,16 @@ namespace Scarlett.Services
 
             if (_progressDialog is { } pd)
                 return new LaunchStage($"{pd.Owner}: {pd.Text}" + (pd.Fraction is double f ? $" · {f:P0}" : ""),
-                    0.2 + 0.5 * (pd.Fraction ?? 0), IntPtr.Zero, prompt);
+                    0.2 + 0.5 * (pd.Fraction ?? 0), IntPtr.Zero, prompt) { Done = pd.Fraction };
             if (update is { } u)
                 return new LaunchStage(L10n.Format("Updating0", _game.Name) + (u.Percent > 0 ? $" {u.Percent / 100:P0}" : ""),
-                    0.15 + 0.6 * u.Percent / 100, IntPtr.Zero, prompt);
+                    0.15 + 0.6 * u.Percent / 100, IntPtr.Zero, prompt) { Done = u.Percent > 0 ? u.Percent / 100 : null };
 
             var ac = AntiCheats.FirstOrDefault(a => Process.GetProcessesByName(a.Process).Length > 0);
             if (gamePids.Count > 0 && ac.Name != null) return new LaunchStage(L10n.Format("Starting0", ac.Name), 0.65, IntPtr.Zero, prompt);
             if (gamePids.Count > 0) return new LaunchStage(L10n.Format("Loading0", _game.Name), 0.8, IntPtr.Zero, prompt);
 
             // An intermediate launcher (not the store client we started from) means we're one hop further.
-            var storeClient = _game.Source switch { GameSource.Steam => "Steam", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG Galaxy", GameSource.Xbox => "Xbox", _ => "" };
             var hop = running.FirstOrDefault(n => n != storeClient && n != "Steam" && n != "Epic Games" && n != "Xbox");
             if (hop != null)
             {
@@ -556,7 +686,8 @@ namespace Scarlett.Services
             }
             var launchers = new Dictionary<uint, DateTime?>();
             var parents = new Dictionary<uint, uint>();
-            foreach (var (pid, parent, name) in RunningProcesses())
+            _processes = RunningProcesses();
+            foreach (var (pid, parent, name) in _processes)
             {
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
                 parents[pid] = parent;
@@ -694,6 +825,8 @@ namespace Scarlett.Services
             return ProcessLineage.ParentOf(pid);
         }
 
+        /// <summary>Every process of the last snapshot.</summary>
+        private List<(uint Pid, uint Parent, string Name)> _processes = new();
         private readonly HashSet<uint> _loggedProcesses = new();
         private readonly HashSet<IntPtr> _xboxAppNoted = new();
         /// <summary>The title's own processes in the last snapshot: not launchers, and not helpers in its folder.</summary>
@@ -834,7 +967,8 @@ namespace Scarlett.Services
                 // A standard Windows dialog (message box) from the game or a launcher: relay it.
                 if (className == "#32770")
                 {
-                    var (text, buttons, hasProgress, fraction) = ReadDialog(hwnd);
+                    var (content, hasProgress, fraction) = ReadDialog(hwnd);
+                    string text = content.Text;
                     var owner = fromLauncher ? launcherName! : _gameName();
                     if (hasProgress)
                     {
@@ -845,10 +979,15 @@ namespace Scarlett.Services
                         others.Add(hwnd);
                         return true;
                     }
-                    if (buttons.Count > 0)
+                    if (content.Buttons.Count > 0 || content.OnlyThere)
                     {
-                        prompt ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), text, buttons);
                         others.Add(hwnd);
+                        // Its text isn't there yet: it is asked at a later look, not without its question.
+                        if (!content.OnlyThere && content.Drawn && !WithDrawn(hwnd, now, ref content)) return true;
+                        text = content.Text;
+                        prompt ??= content.OnlyThere
+                            ? new LaunchPrompt(hwnd, owner, WindowText(hwnd), L10n.Get("AnswerThisInItsOwnWindow"), new List<PromptButton>(), Alert: true)
+                            : new LaunchPrompt(hwnd, owner, WindowText(hwnd), text, content.Buttons.ToList());
                         return true;
                     }
                 }
@@ -905,7 +1044,8 @@ namespace Scarlett.Services
                             new List<PromptButton>(), Alert: true, Heading: L10n.Format("0OpenedAWindow", launcherName!));
                     if (SteamAsks != SteamQuestion.None && launcherName == "Steam")
                         steamWindows.Add(new SteamWindow(hwnd, WindowText(hwnd), w, h, _seenWindows[hwnd], WindowsBefore?.Contains(hwnd) == false, Minimized: false));
-                    launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15)),
+                    launcherWindows.Add((new LauncherWindow(hwnd, pid, _seenWindows[hwnd], TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15),
+                        LauncherQuestion.IsProgress(WindowText(hwnd).Trim())),
                         new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>(), FolderLauncher: fromFolderLauncher)));
                 }
                 return true;
@@ -923,20 +1063,16 @@ namespace Scarlett.Services
                 if (_loggedProcesses.Add(adoptedPid))
                     DebugLogger.Log($"[Launch] {_game.Name}: a window from {_paths.GetValueOrDefault(adoptedPid) ?? "an unknown program"} is up; taking that process for the game");
             }
-            if (offer == null && LauncherWindows.ToOffer(launcherWindows.Select(w => w.Window).ToList(), now) is IntPtr offered)
+            if (offer == null && Services.LauncherWindows.ToOffer(launcherWindows.Select(w => w.Window).ToList(), now) is IntPtr offered)
                 offer = launcherWindows.First(w => w.Window.Hwnd == offered).Prompt;
             // Steam says it waits for the player: whatever else is open, the question is what holds the game up. A Windows
             // dialog is answered first, as it can be from the loading screen.
             if (SteamAsks != SteamQuestion.None && prompt is not { Native: true } && SteamQuestionWindow.Of(steamWindows, screenH) is IntPtr asking)
-                prompt = new LaunchPrompt(asking, "Steam", WindowText(asking), L10n.Get("SteamWaitsForYourAnswer"), new List<PromptButton>(), Alert: true,
-                    Heading: SteamAsks switch
-                    {
-                        SteamQuestion.License => L10n.Format("0HasALicenseToAccept", _game.Name),
-                        SteamQuestion.Version => L10n.Get("WhichVersionDoYouWantToPlay"),
-                        SteamQuestion.CloudSaves => L10n.Format("SteamAsksAboutTheCloudSavesOf0", _game.Name),
-                        _ => L10n.Get("SteamHasAQuestion"),
-                    }) { Asks = SteamAsks };
+            {
+                prompt = SteamCard(asking);
+            }
             ShownLaunchers = launcherWindows.Select(w => w.Prompt).ToList();
+            LauncherWindows = launcherWindows.Select(w => w.Window.Hwnd).ToList();
             prompt ??= offer;
             OtherWindows = others;
 
@@ -945,6 +1081,25 @@ namespace Scarlett.Services
         }
 
         private string _gameName() => _game.Name;
+
+        /// <summary>The card for what Steam asks. Null while there is nothing to say: its window is being read, or it has just been answered.</summary>
+        private LaunchPrompt? SteamCard(IntPtr window)
+        {
+            string title = WindowText(window);
+            int turn = SteamLog!.Turn;
+            // Steam's full-screen mode has the controller itself, and its questions there weren't looked at.
+            var step = SteamAnswers?.Look(turn, SteamAsks, SteamQuestionWindow.IsBigPicture(title) ? IntPtr.Zero : window) ?? SteamAnswerStep.InSteam;
+            if (step is SteamAnswerStep.Reading or SteamAnswerStep.Arrived) return null;
+            if (step is SteamAnswerStep.Options or SteamAnswerStep.OnItsWay && SteamAnswers!.Dialog is { } dialog)
+                return new LaunchPrompt(window, "Steam", dialog.Title, dialog.Text, dialog.Options.Select(o => new PromptButton(o.Label, IntPtr.Zero)).ToList(), Alert: true)
+                {
+                    Asks = SteamAsks, Question = turn, Start = dialog.Start, OnItsWay = step == SteamAnswerStep.OnItsWay ? SteamAnswers.Picked : null, Answer = option => SteamAnswers.Pick(turn, option),
+                };
+            var (heading, text) = SteamQuestionText.Of(SteamAsks);
+            bool lost = step == SteamAnswerStep.NotArrived;
+            return new LaunchPrompt(window, "Steam", title, lost ? L10n.Format("YouChose0AnswerIn1", SteamAnswers!.Dialog!.Options[SteamAnswers.Picked].Label, "Steam") : string.Format(L10n.Get(text), _game.Name),
+                new List<PromptButton>(), Alert: true, Heading: lost ? L10n.Format("0MayNotHaveYourAnswer", "Steam") : string.Format(L10n.Get(heading), _game.Name)) { Asks = SteamAsks };
+        }
 
         /// <summary>
         /// Store (UWP) apps draw inside a frame owned by ApplicationFrameHost; the app's own process owns the CoreWindow in it.
@@ -1018,6 +1173,9 @@ namespace Scarlett.Services
         /// <summary>Launcher / splash windows seen in the last poll (everything that isn't the game's own window).</summary>
         public IReadOnlyList<IntPtr> OtherWindows { get; private set; } = Array.Empty<IntPtr>();
 
+        /// <summary>The launchers' own windows alone, on screen in the last poll.</summary>
+        internal IReadOnlyList<IntPtr> LauncherWindows { get; private set; } = Array.Empty<IntPtr>();
+
         /// <summary>The launchers' own windows on screen in the last poll, as each would be offered.</summary>
         public IReadOnlyList<LaunchPrompt> ShownLaunchers { get; private set; } = Array.Empty<LaunchPrompt>();
 
@@ -1057,21 +1215,21 @@ namespace Scarlett.Services
             catch (ArgumentException) { } // the splash window already closed
         }
 
-        /// <summary>Text (static labels) and push buttons of a classic dialog.</summary>
-        private static (string Text, List<PromptButton> Buttons, bool HasProgress, double? Fraction) ReadDialog(IntPtr dialog)
+        /// <summary>What a Windows dialog says and offers (<see cref="DialogReader"/>), and how far its progress bar is, if it has one.</summary>
+        private static (DialogContent Content, bool HasProgress, double? Fraction) ReadDialog(IntPtr dialog)
         {
-            var text = new StringBuilder();
-            var buttons = new List<PromptButton>();
+            var controls = new List<DialogControl>();
             bool hasProgress = false;
             double? fraction = null;
             EnumChildWindows(dialog, (child, _) =>
             {
                 if (!IsWindowVisible(child)) return true;
                 var cls = ClassName(child);
+                int style = GetWindowLong(child, -16 /* GWL_STYLE */);
                 if (cls.Equals("msctls_progress32", StringComparison.OrdinalIgnoreCase))
                 {
                     hasProgress = true;
-                    if ((GetWindowLong(child, -16 /* GWL_STYLE */) & 0x08 /* PBS_MARQUEE */) == 0)
+                    if ((style & 0x08 /* PBS_MARQUEE */) == 0)
                     {
                         long low = (long)SendMessage(child, 0x0407 /* PBM_GETRANGE */, (IntPtr)1, IntPtr.Zero);
                         long high = (long)SendMessage(child, 0x0407 /* PBM_GETRANGE */, IntPtr.Zero, IntPtr.Zero);
@@ -1080,22 +1238,46 @@ namespace Scarlett.Services
                     }
                     return true;
                 }
-                var label = WindowText(child).Replace("&", "").Trim();
-                if (label.Length == 0) return true;
-                if (cls == "Button")
-                {
-                    int style = GetWindowLong(child, -16 /* GWL_STYLE */) & 0x0F;
-                    // BS_PUSHBUTTON (0) / BS_DEFPUSHBUTTON (1) only: skip check boxes, radio buttons, group boxes.
-                    if ((style == 0 || style == 1) && IsWindowEnabled(child)) buttons.Add(new PromptButton(label, child));
-                }
-                else if (cls == "Static" || cls == "RichEdit20W" || cls == "Edit")
-                {
-                    if (text.Length > 0) text.Append('\n');
-                    text.Append(label);
-                }
+                controls.Add(new DialogControl(cls, style, WindowText(child), IsWindowEnabled(child), child));
                 return true;
             }, IntPtr.Zero);
-            return (text.ToString(), buttons, hasProgress, fraction);
+            return (DialogReader.Read(controls), hasProgress, fraction);
+        }
+
+        /// <summary>The texts of dialogs of the newer kind, read once each: null in the task when it couldn't be.</summary>
+        private readonly Dictionary<IntPtr, System.Threading.Tasks.Task<List<DrawnElement>>> _drawn = new();
+        private readonly HashSet<IntPtr> _drawnLogged = new();
+        /// <summary>How long what a dialog draws may take to be read before it is offered in its own window.</summary>
+        private static readonly TimeSpan DrawnWithin = TimeSpan.FromSeconds(3);
+
+        /// <summary>
+        /// Adds what a dialog draws itself (a task dialog), through Windows' accessibility interface: what can't be read is
+        /// answered in its own window. False while it is still being read.
+        /// </summary>
+        private bool WithDrawn(IntPtr dialog, DateTime now, ref DialogContent content)
+        {
+            if (!_drawn.TryGetValue(dialog, out var reading))
+                _drawn[dialog] = reading = System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        using var window = UiaReading.Open(out _);
+                        return window?.Read(dialog).Select(e => new DrawnElement(e.Type, e.Name, e.Help, e.Offscreen, e.IsWindow, e.Id)).ToList() ?? new();
+                    }
+                    catch (Exception ex)
+                    {
+                        DebugLogger.Log($"[Launch] what a dialog draws can't be read: {ex.Message}");
+                        return new();
+                    }
+                });
+            // It is usually there at once: a look runs on the pool, so it may wait a moment for it.
+            bool read = reading.Wait(200);
+            if (!read && now - _seenWindows[dialog] <= DrawnWithin) return false;
+            var drawn = read ? reading.Result : new List<DrawnElement>();
+            content = DialogReader.WithDrawn(content, drawn);
+            if (content.OnlyThere && _drawnLogged.Add(dialog))
+                DebugLogger.Log($"[Launch] a dialog is answered in its own window: {drawn.Count} elements read, also draws {string.Join(", ", drawn.Where(DialogReader.NeedsItsWindow).Select(e => $"{e.Type} \"{e.Id}\""))}");
+            return true;
         }
 
         private static string FirstLine(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
@@ -1226,11 +1408,20 @@ namespace Scarlett.Services
 
         /// <summary>What <paramref name="front"/> is while a game starts.</summary>
         /// <param name="launcher">It is a launcher's window, or the one on offer.</param>
-        internal static LaunchFront FrontFor(IntPtr front, bool launcher) =>
+        /// <param name="ours">It is part of the start otherwise: the game's, or a window kept behind the loading screen.</param>
+        internal static LaunchFront FrontFor(IntPtr front, bool launcher, bool ours = true) =>
             front == IntPtr.Zero ? LaunchFront.Nothing
             : launcher ? LaunchFront.Launcher
             : LauncherSwitch.IsSwitcher(ClassName(front)) ? LaunchFront.Switcher
+            : !ours && IsOtherAppWindow(front) ? LaunchFront.Program
             : LaunchFront.Other;
+
+        /// <summary>The window belongs to one of the game's processes.</summary>
+        internal bool IsGames(IntPtr hwnd)
+        {
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            return pid != 0 && _gamePids.Contains(pid);
+        }
 
         /// <summary>Keep ordinary startup windows from claiming focus while the loader is active.</summary>
         public static void LockForeground(bool locked) => LockSetForegroundWindow(locked ? 1u : 2u);
