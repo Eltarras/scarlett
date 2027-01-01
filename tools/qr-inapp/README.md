@@ -11,10 +11,11 @@ the Windows suspend APIs. Scarlett performs every suspension and resume.
    program. The last line is its executable path. Use `-SkipLauncher` to rebuild only the probe.
 2. Run the matching packaged Scarlett build in your test environment. The observer checks the
    running Scarlett.dll against this checkout's Release output. Avoid deploying over a personal installation.
-3. Add the printed ScarlettResumeProbe.exe to Scarlett's Library **as a game**. Launch the probe
+3. Finish the launcher setup and open the library. On desktop choose **Use as a living-room PC**.
+   Wait for the library scan, then add the printed ScarlettResumeProbe.exe to Scarlett's Library **as a game**. Launch the probe
    through Scarlett. A random session number and an unsaved counter appear on its window.
-4. Run a command below from the same Windows session. If the Windows package cannot be resolved,
-   pass `-JournalDir` pointing to the test package's LocalState/QuickResume folder.
+4. Run a command below from the same Windows session. The observer identifies the registered test package by its install directory.
+   An optional `-JournalDir` must match that package.
    Run `./tools/qr-inapp/Watch.ps1 -SelfTest` to check the observer without launching any app.
 
 ## Manual actions and automated checks
@@ -31,10 +32,19 @@ the Windows suspend APIs. Scarlett performs every suspension and resume.
   is unavailable or refused. The observer cannot tell whether you attempted the action.
   Re-enable Quick Resume after the check.
 
-A cycle report in %LOCALAPPDATA%/Scarlett-QR-Tests/Probe/<pid>/<session>/report.csv records
+A cycle report in %LOCALAPPDATA%/Scarlett-QR-Tests/Probe/<pid>/<session>/report-<run>.csv records
 working sets in bytes and the counter. The synthetic checkpoint is a random file whose SHA-256
 must stay unchanged. No real saves are accessed. A timeout (default 300 seconds) leaves the app
 and journal alone. Resume the probe in Scarlett before closing it normally.
 
 The probe does not test GPU drivers, anti-cheat, networking, controllers, audio or real save formats.
 Its small working set is unsuitable for measuring memory-pressure thresholds.
+
+## Optional manual gameplay check
+
+Use an offline title and a disposable save slot. Back up the saves first. Load a level and
+wait for all autosave activity to finish. Move to a distinctive spot without triggering
+a checkpoint and note position, inventory and health. Suspend using Scarlett for 60 seconds,
+resume and compare the same scene, controls, sound and frame updates. Repeat after switching
+to another title. Save to a separate test slot and reload that slot. Record each result
+separately. A menu-only run does not cover these steps. Watch.ps1 observes the probe only.
