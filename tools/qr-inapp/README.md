@@ -48,3 +48,28 @@ a checkpoint and note position, inventory and health. Suspend using Scarlett for
 resume and compare the same scene, controls, sound and frame updates. Repeat after switching
 to another title. Save to a separate test slot and reload that slot. Record each result
 separately. A menu-only run does not cover these steps. Watch.ps1 observes the probe only.
+
+## Three-game batch on the isolated test package
+
+Use PowerShell 7.2+ from the repository root with Steam signed in. Close other games and
+the main Scarlett installation first. The dedicated package must be registered as
+`Scarlett.ResumeTest`, with setup complete, a scanned library and the same Release DLL.
+Leave the PC idle during process tests. The shared widget command targets the current game,
+so do not switch titles or start another launcher during a cycle.
+
+- `./tools/qr-inapp/Test-Games.ps1 -SelfTest` checks selection and safety rules offline.
+- `./tools/qr-inapp/Test-Games.ps1 -Plan` lists the first three supported games in library cache order.
+- `./tools/qr-inapp/Test-Games.ps1` starts Steam titles one by one and requests suspend and
+  resume via Scarlett's widget command channel. Default is one 15-second hold per title.
+  Use `-Count 1` or `-Count 2` for shorter runs. Only Evil West, Gotham Knights and Wild Woods
+  have explicit executable and local save profiles. Adding a profile requires verifying both paths.
+- `./tools/qr-inapp/Test-Games.ps1 -Mode Gameplay -HoldSeconds 60` waits for READY after
+  loading a disposable offline slot and asks for PASS after each resume. Check actual controls,
+  position, audio and image before answering. Exit the game yourself between titles.
+
+Each batch writes backups and results.json under %LOCALAPPDATA%/Scarlett-QR-Tests/Batch-*.
+PROCESS_OK covers process identity, the journal, stopped threads, CPU time and window response.
+It cannot distinguish a game menu from a playable scene. Observed resume time includes polling.
+A changed save set requires review even when the process passed. The tool does not overwrite
+saves, control cloud sync, click through exit prompts or force-quit games. If a timeout occurs,
+check the Quick Resume card and return to the game manually before closing it.
