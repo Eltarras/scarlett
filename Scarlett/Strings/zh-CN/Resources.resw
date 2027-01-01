@@ -14115,4 +14115,7 @@ X / Y · X / Y
     <value>已关闭 {0} 以腾出内存</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>快速恢复</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>更新和关于</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>桌面控制</value></data>
 </root>

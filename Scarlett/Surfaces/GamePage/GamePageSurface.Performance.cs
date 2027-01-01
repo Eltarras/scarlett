@@ -187,7 +187,7 @@ namespace Scarlett.Surfaces
             }
             var g = _performance.Game!;
             var values = tiles.Select(t => (t.Id, Text: PerformanceValue(t.Id, g))).ToList();
-            var from = string.Join("\n", values.Select(v => v.Id + "\t" + v.Text)) + "\n" + _performance + Palette.Accent + Palette.TextStrong;
+            string from = GamePerformanceStrip.DrawnFrom(_performance, values.Select(v => v.Id + "\t" + v.Text), $"{Palette.Accent}{Palette.TextStrong}");
             if (from == _performanceFrom) return;
             _performanceFrom = from;
 

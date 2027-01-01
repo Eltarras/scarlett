@@ -4684,11 +4684,11 @@ Menu · M    View · V</value>
     <comment>ScarlettSettingsData.cs</comment>
   </data>
   <data name="LeftStickClick" xml:space="preserve">
-    <value>Нажатие левого стика</value>
+    <value>Нажатие LS</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="RightStickClick" xml:space="preserve">
-    <value>Нажатие правого стика</value>
+    <value>Нажатие RS</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="DPadUp" xml:space="preserve">
@@ -7932,7 +7932,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
   <data name="DesktopInGame" xml:space="preserve">
-    <value>Управление на рабочем столе в этой игре</value>
+    <value>Геймпад как мышь в игре</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
   <data name="DesktopInGameDetail" xml:space="preserve">
@@ -10700,7 +10700,7 @@ Menu · M    View · V</value>
     <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
-    <value>Лимит {0} Вт · устройство {1} Вт</value>
+    <value>Лимит {0} Вт · всего {1} Вт</value>
     <comment>Power rows — the limit Scarlett applies beside the whole device's draw ({0} limit W, {1} draw W)</comment>
   </data>
   <data name="LimitNotHoldingApu01" xml:space="preserve">
@@ -14267,4 +14267,7 @@ Menu · M    View · V</value>
     <value>{0}: игра закрыта, чтобы освободить память</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Возобновление</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Обновления</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Рабочий стол</value></data>
 </root>
