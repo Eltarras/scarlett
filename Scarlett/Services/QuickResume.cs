@@ -44,7 +44,12 @@ namespace Scarlett.Services
         private static readonly object _gate = new();
         private static readonly HashSet<string> _changing = new();
 
-        // A stale close dialog must never terminate a game already resumed or a later launch.
+        private static readonly Dictionary<string, (SuspendedGame Pending, SuspendedGame Source)> _pendingRelease = new();
+        private static bool TryBeginFreeze(string key)
+        {
+            lock (_gate) return QuickResumeRules.TryReserve(key, SettingsStore.Data.Suspended, _changing);
+        }
+
         private static bool Claim(SuspendedGame entry)
         {
             lock (_gate) return SettingsStore.Data.Suspended.Contains(entry) && _changing.Add(entry.Key);
@@ -52,7 +57,13 @@ namespace Scarlett.Services
 
         private static void ReleaseClaim(string key)
         {
-            lock (_gate) _changing.Remove(key);
+            (SuspendedGame Pending, SuspendedGame Source) retry;
+            lock (_gate)
+            {
+                _changing.Remove(key);
+                _pendingRelease.Remove(key, out retry);
+            }
+            if (retry.Pending != null) _ = RetryHelpersAsync(retry.Pending, retry.Source);
         }
         private static Microsoft.UI.Dispatching.DispatcherQueue? _ui;
         // A pending device notification per game. True means the built-in controller needs to be reconnected (Steam games).
@@ -372,15 +383,16 @@ namespace Scarlett.Services
             });
         }
 
-        private static void Refreeze(SuspendedGame entry, int i)
+        private static bool Refreeze(SuspendedGame entry, int i)
         {
-            if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) return;
+            if (!SameProcess(entry.Pids[i], entry.Starts.ElementAtOrDefault(i))) return false;
             var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_QUERY_INFORMATION, false, (uint)entry.Pids[i]);
-            if (h == IntPtr.Zero) return;
+            if (h == IntPtr.Zero) return false;
             try
             {
-                if (!Matches(h, entry.Starts.ElementAtOrDefault(i)) || NtSuspendProcess(h) != 0) return;
+                if (!Matches(h, entry.Starts.ElementAtOrDefault(i)) || NtSuspendProcess(h) != 0) return false;
                 StopRunningThreads(entry, entry.Pids[i], h);
+                return true;
             }
             finally { CloseHandle(h); }
         }
@@ -429,6 +441,7 @@ namespace Scarlett.Services
                 int before = list.Count;
                 gone = QuickResumeRules.TakeGone(list, game => _changing.Contains(game.Key) || GameAlive(game));
                 removed = before - list.Count;
+                foreach (var item in gone) _unverified.Remove(item);
             }
             foreach (var s in gone)
             {
@@ -473,11 +486,15 @@ namespace Scarlett.Services
         public static string? Suspend(Game g, bool paused)
         {
             if (IsSuspended(g.Key)) return null;
-            lock (_gate) if (_changing.Contains(g.Key)) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
-            Prune();
-            var (entry, error) = Freeze(g, paused, forSleep: false, inFront: true, HeldPids(exceptKey: g.Key));
-            if (entry != null) Add(entry);
-            return error;
+            if (!TryBeginFreeze(g.Key)) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
+            try
+            {
+                Prune();
+                var (entry, error) = Freeze(g, paused, forSleep: false, inFront: true, HeldPids(exceptKey: g.Key));
+                if (entry != null) Add(entry);
+                return error;
+            }
+            finally { ReleaseClaim(g.Key); }
         }
 
         /// <summary>
@@ -490,12 +507,16 @@ namespace Scarlett.Services
         public static async Task<string?> FreezeForSleepAsync(Game g, bool inFront)
         {
             if (IsSuspended(g.Key)) return null;
-            lock (_gate) if (_changing.Contains(g.Key)) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
-            Prune();
-            var held = HeldPids(exceptKey: g.Key);
-            var (entry, error) = await Task.Run(() => Freeze(g, paused: false, forSleep: true, inFront, held));
-            if (entry != null) await OnUi(() => Add(entry));
-            return error;
+            if (!TryBeginFreeze(g.Key)) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
+            try
+            {
+                Prune();
+                var held = HeldPids(exceptKey: g.Key);
+                var (entry, error) = await Task.Run(() => Freeze(g, paused: false, forSleep: true, inFront, held));
+                if (entry != null) await OnUi(() => Add(entry));
+                return error;
+            }
+            finally { ReleaseClaim(g.Key); }
         }
 
         /// <summary>
@@ -624,8 +645,14 @@ namespace Scarlett.Services
         /// </summary>
         internal static SuspendedGame? FreezeForWindowsSleep(SleepTarget target)
         {
-            if (Excluded(target.Game) || IsSuspended(target.Game.Key)) return null;
-            lock (_gate) if (_changing.Contains(target.Game.Key)) return null;
+            if (Excluded(target.Game) || !TryBeginFreeze(target.Game.Key)) return null;
+            SuspendedGame? caught = null;
+            try { return caught = FreezeCaught(target); }
+            finally { if (caught == null) ReleaseClaim(target.Game.Key); }
+        }
+
+        private static SuspendedGame? FreezeCaught(SleepTarget target)
+        {
             var entry = new SuspendedGame { Key = target.Game.Key, Name = target.Game.Name, At = DateTime.Now, FrozenForSleep = true };
             if (!BeginJournal(entry, target.WindowPid, target.Pids.Select((pid, i) =>
                 new QuickResumeJournal.ProcessId(pid, target.Starts[i])))) return null;
@@ -663,6 +690,7 @@ namespace Scarlett.Services
             // Frozen by Quick Resume now; the hold behind Scarlett would only keep it so after its resume.
             HomeGameHold.ReleaseGame(entry.Key, "Quick Resume takes it over");
             Add(entry);
+            ReleaseClaim(entry.Key);
         }
 
         /// <summary>The still and clip of a game kept after a sleep Windows started, unless it was resumed meanwhile. UI thread.</summary>
@@ -689,7 +717,11 @@ namespace Scarlett.Services
         }
 
         /// <summary>Scarlett closes before it could keep the game, or couldn't: it runs on.</summary>
-        internal static void LetGoAfterWindowsSleep(SuspendedGame entry) => Unfreeze(entry, inPart: true);
+        internal static void LetGoAfterWindowsSleep(SuspendedGame entry)
+        {
+            try { if (!IsSuspended(entry.Key)) Unfreeze(entry, inPart: true); }
+            finally { ReleaseClaim(entry.Key); }
+        }
 
         /// <summary>
         /// Let go of what the last run froze for a sleep Windows started and never got to list: no entry leads to it, so it
@@ -737,6 +769,7 @@ namespace Scarlett.Services
             GamesChanged();
             SettingsStore.Save();
             if (retire) _ = RetireAsync(entry.JournalId);
+            lock (_gate) _unverified.Remove(entry);
             Changed?.Invoke();
             return true;
         }
@@ -791,10 +824,31 @@ namespace Scarlett.Services
         // The Windows Update restart flow still offers a graceful exit.
         private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(30);
 
-        private static void Refreeze(SuspendedGame entry)
+        private static bool Refreeze(SuspendedGame entry)
         {
-            for (int i = 0; i < entry.Pids.Count; i++) Refreeze(entry, i);
+            var held = new SuspendedGame { JournalId = entry.JournalId, Key = entry.Key, Name = entry.Name, At = entry.At };
+            for (int i = 0; i < entry.Pids.Count; i++)
+            {
+                if (i >= entry.Starts.Count || !PossiblyHeld(entry.Pids[i], entry.Starts[i])) continue;
+                if (!Refreeze(entry, i))
+                {
+                    held.Threads = entry.Threads;
+                    if (held.Pids.Count > 0) Unfreeze(held, inPart: true);
+                    return false;
+                }
+                held.Pids.Add(entry.Pids[i]);
+                held.Starts.Add(entry.Starts[i]);
+            }
+            if (held.Pids.Count == 0 || (entry.WindowPid != 0 && !held.Pids.Contains(entry.WindowPid)))
+            {
+                held.Threads = entry.Threads;
+                if (held.Pids.Count > 0) Unfreeze(held, inPart: true);
+                return false;
+            }
+            entry.Pids = held.Pids;
+            entry.Starts = held.Starts;
             Journal?.Mark(entry, QuickResumeJournal.Phase.Held);
+            return true;
         }
 
         /// <summary>
@@ -804,7 +858,7 @@ namespace Scarlett.Services
         /// </summary>
         internal static async Task<bool> CloseSuspendedAsync(SuspendedGame entry)
         {
-            if (!Claim(entry)) return false;
+            if (!CanClose(entry) || !Claim(entry)) return false;
             try { return await CloseForRestartAsync(entry); }
             finally { ReleaseClaim(entry.Key); }
         }
@@ -814,11 +868,12 @@ namespace Scarlett.Services
             if (!Remove(entry, retire: false)) return true;
             var sw = Stopwatch.StartNew();
             FrozenGameTrace.Stopped(entry, "unfrozen to close");
-            if (!Unfreeze(entry))
+            if (!Unfreeze(entry, out bool complete))
             {
                 Add(entry); // still frozen: it can't be asked to quit
                 return false;
             }
+            if (!complete) return false;
             if (_missedDevices.Remove(entry.Key)) NudgeDevices(entry);
             int asked = await Task.Run(() => AskToQuit(entry, CloseTimeout));
             while (sw.Elapsed < CloseTimeout && AnyAlive(entry)) await Task.Delay(250);
@@ -829,7 +884,12 @@ namespace Scarlett.Services
                 HostApi.HostEvents.GameExited(entry.Key, entry.Name);
                 return true;
             }
-            await Task.Run(() => Refreeze(entry));
+            if (!await Task.Run(() => Refreeze(entry)))
+            {
+                DebugLogger.Log($"[QuickResume] {entry.Name}: could not refreeze after exit timeout");
+                _notice?.Invoke(L10n.Get("ResumeJournalUncertain"), NoticeKind.Error);
+                return false;
+            }
             DebugLogger.Log($"[QuickResume] {entry.Name} didn't end within {CloseTimeout.TotalSeconds:0} s of being asked to close ({asked} windows asked); froze it again and kept it in Quick Resume");
             Add(entry);
             return false;
@@ -1077,7 +1137,7 @@ namespace Scarlett.Services
         /// </summary>
         public static async Task<bool> ForceCloseSuspendedAsync(SuspendedGame entry)
         {
-            if (!Claim(entry)) return false;
+            if (!CanClose(entry) || !Claim(entry)) return false;
             try { return await CloseClaimedAsync(entry); }
             finally { ReleaseClaim(entry.Key); }
         }
@@ -1126,18 +1186,38 @@ namespace Scarlett.Services
         {
             TrackpadStart.LettingGo(); // before the game runs again: it may have anti-cheat
             StopKeepingClear(); // it needs its memory now
-            if (entry.JournalId != Guid.Empty && entry.Pids.Count != 0) Journal?.Mark(entry, QuickResumeJournal.Phase.Releasing);
-            bool stuck = false;
+            if (entry.JournalId != Guid.Empty && entry.Pids.Count != 0 &&
+                Journal?.Mark(entry, QuickResumeJournal.Phase.Releasing) != true)
+                DebugLogger.Log($"[QuickResume] {entry.Name}: releasing despite unavailable journal");
+            var pending = new SuspendedGame { JournalId = entry.JournalId, Key = entry.Key, Name = entry.Name, At = entry.At };
+            bool rollbackFailed = false;
             var released = QuickResumeRules.LetGo(entry, i =>
             {
                 var outcome = Thaw(i);
-                stuck |= outcome == QuickResumeRules.Thaw.Stuck;
+                if (outcome == QuickResumeRules.Thaw.Stuck)
+                {
+                    pending.Pids.Add(entry.Pids[i]);
+                    pending.Starts.Add(entry.Starts[i]);
+                }
                 return outcome;
-            }, i => Refreeze(entry, i), inPart);
-            if (inPart && !stuck) Journal?.Forget(entry.JournalId);
-            // A helper can remain suspended even when the main window runs. Keep its journal for inspection.
-            if (stuck && released)
+            }, i => { if (!Refreeze(entry, i)) rollbackFailed = true; }, inPart);
+            if (rollbackFailed)
             {
+                lock (_gate) _unverified.Add(entry);
+                DebugLogger.Log($"[QuickResume] {entry.Name}: rollback incomplete, close disabled");
+            }
+            bool stuck = pending.Pids.Count != 0 || entry.Threads.Count != 0;
+            if (inPart && !stuck) Journal?.Forget(entry.JournalId);
+            if (stuck && (released || inPart) && entry.JournalId != Guid.Empty)
+            {
+                pending.Threads = entry.Threads.ToList();
+                bool deferred;
+                lock (_gate)
+                {
+                    deferred = _changing.Contains(entry.Key);
+                    if (deferred) _pendingRelease[entry.Key] = (pending, entry);
+                }
+                if (!deferred) _ = RetryHelpersAsync(pending, entry);
                 DebugLogger.Log($"[QuickResume] {entry.Name}: partial release, retaining journal");
             }
             fullyReleased = released && !stuck;

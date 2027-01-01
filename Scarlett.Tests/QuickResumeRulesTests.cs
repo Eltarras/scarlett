@@ -14,6 +14,33 @@ namespace Scarlett.Tests
     /// </summary>
     public class QuickResumeRulesTests
     {
+        [Fact]
+        public void FreezeReservationLastsUntilListedOrRolledBack()
+        {
+            var changing = new HashSet<string>();
+            var games = new List<SuspendedGame>();
+            Assert.True(TryReserve("one", games, changing));
+            Assert.False(TryReserve("one", games, changing));
+            Assert.True(TryReserve("two", games, changing));
+            changing.Remove("one");
+            Assert.True(TryReserve("one", games, changing));
+            games.Add(new SuspendedGame { Key = "one" });
+            changing.Remove("one");
+            Assert.False(TryReserve("one", games, changing));
+        }
+
+        [Theory]
+        [InlineData(1, 1, true, 1)]
+        [InlineData(0, 0, true, 1)]
+        [InlineData(-1, 1, true, 2)]
+        [InlineData(-1, -1, false, 2)]
+        public void ThreadReleaseStopsAtFirstSuccess(int first, int next, bool success, int expected)
+        {
+            int calls = 0;
+            Assert.Equal(success, ReleaseThread(() => ++calls == 1 ? first : next));
+            Assert.Equal(expected, calls);
+        }
+
         private const long GB = 1L << 30;
         private const long Second = 10_000_000; // in ticks
 

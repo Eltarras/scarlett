@@ -109,7 +109,34 @@ namespace Scarlett.Services
         // Reconcile metadata only. Never replay suspend/resume, send keys or kill anything during recovery.
         internal enum Result { Unchanged, Restored, Retired, Uncertain }
 
-        internal static Result Reconcile(Record r, List<SuspendedGame> games, Func<ProcessId, Observation> observe)
+        // A later failure in a different process must never consume another suspend count here.
+        internal static bool RetryProcess(ProcessId id, HashSet<ProcessId> finished,
+            Func<ProcessId, Observation> observe, Func<ProcessId, bool> release)
+        {
+            if (finished.Contains(id)) return true;
+            var state = observe(id);
+            if (state == Observation.Unknown || (state == Observation.Frozen && !release(id))) return false;
+            finished.Add(id);
+            return true;
+        }
+
+        internal static bool VerifiedForClose(SuspendedGame game, Func<ProcessId, Observation> observe)
+        {
+            if (game.Pids.Count == 0 || game.Pids.Count != game.Starts.Count ||
+                (game.WindowPid != 0 && !game.Pids.Contains(game.WindowPid))) return false;
+            bool frozen = false;
+            for (int i = 0; i < game.Pids.Count; i++)
+            {
+                if (game.Pids[i] <= 0 || game.Starts[i] <= 0) return false;
+                var state = observe(new ProcessId(game.Pids[i], game.Starts[i]));
+                if (state == Observation.Frozen) frozen = true;
+                else if (state != Observation.Gone || game.Pids[i] == game.WindowPid) return false;
+            }
+            return frozen;
+        }
+
+        internal static Result Reconcile(Record r, List<SuspendedGame> games, Func<ProcessId, Observation> observe,
+            Action<SuspendedGame>? retryRelease = null)
         {
             var existing = games.Find(g => g.JournalId == r.Id);
             if (existing != null && existing.Key != r.Key) return Result.Uncertain;
@@ -117,8 +144,8 @@ namespace Scarlett.Services
             if (states.Any(x => x.State == Observation.Unknown))
             {
                 // An unreadable helper cannot make a known running window safe to resume or force close.
-                if (existing != null && states.Any(x => x.Process.Pid == r.WindowPid &&
-                    x.State is Observation.Running or Observation.Gone))
+                if (existing != null && states.Any(x => x.State == Observation.Running ||
+                    (x.Process.Pid == r.WindowPid && x.State == Observation.Gone)))
                     games.Remove(existing);
                 return Result.Uncertain;
             }
@@ -128,10 +155,25 @@ namespace Scarlett.Services
                 if (existing != null) games.Remove(existing);
                 return Result.Retired;
             }
+            // Preparing predates StopRunningThreads. A failed Held write must not
+            // supersede settings for the very same freeze and process identities.
+            var threads = r.State == Phase.Preparing && existing != null &&
+                existing.Pids.SequenceEqual(frozen.Select(p => p.Pid)) &&
+                existing.Starts.SequenceEqual(frozen.Select(p => p.Start))
+                ? existing.Threads.ToArray() : r.Threads ?? Array.Empty<int>();
             // A launcher left behind by a live or ended game cannot stand in for the game.
             if (r.WindowPid != 0 && !frozen.Any(p => p.Pid == r.WindowPid))
             {
                 if (existing != null) games.Remove(existing);
+                // Only an explicit release owns a retry. Never promote helpers to a game card.
+                if (r.State == Phase.Releasing && !games.Any(g => g.Key == r.Key ||
+                    frozen.Any(p => g.Pids.Contains(p.Pid))))
+                    retryRelease?.Invoke(new SuspendedGame
+                    {
+                        JournalId = r.Id, Key = r.Key, Name = r.Name, At = r.At,
+                        Pids = frozen.Select(p => p.Pid).ToList(),
+                        Starts = frozen.Select(p => p.Start).ToList(), Threads = threads.ToList()
+                    });
                 return Result.Uncertain;
             }
             // Settings may still describe a previous launch when the new journal reaches disk first.
@@ -150,7 +192,7 @@ namespace Scarlett.Services
             }
             foreach (var other in conflicts) games.Remove(other);
             if (existing != null && existing.WindowPid == r.WindowPid
-                && (r.Threads == null || existing.Threads.SequenceEqual(r.Threads))
+                && existing.Threads.SequenceEqual(threads)
                 && existing.WindowStart == (frozen.FirstOrDefault(p => p.Pid == r.WindowPid)?.Start ?? 0)
                 && existing.Pids.SequenceEqual(frozen.Select(p => p.Pid))
                 && existing.Starts.SequenceEqual(frozen.Select(p => p.Start))) return Result.Unchanged;
@@ -160,7 +202,7 @@ namespace Scarlett.Services
             {
                 JournalId = r.Id, Key = r.Key, Name = r.Name, At = r.At, FrozenForSleep = r.ForSleep,
                 WindowPid = window?.Pid ?? 0, WindowStart = window?.Start ?? 0,
-                Threads = (r.Threads ?? Array.Empty<int>()).ToList(),
+                Threads = threads.ToList(),
                 Pids = frozen.Select(p => p.Pid).ToList(), Starts = frozen.Select(p => p.Start).ToList()
             };
             if (existing != null) games.Remove(existing);

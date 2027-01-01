@@ -255,7 +255,7 @@ namespace Scarlett.Services.Sleep
                     catch (Exception ex)
                     {
                         DebugLogger.Log($"[Sleep] {entry.Name} couldn't be kept in Quick Resume: {ex.Message}");
-                        if (!QuickResume.IsSuspended(entry.Key)) QuickResume.LetGoAfterWindowsSleep(entry);
+                        QuickResume.LetGoAfterWindowsSleep(entry);
                     }
                 }
                 lock (Gate)

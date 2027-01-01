@@ -179,6 +179,72 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void RetryNeverResumesAnUnverifiedOrAlreadyReleasedProcess()
+        {
+            var done = new HashSet<ProcessId>();
+            var id = new ProcessId(7, 123);
+            int attempts = 0;
+            bool Release(ProcessId _) => ++attempts == 2;
+            Assert.False(RetryProcess(id, done, _ => Observation.Unknown, Release));
+            Assert.False(RetryProcess(id, done, _ => Observation.Frozen, Release));
+            Assert.True(RetryProcess(id, done, _ => Observation.Frozen, Release));
+            Assert.True(RetryProcess(id, done, _ => Observation.Frozen, Release));
+            Assert.True(RetryProcess(new ProcessId(8, 456), done, _ => Observation.Running, Release));
+            Assert.True(RetryProcess(new ProcessId(9, 789), done, _ => Observation.Gone, Release));
+            Assert.Equal(2, attempts);
+        }
+
+        [Fact]
+        public void RecoveredCloseRequiresPositiveEvidenceOfSuspension()
+        {
+            Assert.True(VerifiedForClose(_game, _ => Observation.Frozen));
+            Assert.False(VerifiedForClose(_game, _ => Observation.Unknown));
+            Assert.False(VerifiedForClose(_game, p => p.Pid == 7 ? Observation.Running : Observation.Frozen));
+            Assert.False(VerifiedForClose(_game, p => p.Pid == 7 ? Observation.Gone : Observation.Frozen));
+        }
+
+        [Fact]
+        public void FailedHeldWriteDoesNotEraseSavedThreads()
+        {
+            Start();
+            _game.Threads.Add(42);
+            Directory.CreateDirectory(Directory.GetFiles(_root, "*.qr").Single() + ".tmp");
+            Assert.False(Journal.Mark(_game, Phase.Held));
+            var games = new List<SuspendedGame> { _game };
+            Assert.Equal(Result.Unchanged, Reconcile(Read(), games, _ => Observation.Frozen));
+            Assert.Equal(new[] { 42 }, Assert.Single(games).Threads);
+        }
+
+        [Fact]
+        public void WindowlessRunningProcessIsNotAForceCloseTarget()
+        {
+            _game.WindowPid = 0;
+            _game.WindowStart = 0;
+            var record = Start() with { WindowPid = 0 };
+            var games = new List<SuspendedGame> { _game };
+            Assert.Equal(Result.Uncertain, Reconcile(record, games, p =>
+                p.Pid == 7 ? Observation.Running : Observation.Unknown));
+            Assert.Empty(games);
+        }
+
+        [Fact]
+        public void PartialReleaseKeepsOnlyTheFrozenHelperForRetry()
+        {
+            Start();
+            Assert.True(Journal.Mark(_game, Phase.Releasing));
+            var games = new List<SuspendedGame> { _game };
+            var retry = new List<SuspendedGame>();
+            Assert.Equal(Result.Uncertain, Reconcile(Read(), games, p =>
+                p.Pid == 7 ? Observation.Running : Observation.Frozen, retry.Add));
+            Assert.Empty(games);
+            var helper = Assert.Single(retry);
+            Assert.Equal(new[] { 8 }, helper.Pids);
+            Assert.Equal(new long[] { 456 }, helper.Starts);
+            Assert.Equal(0, helper.WindowPid);
+            Assert.Equal(_game.JournalId, helper.JournalId);
+        }
+
+        [Fact]
         public void DamageAndPartialFilesCannotBeReplayedOrDestroyAnotherGame()
         {
             Start();

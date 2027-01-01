@@ -28,6 +28,13 @@ namespace Scarlett.Services
         internal static bool PossiblyHeld(long? now, long recorded) =>
             recorded > 0 && (now == null || SameProcess(now.Value, recorded));
 
+        // Retry only a failed call. A second successful call could release another owner's suspension.
+        internal static bool ReleaseThread(Func<int> resume) => resume() >= 0 || resume() >= 0;
+
+        // Caller holds the session lock until both checks have completed.
+        internal static bool TryReserve(string key, IEnumerable<SuspendedGame> games, HashSet<string> changing) =>
+            !games.Any(g => g.Key == key) && changing.Add(key);
+
         internal static bool Excluded(string key, IReadOnlyCollection<string> legacy, IReadOnlyCollection<string> excluded) =>
             legacy.Contains(key) || excluded.Contains(key);
 

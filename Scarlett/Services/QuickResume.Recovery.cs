@@ -26,12 +26,14 @@ namespace Scarlett.Services
         private static void RecoverJournal()
         {
             if (DevPreview.FrozenHome) return;
+            lock (_gate) _unverified.UnionWith(SettingsStore.Data.Suspended);
             try
             {
                 Journal = new QuickResumeJournal(Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "QuickResume"));
                 var records = Journal.Read(out bool uncertain);
                 bool changed = false, restored = false;
                 var retire = new List<Guid>();
+                var retries = new List<SuspendedGame>();
                 foreach (var record in records.OrderByDescending(r => r.At))
                 {
                     QuickResumeJournal.Result result;
@@ -39,7 +41,7 @@ namespace Scarlett.Services
                     {
                         var games = SettingsStore.Data.Suspended;
                         int before = games.Count;
-                        result = QuickResumeJournal.Reconcile(record, games, Observe);
+                        result = QuickResumeJournal.Reconcile(record, games, Observe, retries.Add);
                         changed |= before != games.Count;
                     }
                     DebugLogger.Log($"[QuickResume] journal {record.State} {record.Name}: {result}");
@@ -57,6 +59,18 @@ namespace Scarlett.Services
                             break;
                     }
                 }
+                // Recheck ownership after all records have been read. A more recent
+                // suspension may already own the same process, even under another title.
+                foreach (var retry in retries)
+                {
+                    if (records.Any(r => r.Id != retry.JournalId && r.Processes.Any(p => retry.Pids.Contains(p.Pid)))) continue;
+                    _ = RetryHelpersAsync(retry);
+                }
+                lock (_gate)
+                {
+                    _unverified.Clear();
+                    _unverified.UnionWith(SettingsStore.Data.Suspended);
+                }
                 if (changed) SettingsStore.Save();
                 foreach (var id in retire) _ = RetireAsync(id);
                 if (uncertain || restored)
@@ -64,6 +78,63 @@ namespace Scarlett.Services
                         uncertain ? NoticeKind.Error : NoticeKind.Info));
             }
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] recovery failed: {ex.Message}"); }
+        }
+
+        private static readonly HashSet<SuspendedGame> _unverified = new();
+
+        private static bool CanClose(SuspendedGame entry)
+        {
+            lock (_gate) if (!_unverified.Contains(entry)) return true;
+            return QuickResumeJournal.VerifiedForClose(entry, Observe);
+        }
+
+        private static async Task RetryHelpersAsync(SuspendedGame helper, SuspendedGame? source = null)
+        {
+            var finished = new HashSet<QuickResumeJournal.ProcessId>();
+            if (!TryBeginFreeze(helper.Key)) return;
+            try
+            {
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1 << attempt));
+                    var owner = source ?? helper;
+                    if (Snapshot().Any(g => g.Pids.Any(owner.Pids.Contains))) return;
+                    bool done = await Task.Run(() =>
+                    {
+                        bool complete = true;
+                        for (int i = 0; i < helper.Pids.Count; i++)
+                        {
+                            var id = new QuickResumeJournal.ProcessId(helper.Pids[i], helper.Starts[i]);
+                            if (!QuickResumeJournal.RetryProcess(id, finished, Observe, ReleaseHelper))
+                            {
+                                complete = false;
+                                continue;
+                            }
+                            if (SameProcess(id.Pid, id.Start)) LetThreadsGo(helper, id.Pid);
+                        }
+                        // A process already released may still own individual suspended threads.
+                        // Retry only those thread IDs, never the entire process.
+                        if (source != null && helper.Threads.Count != 0)
+                        {
+                            foreach (int pid in StillThere(source))
+                                if (!helper.Pids.Contains(pid)) LetThreadsGo(helper, pid);
+                        }
+                        return complete && helper.Threads.Count == 0;
+                    });
+                    if (done) { await RetireAsync(helper.JournalId); return; }
+                }
+                _notice?.Invoke(L10n.Get("ResumeJournalUncertain"), NoticeKind.Error);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[QuickResume] pending release: {ex.Message}"); }
+            finally { ReleaseClaim(helper.Key); }
+        }
+
+        private static bool ReleaseHelper(QuickResumeJournal.ProcessId id)
+        {
+            var h = OpenProcess(PROCESS_SUSPEND_RESUME | 0x1000, false, (uint)id.Pid);
+            if (h == IntPtr.Zero) return false;
+            try { return Matches(h, id.Start) && NtResumeProcess(h) >= 0; }
+            finally { CloseHandle(h); }
         }
 
         private static Observation Observe(QuickResumeJournal.ProcessId target)

@@ -42,7 +42,7 @@ namespace Scarlett.Services
         {
             if (entry.Threads.Count == 0) return;
             var mine = entry.Threads.Where(id => WithThread(pid, id, _ => 0) == 0).ToList();
-            var stuck = mine.Where(id => WithThread(pid, id, ResumeThread) < 0).ToList();
+            var stuck = mine.Where(id => !QuickResumeRules.ReleaseThread(() => WithThread(pid, id, ResumeThread))).ToList();
             entry.Threads = entry.Threads.Except(mine).Concat(stuck).ToList();
             if (stuck.Count > 0) DebugLogger.Log($"[QuickResume] couldn't let go of {stuck.Count} of {entry.Name}'s threads in process {pid} (error {Marshal.GetLastWin32Error()})");
         }
