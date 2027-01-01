@@ -37,11 +37,14 @@ namespace Scarlett.Services.Streaming
         }
 
         /// <summary>Opens <paramref name="url"/> in the player. Throws when Edge can't be started.</summary>
-        public static void Open(string url)
+        public static void Open(string url) => Open(url, ProfileDir);
+
+        /// <summary>The same kind of window on another profile folder of Scarlett's (GeForceNowPlayer's).</summary>
+        internal static void Open(string url, string profileDir)
         {
             var edge = EdgePath() ?? throw new InvalidOperationException(L10n.Get("StreamNeedsEdge"));
-            Directory.CreateDirectory(ProfileDir);
-            using var process = Process.Start(new ProcessStartInfo(edge, XboxWebPlayer.EdgeArguments(url, ProfileDir))
+            Directory.CreateDirectory(profileDir);
+            using var process = Process.Start(new ProcessStartInfo(edge, XboxWebPlayer.EdgeArguments(url, profileDir))
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(edge) ?? "",

@@ -17,6 +17,10 @@ namespace Scarlett.Services.Streaming
         public bool PlayStation { get; set; } = true;
         /// <summary>The app that tile opens (<see cref="PlayStationApp.Id"/>), once the player picked one.</summary>
         public string? PlayStationApp { get; set; }
+        /// <summary>GeForce NOW's tile in the Library, once the player switched it; until then it shows while NVIDIA's app is installed.</summary>
+        public bool? GeForceNow { get; set; }
+        /// <summary>Where that tile opens it, once picked: "app" or "web" (<see cref="Streaming.GeForceNow.AppTargetId"/>).</summary>
+        public string? GeForceNowIn { get; set; }
         /// <summary>The PCs the player paired with (Scarlett Host). A new list for every change: other threads read it.</summary>
         public List<PairedHost> Hosts { get; set; } = new();
         /// <summary>What this device calls itself to those PCs: a random ID, made as the first one is paired.</summary>

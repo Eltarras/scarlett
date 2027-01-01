@@ -20,7 +20,7 @@ namespace Scarlett.Surfaces
     /// Streaming a title from the game page, or remote play without one from the Library: the same loading screen as a
     /// game's, over a way of its own. There is no launcher to watch and no library game: a console is made ready and Xbox's web player
     /// is opened (XboxPlayerWindow), or a PC is, which starts the game, and Moonlight shows it (PcHostStreams), or the player's own
-    /// PlayStation app is opened (PlayStationRemote), and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
+    /// PlayStation app is opened (PlayStationRemote), or GeForce NOW in NVIDIA's app or on its website (GeForceNowPlayer), and the screen is handed over once its window is up. B stops all of it, and nothing opens afterwards.
     /// </summary>
     internal sealed partial class LaunchSurface
     {
@@ -41,8 +41,10 @@ namespace Scarlett.Surfaces
             var game = StreamSession.GameFor(route, title, name);
             if (StreamSession.ReturnTo(game)) { _gamePage.Close(); return; }
             // Said before a console is woken for nothing.
-            bool pc = route.Kind == PlayRoute.PcHost;
-            string? cant = !pc && !playStation && XboxPlayerWindow.EdgePath() == null ? "StreamNeedsEdge" : !NetworkInterface.GetIsNetworkAvailable() ? "StreamNeedsInternet" : null;
+            bool pc = route.Kind == PlayRoute.PcHost, geForceNow = route.Kind == PlayRoute.GeForceNow;
+            bool website = geForceNow && route.TargetId == GeForceNow.WebTargetId;
+            bool app = playStation || geForceNow && !website; // one of the player's own
+            string? cant = !pc && !app && XboxPlayerWindow.EdgePath() == null ? website ? "GeForceNowNeedsEdge" : "StreamNeedsEdge" : !NetworkInterface.GetIsNetworkAvailable() ? "StreamNeedsInternet" : null;
             if (cant != null) { _host.ShowToast(L10n.Get(cant), NoticeKind.Error); return; }
 
             _homeFeed.SuspendRunningOtherThan(game); // a game in the background is suspended first, as for another game
@@ -103,7 +105,7 @@ namespace Scarlett.Surfaces
                 }
                 stop.Token.ThrowIfCancellationRequested();
                 if (!Still()) return; // the page was closed some other way
-                if (playStation) Say(L10n.Format("Opening0", route.TargetName), 0.7);
+                if (playStation || geForceNow) Say(L10n.Format("Opening0", route.TargetName), 0.7);
                 else if (!pc) Say(L10n.Get(route.Kind == PlayRoute.XboxCloud ? "OpeningXboxCloudGaming" : "OpeningXboxRemotePlay"), 0.7);
                 IntPtr window;
                 if (pc)
@@ -122,21 +124,23 @@ namespace Scarlett.Surfaces
                         failure = L10n.Format("NoPictureFrom0", route.TargetName);
                     }
                 }
-                else if (playStation)
+                else if (app)
                 {
-                    var install = PlayStationRemote.Installed.FirstOrDefault(i => i.App.Id == route.TargetId && File.Exists(i.Program))
-                        ?? throw new StreamRefusedException(L10n.Format("Launcher0NotInstalled", route.TargetName));
+                    string program = (geForceNow ? GeForceNowPlayer.Program : PlayStationRemote.Installed.FirstOrDefault(i => i.App.Id == route.TargetId)?.Program) is { } found && File.Exists(found)
+                        ? found : throw new StreamRefusedException(L10n.Format("Launcher0NotInstalled", route.TargetName));
+                    var programs = geForceNow ? GeForceNow.Programs(program) : [program];
                     // One that is open already is brought up instead: a second one would want the same console.
-                    bool running = await Step(Task.Run(() => GameSession.MainWindow(StreamSession.ProcessIdsOf(install.Program).ToHashSet()) != IntPtr.Zero, stop.Token));
+                    bool running = await Step(Task.Run(() => GameSession.MainWindow(StreamSession.ProcessIdsOf(programs).ToHashSet()) != IntPtr.Zero, stop.Token));
                     opened = !running; // one the player had open isn't closed when they go back
-                    StreamSession.Started(install, running ? null : await Step(Task.Run(() => PlayStationRemote.Start(install), stop.Token)));
+                    StreamSession.Started(programs, running ? null : await Step(Task.Run(() => geForceNow ? GeForceNowPlayer.Start(program) : PlayStationRemote.Start(program), stop.Token)), lingers: geForceNow);
                     window = await Step(PlayerWindowAsync(stop.Token));
                     if (window == IntPtr.Zero) failure = L10n.Format("CouldnTOpen0", route.TargetName);
                 }
                 else
                 {
                     opened = true;
-                    XboxPlayerWindow.Open(route.Kind == PlayRoute.XboxCloud && route.TitleRef is { } product
+                    if (website) GeForceNowPlayer.OpenWebsite();
+                    else XboxPlayerWindow.Open(route.Kind == PlayRoute.XboxCloud && route.TitleRef is { } product
                         ? XboxWebPlayer.CloudLaunchUrl(product, title.Name, CultureInfo.CurrentUICulture.Name)
                         : XboxWebPlayer.RemotePlayUrl(CultureInfo.CurrentUICulture.Name));
                     window = await Step(PlayerWindowAsync(stop.Token));
@@ -149,7 +153,7 @@ namespace Scarlett.Surfaces
                     LaunchMonitor.BringToFront(window);
                     CloseLoadingScreen();
                     DebugLogger.Log($"[Stream] {title.Name} is up; handing over");
-                    if (!playStation) StreamRoutes.Remember(title, route); // its pick is kept on its own, and only made by the player
+                    if (!playStation && !geForceNow) StreamRoutes.Remember(title, route); // their picks are kept on their own, and only made by the player
                     ReturnHomeWhenStreamCloses(title.Name, launchId, pc);
                     await Task.Delay(300);
                 }

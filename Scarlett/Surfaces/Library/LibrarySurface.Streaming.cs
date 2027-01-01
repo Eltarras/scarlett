@@ -11,9 +11,10 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The player's consoles in the Library (Experimental: ConsoleLibrary, PlayStationTile). The Xbox: the games that are only on it, among the others,
+    /// The player's consoles and GeForce NOW in the Library (Experimental: ConsoleLibrary, PlayStationTile, GeForceNowTile). The Xbox: the games that are only on it, among the others,
     /// and at the end of All games the tile that opens remote play without a game, as <see cref="XboxConsoleShelf"/> has them. The
-    /// PlayStation: only a tile, which opens the player's own remote play app (<see cref="PlayStationRemote"/>).
+    /// PlayStation: only a tile, which opens the player's own remote play app (<see cref="PlayStationRemote"/>). GeForce NOW: only
+    /// a tile as well, which opens NVIDIA's app or website (<see cref="GeForceNowPlayer"/>).
     /// </summary>
     internal sealed partial class LibrarySurface
     {
@@ -27,10 +28,11 @@ namespace Scarlett.Surfaces
             {
                 if (e.Setting != nameof(ScarlettSettingsData.Streaming)) return;
                 XboxConsoleShelf.SettingsChanged();
-                Build(); // the PlayStation's tile comes and goes
+                Build(); // the PlayStation's tile and GeForce NOW's come and go
             }), "setting.changed");
             Action apps = () => _view.DispatcherQueue.TryEnqueue(Build);
             _host.Lifetime.On(() => PlayStationRemote.Changed += apps, () => PlayStationRemote.Changed -= apps, "PlayStationRemote.Changed");
+            _host.Lifetime.On(() => GeForceNowPlayer.Changed += apps, () => GeForceNowPlayer.Changed -= apps, "GeForceNowPlayer.Changed");
         }
 
         /// <summary>The Library shows: the consoles are asked for what they have when that was a while ago, in the background.</summary>
@@ -89,6 +91,13 @@ namespace Scarlett.Surfaces
             panel.List.SetRows(rows);
             panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             _host.OpenPanel(panel);
+        }
+
+        /// <summary>GeForce NOW: NVIDIA's app or the website, as Settings say.</summary>
+        private void OpenGeForceNow()
+        {
+            if (ThemePreview.Holds(PreviewGate.Launch)) return;
+            _host.StreamWithoutPage(GeForceNow.Route(GeForceNowPlayer.UsesWebsite), GeForceNow.Title);
         }
     }
 }

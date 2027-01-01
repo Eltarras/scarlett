@@ -42,6 +42,8 @@ namespace Scarlett.Tests
             public bool RemotePlay;
             /// <summary>There is an app to open for the PlayStation (PlayStationRemote.TileShows).</summary>
             public bool PlayStation;
+            /// <summary>GeForce NOW is on (GeForceNowPlayer.TileShows).</summary>
+            public bool GeForceNow;
             public readonly List<Services.Streaming.ConsoleGame> OnConsoles = new();
             public readonly LibraryViewModel Model;
 
@@ -49,13 +51,13 @@ namespace Scarlett.Tests
             {
                 // The built-ins as the app registers them; a collection's name is its resource key here.
                 LibraryCollections.Register(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned, OnConsoles), () => Apps,
-                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key, endTiles: () => EndTiles.Shown(Launchers, RemotePlay, PlayStation));
+                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key, endTiles: () => EndTiles.Shown(Launchers, RemotePlay, PlayStation, GeForceNow));
                 Model = new LibraryViewModel(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned, OnConsoles), () => Hidden,
                     () => Achievements, () => Updates, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
                     isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"), sort, picked => Picked.Add(picked),
                     () => BySystem, () => Opened.Add("system"),
-                    tile => Opened.Add(tile == EndTiles.RemotePlay ? "remote play" : tile == EndTiles.PlayStation ? "playstation" : "launcher:" + tile.Store));
+                    tile => Opened.Add(tile == EndTiles.RemotePlay ? "remote play" : tile == EndTiles.PlayStation ? "playstation" : tile == EndTiles.GeForceNow ? "geforcenow" : "launcher:" + tile.Store));
             }
 
             /// <summary>Lays the rail out and picks an entry by its ID.</summary>
@@ -111,7 +113,7 @@ namespace Scarlett.Tests
             Assert.Equal("add:game", LibraryViewModel.AddGameTag);
             Assert.Equal("add:app", LibraryViewModel.AddAppTag);
             Assert.Equal("add:emulated", LibraryViewModel.AddEmulatedTag);
-            Assert.Equal(new[] { "launcher:ubisoft", "launcher:ea", "launcher:battlenet", "remoteplay:xbox", "remoteplay:playstation" }, EndTiles.All.Select(tile => tile.Tag));
+            Assert.Equal(new[] { "launcher:ubisoft", "launcher:ea", "launcher:battlenet", "remoteplay:xbox", "remoteplay:playstation", "cloud:geforcenow" }, EndTiles.All.Select(tile => tile.Tag));
         }
 
         // ── The player's Xbox (Experimental) ────────────────────────────
@@ -371,10 +373,31 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void GeForceNowIsTheLastOfThemAndOfNoStore()
+        {
+            var h = WithLaunchers();
+            h.PlayStation = h.GeForceNow = true;
+            h.Show(LibraryViewModel.AllGames);
+            Assert.Equal(new[] { "remoteplay:playstation", "cloud:geforcenow", "add:game" }, h.Tiles()[^3..]);
+            Assert.Equal(5, h.Model.List().Count); // it isn't a game
+            h.PlayStation = false;
+            Assert.Equal(new[] { "launcher:battlenet", "cloud:geforcenow", "add:game" }, h.Tiles()[^3..]);
+
+            Assert.True(h.Model.Run(LibraryViewModel.Open, EndTiles.GeForceNow.Tag));
+            Assert.Equal(new[] { "geforcenow" }, h.Opened);
+
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Steam);
+            Assert.DoesNotContain(EndTiles.GeForceNow.Tag, h.Tiles());
+            h.Model.Run(LibraryViewModel.FilterStore, null);
+            h.Show(LibraryViewModel.Installed);
+            Assert.DoesNotContain(EndTiles.GeForceNow.Tag, h.Tiles());
+        }
+
+        [Fact]
         public void AnEndTileIsNamedByItsTextAndWhatItOpens()
         {
             static string Text(string key) => key == "MoreIn0" ? "More in {0}" : key;
-            Assert.Equal(new[] { "More in Ubisoft Connect", "More in EA app", "More in Battle.net", "XboxRemotePlay", "PlayStation" }, EndTiles.All.Select(tile => tile.Title(Text)));
+            Assert.Equal(new[] { "More in Ubisoft Connect", "More in EA app", "More in Battle.net", "XboxRemotePlay", "PlayStation", "GeForceNow" }, EndTiles.All.Select(tile => tile.Title(Text)));
         }
 
         [Fact]
