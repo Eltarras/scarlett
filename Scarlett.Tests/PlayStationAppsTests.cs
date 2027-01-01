@@ -127,7 +127,7 @@ namespace Scarlett.Tests
         {
             string app = Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett");
             string start = File.ReadAllText(Path.Combine(app, "Services", "Streaming", "PlayStationRemote.cs"));
-            Assert.Contains("new ProcessStartInfo(install.Program) {", start);
+            Assert.Contains("new ProcessStartInfo(program) {", start);
             Assert.DoesNotContain("Arguments", start);
             foreach (var file in Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories))
                 Assert.DoesNotContain(@"Software\Chiaki", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase);
@@ -141,7 +141,7 @@ namespace Scarlett.Tests
             Assert.Contains("foreach (var pid in OwnIds())", session);
             Assert.DoesNotContain("foreach (var pid in ProcessIds())", session);
             string own = session[session.IndexOf("private static List<int> OwnIds()", StringComparison.Ordinal)..];
-            Assert.DoesNotContain("_playStation", own[..own.IndexOf("return ids;", StringComparison.Ordinal)]);
+            Assert.DoesNotContain("_playersApp", own[..own.IndexOf("return ids;", StringComparison.Ordinal)]);
             // Its own closing ends only the process Scarlett started, and only if there was no window to ask.
             Assert.Contains("if (ids.Count > 0 && !asked && app.Own is { } own)\n            {\n                try { own.Kill(); }", session);
             Assert.Equal(2, session.Split(".Kill()").Length - 1);

@@ -14360,4 +14360,48 @@ X / Y · X / Y
     <value>它对应 Esc 键。要在此设备上使用，请在“设置 → 控制器”中将 Esc 分配给背面按键。</value>
     <comment>StreamingSettingsRows.PlayStation.cs — under it. Esc: the keyboard key, which chiaki-ng takes as the PS button. Settings → Controller: as those are named in Scarlett</comment>
   </data>
+  <data name="GeForceNow" xml:space="preserve">
+    <value>GeForce NOW</value>
+    <comment>EndTiles.cs, StreamingSettingsRows.GeForceNow.cs — NVIDIA's cloud gaming service: the tile at the end of Library → All games, and its switch in Settings. Its name, the same in every language</comment>
+  </data>
+  <data name="GeForceNowSummary" xml:space="preserve">
+    <value>在 NVIDIA 的电脑上玩您拥有的 PC 游戏。您在那里登录，而不是在 Scarlett 中。</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the short text under GeForce NOW in the list, two lines at most; the full one is beside it (GeForceNowDescription). "there": in GeForce NOW</comment>
+  </data>
+  <data name="GeForceNowDescription" xml:space="preserve">
+    <value>在 NVIDIA 的电脑上玩您拥有的 PC 游戏。“所有游戏”末尾的磁贴可打开它；您在那里登录，而不是在 Scarlett 中。需要 NVIDIA 帐户和 GeForce NOW 会员。有免费会员，但有广告且需要排队。并非在所有国家/地区都提供。</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — Settings → Library → Streaming, beside the list while GeForce NOW is picked. All games: the Library's list of that name. "there": in GeForce NOW. "a free one": a free membership</comment>
+  </data>
+  <data name="NotMadeOrApprovedByNvidia" xml:space="preserve">
+    <value>Scarlett 并非由 NVIDIA 制作或认可</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the line under GeForce NOW, always shown: nothing here may look like a partnership with NVIDIA</comment>
+  </data>
+  <data name="OpenGeForceNowIn" xml:space="preserve">
+    <value>GeForce NOW 打开方式</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — what the tile opens: NVIDIA's app or its website, the two choices of this row</comment>
+  </data>
+  <data name="NvidiasApp" xml:space="preserve">
+    <value>NVIDIA 应用</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — a choice of that row: the GeForce NOW app by NVIDIA</comment>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>网站</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the other choice of that row: GeForce NOW's website</comment>
+  </data>
+  <data name="OpenGeForceNowInDescription" xml:space="preserve">
+    <value>网站会在单独的 Microsoft Edge 窗口中全屏打开。两者需要分别登录。只有应用支持 HDR。</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. Microsoft Edge: the browser</comment>
+  </data>
+  <data name="GetNvidiasApp" xml:space="preserve">
+    <value>获取 NVIDIA 应用</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — in that row's place while the app isn't installed: opens NVIDIA's download page</comment>
+  </data>
+  <data name="GetNvidiasAppDescription" xml:space="preserve">
+    <value>并非必需：没有它时，磁贴会在 Microsoft Edge 中全屏打开 GeForce NOW 网站。只有应用支持 HDR。</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. "it": NVIDIA's app. The tile: GeForce NOW's in the Library</comment>
+  </data>
+  <data name="GeForceNowNeedsEdge" xml:space="preserve">
+    <value>GeForce NOW 网站需要在 Microsoft Edge 中打开，但未安装 Edge。请安装后重试。</value>
+    <comment>LaunchSurface.Streaming.cs — error when GeForce NOW's website is to open without Microsoft Edge</comment>
+  </data>
 </root>

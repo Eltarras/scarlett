@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Scarlett.Services.Streaming
 {
-    // This file is shared word for word by Scarlett and Scarlett Host, as HostProtocol.cs is: all but StreamTitle.OnConsole
-    // and PlayRoute.PlayStation, which only Scarlett has (its own library's; nothing of them is sent to a PC).
+    // This file is shared word for word by Scarlett and Scarlett Host, as HostProtocol.cs is: all but StreamTitle.OnConsole,
+    // PlayRoute.PlayStation and PlayRoute.GeForceNow, which only Scarlett has (its own library's; nothing of them is sent to a PC).
 
     /// <summary>Where a title is streamed from. Playing on this device isn't one: that is the game page's own copies, and comes first.</summary>
     public enum PlayRoute
@@ -18,6 +18,8 @@ namespace Scarlett.Services.Streaming
         PcHost,
         /// <summary>The player's own PlayStation, in the remote play app they have (PlayStationApps): only from its tile in the Library.</summary>
         PlayStation,
+        /// <summary>GeForce NOW, in NVIDIA's app or on its website (GeForceNow): only from its tile in the Library.</summary>
+        GeForceNow,
     }
 
     /// <summary>How sure Scarlett is that a streaming route works for a title right now.</summary>
