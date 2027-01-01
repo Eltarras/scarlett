@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: Adaptive frame generation with Lossless Scaling.** After 4×, **Frame generation** on the Lossless Scaling card
+  and tile now has **Adaptive**: it makes as many frames as it takes to reach a target. **Target frame rate** on the card is
+  your screen's refresh rate or half of it; with VRR it is a little below the highest rate, 120, 90 or 60. It is kept per
+  game. For now Adaptive works with LSFG 3 only, and needs Lossless Scaling 3.1 or later. A line on the card says which frame
+  rate limit goes with your choice; Scarlett doesn't change the limit itself. A game you scale at its start without choosing
+  frame generation for it now gets what you had set in Lossless Scaling, not what the last game left there. Not tried with
+  the real Lossless Scaling or on a handheld yet. Requested by the meowser on Discord.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have

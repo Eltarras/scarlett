@@ -3951,6 +3951,30 @@ X / Y · X / Y
     <value>‹ › للاختيار بين LSFG 3 و4، و[A] للتطبيق. إذا كان توليد الإطارات مفعّلًا من Scarlett، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>تكيفي</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › للاختيار بين إيقاف و2× و3× و4× وتكيفي، و[A] للتطبيق. يولّد الوضع التكيفي ما يلزم من الإطارات لبلوغ معدل الإطارات المستهدف؛ وهو يعمل حاليًا مع LSFG 3 فقط. يعاد تشغيل Lossless Scaling لتغييره، وهذا يستغرق بضع ثوانٍ؛ ويوقف عداد الإطارات الخاص به.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>معدل الإطارات المستهدف</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>المعدل الذي يصل إليه الوضع التكيفي. ‹ › للاختيار، و[A] للتطبيق. إذا كان الوضع التكيفي مفعّلًا، يعاد تشغيل Lossless Scaling، وهذا يستغرق بضع ثوانٍ؛ وإلا فيُستخدم في المرة القادمة التي تفعّله فيها هنا.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>حد {0} FPS يناسب {1}× على هذه الشاشة.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>مع الوضع التكيفي، اضبط حدًا لمعدل الإطارات تستطيع اللعبة الحفاظ عليه ويكون أقل من المعدل المستهدف.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>افتحه مرة واحدة أولًا</value>
   </data>

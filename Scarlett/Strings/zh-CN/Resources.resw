@@ -3951,6 +3951,30 @@ X / Y · X / Y
     <value>‹ › 选择 LSFG 3 或 4，按 [A] 应用。如果 Scarlett 已开启帧生成，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启时使用。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>自适应</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › 选择关闭、2×、3×、4× 或自适应，按 [A] 应用。自适应会生成所需数量的帧以达到目标帧率；目前仅适用于 LSFG 3。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>目标帧率</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>自适应要达到的帧率。‹ › 选择，按 [A] 应用。如果自适应已开启，Lossless Scaling 会重新启动，需要几秒钟；否则会在您下次在此处开启自适应时使用。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>在此屏幕上，{1}× 适合搭配 {0} FPS 的帧率上限。</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>使用自适应时，请设置游戏能够稳定保持且低于目标的帧率上限。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>请先打开一次</value>
   </data>

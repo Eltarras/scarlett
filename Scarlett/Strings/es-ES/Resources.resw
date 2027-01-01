@@ -1276,6 +1276,12 @@
   <data name="LosslessFrameGenerationDescription" xml:space="preserve"><value>‹ › elige Desactivado, 2×, 3× o 4× y [A] lo aplica. Lossless Scaling se reinicia para cambiarlo, lo que tarda unos segundos; su propio contador de fotogramas se desactiva.</value></data>
   <data name="LosslessLsfgVersion" xml:space="preserve"><value>Versión de LSFG</value></data>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve"><value>‹ › elige LSFG 3 o 4 y [A] lo aplica. Si Scarlett tiene activada la generación de fotogramas, Lossless Scaling se reinicia, lo que tarda unos segundos; si no, se usa la próxima vez que la actives aquí.</value></data>
+  <data name="LosslessAdaptive" xml:space="preserve"><value>Adaptativa</value></data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve"><value>‹ › elige Desactivado, 2×, 3×, 4× o Adaptativa y [A] lo aplica. Adaptativa genera los fotogramas necesarios para llegar a los FPS objetivo; por ahora solo funciona con LSFG 3. Lossless Scaling se reinicia para cambiarlo, lo que tarda unos segundos; su propio contador de fotogramas se desactiva.</value></data>
+  <data name="LosslessTargetRate" xml:space="preserve"><value>FPS objetivo</value></data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve"><value>Hasta dónde llega Adaptativa. ‹ › elige y [A] lo aplica. Si Adaptativa está activada, Lossless Scaling se reinicia, lo que tarda unos segundos; si no, se usa la próxima vez que la actives aquí.</value></data>
+  <data name="LosslessLimitFits01" xml:space="preserve"><value>Un límite de {0} FPS va bien con {1}× en esta pantalla.</value></data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve"><value>Con Adaptativa, pon un límite de FPS que el juego pueda mantener y que esté por debajo del objetivo.</value></data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>Ábrelo una vez primero</value>
   </data>
