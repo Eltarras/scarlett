@@ -14934,4 +14934,7 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>If you choose Scarlett, a later page lists what changes before Windows asks.</value>
     <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Updates and about</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Desktop controls</value></data>
 </root>

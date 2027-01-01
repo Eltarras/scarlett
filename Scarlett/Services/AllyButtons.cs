@@ -611,6 +611,8 @@ namespace Scarlett.Services
                     + (AllyButtonGestures.HoldButtonForKey(vk) is { } held ? $": hold of button {held}" : ""));
             // A back paddle's stand-in key: when it comes up is kept for a device button let go together with the paddle.
             _gestures.StandInKey(vk, up, Environment.TickCount64);
+            // A button kept back while a paddle is held: with Scarlett in front its key arrives only here (SecondaryKeys).
+            SecondaryKeyHook.Heard(vk, up);
             var gesture = _gestures.Key(vk, up, Environment.TickCount64, HasHoldShortcut);
             if (gesture == null && !up && AllyButtonGestures.HoldButtonForKey(vk) is { } button)
                 DebugLogger.Log($"[AllyButtons] button {button} held (key 0x{vk:X2}): ignored, "

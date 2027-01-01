@@ -14902,4 +14902,7 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Se scegli Scarlett, una pagina successiva elenca che cosa cambia prima che Windows chieda.</value>
     <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Aggiornamenti</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Controlli desktop</value></data>
 </root>

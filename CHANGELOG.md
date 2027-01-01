@@ -5,6 +5,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **On a ROG Ally, a back paddle with a secondary function works when you hold the paddle first.** With Scarlett's own screens or
+  menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
+  the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG
+  Ally, Ally X, ROG Xbox Ally and ROG Xbox Ally X. Not tried on a handheld yet. Reported by the meowser on Discord.
+- **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
+  the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
+  game's own values, and a preset made there was made for it. Reported by Bryant on Discord.
+- **Descriptions in Settings stay readable beside a wide choice.** Where a row's choices or value left its words a column one
+  word wide, as in **Set the lights** under the stick lighting, they now go on a line of their own under the words. Rows with
+  room for both look as before. Reported by xmeng on Discord.
+- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the
+  longest have a shorter name there in Russian, Spanish, Portuguese, Italian and Indonesian. In Russian, the stick clicks on
+  the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
+  **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
+  limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
 - **One administrator prompt for the whole setup.** First-run setup asked Windows for approval up to three times, and some
   prompts did more than they said. After the sleep pages, one page now lists every change to Windows that your choices need,
   each with a switch, what it does, what happens without it and how to undo it. Windows then asks once. If one change doesn't

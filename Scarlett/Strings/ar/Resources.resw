@@ -14834,4 +14834,7 @@ X / Y · X / Y
     <value>إذا اخترت Scarlett، تعرض صفحة لاحقة ما سيتغير قبل أن يطلب Windows الموافقة.</value>
     <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>الاستئناف السريع</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>التحديثات والمعلومات</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>تحكم سطح المكتب</value></data>
 </root>

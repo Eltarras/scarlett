@@ -14844,4 +14844,7 @@ X / Y · X / Y
     <value>如果选择 Scarlett，后面的页面会在 Windows 询问之前列出将做的更改。</value>
     <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>快速恢复</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>更新和关于</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>桌面控制</value></data>
 </root>
