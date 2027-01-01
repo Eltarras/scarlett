@@ -74,7 +74,7 @@ namespace Scarlett.Services.WindowsUpdates
 #if DEBUG
             WindowsUpdateService.Pretending ? WindowsUpdateService.RestartPending && !WindowsUpdateService.PretendAsked :
 #endif
-            WindowsUpdateRules.AskDue(WindowsUpdateService.RestartPending, SettingsStore.Data.WindowsRestartAskedAt, DateTime.UtcNow);
+            WindowsUpdateRules.AskDue(WindowsUpdateService.RestartPending, WindowsUpdateService.RestartLeftAlone, SettingsStore.Data.WindowsRestartAskedAt, DateTime.UtcNow);
 
         /// <summary>
         /// Closes the games of <paramref name="named"/> one after another (each is asked to quit and gets half a minute), then

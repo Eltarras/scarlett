@@ -68,8 +68,9 @@ namespace Scarlett.Surfaces
     /// Called whenever the category's page is shown (again after a rebuild), for work only worth doing once someone looks
     /// at it (Storage measures game folders then). Must be cheap to call again.
     /// </param>
+    /// <param name="ShortName">The name on the rail, which is narrow, where the whole one is too long for it in some languages.</param>
     internal sealed record SettingsCategoryHead(string Name, string Glyph, Func<string>? Summary = null,
-        Func<PadPanel>? CustomPage = null, Action? Opened = null);
+        Func<PadPanel>? CustomPage = null, Action? Opened = null, string? ShortName = null);
 
     /// <summary>
     /// What ≡ Options is open for: a game of the library, or a game of a store with the copy installed and its download, if

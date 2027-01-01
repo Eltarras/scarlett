@@ -37,6 +37,7 @@ namespace Scarlett.Surfaces
                 {
                     if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || !HasHandler(uri)) continue;
                     bool opened;
+                    if (uri.Scheme != "https") PreloadLaunchers.PlayerOpens();
                     try { opened = await Launcher.LaunchUriAsync(uri); }
                     catch (Exception ex) { DebugLogger.Log($"[StorePage] {uri.Scheme} failed: {ex.Message}"); opened = false; }
                     DebugLogger.Log($"[StorePage] {info.Source} {(opened ? "opened" : "didn't open")} {uri.Scheme}:{(uri.Scheme == "https" ? uri.Host : "")}");
