@@ -214,6 +214,20 @@ namespace Scarlett.Surfaces
                 Value = () => BehindScarlettName(BehindScarlett.For(g)),
                 Invoke = () => OpenBehindScarlett(g),
             });
+            AddGameAction("quickResume", 260, g => !g.IsApp && !SettingsStore.Data.NoSuspend.Contains(g.Key), g => new PadRow
+            {
+                Label = L10n.Get("QuickResume"),
+                Detail = QuickResume.HealthDetail(g.Key),
+                Glyph = "\uE769",
+                IsOn = () => !QuickResume.Excluded(g),
+                Invoke = () =>
+                {
+                    var games = new List<string>(SettingsStore.Data.QuickResumeExcluded);
+                    if (games.RemoveAll(key => key == g.Key) == 0) games.Add(g.Key);
+                    SettingsStore.Data.QuickResumeExcluded = games;
+                    SettingsStore.Save();
+                },
+            });
             // Apps get no game art.
             AddGameAction("artwork", 300, null, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
             // The game's own page in its store (reviews, add-ons, news): "View on Steam". Also X on the game page.

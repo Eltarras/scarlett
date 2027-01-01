@@ -58,6 +58,13 @@ namespace Scarlett.Services
             else ui.TryEnqueue(() => Changed?.Invoke());
         }
 
+        internal static bool SuspensionRemoved(Guid id)
+        {
+            SafeFile.Flush();
+            var saved = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData);
+            return saved?.Suspended != null && !saved.Suspended.Exists(game => game.JournalId == id);
+        }
+
         // One save at a time: game presets save from their own worker while the UI thread may save too, and the newer
         // settings must be the ones handed over last. The file itself is written off this thread (SafeFile).
         private static readonly object WriteGate = new();

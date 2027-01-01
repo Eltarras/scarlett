@@ -231,13 +231,20 @@ namespace Scarlett.Surfaces
                 UiSound.Play(ElementSoundKind.Invoke);
                 if (timing != null) NotePlay(g);
                 PowerService.LaunchStarted(g);
-                // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
-                // while: don't start the game if the player backed out meanwhile.
-                foreach (var closed in await QuickResume.MakeRoomAsync()) NoteStep(start, L10n.Format("0ClosedToMakeRoom", closed));
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && Goes(start);
                 if (!Still()) return;
+                if (QuickResume.HasSuspendedGames)
+                {
+                    var free = await Task.Run(QuickResume.FreeCommit);
+                    if (!Still()) return;
+                    if (!QuickResumeRules.MayLaunch(QuickResume.HasSuspendedGames, free))
+                    {
+                        failure = L10n.Get("QuickResumeLowMemory");
+                        return;
+                    }
+                }
                 var launchedAt = DateTime.UtcNow;
                 // Started now (a resume never comes here): a preset's Battery life counts its play time from this moment.
                 GamePresets.Launching(g);

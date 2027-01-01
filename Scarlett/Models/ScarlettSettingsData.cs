@@ -657,6 +657,10 @@ namespace Scarlett.Models
         public List<SuspendedGame> Suspended { get; set; } = new();
         /// <summary>Games the user marked as "can't suspend" (online / anti-cheat).</summary>
         public List<string> NoSuspend { get; set; } = new();
+
+        // User preference only. NoSuspend also marks games as unsafe for the native frame limiter.
+        public List<string> QuickResumeExcluded { get; set; } = new();
+        public Dictionary<string, ResumeHealth> QuickResumeHealth { get; set; } = new();
         /// <summary>Games (by key) for which Scarlett asks Lossless Scaling to scale once the game's window is in front (see LosslessScaling).</summary>
         public List<string> LosslessScalingGames { get; set; } = new();
         /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier; absent: never chosen in Scarlett.</summary>

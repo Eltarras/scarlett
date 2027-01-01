@@ -3,7 +3,6 @@ using Scarlett.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Xunit;
 using static Scarlett.Services.QuickResumeRules;
 
@@ -17,6 +16,61 @@ namespace Scarlett.Tests
     {
         private const long GB = 1L << 30;
         private const long Second = 10_000_000; // in ticks
+
+        [Theory]
+        [InlineData(16, 4096, 1024, 120, false)]
+        [InlineData(16, 2048, 1024, 120, true)]
+        [InlineData(8, 2048, 1024, 120, false)]
+        [InlineData(8, 2047, 1024, 120, true)]
+        [InlineData(16, 1024, 1024, 15, false)]
+        [InlineData(16, 1023, 1024, 15, true)]
+        [InlineData(16, 1023, 1024, 14, false)]
+        [InlineData(16, 2047, 1024, 120, true)]
+        [InlineData(32, 4096, 1024, 600, false)]
+        [InlineData(64, 4096, 1024, 600, false)]
+        [InlineData(8, 0, 256, 120, true)]
+        [InlineData(32, 256, 255, 120, false)]
+        [InlineData(32, 1024, 8192, 119, false)]
+        [InlineData(0, 0, 1024, 120, false)]
+        [InlineData(16, -1, 1024, 120, false)]
+        [InlineData(16, 1, 32768, 120, false)]
+        public void TrimOnlyUnderPressureAndNeverForSleep(long ram, long freeMb, long setMb, int seconds, bool trim)
+        {
+            var elapsed = TimeSpan.FromSeconds(seconds);
+            Assert.Equal(trim, ShouldTrim(false, ram * GB, freeMb << 20, setMb << 20, elapsed));
+            Assert.False(ShouldTrim(true, ram * GB, freeMb << 20, setMb << 20, elapsed));
+        }
+
+        // Read real Windows counters without suspending a game or forcing memory pressure on the test PC.
+        [Fact]
+        public void WindowsMemorySamplesAllowAtMostOneTrimInABurst()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            TimeSpan? last = null;
+            int attempts = 0;
+            for (int i = 0; i < 1000; i++)
+            {
+                var sample = new MemoryStatus { Length = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MemoryStatus>() };
+                Assert.True(GlobalMemoryStatusEx(ref sample));
+                Assert.InRange(sample.Available, 0L, sample.Total);
+                var elapsed = last == null ? TimeSpan.MaxValue : clock.Elapsed - last.Value;
+                if (!ShouldTrim(false, sample.Total, sample.Available, GB, elapsed)) continue;
+                attempts++;
+                last = clock.Elapsed;
+            }
+            Assert.InRange(attempts, 0, 1);
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct MemoryStatus
+        {
+            public uint Length, Load;
+            public long Total, Available, CommitLimit, CommitFree, Virtual, VirtualFree, Extended;
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
 
         private static SuspendedGame Game(string key, params int[] pids) =>
             new() { Key = key, Name = key, Pids = pids.ToList(), Starts = pids.Select(p => p * Second).ToList() };
@@ -104,15 +158,31 @@ namespace Scarlett.Tests
 
         // ── Is it still the frozen game ─────────────────────────────
 
+        [Fact]
+        public void AccessDeniedKeepsTheCardUntilWeKnowTheProcessHasGone()
+        {
+            Assert.True(PossiblyHeld(null, 123));
+            Assert.False(PossiblyHeld(0, 123));
+            Assert.False(PossiblyHeld(124, 123));
+            Assert.False(PossiblyHeld(null, 0));
+        }
+
+        [Fact]
+        public void NeverActOnAnUnverifiedOrRecycledPid()
+        {
+            Assert.False(SameProcess(100 * Second, 0));
+            Assert.False(SameProcess(100 * Second + 1, 100 * Second));
+        }
+
         [Theory]
         [InlineData(100 * Second, 100 * Second, true)]
-        [InlineData(100 * Second + Second - 1, 100 * Second, true)]   // read a little differently
-        [InlineData(100 * Second - Second + 1, 100 * Second, true)]
+        [InlineData(100 * Second + Second - 1, 100 * Second, false)]
+        [InlineData(100 * Second - Second + 1, 100 * Second, false)]
         [InlineData(101 * Second, 100 * Second, false)]               // another process that was given the same ID
         [InlineData(99 * Second, 100 * Second, false)]
         [InlineData(0L, 100 * Second, false)]                         // gone
         [InlineData(0L, 0L, false)]
-        [InlineData(100 * Second, 0L, true)]                          // saved by an older build, without a start time
+        [InlineData(100 * Second, 0L, false)]                          // saved by an older build, without a start time
         public void AProcessIsTheGamesOnlyWhenItStartedWhenTheGamesDid(long now, long recorded, bool same) =>
             Assert.Equal(same, SameProcess(now, recorded));
 
@@ -240,58 +310,22 @@ namespace Scarlett.Tests
             Assert.Equal(left * GB, FreeCommit(limit, limit - used * GB, ram * GB, drive == 0 ? null : (drive * GB, driveFree * GB)));
         }
 
-        /// <summary>Starts a game with <paramref name="free"/> GB left; each frozen game holds 4 GB. Gives what was closed.</summary>
-        private static async Task<string> MakeRoom(int free, string wontClose = "")
+        [Theory]
+        [InlineData(true, 9 * GB, false)]
+        [InlineData(true, 10 * GB, true)]
+        [InlineData(true, long.MaxValue, false)]
+        [InlineData(false, 0, true)]
+        public void LowOrUnknownCommitBlocksTheLaunchInsteadOfClosingGames(bool held, long free, bool allowed) =>
+            Assert.Equal(allowed, MayLaunch(held, free));
+
+        [Fact]
+        public void ExclusionsArePerGameAndPreserveOlderOptOuts()
         {
-            var day = new DateTime(2026, 12, 24);
-            var games = new[] { ("newest", 3), ("oldest", 1), ("middle", 2) }
-                .Select(g => new SuspendedGame { Key = g.Item1, Name = g.Item1, At = day.AddHours(g.Item2), CommitBytes = 4 * GB });
-            var tried = new List<string>();
-            await MakeRoomAsync(games, () => Task.FromResult(free * GB), game =>
-            {
-                tried.Add(game.Name);
-                if (game.Name == wontClose) return Task.FromResult(false);
-                free += 4;
-                return Task.FromResult(true);
-            }, _ => { });
-            return string.Join(" ", tried);
-        }
-
-        [Fact]
-        public async Task NoGameIsClosedWhileTheNextOneHasRoom()
-        {
-            Assert.Equal("", await MakeRoom(free: 10));
-            Assert.Equal("", await MakeRoom(free: 50));
-        }
-
-        [Fact]
-        public async Task TheOldestGamesAreClosedUntilTheNextOneHasRoomAndNoMore()
-        {
-            Assert.Equal("oldest", await MakeRoom(free: 9));
-            Assert.Equal("oldest middle", await MakeRoom(free: 2));
-            Assert.Equal("oldest middle newest", await MakeRoom(free: -20));
-        }
-
-        [Fact]
-        public async Task AGameThatDoesNotCloseIsLeftAndTheNextOldestIsTried() =>
-            Assert.Equal("oldest middle", await MakeRoom(free: 9, wontClose: "oldest"));
-
-        [Fact]
-        public async Task WithNoFrozenGameTheMemoryIsNotEvenRead() =>
-            await MakeRoomAsync(Array.Empty<SuspendedGame>(), () => throw new InvalidOperationException("read"), _ => throw new InvalidOperationException("closed"),
-                _ => throw new InvalidOperationException("logged"));
-
-        [Fact]
-        public async Task TheLogSaysWhatWasClosedAndWhy()
-        {
-            var log = new List<string>();
-            var game = new SuspendedGame { Name = "Forza", CommitBytes = 9 * GB };
-            await MakeRoomAsync(new[] { game }, () => Task.FromResult(3 * GB), _ => Task.FromResult(true), log.Add);
-            Assert.Equal(new[]
-            {
-                "[QuickResume] before launch: 3072 MB can still be promised (1 suspended)",
-                "[QuickResume] only 3072 MB of memory left; closing Forza (9216 MB)",
-            }, log);
+            string[] old = { "steam:1" };
+            string[] excluded = { "steam:2" };
+            Assert.True(Excluded("steam:1", old, excluded));
+            Assert.True(Excluded("steam:2", old, excluded));
+            Assert.False(Excluded("epic:2", old, excluded));
         }
 
         // ── The controller and other devices ────────────────────────

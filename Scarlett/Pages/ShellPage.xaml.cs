@@ -420,7 +420,7 @@ namespace Scarlett.Pages
                 () => DesktopControlsService.LayoutRequested -= OnDesktopLayoutRequested, "DesktopControlsService.LayoutRequested");
             if (first)
             {
-                QuickResume.Init(DispatcherQueue);
+                QuickResume.Init(DispatcherQueue, ShowToast);
                 GamepadRestart.Init();
                 OverlayService.Start();
                 QuickResume.Prune();

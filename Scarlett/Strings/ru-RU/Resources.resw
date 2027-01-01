@@ -14267,4 +14267,31 @@ Menu · M    View · V</value>
     <value>{0}: игра закрыта, чтобы освободить память</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeGameDetail" xml:space="preserve">
+    <value>Отключите, чтобы Scarlett не замораживала эту игру. Гибернация Windows по-прежнему действует на весь ПК.</value>
+  </data>
+  <data name="QuickResumeLowMemory" xml:space="preserve">
+    <value>Недостаточно памяти для безопасного запуска. Вернитесь в одну из игр, сохранитесь, выйдите и повторите попытку.</value>
+  </data>
+  <data name="ResumeJournalUnavailable" xml:space="preserve">
+    <value>Не удалось записать журнал восстановления. Игра не приостановлена.</value>
+  </data>
+  <data name="ResumeJournalUncertain" xml:space="preserve">
+    <value>Часть записей Quick Resume не удалось проверить. Проверьте игры перед повторным запуском.</value>
+  </data>
+  <data name="ResumeJournalRecovered" xml:space="preserve">
+    <value>В Quick Resume восстановлены карточки приостановленных игр.</value>
+  </data>
+  <data name="ResumeWakeAnswered" xml:space="preserve">
+    <value>После пробуждения окно игры ответило.</value>
+  </data>
+  <data name="ResumeWakeEnded" xml:space="preserve">
+    <value>Игра завершилась во время сна или после пробуждения.</value>
+  </data>
+  <data name="ResumeWakeTimeout" xml:space="preserve">
+    <value>После пробуждения окно игры не ответило.</value>
+  </data>
+  <data name="ResumeWakeRepeated" xml:space="preserve">
+    <value>Игра несколько раз не отвечала после пробуждения. Попробуйте отключить для неё Quick Resume.</value>
+  </data>
 </root>

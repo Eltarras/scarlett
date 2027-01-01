@@ -8,12 +8,8 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services
 {
-    // The memory of suspended games, after the suspend. It is moved out of RAM as a game is suspended (Freeze), but it can
-    // come back while the game is still frozen: on a Legion Go 2 three games suspended at 0-7 MB held 7.5 GB again the next
-    // day, after a night in standby and hibernate (2026-12-27). So the sizes are looked at now and then, and what has come
-    // back is moved out again. It also comes back as another game starts, without the frozen one running at all: Minecraft
-    // went from 384 to 1099 MB as Haste started, while its graphics memory shrank (same day). Most likely Windows moves
-    // what a frozen game has in graphics memory into the game's own, to make room for the new one.
+    // Working sets can grow again during sleep or a game launch. Measure that growth but
+    // trim only when RAM is low, sharing the cooldown with the initial freeze.
     public static partial class QuickResume
     {
         private static readonly TimeSpan MemoryLookEvery = TimeSpan.FromSeconds(30);
@@ -64,50 +60,41 @@ namespace Scarlett.Services
             foreach (int gone in _movedOut.Keys.Where(pid => !pids.Contains(pid)).ToList()) _movedOut.Remove(gone);
             foreach (string gone in _loggedSize.Keys.Where(key => games.All(g => g.Key != key)).ToList()) _loggedSize.Remove(gone);
 
+            // The cooldown is shared. Give the largest eligible process first choice
+            // regardless of the order of the cards. Reuse the samples from this pass.
+            SuspendedGame? candidate = null;
+            int candidatePid = 0;
+            long largest = 0;
             foreach (var game in games)
             {
                 long held = 0;
-                var due = new List<int>();
                 foreach (int pid in StillThere(game))
                 {
                     long size = MemoryOf(pid);
                     held += size;
                     bool before = _movedOut.TryGetValue(pid, out var last);
-                    if (QuickResumeRules.MoveOutAgain(size, before ? last.Left : 0, game.FrozenForSleep, displayOff, sinceWake, sinceChange,
+                    if (size > largest && QuickResumeRules.MoveOutAgain(size, before ? last.Left : 0, game.FrozenForSleep, displayOff, sinceWake, sinceChange,
                             before ? (Stopwatch.GetElapsedTime(last.At), last.Times) : null))
-                        due.Add(pid);
+                        (candidate, candidatePid, largest) = (game, pid, size);
                 }
-                if (due.Count > 0 && MoveOut(game, due, held, sinceChange) is long left) held = left;
-                else if (Math.Abs(held - _loggedSize.GetValueOrDefault(game.Key)) >= QuickResumeRules.CameBackBytes && reason == null)
+                if (Math.Abs(held - _loggedSize.GetValueOrDefault(game.Key)) >= QuickResumeRules.CameBackBytes && reason == null)
                     DebugLogger.Log($"[QuickResume] {game.Name} holds {held / 1048576} MB of RAM while suspended{(game.FrozenForSleep ? " (kept there for the sleep)" : "")}");
                 _loggedSize[game.Key] = held;
                 sizes.Add($"{game.Name} {held / 1048576} MB{(game.FrozenForSleep ? " (kept for the sleep)" : "")}");
             }
             if (reason != null) DebugLogger.Log($"[QuickResume] RAM held by suspended games ({reason}): {string.Join(", ", sizes)}");
+            if (candidate != null) MoveOut(candidate, candidatePid, _loggedSize[candidate.Key], sinceChange);
         }
 
-        /// <summary>Move these processes of a suspended game out of RAM. Returns what the game holds then, or null when it was resumed or closed meanwhile.</summary>
-        private static long? MoveOut(SuspendedGame game, List<int> pids, long held, TimeSpan sinceChange)
+        private static void MoveOut(SuspendedGame game, int pid, long held, TimeSpan sinceChange)
         {
             var sw = Stopwatch.StartNew();
-            foreach (int pid in pids)
-            {
-                // Its memory is what a game being resumed needs back: never taken from one that is.
-                if (!IsSuspended(game.Key)) return null;
-                var h = OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)pid);
-                if (h == IntPtr.Zero) continue;
-                try
-                {
-                    EmptyWorkingSet(h);
-                    // Counted from the last change on: after one, the waits start over.
-                    int times = _movedOut.TryGetValue(pid, out var last) && Stopwatch.GetElapsedTime(last.At) < sinceChange ? last.Times + 1 : 1;
-                    _movedOut[pid] = (WorkingSet(h), Stopwatch.GetTimestamp(), times);
-                }
-                finally { CloseHandle(h); }
-            }
+            if (TrimUnderPressure(game, game.Pids.IndexOf(pid), background: true) == 0) return;
+            int times = _movedOut.TryGetValue(pid, out var last) && Stopwatch.GetElapsedTime(last.At) < sinceChange ? last.Times + 1 : 1;
+            _movedOut[pid] = (MemoryOf(pid), Stopwatch.GetTimestamp(), times);
             long left = StillThere(game).Sum(MemoryOf);
             DebugLogger.Log($"[QuickResume] {game.Name}'s memory had come back while it was suspended: moved out again, {held / 1048576} MB → {left / 1048576} MB, in {sw.ElapsedMilliseconds} ms");
-            return left;
+            _loggedSize[game.Key] = left;
         }
 
         /// <summary>The RAM a process holds now (bytes), 0 when it is gone or can't be read.</summary>

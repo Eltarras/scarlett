@@ -32,10 +32,9 @@ namespace Scarlett.Services.Sleep
         private static int _preparing;
         private static QuickResume.SleepTarget[] _targets = Array.Empty<QuickResume.SleepTarget>();
 
-        // One caught sleep, from Windows' notice until its games are in Quick Resume; under Gate. The note holds the same for
+        // One caught sleep, from Windows' notice until its games are in Quick Resume; under Gate. The journal holds the same for
         // the next start, should Scarlett end in between.
         private static readonly object Gate = new();
-        private static SuspendCatchNote? _note;
         private static List<(SuspendedGame Entry, bool InFront)>? _caught;
         private static long _noticeTicks;
 
@@ -45,14 +44,14 @@ namespace Scarlett.Services.Sleep
             if (_ui != null) return;
             _ui = ui;
             _leaveAlone = leaveAlone;
-            // Whatever the settings are now: the last run may have had others.
+            // Migrate notes left by older builds. New freezes use the shared Quick Resume journal.
             try
             {
-                _note = new SuspendCatchNote(System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, SuspendCatchNote.FileName));
-                if (_note.Read() is { } left)
+                var legacyNote = new SuspendCatchNote(System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, SuspendCatchNote.FileName));
+                if (legacyNote.Read() is { } left)
                 {
                     if (left.Count > 0) QuickResume.LetGoLeftFrozen(left);
-                    _note.Delete();
+                    legacyNote.Delete();
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] looking for games left suspended failed: {ex.Message}"); }
@@ -76,7 +75,6 @@ namespace Scarlett.Services.Sleep
                 if (_caught == null) return;
                 foreach (var (entry, _) in _caught) QuickResume.LetGoAfterWindowsSleep(entry);
                 _caught = null;
-                _note?.Delete();
             }
         }
 
@@ -137,7 +135,7 @@ namespace Scarlett.Services.Sleep
                 var running = PowerService.RunningGameProcesses().Where(g => !g.Game.IsApp).ToArray();
                 if (running.Length == 0) { Nothing(); return; }
                 string? front = SleepCoordinator.GameInFront()?.Key;
-                string now = string.Join('|', running.Select(g => $"{g.Game.Key}:{string.Join(',', g.Pids)}:{g.Game.Key == front}:{SettingsStore.Data.NoSuspend.Contains(g.Game.Key)}"));
+                string now = string.Join('|', running.Select(g => $"{g.Game.Key}:{string.Join(',', g.Pids)}:{g.Game.Key == front}:{QuickResume.Excluded(g.Game)}"));
                 // A game still starting has no window yet: looked at again until it does.
                 if (now == _preparedFor && Volatile.Read(ref _targets).All(t => t.WindowPid != 0)) return;
                 if (Interlocked.CompareExchange(ref _preparing, 1, 0) != 0) return;
@@ -186,7 +184,7 @@ namespace Scarlett.Services.Sleep
             var caught = new List<(SuspendedGame Entry, bool InFront)>();
             lock (Gate)
             {
-                // Frozen first and written down after: every line of the log costs time there may not be.
+                // Each freeze records its own intent before touching any process.
                 foreach (var target in targets)
                 {
                     if (_caught?.Any(c => c.Entry.Key == target.Game.Key) == true) continue; // frozen for the sleep before, not listed yet
@@ -194,21 +192,10 @@ namespace Scarlett.Services.Sleep
                 }
                 if (_caught != null) _caught.AddRange(caught); // a second notice without a resume between
                 else (_caught, _noticeTicks) = (caught, notice);
-                if (caught.Count > 0) _note?.Write(_caught.SelectMany(c => Noted(c.Entry, targets)));
             }
             var took = Stopwatch.GetElapsedTime(notice);
             DebugLogger.Log($"[Sleep] Windows is going to sleep: suspended {caught.Count} of {targets.Length} game(s) in {took.TotalMilliseconds:0.0} ms");
             _ui?.TryEnqueue(CheckNeverSlept);
-        }
-
-        private static IEnumerable<SuspendCatchNote.Frozen> Noted(SuspendedGame entry, QuickResume.SleepTarget[] targets)
-        {
-            var target = Array.Find(targets, t => t.Game.Key == entry.Key);
-            return entry.Pids.Select((pid, i) =>
-            {
-                int at = target == null ? -1 : Array.IndexOf(target.Pids, pid);
-                return new SuspendCatchNote.Frozen(pid, entry.Starts[i], at < 0 ? null : target!.Programs[at]);
-            });
         }
 
         /// <summary>
@@ -228,18 +215,19 @@ namespace Scarlett.Services.Sleep
                     lock (Gate) if (_caught == null || _noticeTicks != notice) return;
                 }
                 DebugLogger.Log("[Sleep] Windows never said it is back; going on as after a wake");
-                Resumed();
+                Resumed(confirmed: false);
             }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] looking after a sleep Windows started failed: {ex.Message}"); }
         }
 
-        private static void Resumed()
+        private static void Resumed(bool confirmed = true)
         {
             long from;
             int count;
             lock (Gate)
             {
                 if (_caught == null) return;
+                if (confirmed) foreach (var item in _caught) item.Entry.CheckAfterWake = true;
                 count = _caught.Count;
                 from = SuspendCatchRules.InputCountsFrom(_noticeTicks, Stopwatch.GetTimestamp(), Stopwatch.Frequency);
             }
@@ -276,12 +264,6 @@ namespace Scarlett.Services.Sleep
                     _caught?.RemoveAll(c => caught.Any(kept => ReferenceEquals(kept.Entry, c.Entry)));
                     if (_caught?.Count == 0) _caught = null;
                 }
-                // The note goes once the list is on the drive, off this thread.
-                _ = Task.Run(() =>
-                {
-                    SafeFile.Flush();
-                    lock (Gate) if (_caught == null) _note?.Delete();
-                });
                 foreach (var (entry, inFront) in caught)
                 {
                     try { await QuickResume.AddPicturesAsync(entry, inFront); }
