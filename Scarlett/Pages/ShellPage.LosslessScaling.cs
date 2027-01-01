@@ -35,7 +35,7 @@ namespace Scarlett.Pages
             TextBlock? limit = LosslessScaling.AdaptiveOn ? LosslessNote(Palette.TextSecondary) : null;
             if (LosslessScaling.SettingsEditable)
                 row(L10n.Get("LosslessFrameGeneration"), () => { ShowLosslessLimit(limit, game); return LosslessFrameGenValue(game); }, () => MenuLosslessFrameGen(game),
-                    dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(LosslessPick() ?? LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow), dir, LosslessAdapts(game)),
+                    dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(LosslessPick(game) ?? LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow), dir, LosslessAdapts(game)),
                     L10n.Get(canAdapt ? "LosslessFrameGenerationAdaptiveDescription" : "LosslessFrameGenerationDescription"));
             else if (LosslessScaling.NeverOpened)
                 row(L10n.Get("LosslessFrameGeneration"), () => L10n.Get("LosslessOpenOnce"), MenuOpenLossless, null, L10n.Get("LosslessOpenOnceDescription"));
@@ -77,7 +77,7 @@ namespace Scarlett.Pages
         private void ShowLosslessLimit(TextBlock? line, Game game)
         {
             if (line == null) return;
-            int x = LosslessPick() ?? LosslessMenuText.ShownFrameGen(game, _gameMenu.GameWindow);
+            int x = LosslessPick(game) ?? LosslessMenuText.ShownFrameGen(game, _gameMenu.GameWindow);
             int fits = LosslessScalingRules.FittingLimit(x, LosslessScaling.ScreenFastest(_gameMenu.GameWindow));
             string text = x == LosslessScalingRules.Adaptive ? L10n.Get("LosslessLimitAdaptive") : fits > 0 ? L10n.Format("LosslessLimitFits01", fits, x) : "";
             if (line.Text != text) line.Text = text;
@@ -88,13 +88,17 @@ namespace Scarlett.Pages
         private bool LosslessAdapts(Game game) =>
             LosslessScaling.CanAdapt(_gameMenu.GameWindow) && LosslessScalingRules.AdaptiveWith(_lsMenuLsfg ?? LosslessScaling.ShownLsfg(game, _gameMenu.GameWindow));
 
-        /// <summary>The frame generation picked on its row; Adaptive turns to 2× once an LSFG version without it is picked below.</summary>
-        private int? LosslessPick() =>
-            _lsMenuChoice is int x ? LosslessScalingRules.Fitting(x, _lsMenuLsfg is not int lsfg || LosslessScalingRules.AdaptiveWith(lsfg)) : null;
+        /// <summary>The frame generation picked on its row. Adaptive, picked or on, turns to 2× once an LSFG version without it is picked below.</summary>
+        private int? LosslessPick(Game game)
+        {
+            if (_lsMenuLsfg is not int lsfg || LosslessScalingRules.AdaptiveWith(lsfg)) return _lsMenuChoice;
+            int x = _lsMenuChoice ?? LosslessMenuText.ShownFrameGen(game, _gameMenu.GameWindow);
+            return x == LosslessScalingRules.Adaptive ? LosslessScalingRules.Fitting(x, adaptive: false) : _lsMenuChoice;
+        }
 
         private string LosslessValue(Game game) => LosslessMenuText.ScaleValue(game, _gameMenu.GameWindow);
 
-        private string LosslessFrameGenValue(Game game) => LosslessMenuText.FrameGenValue(game, _gameMenu.GameWindow, LosslessPick());
+        private string LosslessFrameGenValue(Game game) => LosslessMenuText.FrameGenValue(game, _gameMenu.GameWindow, LosslessPick(game));
 
         /// <summary>
         /// A: the choice picked with ‹ ›, else Off to 2× (or back to Adaptive) or anything on to Off, with the LSFG version still picked on its
@@ -103,7 +107,7 @@ namespace Scarlett.Pages
         private void MenuLosslessFrameGen(Game game)
         {
             // Toggled from what the row shows: a switch still under way counts as done.
-            LosslessApply(game, LosslessPick() ?? LosslessMenuText.Toggled(game, _gameMenu.GameWindow, LosslessAdapts(game)), _lsMenuLsfg);
+            LosslessApply(game, LosslessPick(game) ?? LosslessMenuText.Toggled(game, _gameMenu.GameWindow, LosslessAdapts(game)), _lsMenuLsfg);
         }
 
         /// <summary>
@@ -116,7 +120,7 @@ namespace Scarlett.Pages
             _lsMenuTarget = null;
             if (pick is not int target) return;
             var window = _gameMenu.GameWindow;
-            bool picked = LosslessPick() == LosslessScalingRules.Adaptive;
+            bool picked = LosslessPick(game) == LosslessScalingRules.Adaptive;
             if (target == LosslessScaling.AdaptiveTarget(game, window) && !picked) return;
             if (LosslessScaling.SetAdaptiveTarget(game, window, target)) ResumeFromMenu();
             else if (picked) LosslessApply(game, LosslessScalingRules.Adaptive, _lsMenuLsfg);
@@ -149,7 +153,7 @@ namespace Scarlett.Pages
         {
             var window = _gameMenu.GameWindow;
             int? pick = _lsMenuLsfg;
-            int? choice = LosslessPick(); // as the version picked has it
+            int? choice = LosslessPick(game); // as the version picked has it
             _lsMenuLsfg = null;
             if (pick is not int lsfg || !LosslessScaling.IsNewLsfg(game, window, lsfg)) return;
             if (choice is int x) LosslessApply(game, x, lsfg);
