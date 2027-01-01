@@ -45,6 +45,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.
+- **For theme makers: a list's sliding ring no longer vanishes.** In a theme list with `"listCursor": "glide"`, the ring around
+  the picked game went away when the games changed, such as after hiding one, and came back with the next move.
 
 ## 0.3.0 (2026-12-31)
 
