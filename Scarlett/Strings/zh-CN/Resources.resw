@@ -1431,6 +1431,7 @@
     <value>快速恢复</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>快速恢复</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>快速恢复位于最近游戏上方</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -5976,6 +5977,7 @@ X / Y · X / Y
     <value>更新和关于</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>更新和关于</value></data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>需要 Scarlett 性能控制</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
@@ -7406,6 +7408,7 @@ X / Y · X / Y
     <value>桌面控制</value>
     <comment>DesktopControls</comment>
   </data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>桌面控制</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>桌面控制开或关</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -14115,7 +14118,4 @@ X / Y · X / Y
     <value>已关闭 {0} 以腾出内存</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
-  <data name="QuickResumeShort" xml:space="preserve"><value>快速恢复</value></data>
-  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>更新和关于</value></data>
-  <data name="DesktopControlsShort" xml:space="preserve"><value>桌面控制</value></data>
 </root>
