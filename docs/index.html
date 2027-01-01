@@ -14,12 +14,17 @@
 <meta property="og:description" content="One download queue, Quick Resume, Enhanced sleep, themes, and ROG Ally and Legion Go controls. A free, open-source home app for Windows Xbox Mode.">
 <meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
 <link rel="icon" href="assets/scarlett-mark.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/demo.css">
+<script src="assets/demo-games.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/demo.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 <style>
+/* Figtree, served from here: assets/figtree.woff2 is the font's own release file (github.com/erikdkennedy/figtree),
+   unchanged, under the SIL Open Font License in assets/figtree-OFL.txt. Windows draws in Segoe UI and never loads it. */
+@font-face{font-family:Figtree;src:url(assets/figtree.woff2) format("woff2");font-weight:300 900;font-style:normal;font-display:swap}
 :root{
-  /* Layout: a pinned, app-style tab bar; centred words over Trailbound, then a large screenshot of Home; one row per
+  /* Layout: a pinned, app-style tab bar; centred words over Trailbound, then a small Scarlett to
+     try (assets/demo.js, demo.css, demo-games.js) and the trailer, once there is one; one row per
      feature, picture and words on alternating sides; then plain sections.
      Colours and corners follow Scarlett's own (Scarlett/Theming/Palette.cs and SharedTokens.cs): neutral greys, white
      text, corners of 8 to 16 px. The accent is the pink of Trailbound's sunset; --ok is Scarlett's green. */
@@ -78,10 +83,15 @@ img{max-width:100%}
 .lede{max-width:40rem;margin:1.4rem auto 0;color:var(--dim);font-size:clamp(1.05rem,1.5vw,1.2rem)}
 .actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.9rem}
 .hero .actions{justify-content:center}
-.also{margin-top:1.3rem;font-weight:650}
-.also a{text-decoration-color:#ffffff66}.also a:hover{text-decoration-color:#fff}
+.also{margin-top:.8rem;font-weight:650;display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.8rem}.also a{padding-block:.55rem;text-decoration-color:#ffffff66}.also a:hover{text-decoration-color:#fff}
 .fine{margin-top:1.1rem;color:var(--dim);font-size:.9rem}
-.also+.fine{margin-top:.7rem}
+.also+.fine{margin-top:.3rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* The trailer: a picture until it is pressed */
+.trailer{position:relative;display:block;max-width:64rem;aspect-ratio:16/9;margin:clamp(2.4rem,5vw,4rem) auto 0;border:1px solid var(--edge);border-radius:var(--r-screen);overflow:hidden;background:var(--panel)}
+.trailer :is(img,iframe){display:block;width:100%;height:100%;border:0;object-fit:cover}
+.trailer span{position:absolute;left:1.2rem;bottom:1.2rem;display:flex;align-items:center;gap:.6rem;padding:.7rem 1.3rem .7rem 1rem;border-radius:var(--r-btn);background:var(--text);color:var(--bg);font-weight:650}
+.trailer svg{width:1.3rem;height:1.3rem;fill:currentColor}
 
 /* ---------- Features: one row each, picture and words on alternating sides ---------- */
 section{border-top:1px solid var(--line)}
@@ -183,6 +193,21 @@ tbody th small{display:block;font-weight:400;font-size:.9rem;color:var(--dim)}
 .m.e{border-color:var(--warn);background:linear-gradient(135deg,var(--warn) 50%,transparent 0)}
 .m.n{border-color:var(--line2)}
 td small{margin-left:.55rem;color:var(--dim);font-size:.88rem}
+/* Your device: the rows of the table, one device at a time */
+.pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;margin:2.2rem 0 0;padding:0;border:0}
+.pick button{font:inherit;font-weight:700;line-height:1.3;text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:1rem 1.1rem;min-height:5.4rem;cursor:pointer}
+.pick button:hover{background:var(--raised)}
+.pick small{display:block;margin-top:.25rem;font-weight:400;font-size:.86rem;color:var(--dim)}
+.pick [aria-pressed=true]{background:var(--raised);box-shadow:0 0 0 3px var(--bg),0 0 0 6px #fff}
+.pick button:focus-visible{outline-offset:7px}
+.yours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem 2.5rem;margin:1.6rem 0 0;padding:0;list-style:none}
+.yours li{display:flex;gap:.9rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.yours .m{margin-top:.22rem}
+.yours small{display:block;color:var(--dim);font-size:.93rem}
+.whole{margin-top:1.8rem;padding:0;background:none;border:0}
+.whole summary{padding-block:.55rem}
+.whole .scroll{margin-top:1rem}
+html:not(.js) :is(.pick,.yours){display:none}
 .legend{display:flex;flex-wrap:wrap;gap:.5rem 1.8rem;margin-top:1.3rem;color:var(--dim);font-size:.92rem}
 .legend span{display:inline-flex;align-items:center;gap:.55rem}
 /* Setup */
@@ -228,6 +253,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   .steps{grid-template-columns:1fr}
   .pc-top{grid-template-columns:1fr}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .yours{grid-template-columns:1fr}
 }
 @media(max-width:46rem){
   .bumper{display:none}
@@ -258,15 +285,29 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   <p class="label">Scarlett <span class="ver">0.3.0</span> · Free and open source</p>
   <h1 id="headline">Every game you own, on <em>one home screen.</em></h1>
   <p class="lede">Scarlett is a controller-first game launcher for Windows 11. It replaces the Xbox mode home screen on your ROG Ally or Legion Go, or runs full-screen on the PC under your TV. Steam, Epic, Xbox and GOG, in one place.</p>
-  <div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Download for Windows</a><a class="btn" href="#devices">Check your device</a><a class="btn dc" href="https://discord.gg/aXgXAAMtWu"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg>Join the Discord</a><a class="btn pt" href="https://www.patreon.com/cw/buildscarlett"><svg class="dico" aria-hidden="true"><use href="#i-patreon"/></svg>Support on Patreon</a></div>
-  <p class="also"><a href="themes/">Browse themes for Scarlett<span aria-hidden="true"> →</span></a></p>
+  <div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Download for Windows</a><a class="btn try" href="#demo">Try it here</a><a class="btn dc" href="https://discord.gg/aXgXAAMtWu"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg>Join the Discord</a><a class="btn pt" href="https://www.patreon.com/cw/buildscarlett"><svg class="dico" aria-hidden="true"><use href="#i-patreon"/></svg>Support on Patreon</a></div>
+  <p class="also"><a href="themes/">Browse themes for Scarlett<span aria-hidden="true"> →</span></a><a href="#devices">Check your device</a></p>
   <p class="fine">Early preview · Windows 11 x64 · MIT licensed</p>
+  <div class="demo" id="demo">
+    <div class="box"><img src="screenshots/home-demoplayer.webp" alt="Scarlett Home: a suspended game ready to resume above the Quick Resume shelf" width="1600" height="900"></div>
+    <div class="under">
+      <ol class="trys" aria-label="Things to try"><li>Resume a game<span class="vh"></span></li><li>Suspend it<span class="vh"></span></li><li>Come back to it<span class="vh"></span></li></ol>
+      <button class="cc" id="cc" type="button" disabled>Command Center</button>
+      <p class="keys"><span class="k">Here, <kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> selects, <kbd>Esc</kbd> goes back and <kbd>M</kbd> opens the in-game menu. A controller works too.</span><span class="h">Tap a game to pick it, and again to open it. In a game, Command Center opens the menu.</span><span class="c">Here, <kbd>A</kbd> selects, <kbd>View</kbd> + <kbd>Menu</kbd> opens the in-game menu, and <kbd>B</kbd> on Home goes back to the page.</span></p>
+      <fieldset class="looksel"><legend class="vh">Theme</legend><span aria-hidden="true">Theme</span><button type="button" data-t="" aria-pressed="true">Scarlett Default</button><button type="button" data-t="blades" aria-pressed="false">Blades</button><button type="button" data-t="deep-sea" aria-pressed="false">Deep Sea</button><button type="button" data-t="bottom" aria-pressed="false">Bottom header</button></fieldset>
+    </div>
+    <p class="fine">A small copy of Scarlett that runs in this page, with invented games. The real one has more on every screen. Scarlett Default and Blades come with it; the other two themes are from the gallery.</p>
+  </div>
+  <!-- The trailer. To show it: put its YouTube id in the link in place of VIDEO_ID, add its picture as
+       assets/trailer.webp (1280 × 720), take away "hidden", and add YouTube to the privacy page under "This website".
+       Nothing is asked of YouTube until someone presses it. -->
+  <a class="trailer" id="trailer" href="https://www.youtube.com/watch?v=VIDEO_ID" hidden><img src="assets/trailer.webp" alt="" width="1280" height="720" loading="lazy"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>Watch the trailer</span></a>
 </div></section>
 
 <section id="features" aria-label="Features"><div class="wrap pad">
   <div class="rows">
     <article class="row first">
-      <div class="shot"><img src="screenshots/home-demoplayer.webp" alt="Scarlett Home: a suspended game ready to resume above the Quick Resume shelf" width="1600" height="900"></div>
+      <div class="shot"><img src="screenshots/home-demoplayer.webp" alt="Scarlett Home on a handheld’s screen, with a suspended game ready to resume" width="1600" height="900" loading="lazy"></div>
       <div class="copy"><p class="label">Home</p><h2>A home screen <em>built for a controller.</em></h2><p>Your suspended games, what you played last, and everything installed, on one screen. Pick up the controller and press A.</p></div>
     </article>
     <article class="row">
@@ -339,7 +380,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
       <li><h3>Achievements</h3><p>Steam, Epic and Xbox achievements on Home, on a page of their own in the Library, and in a tab beside the game you’re playing. Xbox achievements need the same Xbox sign-in as Xbox friends.</p></li>
       <li><h3>Desktop controls</h3><p>Outside games, the controller works the mouse and keyboard. Turn it on for an app you add, such as a browser, and it can sit in Quick Resume like any game.</p></li>
       <li><h3>PlayStation controllers</h3><p>A DualSense or DualSense Edge works over USB or Bluetooth, with its own button prompts. Initial support: button remapping and desktop controls still need an Xbox-compatible controller.</p></li>
-      <li><h3>Driver updates</h3><p>On a ROG Ally or Legion Go, Scarlett checks the maker’s driver list and Windows Update once a day and tells you what’s newer. While the device charges, newer Lenovo drivers download by themselves. Nothing installs until you choose it.</p></li>
+      <li><h3>Driver updates</h3><p>On a ROG Ally or Legion Go, Scarlett checks the maker’s driver list and Windows Update once a day and tells you what’s newer. While the device charges, newer drivers from its maker download by themselves. Nothing installs until you choose it.</p></li>
       <li><h3>Wi-Fi and Bluetooth</h3><p>Join a network, pair a controller or headphones and switch airplane mode from Quick access or Settings, without leaving Xbox mode.</p></li>
       <li><h3>Dynamic power <span class="exp">Experimental</span></h3><p>Two more ways to set the power limit, both off until you choose one. Dynamic holds a frame rate target with the fewest watts; Battery life makes the battery last for a time you set.</p></li>
       <li><h3>Frame rate limit</h3><p>With AMD graphics, Scarlett’s own frame limiter holds the limit you choose in any window mode, for 64-bit DirectX 10, 11 and 12 games. It is on by default and leaves games with anti-cheat it recognises alone.</p></li>
@@ -393,29 +434,35 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   <p class="label">Handhelds</p>
   <h2 id="devices-title">Device control on Ally and Legion Go. <em>Runs on more.</em></h2>
   <p class="lead">Scarlett works as a launcher on any Windows 11 handheld that meets the requirements. Power limits, extra buttons, lighting, driver updates and Enhanced sleep depend on the device. Scarlett is developed on a ROG Xbox Ally X and a Legion Go 2. The Legion Go 2 is fully supported; the original Legion Go and the Legion Go S are still experimental.</p>
-  <div class="scroll"><table>
+  <fieldset class="pick" id="pick"><legend class="vh">Which device do you have?</legend><button type="button" data-d="ally">ROG Ally<small>Ally, Ally X, Xbox Ally, Xbox Ally X, X20</small></button><button type="button" data-d="go2">Legion Go 2<small>Full support</small></button><button type="button" data-d="go">Legion Go, Go S<small>Experimental</small></button><button type="button" data-d="other">Another handheld<small>MSI Claw, ONEXPLAYER and more</small></button><button type="button" data-d="pc">Living-room PC<small>Any PC with Windows 11</small></button></fieldset>
+  <ul class="yours" id="yours" aria-live="polite"></ul>
+  <div id="notes">
+    <p class="need" data-for="ally"><strong>ROG Ally:</strong> Choose Scarlett control in setup for power limits and the Command Center button. If you keep Armoury Crate, the Command Center button stays Armoury Crate’s and doesn’t open Scarlett’s menu.</p>
+    <p class="need" data-for="go2 go"><strong>Legion Go:</strong> Legion Space stays in charge until you choose Scarlett control under Settings → Performance, and you can switch back there at any time. The gamepad’s own buttons can’t be remapped on a Legion Go yet; set those in Legion Space first.</p>
+    <p class="need" data-for="pc"><strong>Living-room PC:</strong> <kbd>View</kbd> + <kbd>Menu</kbd> opens the in-game menu, and Windows keeps managing the PC’s power. <a href="#pc">More about living-room PCs</a></p>
+  </div>
+  <details class="whole" id="whole" open><summary>All devices side by side</summary><div class="scroll"><table>
     <thead><tr><th scope="col">Device</th><th scope="col">Launcher &amp; library</th><th scope="col">Per-game power limits</th><th scope="col">Menu &amp; Library buttons</th><th scope="col">Controller remapping</th><th scope="col">Enhanced sleep</th></tr></thead>
     <tbody>
-      <tr><th scope="row">ROG Ally family<small>Ally, Ally X, Xbox Ally, Xbox Ally X, Xbox Ally X20</small></th>
+      <tr data-d="ally"><th scope="row">ROG Ally family<small>Ally, Ally X, Xbox Ally, Xbox Ally X, Xbox Ally X20</small></th>
         <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m y" role="img" aria-label="Supported"></i></td>
-        <td><i class="m y" role="img" aria-label="Supported"></i><small>Command Center, Library</small></td><td><i class="m y" role="img" aria-label="Supported"></i></td>
+        <td><i class="m y" role="img" aria-label="Supported"></i><small>Command Center, Library</small></td><td><i class="m y" role="img" aria-label="Supported"></i><small>Not on the Xbox Ally X20</small></td>
         <td><i class="m y" role="img" aria-label="Supported"></i><small>Hibernate experimental</small></td></tr>
-      <tr><th scope="row">Lenovo Legion Go 2<small>Full support</small></th>
+      <tr data-d="go2"><th scope="row">Lenovo Legion Go 2<small>Full support</small></th>
         <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m y" role="img" aria-label="Supported"></i></td>
         <td><i class="m y" role="img" aria-label="Supported"></i><small>Legion L, Legion R</small></td><td><i class="m y" role="img" aria-label="Supported"></i><small>Back buttons</small></td>
         <td><i class="m y" role="img" aria-label="Supported"></i><small>Hibernate experimental</small></td></tr>
-      <tr><th scope="row">Legion Go, Legion Go S<small>Not yet confirmed on a device</small></th>
+      <tr data-d="go"><th scope="row">Legion Go, Legion Go S<small>Not yet confirmed on a device</small></th>
         <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m e" role="img" aria-label="Experimental"></i></td>
         <td><i class="m e" role="img" aria-label="Experimental"></i><small>Legion L, Legion R</small></td><td><i class="m e" role="img" aria-label="Experimental"></i><small>Back buttons, Legion Go only</small></td>
         <td><i class="m e" role="img" aria-label="Experimental"></i></td></tr>
-      <tr><th scope="row">Other Windows handhelds<small>MSI Claw, ONEXPLAYER and more</small></th>
+      <tr data-d="other"><th scope="row">Other Windows handhelds<small>MSI Claw, ONEXPLAYER and more</small></th>
         <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m n" role="img" aria-label="Not available"></i></td>
         <td><i class="m n" role="img" aria-label="Not available"></i></td><td><i class="m n" role="img" aria-label="Not available"></i></td>
         <td><i class="m e" role="img" aria-label="Experimental"></i><small>Experimental channel, not yet tried</small></td></tr>
     </tbody>
   </table></div>
-  <p class="legend"><span><i class="m y"></i>Supported</span><span><i class="m e"></i>Experimental</span><span><i class="m n"></i>Stays with the device’s own software</span></p>
-  <p class="need">On a Legion Go, Legion Space stays in charge until you choose Scarlett control under Settings → Performance, and you can switch back there at any time. The gamepad’s own buttons can’t be remapped on a Legion Go yet; set those in Legion Space first.</p>
+  <p class="legend"><span><i class="m y"></i>Supported</span><span><i class="m e"></i>Experimental</span><span><i class="m n"></i>Stays with the device’s own software</span></p></details>
 </div></section>
 
 <section class="sec" id="setup" aria-labelledby="setup-title"><div class="wrap pad">
@@ -434,11 +481,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   <h2 id="faq-title">Before you install.</h2>
   <div class="qa">
     <details><summary>Can I switch back to the Xbox home screen?</summary><p>Yes. In Windows Settings, go to Gaming › Xbox mode › Choose home app and select Xbox again.</p></details>
-    <details><summary>Will it run on SteamOS or on other handhelds?</summary><p>Scarlett is a Windows app, not a SteamOS app. On the ROG Ally family it also controls power, the device’s buttons, the controller and sleep; on the Legion Go family it does the same once you choose Scarlett control, fully supported on the Legion Go 2 and still experimental on the original Legion Go and the Legion Go S. On other compatible Windows devices it works as a launcher, without the device-specific controls. See the <a href="https://github.com/Eltarras/scarlett#requirements">requirements</a> before installing.</p></details>
+    <details><summary>Will it run on SteamOS or on other handhelds?</summary><p>Scarlett is a Windows app, not a SteamOS app. On the ROG Ally family it also controls power, the device’s buttons, the controller (not the Xbox Ally X20’s) and sleep; on the Legion Go family it does the same once you choose Scarlett control, fully supported on the Legion Go 2 and still experimental on the original Legion Go and the Legion Go S. On other compatible Windows devices it works as a launcher, without the device-specific controls. See the <a href="https://github.com/Eltarras/scarlett#requirements">requirements</a> before installing.</p></details>
     <details><summary>Is it finished?</summary><p>Not yet. Scarlett is in early preview and is developed and tested on a ROG Xbox Ally X and a Legion Go 2. Hibernate, Dynamic power and device control on the original Legion Go and the Legion Go S are experimental and stay off until you turn them on. The changelog says what hasn’t been tried on a device yet.</p></details>
     <details><summary>What are Stable and Experimental?</summary><p>Two update channels, in Settings → Updates and about → Update channel. Stable is the default and leaves out the features most likely to break; some of what is in it hasn’t been tried on every handheld yet, and the changelog says where. Experimental also gets pre-releases, with new features early that may break: save backups, Windows’ power mode with a CPU / GPU balance, automatic game updates, mouse controls per game, your game on your Discord profile, Steam and Epic messages on the Friends page, a Steam account per game, Discord tiles in Quick access, Rest while playing, the mouse wheel on a back button, Enhanced sleep on other handhelds and laptops, the Xbox button opening Quick access on a living-room PC, the Xbox button set-up on the Xbox Allys, and Quicker trackpad, palm rejection that only counts for now, and graphics driver repair on the Legion Go 2. On Stable those features are hidden and their settings kept. Nothing from 0.2.7 or earlier moved to Experimental.</p></details>
     <details><summary>Does it replace Game Bar?</summary><p>Only if you want it to. Scarlett has its own Quick access card for the same button, and asks once whether it should open in Game Bar’s place. You can change that later in Settings → In game, and the Command Center widget for Game Bar is installed either way.</p></details>
-    <details><summary>Which languages does it speak?</summary><p>English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese, Arabic and Russian, chosen in Settings → System → Language. Arabic is text only for now, still laid out left to right. Much of the newest text was translated by machine, and corrections are welcome.</p></details>
+    <details><summary>Which languages does it speak?</summary><p>English, Spanish, Italian, Brazilian Portuguese, Indonesian, Simplified Chinese and Arabic, chosen in Settings → System → Language. Arabic is text only for now, still laid out left to right. Much of the newest text was translated by machine, and corrections are welcome.</p></details>
   </div>
   <div class="discord">
     <span class="dmark"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg></span>
@@ -523,6 +570,34 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   calc.addEventListener('click',e=>{
     const r=calc.getBoundingClientRect();
     if(e.target===calc&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))calc.close();
+  });
+
+  // Which device: shows that device's row of the table below as a list, and the note that goes with it. The table folds
+  // away; without scripts it is open and every note is there.
+  const pick=$$('#pick button'),yours=$('#yours'),heads=$$('#whole thead th').slice(1).map(h=>h.textContent);
+  const PC=[['y','Supported',''],['n','Not available','Windows manages the power'],['n','Not available','View + Menu opens the in-game menu'],['n','Not available',''],['n','Not available','']];
+  function device(d){
+    const row=$(`#whole tr[data-d="${d}"]`);
+    const cells=row?[...row.querySelectorAll('td')].map(c=>{const m=c.querySelector('.m');return[m.classList[1],m.getAttribute('aria-label'),c.querySelector('small')?.textContent||'']}):PC;
+    yours.replaceChildren(...cells.map(([mark,word,more],i)=>{
+      const li=document.createElement('li'),m=document.createElement('i'),t=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');
+      m.className='m '+mark;m.setAttribute('aria-hidden','true');b.textContent=heads[i];s.textContent=word+(more?' · '+more:'');
+      t.append(b,s);li.append(m,t);return li;
+    }));
+    pick.forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
+    $$('#notes [data-for]').forEach(p=>p.hidden=!p.dataset.for.split(' ').includes(d));
+  }
+  pick.forEach(b=>b.addEventListener('click',()=>device(b.dataset.d)));
+  device('ally');$('#whole').open=false;
+
+  // The trailer: its picture becomes YouTube's player when it is pressed, and not before.
+  $('#trailer').addEventListener('click',e=>{
+    const a=e.currentTarget,id=/[?&]v=([\w-]{11})$/.exec(a.href);
+    if(!id||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    e.preventDefault();
+    const f=document.createElement('iframe'),box=document.createElement('div');
+    f.src='https://www.youtube-nocookie.com/embed/'+id[1]+'?autoplay=1';f.title='Scarlett trailer';f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;
+    box.className='trailer';box.id='trailer';box.append(f);a.replaceWith(box);f.focus();
   });
 
   // Tab bar: highlight the section in view; LB / RB (or Q / E) step between sections.

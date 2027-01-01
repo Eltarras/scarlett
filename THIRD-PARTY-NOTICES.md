@@ -10,6 +10,12 @@ galleries on [rog.asus.com](https://rog.asus.com). They are not included in Scar
 time one is needed, Scarlett downloads it from ASUS's image server (dlcdnwebimgs.asus.com) and keeps a cropped copy in
 its local cache. The images belong to ASUSTeK.
 
+## On the website
+
+The website (`docs/`) serves the **Figtree** font by The Figtree Project Authors
+(<https://github.com/erikdkennedy/figtree>), unmodified, under the **SIL Open Font License 1.1**. The font and its
+license are `docs/assets/figtree.woff2` and `docs/assets/figtree-OFL.txt`.
+
 ## Bundled with the app
 
 The PlayStation button faces — the ✕ ○ □ △ marks and the Create and Options symbols the prompts

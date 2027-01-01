@@ -1,6 +1,9 @@
 /* The "Make" pages: guides for making Scarlett themes and plugins (docs/make/).
    Same look as the home page (docs/index.html keeps its own inline styles): its greys, pink accent, fonts, corners,
    pinned bar and buttons. A list of every page at the left, the page in the middle, "On this page" at the right. */
+/* Figtree, served from here: assets/figtree.woff2 is the font's own release file (github.com/erikdkennedy/figtree),
+   unchanged, under the SIL Open Font License in assets/figtree-OFL.txt. Windows draws in Segoe UI and never loads it. */
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-style:normal;font-display:swap}
 :root{
   color-scheme:dark;
   --bg:#0a0a0a; --panel:#1c1c1c; --raised:#282828; --line:#2e2e2e; --line2:#3d3d3d; --edge:#3a3a3a;
