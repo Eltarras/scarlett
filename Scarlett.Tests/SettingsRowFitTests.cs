@@ -21,6 +21,8 @@ namespace Scarlett.Tests
         [InlineData(108, 135, 135, 0, 0, true)]      // one long word, cut off
         [InlineData(126, 200, 90, 0, 0, false)]      // a name on two lines
         [InlineData(126, 322, 120, 0, 0, true)]      // a name cut off after three
+        [InlineData(233, 588, 99, 0, 0, false)]      // a long game name on three lines: as it was
+        [InlineData(222, 660, 99, 0, 0, true)]       // one cut off after three
         [InlineData(132, 60, 0, 193, 0, true)]       // chips cut off
         [InlineData(195, 60, 0, 193, 0, false)]
         public void AControlThatSqueezesTheWordsGoesUnderThem(double beside, double name, double word, double chips, double description, bool under) =>

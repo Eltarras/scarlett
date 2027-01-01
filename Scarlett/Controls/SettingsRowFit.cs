@@ -15,6 +15,8 @@ namespace Scarlett.Controls
         internal const double Narrow = 130;
         /// <summary>A description of more lines than this is long.</summary>
         internal const double FewLines = 5;
+        /// <summary>A name this many times as wide as its room is cut off after its three lines (words don't fill a line to its end).</summary>
+        internal const double ThreeLines = 2.7;
 
         /// <summary>What a row's words ask for, each on one line: its name, the name's longest word, its chips, and its description or note.</summary>
         internal readonly record struct Words(double Name, double LongestWord, double Chips, double Description);
@@ -23,13 +25,13 @@ namespace Scarlett.Controls
         internal static double Beside(double row, double lead, double control, double gap) => Math.Max(0, row - lead - control - 2 * gap);
 
         /// <summary>
-        /// The control goes under the words: beside it the name would take three lines or more, or a word of it or the chips
-        /// would be cut off, or a long description would stand in a narrow column. Whether the description shows now doesn't
+        /// The control goes under the words: beside it the name, a word of it or the chips would be cut off, or a name of
+        /// three lines or a long description would stand in a narrow column. Whether the description shows now doesn't
         /// matter, so the row keeps its shape as the cursor comes and goes.
         /// </summary>
         internal static bool Under(double beside, Words words) =>
-            words.Name > 2 * beside || words.LongestWord > beside || words.Chips > beside
-            || (beside < Narrow && words.Description > FewLines * beside);
+            words.Name > ThreeLines * beside || words.LongestWord > beside || words.Chips > beside
+            || (beside < Narrow && (words.Name > 2 * beside || words.Description > FewLines * beside));
 
         /// <summary>
         /// The widths of two choices beside each other in <paramref name="room"/>: what they ask for while that fits, else
