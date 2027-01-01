@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream from your PC | Scarlett</title>
+<meta name="description" content="Play the games on your gaming PC from your handheld: what you need, how to set up Scarlett Host on the PC, how to pair, and what to do when something doesn't work. Experimental.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/pc-streaming/">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/pc-streaming/">
+<meta property="og:title" content="Stream from your PC | Scarlett">
+<meta property="og:description" content="Play the games on your gaming PC from your handheld: what you need, how to set up Scarlett Host on the PC, how to pair, and what to do when something doesn't work. Experimental.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/make.css">
+<link rel="stylesheet" href="../assets/store.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Site"><a href="../themes/">Themes</a><a href="../make/">Make your own</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<main id="main" class="store">
+  <article class="prose">
+    <p class="label">PC streaming</p>
+    <h1>Your gaming PC, <em>on your handheld.</em></h1>
+    <p class="lede">The game runs on your gaming PC. Your handheld shows the picture, plays the sound and sends the controller. In Scarlett, a game on your PC gets a <strong>Stream</strong> button on its page, next to the copies on the device itself.</p>
+    <p>It is new. So far it has been tested on clean Windows machines and in a virtual machine, not on a real gaming PC. Tell us on Discord how it goes on yours.</p>
+    <p class="for">Experimental</p>
+
+    <h2 id="need">What you need</h2>
+    <ul>
+      <li><strong>On the handheld:</strong> Scarlett with <strong>Settings → Updates and about → Update channel</strong> set to Experimental.</li>
+      <li><strong>On the gaming PC:</strong> Windows 10 or 11, and Scarlett Host, a small free program. Scarlett itself isn't needed there: Scarlett Host lists your Steam games. With Scarlett on the PC too, it lists that whole library.</li>
+      <li><strong>Both on the same home network.</strong> A PC on a network cable and a handheld on 5 GHz or 6 GHz Wi-Fi close to the router give the best picture. It doesn't work from outside your home.</li>
+    </ul>
+
+    <h2 id="setup">Set it up once</h2>
+    <ol class="steps">
+      <li><h3>Open Scarlett Host on the PC</h3><p>Download <strong>ScarlettHost-x64.exe</strong> from its <a href="https://github.com/Eltarras/scarlett-host/releases">newest release on GitHub</a> and open it. It is one file, with nothing to install. It is signed with Scarlett's own certificate, which Windows doesn't know, so Windows warns the first time: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p></li>
+      <li><h3>Work down its window</h3><p>Each line has one button, and says when it is done.</p>
+        <ul>
+          <li><strong>Streaming → Set up</strong> downloads and installs <a href="https://github.com/SunshineStream/Sunshine">Sunshine</a>, the free program that sends the picture, and <a href="https://github.com/nefarius/ViGEmBus">ViGEmBus</a>, the driver that lets games on the PC see the handheld's controller. Windows asks for your approval once. The driver is free and signed, but no longer developed; one that is there already is left alone.</li>
+          <li><strong>Network → Allow</strong> lets handhelds on your home network through Windows Firewall. Windows asks for your approval again.</li>
+          <li><strong>Controller → Install</strong> is there only when the PC has Sunshine but not that driver, and installs it.</li>
+          <li><strong>Start with Windows</strong> is up to you. With it on, the PC is ready whenever you're signed in.</li>
+        </ul></li>
+      <li><h3>Pair the handheld</h3><p>In Scarlett, go to <strong>Settings → Library → Streaming → Pair with a PC</strong> and choose your PC. The PC shows a six-digit PIN: type it on the handheld.</p></li>
+      <li><h3>Play</h3><p>Open a game that is on the PC and press <strong>Stream</strong>. The first time, Scarlett downloads <a href="https://github.com/moonlight-stream/moonlight-qt">Moonlight</a>, which shows the picture. Quick access closes the stream. The game keeps running on the PC.</p></li>
+    </ol>
+
+    <h2 id="sleep">When the PC sleeps</h2>
+    <p>Scarlett can wake it when wake-on-LAN is on for its network adapter: in Device Manager, and often in the BIOS too. Windows may then ask for your sign-in, which the stream shows.</p>
+
+    <h2 id="help">If something doesn't work</h2>
+    <ul>
+      <li><strong>The handheld doesn't find the PC.</strong> Look at the PC's window: every line but Start with Windows should be ready. Both have to be on the same network, and not on a guest Wi-Fi.</li>
+      <li><strong>No picture came.</strong> Sunshine takes up to a minute after the PC starts. Wait, then try again.</li>
+      <li><strong>The controller does nothing in the game.</strong> The Controller line says whether the driver is there and runs. If it does, restart the PC once.</li>
+      <li><strong>Still stuck?</strong> Ask on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</li>
+    </ul>
+
+    <h2 id="safe">Who can reach your PC</h2>
+    <p>Only devices on your home network that you paired with a PIN shown on the PC. A paired handheld can use the PC as if it sat at it, so pair only your own, and forget one you sell or lose. Nothing goes through a server of ours. <a href="https://github.com/Eltarras/scarlett-host#how-it-is-kept-safe">How it is kept safe</a> has the details, and the code is open.</p>
+
+    <h2 id="remove">Remove it again</h2>
+    <p>In Scarlett Host's window choose <strong>Remove Scarlett Host…</strong>, then delete the file. Uninstall Sunshine and ViGEm Bus Driver in Windows' Settings if you don't use them for anything else. On the handheld, forgetting the last PC also removes Moonlight.</p>
+  </article>
+</main>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a><a href="../privacy/">Privacy</a></span></div></footer>
+</body>
+</html>
