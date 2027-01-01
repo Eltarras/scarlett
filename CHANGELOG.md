@@ -42,6 +42,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
   **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
   limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
+- **Hibernate goes off after your device got stuck hibernating.** When the device never finished hibernating, Scarlett now
+  says so at the next start and turns Hibernate off, so the same thing doesn't empty the battery again. You can turn it on
+  again right there. Until now it only did this when the device couldn't come back from hibernate. An empty battery after
+  ordinary sleep, a restart of Windows or a power button held down don't count. This doesn't fix a device that gets stuck,
+  and it hasn't been tried on one. It follows a report by KingMonke90, whose device's cause isn't known yet.
 
 ## 0.3.0 (2026-12-31)
 

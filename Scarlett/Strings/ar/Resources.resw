@@ -2658,6 +2658,10 @@
     <value>تعذّر على جهازك العودة من الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
     <comment>ShellPage.Hibernate.cs: what happened</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>يبدو أن جهازك علِق أثناء الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve">
     <value>إبقاؤه متوقفًا</value>
     <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
@@ -13496,6 +13500,10 @@ X / Y · X / Y
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>في المرة الماضية تعذّر على جهازك العودة من الإسبات. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>يبدو أن جهازك علِق أثناء الإسبات في المرة الماضية. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ وقد تنفد البطارية.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>لم ينجح الإسبات</value>

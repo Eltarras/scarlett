@@ -69,10 +69,12 @@ namespace Scarlett.Models
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
-        /// The device couldn't come back from its last hibernate: the Hibernate tile asks before it does it again, until one
-        /// has worked.
+        /// The device couldn't come back from its last hibernate, or got stuck in it: the Hibernate tile asks before it does it
+        /// again, until one has worked.
         /// </summary>
         public bool HibernateAskFirst { get; set; }
+        /// <summary>With HibernateAskFirst: it got stuck, which the tile's question says.</summary>
+        public bool HibernateGotStuck { get; set; }
         /// <summary>
         /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
