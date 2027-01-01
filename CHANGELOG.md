@@ -13,6 +13,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **On a ROG Ally, a back paddle with a secondary function works when you hold the paddle first.** With Scarlett's own screens or
+  menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
+  the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG
+  Ally, Ally X, ROG Xbox Ally and ROG Xbox Ally X. Not tried on a handheld yet. Reported by the meowser on Discord.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
@@ -35,6 +39,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
+  the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
+  game's own values, and a preset made there was made for it. Reported by Bryant on Discord.
+- **Descriptions in Settings stay readable beside a wide choice.** Where a row's choices or value left its words a column one
+  word wide, as in **Set the lights** under the stick lighting, they now go on a line of their own under the words. Rows with
+  room for both look as before. Reported by xmeng on Discord.
+- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the
+  longest have a shorter name there in Russian, Spanish, Portuguese, Italian and Indonesian. In Russian, the stick clicks on
+  the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
+  **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
+  limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
 
 ## 0.3.0 (2026-12-31)
 
