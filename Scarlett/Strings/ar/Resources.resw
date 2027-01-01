@@ -1431,6 +1431,7 @@
     <value>الاستئناف السريع</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>الاستئناف السريع</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>الاستئناف السريع فوق ألعابك الأخيرة</value>
     <comment>OnboardingPage.xaml.cs</comment>

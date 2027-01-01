@@ -1431,6 +1431,7 @@
     <value>快速恢复</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>快速恢复</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>快速恢复位于最近游戏上方</value>
     <comment>OnboardingPage.xaml.cs</comment>

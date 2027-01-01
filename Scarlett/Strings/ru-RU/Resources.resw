@@ -1428,6 +1428,7 @@
     <value>Быстрое возобновление</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Возобновление</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>Быстрое возобновление над недавними играми</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -10702,7 +10703,7 @@ Menu · M    View · V</value>
     <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
-    <value>Лимит {0} Вт · устройство {1} Вт</value>
+    <value>Лимит {0} Вт · всего {1} Вт</value>
     <comment>Power rows — the limit Scarlett applies beside the whole device's draw ({0} limit W, {1} draw W)</comment>
   </data>
   <data name="LimitNotHoldingApu01" xml:space="preserve">

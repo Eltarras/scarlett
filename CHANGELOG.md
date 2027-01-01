@@ -33,10 +33,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Descriptions in Settings stay readable beside a wide choice.** Where a row's choices or value left its words a column one
   word wide, as in **Set the lights** under the stick lighting, they now go on a line of their own under the words. Rows with
   room for both look as before. Reported by xmeng on Discord.
-- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the two
+- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the
   longest have a shorter name there in Russian, Spanish, Portuguese, Italian and Indonesian. In Russian, the stick clicks on
-  the Controller page and the desktop controls option of a game have shorter names too, and the power mode beside
-  **Plugged in** is no longer cut off. Reported by the meowser on Discord.
+  the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
+  **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
+  limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
 
 ## 0.3.0 (2026-12-31)
 
