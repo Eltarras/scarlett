@@ -78,6 +78,7 @@
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
     <Compile Include="../Scarlett/Controls/SliderFit.cs" Link="Controls/SliderFit.cs" />
+    <Compile Include="../Scarlett/Controls/SettingsRowFit.cs" Link="Controls/SettingsRowFit.cs" />
     <Compile Include="../Scarlett/Controls/RecentCache.cs" Link="Controls/RecentCache.cs" />
     <Compile Include="../Scarlett/Controls/GridFit.cs" Link="Controls/GridFit.cs" />
     <Compile Include="../Scarlett/Controls/RingGlide.cs" Link="Controls/RingGlide.cs" />

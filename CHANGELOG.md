@@ -31,6 +31,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
+- **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
+  the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
+  game's own values, and a preset made there was made for it. Reported by Bryant on Discord.
+- **Descriptions in Settings stay readable beside a wide choice.** Where a row's choices or value left its words a column one
+  word wide, as in **Set the lights** under the stick lighting, they now go on a line of their own under the words. Rows with
+  room for both look as before. Reported by xmeng on Discord.
+- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the
+  longest have a shorter name there in Russian, Spanish, Portuguese, Italian and Indonesian. In Russian, the stick clicks on
+  the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
+  **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
+  limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
 
 ## 0.3.0 (2026-12-31)
 
