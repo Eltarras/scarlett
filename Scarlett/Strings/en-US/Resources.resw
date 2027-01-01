@@ -6053,6 +6053,7 @@
     <value>Updates and about</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Updates and about</value></data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Needs Scarlett performance control</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
@@ -7483,6 +7484,7 @@
     <value>Desktop controls</value>
     <comment>DesktopControls</comment>
   </data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Desktop controls</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>Desktop controls on or off</value>
     <comment>ShellPage.Settings.cs</comment>

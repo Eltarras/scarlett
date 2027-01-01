@@ -5975,6 +5975,7 @@ Menu · M    Exibir · V</value>
     <value>Atualizações e sobre</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Atualizações e sobre</value></data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Requer o controle de desempenho do Scarlett</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
@@ -7404,6 +7405,7 @@ Menu · M    Exibir · V</value>
     <value>Controles de área de trabalho</value>
     <comment>DesktopControls</comment>
   </data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Área de trabalho</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>Ligar/desligar controles de área de trabalho</value>
     <comment>ShellPage.Settings.cs</comment>

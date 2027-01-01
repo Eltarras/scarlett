@@ -767,6 +767,7 @@
   <data name="UpdatesAndAbout" xml:space="preserve">
     <value>Pembaruan dan Tentang</value>
   </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Pembaruan</value></data>
   <data name="DownloadMode" xml:space="preserve">
     <value>Mode Unduhan</value>
   </data>
@@ -8197,6 +8198,7 @@
     <value>Kontrol desktop</value>
     <comment>DesktopControls</comment>
   </data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Kontrol desktop</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>Nyalakan atau matikan kontrol desktop</value>
     <comment>ShellPage.Settings.cs</comment>
