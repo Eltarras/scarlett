@@ -182,6 +182,8 @@
     <Compile Include="../Scarlett/Services/Power/WayRun.cs" Link="Power/WayRun.cs" />
     <Compile Include="../Scarlett/Services/Power/ReachNotice.cs" Link="Power/ReachNotice.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
+    <Compile Include="../Scarlett/Services/SecondaryKeys.cs" Link="Services/SecondaryKeys.cs" />
+    <Compile Include="../Scarlett/Services/SecondaryHandover.cs" Link="Services/SecondaryHandover.cs" />
     <Compile Include="../Scarlett/Services/SecondaryWheel.cs" Link="Services/SecondaryWheel.cs" />
     <Compile Include="../Scarlett/Services/KeyboardShortcutWait.cs" Link="Services/KeyboardShortcutWait.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
