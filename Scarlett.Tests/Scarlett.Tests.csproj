@@ -78,6 +78,7 @@
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
     <Compile Include="../Scarlett/Controls/SliderFit.cs" Link="Controls/SliderFit.cs" />
+    <Compile Include="../Scarlett/Controls/SettingsRowFit.cs" Link="Controls/SettingsRowFit.cs" />
     <Compile Include="../Scarlett/Controls/RecentCache.cs" Link="Controls/RecentCache.cs" />
     <Compile Include="../Scarlett/Controls/GridFit.cs" Link="Controls/GridFit.cs" />
     <Compile Include="../Scarlett/Controls/RingGlide.cs" Link="Controls/RingGlide.cs" />
@@ -183,6 +184,8 @@
     <Compile Include="../Scarlett/Services/Power/WayRun.cs" Link="Power/WayRun.cs" />
     <Compile Include="../Scarlett/Services/Power/ReachNotice.cs" Link="Power/ReachNotice.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
+    <Compile Include="../Scarlett/Services/SecondaryKeys.cs" Link="Services/SecondaryKeys.cs" />
+    <Compile Include="../Scarlett/Services/SecondaryHandover.cs" Link="Services/SecondaryHandover.cs" />
     <Compile Include="../Scarlett/Services/SecondaryWheel.cs" Link="Services/SecondaryWheel.cs" />
     <Compile Include="../Scarlett/Services/KeyboardShortcutWait.cs" Link="Services/KeyboardShortcutWait.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
