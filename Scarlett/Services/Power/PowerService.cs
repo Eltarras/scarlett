@@ -545,9 +545,10 @@ namespace Scarlett.Services.Power
             var (others, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
             // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
             // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
-            // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
+            // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript). Not when
+            // Scarlett has the device already (its helper is renewed): that prompt says nothing else changes.
             string accessRun = FpsSetup.NewRun();
-            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
+            string access = scarlett && !ScarlettControl ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
             // And the maker's software comes back by itself should Scarlett be uninstalled while it has the device.
             string giveBack = MakerReturn.HandoffScript(scarlett, apps, owner);
             string script = string.Join("\n", new[] { others, access, giveBack }.Where(part => part.Length > 0));

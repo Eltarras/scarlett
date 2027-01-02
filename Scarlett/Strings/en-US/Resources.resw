@@ -14208,4 +14208,200 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>{0} closed to make room</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="AdminSetup" xml:space="preserve">
+    <value>Administrator set-up</value>
+    <comment>AdminSetupSettingsRows.cs — Settings → System: the row and its page</comment>
+  </data>
+  <data name="AdminSetupDescription" xml:space="preserve">
+    <value>What Scarlett changed in Windows with your approval. Each change asks Windows once.</value>
+    <comment>AdminSetupSettingsRows.cs — under the page title</comment>
+  </data>
+  <data name="AdminSetupCount0" xml:space="preserve">
+    <value>{0} set up</value>
+    <comment>AdminSetupSettingsRows.cs — the row's value: how many of the changes are there</comment>
+  </data>
+  <data name="AdminSetupWhatChanged" xml:space="preserve">
+    <value>What this changed</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a row</comment>
+  </data>
+  <data name="AdminSetupWhatItChanges" xml:space="preserve">
+    <value>What this changes</value>
+    <comment>AdminSetupSettingsRows.cs — the same heading where it isn't set up</comment>
+  </data>
+  <data name="AdminSetupIfRemoved" xml:space="preserve">
+    <value>If you remove it</value>
+    <comment>AdminSetupSettingsRows.cs — second heading of the card</comment>
+  </data>
+  <data name="AdminSetupTurnOnUnder0" xml:space="preserve">
+    <value>Not set up. You turn it on under {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — a change that isn't set up. {0} = a place in Settings, "Settings → Sleep"</comment>
+  </data>
+  <data name="AdminSetupRemoveAll" xml:space="preserve">
+    <value>Remove everything</value>
+    <comment>AdminSetupSettingsRows.cs — the last row</comment>
+  </data>
+  <data name="AdminSetupRemoveAllSummary" xml:space="preserve">
+    <value>Puts Windows back before you uninstall Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllDescription" xml:space="preserve">
+    <value>Takes back every change on this page. Windows asks once for all of them. If one doesn’t work, the others are still removed.</value>
+    <comment>AdminSetupSettingsRows.cs — beside Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllQuestion" xml:space="preserve">
+    <value>Remove everything Scarlett changed in Windows? Windows asks once.</value>
+    <comment>AdminSetupSettingsRows.cs — before Remove everything; the changes follow, a line each</comment>
+  </data>
+  <data name="AdminSetupRemoveQuestion0" xml:space="preserve">
+    <value>Remove “{0}”?</value>
+    <comment>AdminSetupSettingsRows.cs — before removing one change. {0} = its name</comment>
+  </data>
+  <data name="AdminSetupRemoved0" xml:space="preserve">
+    <value>Removed: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — done. {0} = the change's name</comment>
+  </data>
+  <data name="AdminSetupAllRemoved" xml:space="preserve">
+    <value>Everything was removed</value>
+    <comment>AdminSetupSettingsRows.cs — Remove everything is done</comment>
+  </data>
+  <data name="AdminSetupNotRemoved0" xml:space="preserve">
+    <value>Couldn’t remove: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — some or all weren't removed. {0} = their names</comment>
+  </data>
+  <data name="AdminItemControl" xml:space="preserve">
+    <value>Scarlett control</value>
+    <comment>AdminSetupSettingsRows.cs — a change: Scarlett controls performance and the buttons</comment>
+  </data>
+  <data name="AdminItemControlSummary" xml:space="preserve">
+    <value>Armoury Crate is turned off</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Scarlett control. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminItemAccess" xml:space="preserve">
+    <value>Power button and frame counter</value>
+    <comment>AdminSetupSettingsRows.cs — a change: this account may read what both need</comment>
+  </data>
+  <data name="AdminItemAccessSummary" xml:space="preserve">
+    <value>Lets your account read Windows’ power and graphics events</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemAccessCounterSummary" xml:space="preserve">
+    <value>Lets your account read Windows’ graphics events</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminItemScreenOff" xml:space="preserve">
+    <value>Screen off in download mode</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemScreenOffSummary" xml:space="preserve">
+    <value>Virtual display driver</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemGamepadOnly" xml:space="preserve">
+    <value>Reconnect only the gamepad after sleep</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemGamepadOnlySummary" xml:space="preserve">
+    <value>Three Windows tasks</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemSystemButton0" xml:space="preserve">
+    <value>{0} for Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change. {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminItemSystemButtonSummary" xml:space="preserve">
+    <value>HidHide driver</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminControlChangeOff" xml:space="preserve">
+    <value>Turns Armoury Crate and its background services off.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlChangeHelper" xml:space="preserve">
+    <value>Adds a small helper that sets the power limits and the fan.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes on a Legion Go</comment>
+  </data>
+  <data name="AdminControlChangeReturn" xml:space="preserve">
+    <value>Adds a Windows task that turns Armoury Crate back on once Scarlett is uninstalled.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlRemoval0" xml:space="preserve">
+    <value>{0} controls performance and the buttons again.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = the app that gets the device back, "Armoury Crate"</comment>
+  </data>
+  <data name="AdminAccessChangeGroup" xml:space="preserve">
+    <value>Adds your account to Windows’ group “Performance Log Users”.</value>
+    <comment>AdminSetupSettingsRows.cs — "Performance Log Users" is Windows' own group name, not translated</comment>
+  </data>
+  <data name="AdminAccessChangeEvents" xml:space="preserve">
+    <value>Gives it the right to read Windows’ graphics and power events.</value>
+    <comment>AdminSetupSettingsRows.cs — what the access changes</comment>
+  </data>
+  <data name="AdminAccessChangeGraphicsEvents" xml:space="preserve">
+    <value>Gives it the right to read Windows’ graphics events.</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminAccessRemovalCounter" xml:space="preserve">
+    <value>The frame counter stops.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalPowerButton" xml:space="preserve">
+    <value>The power button puts the device to sleep the normal Windows way.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalSignIn" xml:space="preserve">
+    <value>It counts fully from your next sign-in to Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalGroupStays" xml:space="preserve">
+    <value>An older Scarlett didn’t note that it added your account to “Performance Log Users”, so it stays there. The frame counter may keep working.</value>
+    <comment>AdminSetupSettingsRows.cs — removing an access an older version gave, which didn't note that it added the account</comment>
+  </data>
+  <data name="AdminScreenOffChangeDriver" xml:space="preserve">
+    <value>Installs a virtual display driver.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeSigner" xml:space="preserve">
+    <value>Makes Windows trust that driver’s signer.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeTasks" xml:space="preserve">
+    <value>Adds two Windows tasks that switch it on and off.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffRemoval" xml:space="preserve">
+    <value>Download mode goes back to a black screen at the lowest brightness.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyChange" xml:space="preserve">
+    <value>Adds three Windows tasks that switch only the gamepad off and on.</value>
+    <comment>AdminSetupSettingsRows.cs — what Gamepad only changes</comment>
+  </data>
+  <data name="AdminGamepadOnlyRemoval" xml:space="preserve">
+    <value>Scarlett no longer switches just the gamepad around sleep. After waking, the controller can connect twice.</value>
+    <comment>AdminSetupSettingsRows.cs — removing Gamepad only</comment>
+  </data>
+  <data name="AdminSystemButtonChange0" xml:space="preserve">
+    <value>Uses HidHide, a driver Scarlett installs if it isn’t there, to keep the {0} from opening Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminSystemButtonRemoval0" xml:space="preserve">
+    <value>The {0} opens Game Bar again. Windows may need a restart for that.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="ApprovalAlsoAccess" xml:space="preserve">
+    <value>The same approval lets your account read Windows’ graphics and power events, for the frame counter and the power button.</value>
+    <comment>ApprovalTexts.cs — after the text of Scarlett taking control</comment>
+  </data>
+  <data name="ApprovalAlsoFrameCounter" xml:space="preserve">
+    <value>The same approval lets your account read Windows’ graphics events, for the frame counter.</value>
+    <comment>ApprovalTexts.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="ApprovalAlsoPowerButton" xml:space="preserve">
+    <value>The same approval lets Scarlett follow the power button.</value>
+    <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
+  </data>
+  <data name="ApprovalAlsoScreenOff" xml:space="preserve">
+    <value>It also installs a virtual display driver and trusts its signer, so download mode can switch the screen off.</value>
+    <comment>ApprovalTexts.cs — after the text of Enhanced sleep's set-up</comment>
+  </data>
 </root>

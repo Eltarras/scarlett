@@ -349,7 +349,7 @@ namespace Scarlett.Pages
             if (_detected?.IsExperimental == true)
                 details.Children.Add(Text(PowerService.Oem(L10n.Get("ExperimentalPowerControlNote")), TypeRamp.Body, Muted));
             if (string.IsNullOrEmpty(Hint.Text))
-                Hint.Text = L10n.Get("WindowsMayAskAdministratorApprovalChange");
+                Hint.Text = Surfaces.ApprovalTexts.WithControl(L10n.Get("WindowsMayAskAdministratorApprovalChange"));
 
             // Scarlett, then each control app Settings' Performance control lists (and the app in control if it isn't one
             // of them), each named. The one in control now is the filled button: "Keep" it, or "Use" another.

@@ -211,7 +211,7 @@ namespace Scarlett.Surfaces
             var daemon = PowerButtonService.DaemonState;
             if (state == PowerButtonAccessState.NeedsSetup)
                 yield return new() { Label = L10n.Get("SetUpEnhancedSleep"), Glyph = "\uE7EF", Indent = true,
-                    Detail = L10n.Get(Services.Devices.Handheld.Current.PowerButton?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription"),
+                    Detail = ApprovalTexts.WithSleep(L10n.Get(Services.Devices.Handheld.Current.PowerButton?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription")),
                     Invoke = () => OpenEnhancedSleepGuide(startSetup: true) };
             else if (state == PowerButtonAccessState.NeedsSignOut)
                 yield return Fact("EnhancedSleepSignOutNeeded", "EnhancedSleepSetUpSignOut");

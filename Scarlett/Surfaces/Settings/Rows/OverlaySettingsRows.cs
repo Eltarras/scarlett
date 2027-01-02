@@ -95,7 +95,7 @@ namespace Scarlett.Surfaces
                 case "setup":
                     yield return PadRow.Section(L10n.Get("FrameCounter"));
                     yield return new() { Label = L10n.Get("SetUpFrameCounter"), Glyph = "\uEC4A",
-                        Detail = L10n.Get("SetUpFrameCounterOnceDescription"),
+                        Detail = ApprovalTexts.WithFrameCounter(L10n.Get("SetUpFrameCounterOnceDescription")),
                         Invoke = Host.RunFpsSetup };
                     break;
                 case "signin":
@@ -104,7 +104,7 @@ namespace Scarlett.Surfaces
                         Value = () => L10n.Get("FrameCounterSignOutNeeded"),
                         Detail = L10n.Get("FrameCounterSetUpSignOutOrRestart") };
                     yield return new() { Label = L10n.Get("SetUpFrameCounter"), Glyph = "\uEC4A",
-                        Detail = L10n.Get("FinishFrameCounterSetupDescription"),
+                        Detail = ApprovalTexts.WithFrameCounter(L10n.Get("FinishFrameCounterSetupDescription")),
                         Invoke = Host.RunFpsSetup };
                     break;
             }

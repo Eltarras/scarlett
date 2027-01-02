@@ -8078,4 +8078,200 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>{0} se cerró para liberar memoria</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="AdminSetup" xml:space="preserve">
+    <value>Configuración de administrador</value>
+    <comment>AdminSetupSettingsRows.cs — Settings → System: the row and its page</comment>
+  </data>
+  <data name="AdminSetupDescription" xml:space="preserve">
+    <value>Lo que Scarlett cambió en Windows con tu aprobación. Cada cambio pide permiso a Windows una vez.</value>
+    <comment>AdminSetupSettingsRows.cs — under the page title</comment>
+  </data>
+  <data name="AdminSetupCount0" xml:space="preserve">
+    <value>{0} configurados</value>
+    <comment>AdminSetupSettingsRows.cs — the row's value: how many of the changes are there</comment>
+  </data>
+  <data name="AdminSetupWhatChanged" xml:space="preserve">
+    <value>Qué cambió</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a row</comment>
+  </data>
+  <data name="AdminSetupWhatItChanges" xml:space="preserve">
+    <value>Qué cambia</value>
+    <comment>AdminSetupSettingsRows.cs — the same heading where it isn't set up</comment>
+  </data>
+  <data name="AdminSetupIfRemoved" xml:space="preserve">
+    <value>Si lo quitas</value>
+    <comment>AdminSetupSettingsRows.cs — second heading of the card</comment>
+  </data>
+  <data name="AdminSetupTurnOnUnder0" xml:space="preserve">
+    <value>Sin configurar. Se activa en {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — a change that isn't set up. {0} = a place in Settings, "Settings → Sleep"</comment>
+  </data>
+  <data name="AdminSetupRemoveAll" xml:space="preserve">
+    <value>Quitar todo</value>
+    <comment>AdminSetupSettingsRows.cs — the last row</comment>
+  </data>
+  <data name="AdminSetupRemoveAllSummary" xml:space="preserve">
+    <value>Deja Windows como estaba antes de desinstalar Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllDescription" xml:space="preserve">
+    <value>Deshace todos los cambios de esta página. Windows pide permiso una sola vez. Si uno falla, los demás se quitan igualmente.</value>
+    <comment>AdminSetupSettingsRows.cs — beside Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllQuestion" xml:space="preserve">
+    <value>¿Quitar todo lo que Scarlett cambió en Windows? Windows pide permiso una vez.</value>
+    <comment>AdminSetupSettingsRows.cs — before Remove everything; the changes follow, a line each</comment>
+  </data>
+  <data name="AdminSetupRemoveQuestion0" xml:space="preserve">
+    <value>¿Quitar «{0}»?</value>
+    <comment>AdminSetupSettingsRows.cs — before removing one change. {0} = its name</comment>
+  </data>
+  <data name="AdminSetupRemoved0" xml:space="preserve">
+    <value>Se quitó: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — done. {0} = the change's name</comment>
+  </data>
+  <data name="AdminSetupAllRemoved" xml:space="preserve">
+    <value>Se quitó todo</value>
+    <comment>AdminSetupSettingsRows.cs — Remove everything is done</comment>
+  </data>
+  <data name="AdminSetupNotRemoved0" xml:space="preserve">
+    <value>No se pudo quitar: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — some or all weren't removed. {0} = their names</comment>
+  </data>
+  <data name="AdminItemControl" xml:space="preserve">
+    <value>Control de Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change: Scarlett controls performance and the buttons</comment>
+  </data>
+  <data name="AdminItemControlSummary" xml:space="preserve">
+    <value>Armoury Crate está desactivado</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Scarlett control. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminItemAccess" xml:space="preserve">
+    <value>Botón de encendido y contador de fotogramas</value>
+    <comment>AdminSetupSettingsRows.cs — a change: this account may read what both need</comment>
+  </data>
+  <data name="AdminItemAccessSummary" xml:space="preserve">
+    <value>Permite que tu cuenta lea los eventos de energía y gráficos de Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemAccessCounterSummary" xml:space="preserve">
+    <value>Permite que tu cuenta lea los eventos gráficos de Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminItemScreenOff" xml:space="preserve">
+    <value>Pantalla apagada en modo descarga</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemScreenOffSummary" xml:space="preserve">
+    <value>Controlador de pantalla virtual</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemGamepadOnly" xml:space="preserve">
+    <value>Reconectar solo el gamepad tras el reposo</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemGamepadOnlySummary" xml:space="preserve">
+    <value>Tres tareas de Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemSystemButton0" xml:space="preserve">
+    <value>{0} para Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change. {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminItemSystemButtonSummary" xml:space="preserve">
+    <value>Controlador HidHide</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminControlChangeOff" xml:space="preserve">
+    <value>Desactiva Armoury Crate y sus servicios en segundo plano.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlChangeHelper" xml:space="preserve">
+    <value>Añade un pequeño asistente que ajusta los límites de energía y el ventilador.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes on a Legion Go</comment>
+  </data>
+  <data name="AdminControlChangeReturn" xml:space="preserve">
+    <value>Añade una tarea de Windows que vuelve a activar Armoury Crate cuando se desinstala Scarlett.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlRemoval0" xml:space="preserve">
+    <value>{0} vuelve a controlar el rendimiento y los botones.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = the app that gets the device back, "Armoury Crate"</comment>
+  </data>
+  <data name="AdminAccessChangeGroup" xml:space="preserve">
+    <value>Añade tu cuenta al grupo de Windows «Performance Log Users».</value>
+    <comment>AdminSetupSettingsRows.cs — "Performance Log Users" is Windows' own group name, not translated</comment>
+  </data>
+  <data name="AdminAccessChangeEvents" xml:space="preserve">
+    <value>Le da permiso para leer los eventos gráficos y de energía de Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — what the access changes</comment>
+  </data>
+  <data name="AdminAccessChangeGraphicsEvents" xml:space="preserve">
+    <value>Le da permiso para leer los eventos gráficos de Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminAccessRemovalCounter" xml:space="preserve">
+    <value>El contador de fotogramas deja de funcionar.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalPowerButton" xml:space="preserve">
+    <value>El botón de encendido suspende el dispositivo como lo hace Windows normalmente.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalSignIn" xml:space="preserve">
+    <value>Tiene efecto completo desde tu próximo inicio de sesión en Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalGroupStays" xml:space="preserve">
+    <value>Una versión anterior de Scarlett no anotó que añadió tu cuenta a «Performance Log Users», así que se queda ahí. Puede que el contador de fotogramas siga funcionando.</value>
+    <comment>AdminSetupSettingsRows.cs — removing an access an older version gave, which didn't note that it added the account</comment>
+  </data>
+  <data name="AdminScreenOffChangeDriver" xml:space="preserve">
+    <value>Instala un controlador de pantalla virtual.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeSigner" xml:space="preserve">
+    <value>Hace que Windows confíe en el firmante de ese controlador.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeTasks" xml:space="preserve">
+    <value>Añade dos tareas de Windows que lo activan y desactivan.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffRemoval" xml:space="preserve">
+    <value>El modo descarga vuelve a mostrar una pantalla negra con el brillo al mínimo.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyChange" xml:space="preserve">
+    <value>Añade tres tareas de Windows que apagan y encienden solo el gamepad.</value>
+    <comment>AdminSetupSettingsRows.cs — what Gamepad only changes</comment>
+  </data>
+  <data name="AdminGamepadOnlyRemoval" xml:space="preserve">
+    <value>Scarlett deja de cambiar solo el gamepad alrededor del reposo. Al despertar, el mando puede conectarse dos veces.</value>
+    <comment>AdminSetupSettingsRows.cs — removing Gamepad only</comment>
+  </data>
+  <data name="AdminSystemButtonChange0" xml:space="preserve">
+    <value>Usa HidHide, un controlador que Scarlett instala si no está, para que el {0} no abra Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminSystemButtonRemoval0" xml:space="preserve">
+    <value>El {0} vuelve a abrir Game Bar. Puede que Windows necesite reiniciarse.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="ApprovalAlsoAccess" xml:space="preserve">
+    <value>La misma aprobación permite que tu cuenta lea los eventos gráficos y de energía de Windows, para el contador de fotogramas y el botón de encendido.</value>
+    <comment>ApprovalTexts.cs — after the text of Scarlett taking control</comment>
+  </data>
+  <data name="ApprovalAlsoFrameCounter" xml:space="preserve">
+    <value>La misma aprobación permite que tu cuenta lea los eventos gráficos de Windows, para el contador de fotogramas.</value>
+    <comment>ApprovalTexts.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="ApprovalAlsoPowerButton" xml:space="preserve">
+    <value>La misma aprobación permite que Scarlett siga el botón de encendido.</value>
+    <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
+  </data>
+  <data name="ApprovalAlsoScreenOff" xml:space="preserve">
+    <value>También instala un controlador de pantalla virtual y confía en su firmante, para que el modo descarga pueda apagar la pantalla.</value>
+    <comment>ApprovalTexts.cs — after the text of Enhanced sleep's set-up</comment>
+  </data>
 </root>

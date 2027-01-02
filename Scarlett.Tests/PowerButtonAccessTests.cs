@@ -37,6 +37,41 @@ namespace Scarlett.Tests
             return at;
         }
 
+        // ── Taking it all back ────────────────────────────────────────────
+
+        [Fact]
+        public void TheRemovalTouchesOnlyWhatScarlettWroteDown()
+        {
+            string remove = PowerButtonAccess.RemoveScript(Player);
+            // The group: only where the set-up noted adding this very account.
+            Assert.True(Index(remove, "-contains $player") < Index(remove, "Remove-LocalGroupMember"));
+            Assert.Contains(@"$addedKey = 'HKLM:\SOFTWARE\Scarlett\AddedToPerformanceLogUsers'", remove);
+            // The power button's rule: only where the set-up saved the rule it changed.
+            Assert.True(Index(remove, "if ($changedHere) {") < Index(remove, "RemoveAce("));
+            Assert.Contains("$ftPlayer = [byte[]]@(" + FpsSetup.SidBytes(Player) + ")", remove);
+            Assert.Contains($"if ($untraceOk -and $unmemberOk -and $revokeOk) {{ exit 0 }}", remove);
+            Assert.EndsWith($"exit {PowerButtonAccess.NotAllRemovedExit}", remove.Trim());
+        }
+
+        [Fact]
+        public void TheSetupWritesDownWhomItAdded()
+        {
+            string member = FpsSetup.MemberFragment(Player);
+            int added = Index(member, "$memberNew = $true"), check = Index(member, "if ($memberOk -and $memberNew) {");
+            Assert.True(added < check && check < Index(member, "-Name $player -Value 1 -Type DWord"));
+            // An account that was in the group already isn't Scarlett's to take out.
+            Assert.DoesNotContain("-like 'MemberExists*') { $memberAdded = $true; $memberNew", member);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("S-1-5-21-1'; exit; '")]
+        public void OnlyAnIdentifierGoesIntoTheRemoval(string notASid) =>
+            Assert.Throws<ArgumentException>(() => PowerButtonAccess.RemoveScript(notASid));
+
+        [FactOnWindows]
+        public void PowerShellAcceptsTheRemoval() => Assert.Equal("", LegionScriptsTests.ParseErrors(PowerButtonAccess.RemoveScript(Player)));
+
         // ── The rule ──────────────────────────────────────────────────────
 
         [Fact]

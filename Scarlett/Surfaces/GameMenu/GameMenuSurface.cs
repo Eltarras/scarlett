@@ -5133,7 +5133,7 @@ namespace Scarlett.Surfaces
                     // setup still waiting for a sign-out is finished by the same action, at once.
                     string fpsStatus = FpsService.Status;
                     if (fpsStatus == "setup")
-                        Row(body, RowKind.Button, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("SetUpFrameCounterOnceDescription"), icon: "");
+                        Row(body, RowKind.Button, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, ApprovalTexts.WithFrameCounter(L10n.Get("SetUpFrameCounterOnceDescription")), icon: "");
                     else if (fpsStatus == "signin")
                         Row(body, RowKind.Button, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("FinishFrameCounterSetupDescription"), icon: "");
                 });

@@ -446,6 +446,7 @@ namespace Scarlett.Services.Devices
         /// </summary>
         private static async Task<(int? StartError, int? ExitCode)> RunElevatedAsync(string arguments, string what)
         {
+            if (AdminSetup.ElevatedBatch.Current is { } batch) return await batch.RunAsync(arguments).ConfigureAwait(false);
             try
             {
                 // Off the UI thread: Process.Start waits for the admin prompt.
