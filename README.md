@@ -74,12 +74,14 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   removed, or at the next sign-in after a power loss. It uses about 9 MB of memory and goes away when Scarlett gives
   the button back. **Hibernate** (experimental) then saves everything in memory to the drive and cuts all power, so
   the device uses almost no battery however long it sleeps, with your suspended games still ready to resume.
-  **Standard hibernate** cuts power about a minute after you put the device to sleep. **Adaptive hibernate** learns
+  **Standard hibernate** cuts power about a minute after you put the device to sleep. **Timed hibernate** stays in
+  standby on battery for a time you choose, from 5 minutes to 2 hours, for an instant wake until then; a sleep that
+  begins on the charger stays in standby. **Adaptive hibernate** learns
   when and how long you put the device down: it stays in standby for an instant wake while you are likely to come
   back, within a battery budget you set (1% per sleep by default), and hibernates after five minutes when you are not.
   Waking from hibernation takes a little longer than waking from standby. While the device hibernates, its screen is
-  black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, Scarlett
-  says so at the next start and turns Hibernate off.
+  black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, or
+  seems to have got stuck hibernating, Scarlett says so at the next start and turns Hibernate off.
   On the Experimental channel, a **Hibernate** button beside Sleep in the menu and Quick access does it once, whatever the
   setting says. It isn't on ROG Allys yet.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the last game

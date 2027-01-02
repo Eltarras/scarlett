@@ -64,20 +64,27 @@ namespace Scarlett.Models
         public string? DownloadMode { get; set; } = "on";
         /// <summary>
         /// Enhanced sleep (experimental): what sleep is. "off": standby, as Windows has it. "standard": every sleep
-        /// hibernates after a minute of standby. "adaptive": standby for as long as it is worth its battery, then
-        /// hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
+        /// hibernates after a minute of standby. "timed": on battery, after HibernateAfter minutes of it. "adaptive": standby
+        /// for as long as it is worth its battery, then hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
-        /// The device couldn't come back from its last hibernate: the Hibernate tile asks before it does it again, until one
-        /// has worked.
+        /// The device couldn't come back from its last hibernate, or got stuck in it: the Hibernate tile asks before it does it
+        /// again, until one has worked.
         /// </summary>
         public bool HibernateAskFirst { get; set; }
+        /// <summary>With HibernateAskFirst: it got stuck, which the tile's question says.</summary>
+        public bool HibernateGotStuck { get; set; }
         /// <summary>
         /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
         public double? HibernateBudget { get; set; } = 1;
+        /// <summary>
+        /// Timed hibernate: the minutes of standby on battery before the device hibernates. One of
+        /// Sleep.HibernatePlanner.TimedChoices; anything else counts as the nearest of them (TimedMinutesFor).
+        /// </summary>
+        public int? HibernateAfter { get; set; } = 20;
         /// <summary>
         /// Enhanced sleep's Sleep when idle: minutes without input before the device sleeps by itself, on battery and
         /// plugged in; 0 is Off. One of Sleep.IdleSleepRules.Choices; null counts as the default (10 on battery, 30

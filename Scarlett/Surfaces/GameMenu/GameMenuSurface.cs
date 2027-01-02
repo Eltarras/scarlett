@@ -1458,7 +1458,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Hibernate tile: at once, as Sleep does. It only asks after a hibernate the device couldn't come back from, until
+        /// The Hibernate tile: at once, as Sleep does. It only asks after a hibernate the device got stuck in or couldn't come back from, until
         /// one has worked again.
         /// </summary>
         private void MenuHibernate()
@@ -1468,7 +1468,7 @@ namespace Scarlett.Surfaces
                 Hibernate();
                 return;
             }
-            AskInMenu(L10n.Get("HibernateTheDevice"), L10n.Get("HibernateFailedLastTime"), L10n.Get("Hibernate"), Hibernate);
+            AskInMenu(L10n.Get("HibernateTheDevice"), L10n.Get(SettingsStore.Data.HibernateGotStuck ? "HibernateStuckLastTime" : "HibernateFailedLastTime"), L10n.Get("Hibernate"), Hibernate);
 
             // The menu goes the same ways as for Sleep (the Power card).
             void Hibernate()

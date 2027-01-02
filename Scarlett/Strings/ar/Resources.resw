@@ -2658,6 +2658,10 @@
     <value>تعذّر على جهازك العودة من الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
     <comment>ShellPage.Hibernate.cs: what happened</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>يبدو أن جهازك علِق أثناء الإسبات، لذا بدأ Windows من جديد. أُغلقت الألعاب التي كانت معلّقة.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve">
     <value>إبقاؤه متوقفًا</value>
     <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
@@ -2673,6 +2677,10 @@
   <data name="HibernateStandard" xml:space="preserve">
     <value>الإسبات القياسي</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
+  </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>الإسبات بعد مدة محددة</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
   </data>
   <data name="HibernateAdaptive" xml:space="preserve">
     <value>الإسبات التكيفي</value>
@@ -2690,6 +2698,10 @@
     <value>الدخول في الإسبات دائمًا في أقرب وقت ممكن (يبقى الجهاز في وضع الاستعداد الحديث نحو دقيقة قبل قطع الطاقة). وبذلك لا تكاد البطارية تنفد أثناء السكون.</value>
     <comment>ShellPage.Sleep.cs — what Standard hibernate does</comment>
   </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>يبقى في وضع الاستعداد للمدة التي تختارها، فيستيقظ جهازك فورًا إن عدت قريبًا. ثم يدخل في الإسبات. وإذا دخل في السكون أثناء الشحن، يبقى في وضع الاستعداد.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
   <data name="HibernateAdaptiveWhat" xml:space="preserve">
     <value>يتعلم من أوقات سكون جهازك ومدتها ليتوقع إن كنت ستعود قريبًا أم لا. إن كنت ستعود قريبًا على الأرجح، يبقى الجهاز في وضع الاستعداد الحديث مدة أطول، وإن كان ذلك مستبعدًا، يدخل في الإسبات بعد خمس دقائق. ولا يستهلك قبل الإسبات أكثر من حصة البطارية المحددة لكل سكون، وفق تقدير لسرعة استنزاف وضع الاستعداد لبطارية جهازك.</value>
     <comment>ShellPage.Sleep.cs — what Adaptive hibernate does</comment>
@@ -2701,6 +2713,18 @@
   <data name="HibernateBudgetDescription" xml:space="preserve">
     <value>الإسبات التكيفي: أقصى ما قد يستهلكه وضع الاستعداد من البطارية في كل مرة يدخل فيها الجهاز في السكون قبل الإسبات. يحول Scarlett هذه الحصة إلى مدة استعداد بحسب سرعة استنزاف وضع الاستعداد لهذا الجهاز، فالحصة الأكبر تبقي الاستيقاظ الفوري مدة أطول وتستهلك بطارية أكثر في كل سكون. لا يستطيع Scarlett فحص البطارية أثناء السكون، لذا تحسب المدة قبل كل سكون.</value>
     <comment>ShellPage.Sleep.cs — detail under Standby battery budget</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>الإسبات بعد</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>مدة بقاء جهازك في وضع الاستعداد على البطارية قبل الإسبات. إن عدت قبل ذلك، يستيقظ فورًا.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>إذا كانت البطارية شبه فارغة، فقد يدخل Windows في الإسبات قبل ذلك.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
   </data>
   <data name="UsedWith0" xml:space="preserve">
     <value>يستخدم مع {0}</value>
@@ -13496,6 +13520,10 @@ X / Y · X / Y
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>في المرة الماضية تعذّر على جهازك العودة من الإسبات. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>يبدو أن جهازك علِق أثناء الإسبات في المرة الماضية. إذا تكرر ذلك، فستُغلق ألعابك المفتوحة دون حفظ وقد تنفد البطارية.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>لم ينجح الإسبات</value>
