@@ -4052,6 +4052,30 @@ Menu · M    View · V</value>
     <value>‹ › выбирает LSFG 3 или 4, [A] подтверждает. Если в Scarlett включена генерация кадров, Lossless Scaling перезапустится — это займёт несколько секунд; иначе выбранная версия применится при следующем включении здесь.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Адаптивная</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › выбирает «Выкл.», «2×», «3×», «4×» или «Адаптивная», [A] подтверждает. Адаптивная генерация создаёт столько кадров, сколько нужно для целевой частоты; пока она работает только с LSFG 3. Для изменения Lossless Scaling перезапускается — это занимает несколько секунд; его собственный счётчик кадров отключается.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Целевая частота кадров</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>До какой частоты дополняет кадры адаптивная генерация. ‹ › выбирает, [A] подтверждает. Если она включена, Lossless Scaling перезапустится — это займёт несколько секунд; иначе значение применится при следующем её включении здесь.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>Для {1}× на этом экране подходит ограничение в {0} FPS.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>Для адаптивной генерации задайте ограничение частоты кадров, которое игра может удерживать и которое ниже целевой частоты.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>Сначала откройте его один раз</value>
     <comment></comment>

@@ -659,8 +659,12 @@ namespace Scarlett.Models
         public List<string> NoSuspend { get; set; } = new();
         /// <summary>Games (by key) for which Scarlett asks Lossless Scaling to scale once the game's window is in front (see LosslessScaling).</summary>
         public List<string> LosslessScalingGames { get; set; } = new();
-        /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier; absent: never chosen in Scarlett.</summary>
+        /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier, 1 Adaptive; absent: never chosen in Scarlett.</summary>
         public Dictionary<string, int> LosslessFrameGen { get; set; } = new();
+        /// <summary>Adaptive's target per game (by key), and whether the game had Adaptive last. Replaced as a whole, never changed in place.</summary>
+        public Dictionary<string, LosslessAdaptiveChoice> LosslessAdaptive { get; set; } = new();
+        /// <summary>What the player had in Lossless Scaling's shared profile, and what Scarlett wrote there last (null: nothing yet).</summary>
+        public LosslessShared? LosslessShared { get; set; }
         /// <summary>
         /// The LSFG version (3 or 4) kept for each of Lossless Scaling's profiles (by its title and path), as its settings can't
         /// say it while frame generation is off. Replaced as a whole, never changed in place (LosslessScaling.KeepLsfg).

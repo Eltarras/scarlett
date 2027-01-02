@@ -49,6 +49,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **Experimental: Adaptive frame generation with Lossless Scaling.** After 4×, **Frame generation** on the Lossless Scaling card
+  and tile now has **Adaptive**: it makes as many frames as it takes to reach a target. **Target frame rate** on the card is
+  your screen's refresh rate or half of it; with VRR it is a little below the highest rate, 120, 90 or 60. It is kept per
+  game. For now Adaptive works with LSFG 3 only, and needs Lossless Scaling 3.1 or later. A line on the card says which frame
+  rate limit goes with your choice; Scarlett doesn't change the limit itself. A game you scale at its start without choosing
+  frame generation for it now gets what you had set in Lossless Scaling, not what the last game left there. Not tried with
+  the real Lossless Scaling or on a handheld yet. Requested by the meowser on Discord.
 
 ## 0.3.0 (2026-12-31)
 

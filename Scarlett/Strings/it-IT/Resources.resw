@@ -5885,6 +5885,30 @@ Menu · M    View · V</value>
   <data name="LosslessLsfgVersionDescription" xml:space="preserve">
     <value>‹ › sceglie LSFG 3 o 4 e [A] applica. Se Scarlett ha attivato la generazione dei frame, Lossless Scaling si riavvia: serve qualche secondo; altrimenti vale dalla prossima volta che la attivi qui.</value>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Adattiva</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › sceglie Disattivata, 2×, 3×, 4× o Adattiva e [A] applica. Adattiva genera i frame che servono per arrivare al frame rate obiettivo; per ora funziona solo con LSFG 3. Lossless Scaling si riavvia per cambiarla: serve qualche secondo; il suo contatore dei frame viene disattivato.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Frame rate obiettivo</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>Fin dove arriva Adattiva. ‹ › sceglie e [A] applica. Se Adattiva è attiva, Lossless Scaling si riavvia: serve qualche secondo; altrimenti vale dalla prossima volta che la attivi qui.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>Un limite di {0} FPS va bene con {1}× su questo schermo.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>Con Adattiva, imposta un limite di frame rate che il gioco riesce a mantenere e che sia sotto l'obiettivo.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>Prima aprilo una volta</value>
   </data>

@@ -3952,6 +3952,30 @@ Menu · M    Exibir · V</value>
     <value>‹ › escolhe LSFG 3 ou 4 e [A] aplica. Se a geração de quadros estiver ativada pelo Scarlett, o Lossless Scaling reinicia, o que leva alguns segundos; se não, vale na próxima vez que você a ativar aqui.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Adaptativa</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › escolhe Desativado, 2×, 3×, 4× ou Adaptativa e [A] aplica. A Adaptativa gera os quadros necessários para chegar à meta de FPS; por enquanto só funciona com o LSFG 3. O Lossless Scaling reinicia para mudar, o que leva alguns segundos; o contador de quadros dele é desativado.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Meta de FPS</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>Até onde a Adaptativa vai. ‹ › escolhe e [A] aplica. Se a Adaptativa estiver ativada, o Lossless Scaling reinicia, o que leva alguns segundos; se não, vale na próxima vez que você a ativar aqui.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>Um limite de {0} FPS combina com {1}× nesta tela.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>Com a Adaptativa, use um limite de FPS que o jogo consiga manter e que fique abaixo da meta.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
   <data name="LosslessOpenOnce" xml:space="preserve">
     <value>Abra uma vez primeiro</value>
   </data>

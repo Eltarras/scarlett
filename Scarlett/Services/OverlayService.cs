@@ -424,7 +424,7 @@ namespace Scarlett.Services
                 GetDpiForSystem().ToString(),
                 look.Accent.ToArgb().ToString(), look.Text.ToArgb().ToString(), look.Pill.ToArgb().ToString(),
                 look.Dim.ToArgb().ToString(), look.Callout.ToArgb().ToString(),
-                LosslessScaling.FrameGenNow.ToString(),
+                LosslessScaling.FrameGenNow.ToString(), LosslessScaling.AdaptiveTargetNow.ToString(),
                 m.ToJsonString(),
                 x.ToString(),
                 f is { } fr ? FpsText(fr) + "/" + fr.Low + "/" + fr.FrameMs.ToString("0.0") + "/" + fr.App : "-",
@@ -474,14 +474,15 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The frame rate Lossless Scaling puts on screen, while Scarlett has its frame generation on for the game: measured
-        /// from its own presents; until those are seen, the game's rate times the multiplier, marked "~" as an estimate.
+        /// from its own presents; until those are seen, the game's rate times the multiplier (or what Adaptive fills up to), marked "~" as an estimate.
         /// Null otherwise, so without Lossless Scaling's frame generation the counter shows the game alone, as always.
         /// </summary>
         private static string? LosslessRate(int gameFps)
         {
             int x = LosslessScaling.FrameGenNow;
             if (x == 0) return null;
-            return FpsService.LosslessFps() is int shown ? shown.ToString() : "~" + gameFps * x;
+            return FpsService.LosslessFps() is int shown ? shown.ToString()
+                : "~" + (x == LosslessScalingRules.Adaptive ? Math.Max(gameFps, LosslessScaling.AdaptiveTargetNow) : gameFps * x);
         }
 
         /// <summary>The game's frame rate, then Lossless Scaling's after a slash when it generates frames ("60/120").</summary>
@@ -686,7 +687,7 @@ namespace Scarlett.Services
                     }
                     // Lossless Scaling's frame generation: what it puts on screen, under the game's rate in the headline.
                     string? lsShown = fps is { } fl ? LosslessRate(fl.Fps) : null;
-                    Group("LOSSLESS SCALING", look.Accent, (lsShown != null, L10n.Get("OverlayOnScreen"), $"{lsShown} FPS · {LosslessScaling.FrameGenNow}×"));
+                    Group("LOSSLESS SCALING", look.Accent, (lsShown != null, L10n.Get("OverlayOnScreen"), $"{lsShown} FPS · {Surfaces.LosslessMenuText.FrameGenLabel(LosslessScaling.FrameGenNow)}"));
                     // What the game's frames are held to: its Game preset and the frame rate limit (and whether it acts).
                     string? cap = FrameLimitText(extra.FrameLimit);
                     Group("GAME", look.Accent,
