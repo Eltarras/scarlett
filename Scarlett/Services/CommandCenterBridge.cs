@@ -807,7 +807,13 @@ namespace Scarlett.Services
                     var state = BuildState();
                     var tmp = Path.Combine(_dir, "state.tmp");
                     File.WriteAllText(tmp, state.ToJsonString());
-                    File.Move(tmp, Path.Combine(_dir, "state.json"), overwrite: true);
+                    // The widget may be reading the file right now, which refuses the move for a moment: without another
+                    // try it would show the last second's values for one second more.
+                    for (int left = 5; ; left--)
+                    {
+                        try { File.Move(tmp, Path.Combine(_dir, "state.json"), overwrite: true); break; }
+                        catch (Exception ex) when (left > 1 && SafeFile.IsHeld(ex)) { Thread.Sleep(15); }
+                    }
                 }
                 catch (Exception ex)
                 {

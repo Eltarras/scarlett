@@ -49,6 +49,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **The log is easier to read on ROG Allys.** Lines that repeat every few seconds and mean nothing new are written once and
+  then only when something changes, so a log you send shows what happened. Thanks to J 0 X and the other players who sent
+  theirs.
 
 ## 0.3.0 (2026-12-31)
 

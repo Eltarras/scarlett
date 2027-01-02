@@ -33,6 +33,11 @@ namespace Scarlett.Services.Power
         private static long _retryAt;
         private static int _openError;
 
+        // Sensors are read every second and the limits written again every few seconds: what is the same as before stays out
+        // of the log. A limit's line comes again after a minute without a write (a sleep, a game closed).
+        private static readonly LogOnce FailedReads = new();
+        private static readonly LogOnce Limits = new(againAfterMs: 60_000);
+
         public static bool Available => Open() != IntPtr.Zero && IsPresent(SustainedLimit);
 
         private static IntPtr Open()
@@ -71,15 +76,53 @@ namespace Scarlett.Services.Power
             BitConverter.GetBytes((uint)args.Length).CopyTo(buf, 4);
             args.CopyTo(buf, 8);
             var output = new byte[outputLength];
+            int? error = null;
             lock (Lock)
             {
                 if (!DeviceIoControl(h, ControlCode, buf, (uint)buf.Length, output, (uint)output.Length, out _, IntPtr.Zero))
-                {
-                    DebugLogger.Log($"[ACPI] ioctl failed: {Marshal.GetLastWin32Error()}");
-                    return null;
-                }
+                    error = Marshal.GetLastWin32Error();
             }
-            return output;
+            LogCall(method, args, error);
+            return error == null ? output : null;
+        }
+
+        /// <summary>
+        /// Whether a call went through, for the log (<paramref name="error"/>: null, it did). A read that fails is said once,
+        /// with what it asked for, and again when its error changes or it answers; a write that fails, every time.
+        /// </summary>
+        internal static void LogCall(uint method, byte[] args, int? error)
+        {
+            uint device = BitConverter.ToUInt32(args, 0);
+            if (method != DSTS)
+            {
+                if (error != null) DebugLogger.Log($"[ACPI] writing 0x{device:X8} failed: error {error}");
+                return;
+            }
+            string asked = Convert.ToHexString(args); // a fan's curve is read for one mode at a time
+            if (error is int e)
+            {
+                if (FailedReads.IsNews(asked, $"{e}", Environment.TickCount64, out _))
+                    DebugLogger.Log($"[ACPI] reading 0x{device:X8} failed: error {e} (said once)");
+            }
+            else if (FailedReads.IsOver(asked, out int repeats))
+                DebugLogger.Log($"[ACPI] reading 0x{device:X8} works again after {repeats + 1} failed");
+        }
+
+        /// <summary>
+        /// A write and the firmware's answer, for the log. The three power limits are written again every few seconds to hold
+        /// them: only the first and every change get a line. One the firmware didn't accept always does, and so does every
+        /// other setting.
+        /// </summary>
+        internal static void LogWrite(uint device, int value, int? answer, long now)
+        {
+            string line = $"{value} → {answer?.ToString() ?? "no answer"}", before = "";
+            if (device is SustainedLimit or SlowBoostLimit or FastBoostLimit)
+            {
+                bool news = Limits.IsNews($"{device:X8}", line, now, out int repeats);
+                if (!news && answer == 1) return;
+                if (news && repeats > 0) before = $" (the one before was written {repeats} more times)";
+            }
+            DebugLogger.Log($"[ACPI] set 0x{device:X8} = {line}{before}");
         }
 
         public static int? Get(uint device) => Call(DSTS, BitConverter.GetBytes(device));
@@ -142,7 +185,7 @@ namespace Scarlett.Services.Power
             BitConverter.GetBytes(device).CopyTo(args, 0);
             BitConverter.GetBytes(value).CopyTo(args, 4);
             var r = Call(DEVS, args);
-            DebugLogger.Log($"[ACPI] set 0x{device:X8} = {value} → {r?.ToString() ?? "no answer"}");
+            LogWrite(device, value, r, Environment.TickCount64);
             return r;
         }
     }
