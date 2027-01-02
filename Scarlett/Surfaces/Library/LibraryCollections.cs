@@ -33,9 +33,11 @@ namespace Scarlett.Surfaces
         /// the same, what a collection listed for a query and its count are kept (<see cref="LibraryListingMemo"/>). Null
         /// makes them afresh every time.
         /// </param>
+        /// <param name="remotePlay">All games has the tile that opens Xbox remote play without a game (XboxConsoleShelf); null for never. Part of the version.</param>
         public static void Register(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IEnumerable<Game>> apps, Func<IReadOnlyList<Game>> hidden,
-            Func<Game, long?> secondsPlayed, Func<string, string> text, Func<object?>? version = null)
+            Func<Game, long?> secondsPlayed, Func<string, string> text, Func<object?>? version = null,
+            Func<bool>? remotePlay = null)
         {
             var memo = version == null ? null : new LibraryListingMemo(version);
             Func<LibraryQuery, LibraryListing> Listed(string id, Func<LibraryQuery, LibraryListing> list)
@@ -55,6 +57,9 @@ namespace Scarlett.Surfaces
                 var shown = LibraryCatalog.FilterAndSort(
                     entries().Where(e => !e.Emulated), query.Search, allGames, query.Store, query.Sort, secondsPlayed).ToList();
                 var tiles = shown.Select(e => new LibraryTile(e)).ToList();
+                // After the games whatever the sort, in All games.
+                if (allGames && query.Search.Length == 0 && query.Store is (null or GameSource.Xbox) && remotePlay?.Invoke() == true)
+                    tiles.Add(new LibraryTile(LibraryViewModel.RemotePlayTag));
                 if (query.Search.Length == 0 && query.Store is (null or GameSource.Manual)) tiles.Add(new LibraryTile(LibraryViewModel.AddGameTag));
                 return new LibraryListing(tiles, shown.Count);
             }

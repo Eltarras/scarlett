@@ -122,6 +122,9 @@ namespace Scarlett.Services.Library
             return contents.OrderBy(c => bundled.IndexOf(c.Item1)).ToList();
         }
 
+        /// <summary>Xbox games by product ID, wherever they run: a console's games have their names and art here too. Not cached: the caller keeps them.</summary>
+        internal static Task<List<StoreItem>> XboxProductsAsync(IEnumerable<string> ids) => ProductsAsync(ids.ToList());
+
         private static async Task<List<StoreItem>> ProductsAsync(List<string> ids)
         {
             var items = new List<StoreItem>();

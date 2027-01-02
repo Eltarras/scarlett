@@ -45,6 +45,9 @@ namespace Scarlett.Services.Streaming
     /// </summary>
     public sealed record StreamTitle(string Name, IReadOnlyList<string> GameKeys, IReadOnlyList<string> XboxProductIds, bool IsGame = true)
     {
+        /// <summary>The game as the player's own consoles had it when last read (ConsoleGames); null when it isn't on one.</summary>
+        public ConsoleGame? OnConsole { get; init; }
+
         /// <summary>The key a title's last-used route is kept under: its first library key, else its name.</summary>
         public string Key => GameKeys.Count > 0 ? GameKeys[0] : "name:" + StreamNames.Key(Name);
 
