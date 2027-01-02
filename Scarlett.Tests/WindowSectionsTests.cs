@@ -32,6 +32,11 @@ namespace Scarlett.Tests
                 string.Join(",", WindowSections.Lines(["installed", "apps"], false, store, gamePass).Select(l => l.Heading is { } heading ? $"[{heading}]" : l.Id)));
 
         [Fact]
+        public void FriendsAreTheFirstUnderMoreUnlessTheyAreOff() =>
+            Assert.Equal("[Games],installed,[WindowMore],friends,apps,downloads",
+                string.Join(",", WindowSections.Lines(["installed", "apps"], false, friends: true).Select(l => l.Heading is { } heading ? $"[{heading}]" : l.Id)));
+
+        [Fact]
         public void TheCoversFillTheWidthAndNeverWrapEarly()
         {
             for (double room = 124; room < 4000; room += 0.5)

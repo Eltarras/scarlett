@@ -96,6 +96,7 @@ namespace Scarlett.Pages
         private void SearchGames()
         {
             if (_closed || SearchStorePage()) return;
+            if (OnFriends) { FillFriends(); return; }
             if (OnDownloads && SearchBox.Text.Trim().Length > 0 && _sections.FirstOrDefault(s => s.Id == LibraryViewModel.AllGames) is { } all)
                 Sections.SelectedItem = all;
             else FillGames();

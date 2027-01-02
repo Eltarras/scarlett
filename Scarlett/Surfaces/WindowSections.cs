@@ -16,12 +16,15 @@ namespace Scarlett.Surfaces
         /// <summary>The Store and Game Pass, under full screen's own names for the tabs.</summary>
         internal const string Store = "store", GamePass = "game-pass";
 
+        /// <summary>Friends and their messages, under "More", as full screen's tab is named.</summary>
+        internal const string Friends = "friends";
+
         /// <summary>
         /// "Games" with the Library's collections of games (a plugin's too) and Suspended after All games, then "Discover" with the
-        /// Store and Game Pass, those that aren't switched off in Settings, then "More" with apps, hidden games and the downloads.
+        /// Store and Game Pass, those that aren't switched off in Settings, then "More" with friends, apps, hidden games and the downloads.
         /// The collections keep the Library's order.
         /// </summary>
-        internal static List<WindowSectionLine> Lines(IEnumerable<string> collections, bool suspended, bool store = false, bool gamePass = false)
+        internal static List<WindowSectionLine> Lines(IEnumerable<string> collections, bool suspended, bool store = false, bool gamePass = false, bool friends = false)
         {
             var ids = collections.ToList();
             var lines = new List<WindowSectionLine> { new("", "Games") };
@@ -35,6 +38,7 @@ namespace Scarlett.Surfaces
             if (store) lines.Add(new(Store, null));
             if (gamePass) lines.Add(new(GamePass, null));
             lines.Add(new("", "WindowMore"));
+            if (friends) lines.Add(new(Friends, null));
             lines.AddRange(ids.Where(UnderMore).Select(id => new WindowSectionLine(id, null)));
             lines.Add(new(LibraryViewModel.Downloads, null));
             return lines;

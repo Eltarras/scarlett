@@ -13647,6 +13647,18 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Il download appare in Download.</value>
     <comment>The Store and Game Pass in Scarlett's window on the desktop (WindowPage.Store)</comment>
   </data>
+  <data name="WindowPickFriend" xml:space="preserve">
+    <value>Scegli un amico per vedere i suoi messaggi e a cosa gioca.</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowSearchFriends" xml:space="preserve">
+    <value>Cerca amici</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
+  <data name="WindowOlderMessages" xml:space="preserve">
+    <value>Messaggi precedenti</value>
+    <comment>Friends in Scarlett's window on the desktop (WindowPage.Friends)</comment>
+  </data>
   <data name="UseTheStoreTool" xml:space="preserve">
     <value>Usa lo strumento Store di Microsoft</value>
     <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>

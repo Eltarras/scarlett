@@ -254,9 +254,7 @@ namespace Scarlett.Surfaces
         private void ShowStatus(Person p)
         {
             if (_status is not { } line) return;
-            string doing = p.Game == null && p.LastGame != null && !p.Online
-                ? p.LastSeen is DateTimeOffset s ? L10n.Format("LastPlayed0On1", p.LastGame, RelativeTime.AgoLower(s)) : L10n.Format("LastPlayed0", p.LastGame)
-                : StatusLine(p);
+            string doing = FriendsWords.Doing(p);
             string text = doing + " · " + p.ServiceName;
             if (text == _statusText) return;
             _statusText = text;
@@ -344,20 +342,7 @@ namespace Scarlett.Surfaces
             if (readable) return;
             if (offered)
             {
-                bool epic = p.Service == FriendService.Epic;
-                _offer = new ChatOfferView(_host, p, L10n.Get(epic ? "EpicChatTitle" : "SteamChatTitle"), epic ?
-                [
-                    ("\uE7BA", L10n.Get("EpicChatRisk"), L10n.Get("EpicChatRiskBody")),
-                    ("\uE8D7", L10n.Get("EpicChatKey"), L10n.Get("EpicChatKeyBody")),
-                    ("\uE72E", L10n.Get("EpicChatStored"), L10n.Get("EpicChatStoredBody")),
-                    ("\uE7E8", L10n.Get("ChatWhileOpen"), L10n.Get("EpicChatOpenOffer")),
-                ] :
-                [
-                    ("\uE7BA", L10n.Get("SteamChatRisk"), L10n.Get("SteamChatRiskBody")),
-                    ("\uE716", L10n.Get("SteamChatOnline"), L10n.Get("SteamChatOnlineOffer")),
-                    ("\uE72E", L10n.Get("SteamChatSignIn"), L10n.Get("SteamChatSignInBody")),
-                    ("\uE823", L10n.Get("ChatWhileOpen"), null),
-                ], () => TurnOnChat(p), LeaveOffer);
+                _offer = new ChatOfferView(_host, p, ChatOffer.Title(p.Service), ChatOffer.Points(p.Service), () => TurnOnChat(p), LeaveOffer);
                 body.Children.Add(_offer.View);
                 return;
             }
@@ -445,25 +430,7 @@ namespace Scarlett.Surfaces
         /// <summary>"Turn on", under the friend it was pressed for: their conversation opens in its place.</summary>
         private void TurnOnChat(Person p)
         {
-            if (Themes.ThemePreview.Holds(Themes.PreviewGate.SignIn)) return;
-            string setting;
-            if (p.Service == FriendService.Epic)
-            {
-                _ = EpicChat.TurnAsync(on: true);
-                if (!EpicChat.TurnedOn) // signed out meanwhile
-                {
-                    _host.ShowToast(L10n.Get("EpicChatNeedsAccount"), NoticeKind.Error);
-                    return;
-                }
-                setting = nameof(Models.ScarlettSettingsData.EpicChatAccount);
-            }
-            else if (p.Service == FriendService.Steam && SteamChat.Account is string account)
-            {
-                SettingsStore.Data.SteamChatAccount = account;
-                setting = nameof(Models.ScarlettSettingsData.SteamChatAccount);
-            }
-            else return;
-            SettingsRowsBase.Saved(setting); // ChatTurned takes this page away
+            if (!ChatOffer.TurnOn(p.Service, _host.ShowToast)) return; // ChatTurned takes this page away
             // The cursor on the message box, not on a quick reply: a second press sends nothing.
             if (OpenChat(p)) _chat?.CursorOnBox();
         }
@@ -524,33 +491,11 @@ namespace Scarlett.Surfaces
             // Filtered to a service that isn't signed in to: the others are a trigger away.
             _filters!.Visibility = nobody && _model.SignInTo == null ? Visibility.Collapsed : Visibility.Visible;
             if (!nobody) return;
-            // Nobody listed, and whether there is an Xbox sign-in isn't known yet: not the page that asks to sign in.
-            bool notKnown = !_feed.AnyLinked && FriendsStatus.Notice(_feed.States) == null && FriendsStatus.With(_feed.States, FriendServiceState.NotKnown).Count > 0;
-            if (!_feed.Loaded || notKnown)
-            {
-                _nobody.Children.Add(Message("\uE716", null, L10n.Get("CheckingYourFriends"), null, null).View);
-                return;
-            }
-            if (_model.SignInTo is FriendService signIn)
-            {
-                var (offer, go) = Message("\uE716", L10n.Get(signIn switch { FriendService.Steam => "SignInToSteam", FriendService.Epic => "SignInToEpic", _ => "SignInToXbox" }), L10n.Format("FriendsSignInToBody", signIn), L10n.Get("FriendsOpenAccounts"), OpenAccounts);
-                _nobody.Children.Add(offer);
-                _nobodyButton = (go, OpenAccounts);
-                return;
-            }
-            // Missing friends come before "no friends": a service that answered with nobody doesn't speak for the others.
-            var notice = FriendsStatus.Notice(_feed.States)?.State;
-            var again = NoticeWords();
-            var (title, text, label, press) = notice == FriendServiceState.SignInLost
-                ? (again.Title, again.Body, again.Button, (Action)OpenAccounts)
-                : notice == FriendServiceState.Failed
-                ? (L10n.Get("FriendsUnreachableTitle"), L10n.Get("FriendsNotReadBody"), L10n.Get("TryAgain"), TryAgain)
-                : _feed.AnyLinked
-                ? (L10n.Get("NoFriendsToShowYet"), L10n.Get("FriendsNoneBody"), L10n.Get("TryAgain"), TryAgain)
-                : (L10n.Get("FriendsSignInTitle"), L10n.Get("FriendsSignInBody"), L10n.Get("FriendsOpenAccounts"), OpenAccounts);
+            var (title, text, label, accounts) = FriendsWords.Nobody(_feed, _model.SignInTo);
+            Action? press = label == null ? null : accounts ? OpenAccounts : TryAgain;
             var (view, button) = Message("\uE716", title, text, label, press);
             _nobody.Children.Add(view);
-            _nobodyButton = (button, press);
+            if (press != null) _nobodyButton = (button, press);
         }
 
         private void TryAgain()

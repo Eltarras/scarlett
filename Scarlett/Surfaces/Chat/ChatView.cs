@@ -460,18 +460,7 @@ namespace Scarlett.Surfaces
             foreach (var part in _bottom.Children)
                 if (part != _stopRow && part != _repliesScroll) part.Visibility = stopped ? Visibility.Collapsed : Visibility.Visible;
             if (_repliesScroll != null) _repliesScroll.Visibility = stopped || _compact ? Visibility.Collapsed : Visibility.Visible;
-            if (stopped) _stopBody.Text = _model.Stopped switch
-            {
-                ChatStop.Refused => L10n.Format("ChatStoppedRefusedBody0", Friend.ServiceName),
-                ChatStop.SignInEnded => L10n.Format("ChatStoppedSignInBody0", Friend.ServiceName),
-                ChatStop.TurnedOff => L10n.Format("ChatStoppedOffBody0", Friend.ServiceName),
-                _ => L10n.Get("ChatStoppedBody"),
-            };
-            if (stopped) _stopTitle.Text = L10n.Format(_model.Stopped switch
-            {
-                ChatStop.TooMuch => "ChatStoppedTooMuch0", ChatStop.SignInEnded => "ChatStoppedSignIn0", ChatStop.Elsewhere => "ChatStoppedElsewhere0",
-                ChatStop.NoAnswer => "ChatStoppedNoAnswer0", ChatStop.Often => "ChatStoppedOften0", ChatStop.TurnedOff => "ChatStoppedOff0", _ => "ChatStoppedRefused0",
-            }, Friend.ServiceName);
+            if (stopped) (_stopTitle.Text, _stopBody.Text) = StopWords(_model.Stopped, Friend.ServiceName);
             double opacity = _model.Sending ? 0.5 : 1;
             foreach (var chip in _replyChips) chip.Opacity = opacity;
             if (_sendChip != null)
@@ -481,6 +470,19 @@ namespace Scarlett.Surfaces
             }
             RefreshFocus();
         }
+
+        /// <summary>What a service that isn't asked any more said, and what it means.</summary>
+        internal static (string Title, string Body) StopWords(ChatStop stop, string service) => (L10n.Format(stop switch
+        {
+            ChatStop.TooMuch => "ChatStoppedTooMuch0", ChatStop.SignInEnded => "ChatStoppedSignIn0", ChatStop.Elsewhere => "ChatStoppedElsewhere0",
+            ChatStop.NoAnswer => "ChatStoppedNoAnswer0", ChatStop.Often => "ChatStoppedOften0", ChatStop.TurnedOff => "ChatStoppedOff0", _ => "ChatStoppedRefused0",
+        }, service), stop switch
+        {
+            ChatStop.Refused => L10n.Format("ChatStoppedRefusedBody0", service),
+            ChatStop.SignInEnded => L10n.Format("ChatStoppedSignInBody0", service),
+            ChatStop.TurnedOff => L10n.Format("ChatStoppedOffBody0", service),
+            _ => L10n.Get("ChatStoppedBody"),
+        });
 
         private void ScrollBy(double dy)
         {
@@ -553,15 +555,7 @@ namespace Scarlett.Surfaces
                 older.Tapped += (_, _) => LoadOlder();
                 _lines.Children.Add(older);
             }
-            for (int i = 0; i < lines.Count; i++)
-            {
-                var line = lines[i];
-                var before = i > 0 ? lines[i - 1] : null;
-                var after = i + 1 < lines.Count ? lines[i + 1] : null;
-                bool startsRun = before == null || before.Mine != line.Mine || line.At - before.At > RunGap;
-                bool endsRun = after == null || after.Mine != line.Mine || after.At - line.At > RunGap;
-                _lines.Children.Add(Line(line, startsRun, endsRun));
-            }
+            for (int i = 0; i < lines.Count; i++) _lines.Children.Add(Bubble(lines, i, Friend.ServiceName));
             if (_model.FriendTyping)
                 _lines.Children.Add(new TextBlock
                 {
@@ -572,15 +566,22 @@ namespace Scarlett.Surfaces
             _root.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ApplyPendingScroll);
         }
 
-        private FrameworkElement Line(ChatLine line, bool startsRun, bool endsRun)
+        /// <summary>One message of a conversation, with its time under the last of those written together.</summary>
+        /// <param name="selectable">Its words can be selected with a mouse, to copy them.</param>
+        internal static FrameworkElement Bubble(IReadOnlyList<ChatLine> lines, int index, string service, bool selectable = false)
         {
+            var line = lines[index];
+            var before = index > 0 ? lines[index - 1] : null;
+            var after = index + 1 < lines.Count ? lines[index + 1] : null;
+            bool startsRun = before == null || before.Mine != line.Mine || line.At - before.At > RunGap;
+            bool endsRun = after == null || after.Mine != line.Mine || after.At - line.At > RunGap;
             var align = line.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             var stack = new StackPanel { Spacing = 3, HorizontalAlignment = align, Margin = new Thickness(0, startsRun ? 6 : 0, 0, 0) };
             var ink = new SolidColorBrush(line.Mine ? Palette.TextOnAccent : Palette.Text);
             var body = new StackPanel { Spacing = 4 };
             // Each message reads in its own direction, whatever language Scarlett is in.
             if ((line.Text is { Length: > ChatText.MostShown } whole ? whole[..ChatText.MostShown] + "…" : line.Text) is string text)
-                body.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Body, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.DetectFromContent, Foreground = ink });
+                body.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Body, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.DetectFromContent, Foreground = ink, IsTextSelectionEnabled = selectable });
             if (line.HasOther && ExtraWords(line.Extra) is var (glyph, what))
             {
                 var named = new Grid { ColumnSpacing = 10 };
@@ -589,7 +590,7 @@ namespace Scarlett.Surfaces
                 named.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.Title, Foreground = ink, VerticalAlignment = VerticalAlignment.Center });
                 var words = new StackPanel();
                 words.Children.Add(new TextBlock { Text = what, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = ink });
-                words.Children.Add(new TextBlock { Text = L10n.Format("ChatSeeIn0", Friend.ServiceName), FontSize = TypeRamp.Caption, TextWrapping = TextWrapping.Wrap, Foreground = ink, Opacity = 0.7 });
+                words.Children.Add(new TextBlock { Text = L10n.Format("ChatSeeIn0", service), FontSize = TypeRamp.Caption, TextWrapping = TextWrapping.Wrap, Foreground = ink, Opacity = 0.7 });
                 Grid.SetColumn(words, 1);
                 named.Children.Add(words);
                 body.Children.Add(named);
@@ -609,10 +610,10 @@ namespace Scarlett.Surfaces
             {
                 ChatLineState.Sending => L10n.Get("ChatSending"),
                 ChatLineState.Unconfirmed => L10n.Get("ChatUnconfirmed"),
-                ChatLineState.Unlisted => L10n.Format("ChatUnlisted0", Friend.ServiceName),
+                ChatLineState.Unlisted => L10n.Format("ChatUnlisted0", service),
                 ChatLineState.Failed => line.Why switch
                 {
-                    ChatSend.NotAllowed => L10n.Format("ChatNotAllowed0", Friend.ServiceName),
+                    ChatSend.NotAllowed => L10n.Format("ChatNotAllowed0", service),
                     ChatSend.TooFast => L10n.Get("ChatTooFast"),
                     _ => L10n.Get("ChatCouldntSend"),
                 },
