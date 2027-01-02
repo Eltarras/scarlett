@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **GeForce NOW keeps running while Scarlett is open.** If you add NVIDIA's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
+  a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.

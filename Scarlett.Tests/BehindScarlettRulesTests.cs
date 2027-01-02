@@ -13,12 +13,15 @@ namespace Scarlett.Tests
         [InlineData(@"C:\Program Files\PXPlay\PXPlay.exe", true)]
         [InlineData(@"C:\Program Files\Sony\PS Remote Play\RemotePlay.exe", true)]
         [InlineData(@"C:\Program Files (x86)\Sony\PS Remote Play\RemotePlay.exe", true)]
+        [InlineData(@"C:\Users\Ana\AppData\Local\NVIDIA Corporation\GeForceNOW\CEF\GeForceNOW.exe", true)]
+        [InlineData(@"C:\Users\Ana\AppData\Local\NVIDIA Corporation\GeForceNOW\CEF\GeForceNOWStreamer.exe", true)]
         [InlineData("Moonlight.exe", true)]
         [InlineData(@"C:\Games\Moonlighter\Moonlighter.exe", false)]
         [InlineData(@"C:\Games\Moonlight.exe\Game.exe", false)]
         [InlineData(@"C:\Games\chiaki.exe.bak", false)]
         [InlineData(@"C:\Games\RemotePlay.exe\Game.exe", false)]
         [InlineData(@"C:\Downloads\RemotePlayInstaller.exe", false)]
+        [InlineData(@"C:\Downloads\GeForceNOW-release.exe", false)]
         public void AStreamingAppIsKnownByItsExactFileName(string program, bool streaming)
         {
             Assert.Equal(streaming, BehindScarlettRules.IsStreaming(new[] { @"C:\Other\launcher.exe", program }));
