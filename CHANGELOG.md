@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A Switch Pro Controller has a page of its own in Settings.** While one is connected, it is under Settings → Controller →
+  Adjust → Other controllers. **Button layout** can go by where the buttons sit, as on an Xbox controller, instead of by their
+  letters: the lower button chooses and the right one goes back. **Home button** can open Scarlett's menu. Steam opens its own
+  menu on the same press; turning off the Steam overlay in the game's properties stops that. Games and Steam keep their own layout.
 - **GeForce NOW keeps running while Scarlett is open.** If you add NVIDIA's app to the Library as a game, it is no longer
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
