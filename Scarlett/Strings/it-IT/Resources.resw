@@ -5557,6 +5557,10 @@ Menu · M    View · V</value>
     <value>Il dispositivo non è riuscito a riprendersi dall'ibernazione, quindi Windows si è avviato da zero. I giochi sospesi sono stati chiusi.</value>
     <comment>ShellPage.Hibernate.cs: what happened</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Sembra che il dispositivo si sia bloccato durante l'ibernazione, quindi Windows si è avviato da zero. I giochi sospesi sono stati chiusi.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve">
     <value>Lasciala disattivata</value>
     <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
@@ -13570,6 +13574,10 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>L'ultima volta il dispositivo non è riuscito a riprendersi dall'ibernazione. Se succede di nuovo, i giochi aperti si chiudono senza salvare.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Sembra che l'ultima volta il dispositivo si sia bloccato durante l'ibernazione. Se succede di nuovo, i giochi aperti si chiudono senza salvare e la batteria può scaricarsi del tutto.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>L'ibernazione non è riuscita</value>

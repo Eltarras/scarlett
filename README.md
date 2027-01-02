@@ -78,8 +78,8 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   when and how long you put the device down: it stays in standby for an instant wake while you are likely to come
   back, within a battery budget you set (1% per sleep by default), and hibernates after five minutes when you are not.
   Waking from hibernation takes a little longer than waking from standby. While the device hibernates, its screen is
-  black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, Scarlett
-  says so at the next start and turns Hibernate off.
+  black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, or
+  seems to have got stuck hibernating, Scarlett says so at the next start and turns Hibernate off.
   On the Experimental channel, a **Hibernate** button beside Sleep in the menu and Quick access does it once, whatever the
   setting says. It isn't on ROG Allys yet.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the last game

@@ -766,6 +766,10 @@
   <data name="HibernatesInMinutes0" xml:space="preserve"><value>Hiberna en unos {0} min</value></data>
   <data name="HibernateFailedTitle" xml:space="preserve"><value>La hibernación está desactivada</value></data>
   <data name="HibernateFailedDescription" xml:space="preserve"><value>Tu dispositivo no pudo volver de la hibernación, así que Windows se inició desde cero. Los juegos suspendidos se cerraron.</value></data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Parece que tu dispositivo se quedó bloqueado al hibernar, así que Windows se inició desde cero. Los juegos suspendidos se cerraron.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve"><value>Dejarla desactivada</value></data>
   <data name="HibernateFailedTurnOn" xml:space="preserve"><value>Volver a activarla</value></data>
   <data name="HibernateFailedTurnOnDescription" xml:space="preserve"><value>Puede volver a ocurrir. Guarda tus partidas antes de que el dispositivo entre en reposo.</value></data>
@@ -7472,6 +7476,10 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>La última vez tu dispositivo no pudo volver de la hibernación. Si vuelve a pasar, los juegos abiertos se cerrarán sin guardar.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Parece que la última vez tu dispositivo se quedó bloqueado al hibernar. Si vuelve a pasar, los juegos abiertos se cerrarán sin guardar y la batería puede agotarse.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>La hibernación no funcionó</value>

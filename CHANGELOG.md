@@ -49,6 +49,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **Hibernate goes off after your device got stuck hibernating.** When the device never finished hibernating, Scarlett now
+  says so at the next start and turns Hibernate off, so the same thing doesn't empty the battery again. You can turn it on
+  again right there. Until now it only did this when the device couldn't come back from hibernate. An empty battery after
+  ordinary sleep, a restart of Windows or a power button held down don't count. This doesn't fix a device that gets stuck,
+  and it hasn't been tried on one. It follows a report by KingMonke90, whose device's cause isn't known yet.
 
 ## 0.3.0 (2026-12-31)
 

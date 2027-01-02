@@ -2669,6 +2669,10 @@
     <value>Устройству не удалось выйти из гибернации, поэтому Windows загрузилась заново. Приостановленные игры были закрыты.</value>
     <comment>ShellPage.Hibernate.cs: what happened</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Похоже, устройство зависло при переходе в гибернацию, поэтому Windows загрузилась заново. Приостановленные игры были закрыты.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
   <data name="HibernateFailedKeepOff" xml:space="preserve">
     <value>Оставить выключенной</value>
     <comment>ShellPage.Hibernate.cs: choice, Hibernate stays off</comment>
@@ -13664,6 +13668,10 @@ Menu · M    View · V</value>
   <data name="HibernateFailedLastTime" xml:space="preserve">
     <value>В прошлый раз устройству не удалось выйти из гибернации. Если это повторится, открытые игры закроются без сохранения.</value>
     <comment>GameMenuSurface.cs: under that question</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Похоже, в прошлый раз устройство зависло при переходе в гибернацию. Если это повторится, открытые игры закроются без сохранения, а батарея может полностью разрядиться.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
   </data>
   <data name="HibernateFailedOnceTitle" xml:space="preserve">
     <value>Гибернация не удалась</value>
