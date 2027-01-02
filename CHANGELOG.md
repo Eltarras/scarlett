@@ -49,6 +49,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **For theme makers: a list's sliding ring no longer vanishes.** In a theme list with `"listCursor": "glide"`, the ring around
+  the picked game went away when the games changed, such as after hiding one, and came back with the next move.
 
 ## 0.3.0 (2026-12-31)
 
