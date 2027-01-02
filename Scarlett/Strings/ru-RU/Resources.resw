@@ -1428,6 +1428,7 @@
     <value>Быстрое возобновление</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Возобновление</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>Быстрое возобновление над недавними играми</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -4684,11 +4685,11 @@ Menu · M    View · V</value>
     <comment>ScarlettSettingsData.cs</comment>
   </data>
   <data name="LeftStickClick" xml:space="preserve">
-    <value>Нажатие левого стика</value>
+    <value>Нажатие LS</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="RightStickClick" xml:space="preserve">
-    <value>Нажатие правого стика</value>
+    <value>Нажатие RS</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="DPadUp" xml:space="preserve">
@@ -6083,6 +6084,7 @@ Menu · M    View · V</value>
     <value>Обновления и о программе</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Обновления</value></data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Требуется управление производительностью в Scarlett</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
@@ -7511,6 +7513,7 @@ Menu · M    View · V</value>
     <value>Управление на рабочем столе</value>
     <comment>DesktopControls</comment>
   </data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Рабочий стол</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>Переключить управление на рабочем столе</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -7944,7 +7947,7 @@ Menu · M    View · V</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
   <data name="DesktopInGame" xml:space="preserve">
-    <value>Управление на рабочем столе в этой игре</value>
+    <value>Геймпад как мышь в игре</value>
     <comment>ShellPage.DesktopControls.cs</comment>
   </data>
   <data name="DesktopInGameDetail" xml:space="preserve">
@@ -10712,7 +10715,7 @@ Menu · M    View · V</value>
     <comment>UpdatesSettingsRows.Drivers.cs: after a repair</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
-    <value>Лимит {0} Вт · устройство {1} Вт</value>
+    <value>Лимит {0} Вт · всего {1} Вт</value>
     <comment>Power rows — the limit Scarlett applies beside the whole device's draw ({0} limit W, {1} draw W)</comment>
   </data>
   <data name="LimitNotHoldingApu01" xml:space="preserve">
@@ -13150,6 +13153,14 @@ Menu · M    View · V</value>
   <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
     <value>На этом устройстве её нет, но доступна трансляция</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>На {0}</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>Установлена на {0}, а не на этом устройстве</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
   </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>Трансляция Xbox открывается в Microsoft Edge, но Edge не установлен. Установите его и повторите попытку.</value>

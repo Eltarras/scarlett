@@ -444,20 +444,6 @@ namespace Scarlett.Services
         /// </summary>
         private static void Update() => Update(again: false);
 
-        /// <summary>
-        /// The update channel was switched (UI thread), and VRR came or went with it: the preset in force is written again,
-        /// with its VRR or with FreeSync put back as it was before it (<see cref="WriteSwitch"/>).
-        /// </summary>
-        public static void FollowChannel()
-        {
-            if (!GamePresetInForce && SettingsStore.Data.FreeSyncBefore.Count == 0) return;
-            Task.Run(() =>
-            {
-                AmdGraphics.DropFreeSync(); // may wait for the driver; the state read on the other channel goes with it
-                _ui?.TryEnqueue(() => Update(again: true));
-            });
-        }
-
         /// <param name="again">Write it even when it is what is in force (the preset in force was just edited from Home).</param>
         private static void Update(bool again)
         {
@@ -634,8 +620,8 @@ namespace Scarlett.Services
                 ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
                 : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
             // The mode changes with FreeSync off where one of the two has it off. After a preset only what a preset changed
-            // is put back, on the screen it was changed on. Also under a preset on the Stable channel, which has no VRR.
-            bool putBack = want == null || !AmdGraphics.FreeSyncOffered;
+            // is put back, on the screen it was changed on.
+            bool putBack = want == null;
             if (putBack) ScreenRates.PutBack(only: false);
             bool refreshChanged = Write(GamePresetRules.Changes(target, live), forGame: want != null, target.RefreshRate);
             if (putBack) ScreenRates.PutBack(only: true);

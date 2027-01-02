@@ -286,6 +286,16 @@ namespace Scarlett.Tests
             }
         }
 
+        [Theory]
+        [InlineData("0.2.9.0")]
+        [InlineData("0.2.9.3")]
+        public void TheUpdateToZeroPointThreeShowsItsOwnNotesOnly(string from)
+        {
+            // The experimental builds' sections say things a second time, and name parts Stable doesn't have.
+            var changelog = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "CHANGELOG.md"));
+            Assert.Equal(new Version(0, 3, 0), Assert.Single(ReleaseNotes.Between(changelog, Version.Parse(from), new Version(0, 3, 0))).Version);
+        }
+
         // ── Lead ────────────────────────────────────────────────────────
 
         // Bodies of the Unreleased notes as they read when these tests were written (markup already stripped).

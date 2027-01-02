@@ -408,6 +408,7 @@
   <data name="PullTriggerBarShowsHowFar" xml:space="preserve"><value>Pulsa un gatillo: la barra muestra hasta dónde llega, la línea es el punto de activación y el número es lo que ven los juegos (100 % en la línea).</value></data>
   <data name="QuickResumeHeading" xml:space="preserve"><value>QUICK RESUME</value></data>
   <data name="QuickResume" xml:space="preserve"><value>Quick Resume</value></data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve"><value>Quick Resume sobre tus juegos recientes</value></data>
   <data name="ReDownload" xml:space="preserve"><value>Volver a descargar</value></data>
   <data name="ReDownloadAllArtwork" xml:space="preserve"><value>Volver a descargar todas las imágenes</value></data>
@@ -1840,6 +1841,7 @@
   <data name="Add" xml:space="preserve"><value>Añadir</value></data>
   <data name="Maintenance" xml:space="preserve"><value>Mantenimiento</value></data>
   <data name="UpdatesAndAbout" xml:space="preserve"><value>Actualizaciones y acerca de</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Actualizaciones</value></data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve"><value>Necesita el control de rendimiento de Scarlett</value></data>
   <data name="RsrOn" xml:space="preserve"><value>RSR activado</value></data>
   <data name="RsrOff" xml:space="preserve"><value>RSR desactivado</value></data>
@@ -2284,6 +2286,7 @@
   <data name="AchievementPopupsLater" xml:space="preserve"><value>Izquierda / Derecha  Cambiar   ·   Puedes cambiarlo más tarde en {0}.</value></data>
   <data name="DiscordDontAskAgain" xml:space="preserve"><value>No volver a preguntar</value></data>
   <data name="DesktopControls" xml:space="preserve"><value>Controles de escritorio</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Escritorio</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve"><value>Activar o desactivar los controles de escritorio</value></data>
   <data name="DesktopButtonView" xml:space="preserve"><value>View</value></data>
   <data name="DesktopButtonMenu" xml:space="preserve"><value>Menu</value></data>
@@ -6936,6 +6939,14 @@
   <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
     <value>No está en este dispositivo, pero puedes jugar por streaming</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>En {0}</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>Instalado en {0}, no en este dispositivo</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
   </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>El streaming de Xbox se abre en Microsoft Edge, y Edge no está instalado. Instálalo e inténtalo de nuevo.</value>

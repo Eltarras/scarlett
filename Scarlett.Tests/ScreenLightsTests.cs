@@ -332,7 +332,7 @@ namespace Scarlett.Tests
 
         private static readonly ScreenLightsState InAGame = new()
         {
-            Offered = true, Lighting = Matching(), Supported = true, Path = StickLightingPath.Aura, InGame = true, OnBattery = true, BatteryPercent = 80,
+            Lighting = Matching(), Supported = true, Path = StickLightingPath.Aura, InGame = true, OnBattery = true, BatteryPercent = 80,
         };
 
         [Fact]
@@ -340,7 +340,6 @@ namespace Scarlett.Tests
         {
             Assert.Null(ScreenLightRules.WhyNot(InAGame));
             Assert.Equal("not in a game", ScreenLightRules.WhyNot(InAGame with { InGame = false }));
-            Assert.NotNull(ScreenLightRules.WhyNot(InAGame with { Offered = false }));
             Assert.NotNull(ScreenLightRules.WhyNot(InAGame with { SafeStart = true }));
             Assert.NotNull(ScreenLightRules.WhyNot(InAGame with { Supported = false }));
             Assert.NotNull(ScreenLightRules.WhyNot(InAGame with { Lighting = null }));
