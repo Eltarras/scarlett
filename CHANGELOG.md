@@ -49,6 +49,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **Scarlett leaves the built-in controller alone while the screen is off.** If the controller seemed to be missing after a
+  sleep, Scarlett could switch it off and on just as Windows was about to hibernate the device, which can hold Windows up.
+  It now waits until the screen is on. This is a precaution and hasn't been tried on a handheld. It didn't happen in the log
+  of KingMonke90's ROG Xbox Ally X20, which got stuck hibernating; why that one did still isn't known.
 
 ## 0.3.0 (2026-12-31)
 

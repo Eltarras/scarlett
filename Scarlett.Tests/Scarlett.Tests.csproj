@@ -325,6 +325,7 @@
     <Compile Include="../Scarlett/Services/Sleep/HibernateTimeoutPlans.cs" Link="Sleep/HibernateTimeoutPlans.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernateWatch.cs" Link="Sleep/HibernateWatch.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernateOverdue.cs" Link="Sleep/HibernateOverdue.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/ScreenOnWait.cs" Link="Sleep/ScreenOnWait.cs" />
     <Compile Include="../Scarlett/Services/Sleep/WindowsSleepRecords.cs" Link="Sleep/WindowsSleepRecords.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepHistoryFile.cs" Link="Sleep/SleepHistoryFile.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepAnimation.cs" Link="Sleep/SleepAnimation.cs" />
