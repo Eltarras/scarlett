@@ -304,7 +304,7 @@ namespace Scarlett.Tests
         public void OutsideTheExperimentalChannelNothingIsReadOrShown()
         {
             var shelf = Source("Services", "Streaming", "XboxConsoleShelf.cs");
-            Assert.Contains("private static bool On => StreamRoutes.On && StreamRoutes.Settings.XboxConsoles;", shelf);
+            Assert.Contains("private static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.ConsoleLibrary) && StreamRoutes.Settings.XboxConsoles;", shelf);
             Assert.Contains("if (On) _ = Task.Run(TakeAsync);", shelf);
             Assert.Contains("if (!On) { Publish(); return; }", shelf);
             Assert.Contains("var state = !on || XboxFriends.XuidUnreadable", shelf);

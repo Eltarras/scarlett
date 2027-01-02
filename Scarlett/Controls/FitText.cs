@@ -125,6 +125,25 @@ namespace Scarlett.Controls
         }
         private int _restingLines = 1;
 
+        /// <summary>The size words take that don't fit on one line at their own, before they end in "…" or scroll (0, the default: they keep their own).</summary>
+        public double SmallerSize { get; set; }
+        /// <summary>The words' own size and width, measured once for each text (<see cref="SmallerSize"/>).</summary>
+        private (double Size, string Text, double Width) _own;
+
+        /// <summary>The words at their own size where they fit in <paramref name="room"/> on one line, else at <see cref="SmallerSize"/>.</summary>
+        private void PickSize(double room)
+        {
+            double own = _own.Size > 0 ? _own.Size : Block.FontSize;
+            if (_own.Text != Block.Text)
+            {
+                var ruler = new TextBlock { Text = Block.Text, FontSize = own, FontWeight = Block.FontWeight, FontFamily = Block.FontFamily };
+                ruler.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                _own = (own, Block.Text, ruler.DesiredSize.Width);
+            }
+            double size = _own.Width > room ? Math.Min(own, SmallerSize) : own;
+            if (Block.FontSize != size) Block.FontSize = size;
+        }
+
         /// <summary>Wrapped words: at most this many lines (0: no limit).</summary>
         public int MaxLines
         {
@@ -157,6 +176,7 @@ namespace Scarlett.Controls
 
         protected override Size MeasureOverride(Size available)
         {
+            if (SmallerSize > 0) PickSize(available.Width);
             if (Now == TextOverflow.Scroll)
             {
                 // The words' own width, then as much of it as there is room for.

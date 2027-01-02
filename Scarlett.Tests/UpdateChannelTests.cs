@@ -92,6 +92,22 @@ namespace Scarlett.Tests
         }
 
         [Theory]
+        [InlineData("0.2.9.0")]
+        [InlineData("0.2.9.1")]
+        [InlineData("0.2.9.2")]
+        [InlineData("0.2.9.3")]
+        public void ZeroPointThreeIsOfferedToEverybodyBeforeIt(string installed)
+        {
+            var stable = Check(Release("v0.3.0"), installed);
+            var experimental = Check(List(Release("v0.2.9.3", prerelease: true), Release("v0.3.0"), Release("v0.2.9")), installed);
+            Assert.All(new[] { stable, experimental }, offer =>
+            {
+                Assert.Equal(State.Available, offer.State);
+                Assert.Equal(new Version(0, 3, 0), offer.Release!.Version);
+            });
+        }
+
+        [Theory]
         [InlineData("0.2.8", "0.2.8.1", true)]
         [InlineData("0.2.8.1", "0.2.8.2", true)]
         [InlineData("0.2.8.9", "0.2.9", true)]

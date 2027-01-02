@@ -9,7 +9,7 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Library → Streaming (Experimental: ExperimentalFeature.Streaming): Xbox Cloud Gaming, and remote play from
+    /// Settings → Library → Streaming: Xbox Cloud Gaming, and remote play from
     /// the consoles on the player's Xbox account.
     /// </summary>
     internal sealed class StreamingSettingsRows : SettingsRowsBase
@@ -24,7 +24,6 @@ namespace Scarlett.Surfaces
 
         private IReadOnlyList<PadRow> Rows()
         {
-            if (!StreamRoutes.On) return Array.Empty<PadRow>();
             if (!_listening)
             {
                 _listening = true;
@@ -33,7 +32,7 @@ namespace Scarlett.Surfaces
                 Host.Lifetime.On(() => StreamRoutes.Changed += found, () => StreamRoutes.Changed -= found, "StreamRoutes.Changed");
             }
             StreamRoutes.RefreshSoon();
-            return new[]
+            var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Streaming")),
                 new PadRow
@@ -47,9 +46,11 @@ namespace Scarlett.Surfaces
                     IsOn = () => S.XboxConsoles, Adjust = _ => { S.XboxConsoles = !S.XboxConsoles; Changed(); },
                     Note = () => S.XboxConsoles ? ConsolesNote() : null,
                 },
-                // Not in this build yet: named, so players know it is on its way.
-                new PadRow { Label = L10n.Get("PcStreaming"), Glyph = "\uE977", Blocked = () => L10n.Get("ComingSoon") },
             };
+            // Not in this build yet: named, so players on the Experimental channel know it is on its way.
+            if (ExperimentalFeatures.IsOn(ExperimentalFeature.PcStreaming))
+                rows.Add(new PadRow { Label = L10n.Get("PcStreaming"), Glyph = "\uE977", Blocked = () => L10n.Get("ComingSoon") });
+            return rows;
         }
 
         /// <summary>The consoles found, or what is in the way of finding or using them; null while that isn't known.</summary>
