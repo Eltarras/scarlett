@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
+  place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
+  `focused` and `selected` looks could stay on the same way, with `glide` too.
 - **Experimental: Adaptive frame generation with Lossless Scaling.** After 4×, **Frame generation** on the Lossless Scaling card
   and tile now has **Adaptive**: it makes as many frames as it takes to reach a target. **Target frame rate** on the card is
   your screen's refresh rate or half of it; with VRR it is a little below the highest rate, 120, 90 or 60. It is kept per
