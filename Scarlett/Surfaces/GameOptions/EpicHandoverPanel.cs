@@ -185,6 +185,7 @@ namespace Scarlett.Surfaces
             try
             {
                 if (ThemePreview.Holds(PreviewGate.LeaveScarlett)) return;
+                PreloadLaunchers.PlayerOpens();
                 bool opened = EpicHandovers.LauncherInstalled && await Launcher.LaunchUriAsync(new Uri(link));
                 DebugLogger.Log($"[Epic] {(opened ? "opened" : "didn't open")} {link}");
                 if (!opened) host.ShowToast(L10n.Format("CouldnTOpen0", "Epic Games"), NoticeKind.Error);

@@ -135,12 +135,13 @@ namespace Scarlett.Tests
         [Fact]
         public void AsksOnceAndThenAtMostOnceADay()
         {
-            Assert.False(WindowsUpdateRules.AskDue(false, null, Now));
-            Assert.True(WindowsUpdateRules.AskDue(true, null, Now));
-            Assert.False(WindowsUpdateRules.AskDue(true, Now, Now));
-            Assert.False(WindowsUpdateRules.AskDue(true, Now.AddHours(-23), Now)); // also right after a restart that didn't finish it
-            Assert.True(WindowsUpdateRules.AskDue(true, Now.AddHours(-24), Now));
-            Assert.True(WindowsUpdateRules.AskDue(true, Now.AddDays(3), Now)); // the clock was set back
+            Assert.False(WindowsUpdateRules.AskDue(false, false, null, Now));
+            Assert.True(WindowsUpdateRules.AskDue(true, false, null, Now));
+            Assert.False(WindowsUpdateRules.AskDue(true, false, Now, Now));
+            Assert.False(WindowsUpdateRules.AskDue(true, false, Now.AddHours(-23), Now)); // also right after a restart that didn't finish it
+            Assert.True(WindowsUpdateRules.AskDue(true, false, Now.AddHours(-24), Now));
+            Assert.True(WindowsUpdateRules.AskDue(true, false, Now.AddDays(3), Now)); // the clock was set back
+            Assert.False(WindowsUpdateRules.AskDue(true, true, null, Now)); // managed or paused, and not Scarlett's own install
         }
 
         [Fact]
