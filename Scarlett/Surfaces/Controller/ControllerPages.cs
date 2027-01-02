@@ -1000,6 +1000,7 @@ namespace Scarlett.Surfaces
             }
             Build();
             RebuildOnChange(panel, Build);
+            RebuildOnControllers(panel, Build); // a Switch Pro Controller has a row while it is connected
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
             PushMappingPage(panel, title, ControllerMap.EditingTitle);
         }

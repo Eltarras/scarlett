@@ -92,6 +92,26 @@ namespace Scarlett.Services
         /// </summary>
         internal static bool ReadXboxButton() => Interlocked.Exchange(ref _xboxPressed, 0) != 0 | Volatile.Read(ref _xboxDown) != 0;
 
+        // A Switch Pro Controller's Home button, while it opens Scarlett's menu (MainWindow.UpdateHomeButton).
+        private static volatile bool _homeInput;
+        private static int _homeDown, _homePressed;
+
+        internal static void SetHomeButtonWatch(bool on)
+        {
+            _homeInput = on;
+            if (!on) ClearHomeButton();
+            UpdateActive();
+        }
+
+        private static void ClearHomeButton()
+        {
+            Volatile.Write(ref _homeDown, 0);
+            Interlocked.Exchange(ref _homePressed, 0);
+        }
+
+        /// <summary>Home is down, or was pressed and let go since this was last read, as <see cref="ReadXboxButton"/>.</summary>
+        internal static bool ReadHomeButton() => Interlocked.Exchange(ref _homePressed, 0) != 0 | Volatile.Read(ref _homeDown) != 0;
+
         internal static void SetRawProbe(bool on)
         {
             _probeInput = on;
@@ -178,7 +198,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _frontInput || _probeInput || _xboxInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _frontInput || _probeInput || _xboxInput || _homeInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -249,7 +269,11 @@ namespace Scarlett.Services
             lock (Lock)
             {
                 Readings.Forget(handle);
-                if (Devices.Remove(handle, out var device)) device?.Release();
+                if (Devices.Remove(handle, out var device))
+                {
+                    if (device is { IsSwitchPro: true }) ClearHomeButton();
+                    device?.Release();
+                }
             }
         }
 
@@ -264,6 +288,12 @@ namespace Scarlett.Services
                 // The last one is read below.
                 for (int i = 0; i < reports.Count - 1; i++)
                     if (device.Pressed(reports[i].ToArray(), XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
+            }
+            if (_homeInput && device.IsSwitchPro)
+            {
+                for (int i = 0; i < reports.Count; i++)
+                    if (SwitchPro.HomeDown(reports[i])) Interlocked.Exchange(ref _homePressed, 1);
+                Volatile.Write(ref _homeDown, SwitchPro.HomeDown(reports.Latest) ? 1 : 0);
             }
             // The latest report is the last one in the batch.
             bool full = _menuInput || _gyroInput || _desktopInput || _idleInput || _glideInput || _frontInput;
@@ -290,7 +320,7 @@ namespace Scarlett.Services
             if (wake && _desktopInput) Arrived.Set();
             if (gyroButtons) GyroButtonsChanged?.Invoke();
             if (reading.InUse) UserActivity.Note();
-            if (reading.InUse || Volatile.Read(ref _xboxDown) != 0) return PadUse.Yes;
+            if (reading.InUse || Volatile.Read(ref _xboxDown) != 0 || Volatile.Read(ref _homeDown) != 0) return PadUse.Yes;
             return full ? PadUse.No : PadUse.Maybe; // not every watch reads the sticks, triggers and D-pad
         }
 
@@ -312,6 +342,8 @@ namespace Scarlett.Services
             private readonly Dictionary<(ushort Page, ushort Usage), (ushort Link, int Min, int Max)> _values = new();
             private readonly ushort[] _usages = new ushort[32];
             private bool _switchPro;
+            public bool IsSwitchPro => _switchPro;
+            private bool _xboxLayout; // the layout a Switch Pro Controller is read with now
 
             private Device(IntPtr preparsed)
             {
@@ -357,7 +389,7 @@ namespace Scarlett.Services
                 var preparsed = Marshal.AllocHGlobal((int)size);
                 if (GetRawInputDeviceInfo(handle, RidiPreparsedData, preparsed, ref size) != size) { Marshal.FreeHGlobal(preparsed); return null; }
 
-                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase), _switchPro = switchPro };
+                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase), _switchPro = switchPro, _xboxLayout = switchPro && SettingsStore.Data.SwitchProXboxLayout };
                 var caps = new byte[64];
                 if (HidP_GetCaps(preparsed, caps) == HidpStatusSuccess)
                 {
@@ -395,7 +427,8 @@ namespace Scarlett.Services
             {
                 if (_switchPro)
                 {
-                    var pro = SwitchPro.Read(report);
+                    _xboxLayout = SwitchPro.XboxLayoutFor(report, _xboxLayout, SettingsStore.Data.SwitchProXboxLayout);
+                    var pro = SwitchPro.Read(report, _xboxLayout);
                     const GamepadButtons dpad = GamepadButtons.DPadUp | GamepadButtons.DPadDown | GamepadButtons.DPadLeft | GamepadButtons.DPadRight;
                     return full ? pro : new PadReading(pro.Buttons & ~dpad, 0, 0, 0, 0); // as below
                 }
