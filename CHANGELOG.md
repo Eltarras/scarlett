@@ -38,6 +38,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Performance, and Battery life in the mode closest to the time you set. Your limits and presets stay as you saved them, and
   a new BIOS or Scarlett version checks again. Other ROG Allys work as before. Whether the fan curve helps isn't known:
   nobody has tried this on the device yet. Reported by J 0 X on Discord.
+- **Legion Go: a low battery is named when the firmware doesn't take your watts.** From about 20 % battery, a Legion Go 2 was
+  seen to hold 25 W whatever Scarlett wrote, until it was charged again, and that looked as if Scarlett was stuck. Now the
+  Power tile says "battery low · held at 25 W", and the menu, **Settings → Performance** and the Game Bar widget say it in a
+  sentence. It only shows while the battery is at 20 % or less, isn't charging, and the firmware reads back other watts than
+  the limit. The watts Scarlett writes stay the same. Not seen on a device yet.
 - **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
   the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
   game's own values, and a preset made there was made for it. Reported by Bryant on Discord.

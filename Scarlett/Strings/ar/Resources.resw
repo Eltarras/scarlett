@@ -10651,6 +10651,18 @@ X / Y · X / Y
     <value>يثبّت البرنامج الثابت من Lenovo الطاقة حاليًا عند {1} W، لذا لا يمكن تطبيق حدك {0} W. يفعل البرنامج الثابت ذلك من تلقاء نفسه (عند انخفاض البطارية مثلًا)؛ ويعود حدك عندما يسمح به مجددًا.</value>
     <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>البطارية منخفضة ({0}%)، ويثبّت البرنامج الثابت من Lenovo الطاقة عند {1} W بدلًا من {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>البطارية منخفضة ({0}%)، ويقرأ البرنامج الثابت من Lenovo القيمة {1} W بدلًا من {2} W. ويُستخدم وضعه {3} في هذه الأثناء.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>البطارية منخفضة · مثبّت عند {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>البطارية منخفضة · وضع {0}</value>
+  </data>
   <data name="LimitRestrictedToast01" xml:space="preserve">
     <value>يثبّت البرنامج الثابت من Lenovo الطاقة الآن عند {1} W، لا عند {0} W الذي ضبطته.</value>
     <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
