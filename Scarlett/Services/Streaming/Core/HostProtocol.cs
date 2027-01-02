@@ -115,6 +115,8 @@ namespace Scarlett.Services.Streaming
         public int Width { get; set; }
         public int Height { get; set; }
         public int Rate { get; set; }
+        /// <summary>A new one for each start (<see cref="HostProtocol.NewId"/>), which the words about this stream then carry.</summary>
+        public string Stream { get; set; } = "";
     }
 
     /// <summary>The answer (200) to a launch that said how big the screen is: which display is streamed. Without that it is 204.</summary>
@@ -135,6 +137,8 @@ namespace Scarlett.Services.Streaming
     public sealed class StreamWord
     {
         public bool Over { get; set; }
+        /// <summary>Which one, as its launch named it: the end of one stream can arrive after the start of the next, whose display stays.</summary>
+        public string Stream { get; set; } = "";
     }
 
     /// <summary>POST /v1/engine/pair: the PIN Moonlight is pairing with (<see cref="HostProtocol.SealPin"/>), for the host to give Sunshine.</summary>

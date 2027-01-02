@@ -292,11 +292,12 @@ namespace Scarlett.Services.Streaming
             say(L10n.Format("StartingGame0OnXbox1", title.Name, host.Name), 0.7);
             var (width, height, hz) = CommandCenterBridge.CurrentDisplayMode();
             var screen = MoonlightCommands.Mode(width, height, hz);
+            string stream = HostProtocol.NewId();
             bool mayHaveOne = true; // the PC may have made a display for this device, which goes when it is told that nothing is streamed
             try
             {
                 var (outcome, display) = HostDisplay.Read(await AskAsync(host.Id, HttpMethod.Post, "/v1/launch",
-                    new LaunchRequest { Key = route.TitleRef ?? "", Width = screen.Width, Height = screen.Height, Rate = screen.Rate }, TimeSpan.FromSeconds(45), ct));
+                    new LaunchRequest { Key = route.TitleRef ?? "", Width = screen.Width, Height = screen.Height, Rate = screen.Rate, Stream = stream }, TimeSpan.FromSeconds(45), ct));
                 DebugLogger.Log($"[Stream] the PC was asked to start it: {outcome}; display: {display switch { null => "not spoken of", StreamedDisplay.Own => "this device's own", StreamedDisplay.Off => "off there", StreamedDisplay.Missing => "not set up there", _ => "couldn't be made" }}");
                 mayHaveOne = outcome is LaunchOutcome.NoAnswer || display == StreamedDisplay.Own;
                 if (outcome != LaunchOutcome.Started)
@@ -315,33 +316,33 @@ namespace Scarlett.Services.Streaming
                 }
                 ct.ThrowIfCancellationRequested();
                 var moonlight = Moonlight.Start(MoonlightCommands.Stream(host.Address, width, height, hz));
-                if (display == StreamedDisplay.Own) _ = KeepDisplayAsync(host, moonlight.Id);
+                if (display == StreamedDisplay.Own) _ = KeepDisplayAsync(host, moonlight.Id, stream);
                 mayHaveOne = false;
                 return moonlight;
             }
-            finally { if (mayHaveOne) _ = TellAsync(host, over: true); }
+            finally { if (mayHaveOne) _ = TellAsync(host, stream, over: true); }
         }
 
         /// <summary>The PCs the player was told about since Scarlett started, that they have no display for this device.</summary>
         private readonly HashSet<string> _toldNoDisplay = [];
 
         /// <summary>Keeps the PC's display for this device there while this Moonlight runs, and has it go with it.</summary>
-        private static async Task KeepDisplayAsync(PairedHost host, int moonlight)
+        private static async Task KeepDisplayAsync(PairedHost host, int moonlight, string stream)
         {
             try
             {
                 // Held here on its own: the stream's is let go once its window has closed.
                 using var process = Process.GetProcessById(moonlight);
-                await HostDisplay.KeepAsync(() => !process.HasExited, over => TellAsync(host, over));
+                await HostDisplay.KeepAsync(() => !process.HasExited, over => TellAsync(host, stream, over));
                 DebugLogger.Log("[Stream] the PC's display for this device is let go");
             }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { await TellAsync(host, over: true); } // gone already
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { await TellAsync(host, stream, over: true); } // gone already
             catch (Exception ex) { DebugLogger.Log($"[Stream] the PC's display: {ex.GetType().Name}"); }
         }
 
-        private static async Task<HostAnswer?> TellAsync(PairedHost host, bool over)
+        private static async Task<HostAnswer?> TellAsync(PairedHost host, string stream, bool over)
         {
-            try { return await AskAsync(host.Id, HttpMethod.Post, "/v1/stream", new StreamWord { Over = over }, TimeSpan.FromSeconds(8), CancellationToken.None); }
+            try { return await AskAsync(host.Id, HttpMethod.Post, "/v1/stream", new StreamWord { Over = over, Stream = stream }, TimeSpan.FromSeconds(8), CancellationToken.None); }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Stream] the PC wasn't told about the stream: {ex.GetType().Name}");
