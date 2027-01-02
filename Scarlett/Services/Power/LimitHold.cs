@@ -43,6 +43,9 @@ namespace Scarlett.Services.Power
         /// <summary>A window needs at least this many samples (one every 2 s gives 15).</summary>
         internal const int MinSamples = 10;
 
+        /// <summary>How far over the limit the APU counts as over it; another only where a model needs it (<see cref="WattsFollow.Margin"/>).</summary>
+        internal double Over { get; init; } = ApuMargin;
+
         private readonly List<(DateTime At, double Watts)> _samples = new();
         private int _limit, _slow;
         private DrawKind? _kind;
@@ -69,7 +72,7 @@ namespace Scarlett.Services.Power
             _samples.RemoveAll(s => sample.At - s.At > Window);
             if (_samples.Count < MinSamples || sample.At - _samples[0].At < Window - TimeSpan.FromSeconds(3)) return null;
 
-            double threshold = _slow + (kind == DrawKind.Apu ? ApuMargin : DeviceMargin);
+            double threshold = _slow + (kind == DrawKind.Apu ? Over : DeviceMargin);
             double average = _samples.Average(s => s.Watts);
             int over = _samples.Count(s => s.Watts > threshold);
             var verdict = new LimitVerdict(!(average > threshold && over >= OverShare * _samples.Count), _limit, kind.Value,
