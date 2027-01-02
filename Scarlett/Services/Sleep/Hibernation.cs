@@ -159,6 +159,7 @@ namespace Scarlett.Services.Sleep
                 lock (Gate) _history = _historyFile.Load();
                 DebugLogger.Log($"[Sleep] hibernate: {(Available ? "available" : "this PC can't hibernate (switched off in Windows)")}, "
                     + $"setting {Mode}, {_history.Count} sleep(s) remembered");
+                LogCriticalBattery();
                 Refresh("start");
                 // The beat keeps the timeout current and tells a dark screen from a sleeping device (see OnWake).
                 if (Available) _timer = new Timer(_ => OnBeat(), null, Beat, Beat);
@@ -314,11 +315,28 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
+        /// What Windows does at a nearly empty battery, into the log (<see cref="CriticalBattery"/>): at start, and for a problem
+        /// report about power. Nothing on a PC without a battery.
+        /// </summary>
+        private static void LogCriticalBattery()
+        {
+            try
+            {
+                if (!SleepGate.HasBattery) return;
+                string? values = CriticalBattery.Describe(new WindowsPowerPlans(CriticalBattery.Subgroup, CriticalBattery.Action),
+                    new WindowsPowerPlans(CriticalBattery.Subgroup, CriticalBattery.Level));
+                DebugLogger.Log($"[Power] at a nearly empty battery Windows itself does this: {values ?? "can't be read"}");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] what Windows does at a nearly empty battery can't be read: {ex.Message}"); }
+        }
+
+        /// <summary>
         /// Windows' own record of the last sleeps into the log (<see cref="WindowsSleepRecords"/>): after a run that didn't get
         /// to close, and for a problem report about power. Takes a moment; not on the UI thread.
         /// </summary>
         internal static void LogWindowsRecords(string why)
         {
+            LogCriticalBattery();
             try
             {
                 if (WindowsSleepRecords.Lines(QueryEventLog) is not { } lines)

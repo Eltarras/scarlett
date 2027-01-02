@@ -49,6 +49,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **A problem report about power says what Windows does at a nearly empty battery.** Windows has its own setting to sleep,
+  hibernate or shut down then, also on the charger, and every handheld can come with other values. The log now has them, and
+  what Windows did when the battery last got that low. Scarlett only reads this and changes nothing. For the reports that a
+  handheld sleeps at 5%, by SpaceAgeSanta, King26 and C on Discord and jagogardiner on GitHub.
 
 ## 0.3.0 (2026-12-31)
 
