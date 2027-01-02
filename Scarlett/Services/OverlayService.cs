@@ -259,6 +259,7 @@ namespace Scarlett.Services
                             DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}{(Sleep.PanelOff.IgnoringDisplayNotices ? " (during a display switch)" : "")}");
                             QuickResume.OnDisplay(setting.Data == 1);
                             Sleep.SleepCoordinator.OnDisplay(setting.Data == 1);
+                            Sleep.SuspendCatch.OnDisplay(setting.Data == 1); // early: on its way into standby there isn't much time
                             Sleep.IdleSleep.OnDisplay(setting.Data == 1);
                             ExternalControllerSwitch.OnDisplay(setting.Data == 1);
                             if (!Sleep.PanelOff.IgnoringDisplayNotices) Sleep.Hibernation.OnDisplay(setting.Data == 1);

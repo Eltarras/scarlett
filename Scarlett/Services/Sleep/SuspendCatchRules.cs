@@ -19,6 +19,28 @@ namespace Scarlett.Services.Sleep
         public static bool Catches(bool enabled, bool ownsButton, bool suspendsGames, bool ownSleep) =>
             enabled && !ownsButton && suspendsGames && !ownSleep;
 
+        /// <summary>Why no sleep Windows starts is caught on this PC, for the log; null when they are.</summary>
+        /// <param name="offered">Enhanced sleep is there on this PC and update channel (SleepGate.CanRun).</param>
+        public static string? WhyNotWatched(bool ownsButton, bool offered, bool enhancedSleep, bool suspendsGames) =>
+            ownsButton ? "Scarlett has the power button here"
+            : !offered ? "Enhanced sleep isn't offered on this PC and update channel"
+            : !enhancedSleep ? "Enhanced sleep is off"
+            : !suspendsGames ? "Suspend when switching games is off"
+            : null;
+
+        /// <summary>
+        /// Whether the screen was off too shortly for a sleep, with no word from Windows that it suspends. Stopwatch timestamps;
+        /// 0 is never.
+        /// </summary>
+        public static bool OnlyBlinked(long screenOffTicks, long windowsTicks, long screenOnTicks, long ticksPerSecond) =>
+            screenOffTicks != 0 && windowsTicks == 0 && screenOnTicks - screenOffTicks < Blink.TotalSeconds * ticksPerSecond;
+
+        private static readonly TimeSpan Blink = TimeSpan.FromSeconds(1.5);
+
+        /// <summary>Whether Scarlett stood still between two looks a second apart: Windows stopped it, so the PC slept.</summary>
+        public static bool StoodStill(long lookTicks, long nowTicks, long ticksPerSecond) =>
+            nowTicks - lookTicks >= 5 * ticksPerSecond;
+
         /// <summary>
         /// The input that brings the game back is any after this Stopwatch timestamp: once the PC is awake, or the press that
         /// woke it, but not what sent it to sleep.
