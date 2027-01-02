@@ -80,10 +80,30 @@ namespace Scarlett.Services
         /// <summary>
         /// A key of the controller's own keyboard arrived as raw input, so the hook didn't get to take it. Any thread.
         /// </summary>
-        internal static void Heard(ushort key, bool up) => Keys.Key(key, up);
+        internal static void Heard(ushort key, bool up)
+        {
+            bool before = Keys.IsDown(key);
+            if (!Keys.Key(key, up) || up || before) return;
+            // With another program in front the hook should have taken it: the game got the key as well then.
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
+            if (front == (uint)Environment.ProcessId) Interlocked.Increment(ref _heard);
+            else Interlocked.Increment(ref _missed);
+        }
+
+        private static int _taken, _heard, _missed;
+
+        /// <summary>
+        /// For the log, the presses of stand-in keys since this was last asked: the hook took them, the listener heard them
+        /// with Scarlett in front (as it should), or heard them with another program in front (the hook missed them).
+        /// </summary>
+        internal static (int Taken, int Heard, int Missed) Presses() =>
+            (Interlocked.Exchange(ref _taken, 0), Interlocked.Exchange(ref _heard, 0), Interlocked.Exchange(ref _missed, 0));
 
         /// <summary>Whether a stand-in key is held now (its key-down came, its key-up hasn't).</summary>
         internal static bool IsDown(ushort key) => Keys.IsDown(key);
+
+        /// <summary>The same, or it was pressed and let go since this was last asked (<see cref="SecondaryKeys.Look"/>).</summary>
+        internal static bool Look(ushort key, out bool tap) => Keys.Look(key, out tap);
 
         private static void Run(ManualResetEventSlim ready)
         {
@@ -138,9 +158,11 @@ namespace Scarlett.Services
                     if ((flags & LLKHF_INJECTED) == 0)
                     {
                         bool down = message is WM_KEYDOWN or WM_SYSKEYDOWN;
+                        bool before = Keys.IsDown((ushort)key);
                         if ((down || message is WM_KEYUP or WM_SYSKEYUP) && Keys.Key(key, up: !down))
                         {
                             if (down) _swallowed++;
+                            if (down && !before) Interlocked.Increment(ref _taken);
                             return (IntPtr)1;
                         }
                     }
@@ -168,6 +190,8 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern int GetMessage(out Msg message, IntPtr window, uint min, uint max);
         [DllImport("user32.dll")] private static extern bool PeekMessage(out Msg message, IntPtr window, uint min, uint max, uint remove);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool PostThreadMessage(uint thread, uint message, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
     }

@@ -12,6 +12,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
   the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG
   Ally, Ally X, ROG Xbox Ally and ROG Xbox Ally X. Not tried on a handheld yet. Reported by the meowser on Discord.
+- **On a ROG Ally, a quick press with a back paddle held counts in a busy game.** With the paddle held first, a button pressed
+  and let go very quickly could go unnoticed while a game kept the processor busy. Now such a press still runs its secondary
+  function. This may not be all of the problem in games: the log also says for each hold where the presses were seen and what
+  ran, so a report shows what went wrong. For the ROG Ally, Ally X, ROG Xbox Ally and ROG Xbox Ally X. Not tried on a handheld
+  yet. Reported by the meowser on Discord.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
