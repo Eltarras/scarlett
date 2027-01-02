@@ -360,7 +360,15 @@ namespace Scarlett.Services.Power
                         ? $"starting at {start} W, the last limit that held {target} fps"
                         : "starting at its own limit"));
             }
-            int chosen = Run.Step(profile, way, state, frames, start, PowerService.MinWatts, PowerService.MaxWatts, DateTime.UtcNow);
+            int most = Most(way);
+            int chosen = Run.Step(profile, way, state, frames, start, PowerService.MinWatts, most, DateTime.UtcNow);
+            if (_most != most)
+            {
+                // The low battery limit came or went: what the rule learned was learned with other room above it.
+                if (_most != 0) Run.Rule.Reset();
+                _most = most;
+            }
+            if (chosen > most) chosen = Run.Chosen = most;
             // The chip was not at the limit asked for: whatever the rule was judging, and what it learned from the last
             // readings, may be about another limit. It starts over when the limit is in force again.
             if (why == WayReason.LimitNotApplied)
@@ -385,6 +393,10 @@ namespace Scarlett.Services.Power
             StartSampling();
             return chosen;
         }
+
+        /// <summary>The most a way may choose: the device's highest limit, or the low battery limit (<see cref="LowBattery"/>).</summary>
+        private static int Most(PowerWay way) => LowBattery.Limit(way) ?? PowerService.MaxWatts;
+        private static int _most;
 
         private static (string Profile, PowerWay Way, DateTime? Until, int Watts)? _standing;
 
@@ -554,7 +566,7 @@ namespace Scarlett.Services.Power
             // A sample read while the chip was not at the limit asked for: neither the rule nor the rest-of-device figure
             // takes it. The next tick holds the way.
             if (LimitUncertain) return;
-            int floor = PowerService.MinWatts, max = PowerService.MaxWatts;
+            int floor = PowerService.MinWatts, max = Most(Run.Way);
             bool batteryLife = Run.Way == PowerWay.BatteryLife;
             // The whole device's draw exists only on battery, where Battery life runs.
             if (_source == PowerSource.Battery)

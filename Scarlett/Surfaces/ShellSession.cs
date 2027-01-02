@@ -82,8 +82,10 @@ namespace Scarlett.Surfaces
         {
             if (_notice != null) return _notice;
             _notice = new ShellNotice(dispatcher);
-            // A toast waits while Sleep when idle's notice covers the top of the screen.
-            IdleSleepNotice.CoverChanged += _notice.SetCovered;
+            // A toast waits while Sleep when idle's notice or the low battery one covers the top of the screen.
+            bool idle = false, lowBattery = false;
+            IdleSleepNotice.CoverChanged += on => { idle = on; _notice.SetCovered(idle || lowBattery); };
+            LowBatteryNotice.CoverChanged += on => { lowBattery = on; _notice.SetCovered(idle || lowBattery); };
             return _notice;
         }
 

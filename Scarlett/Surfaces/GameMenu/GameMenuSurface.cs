@@ -2428,10 +2428,10 @@ namespace Scarlett.Surfaces
         private static string MenuWayLine(JsonObject st, string way)
         {
             int applied = (int)(Num(st, "applied") ?? 0);
+            // The battery is low: the low battery limit counts, or the firmware has other watts than the limit.
+            if (PowerService.LowBatteryLine() is { } low) return low;
             // The chip follows only the maker's modes: no way moves the limit.
             if (PowerService.StandsAt(PowerWays.Parse(way)) is int stands) return L10n.Format("PowerWayStands0W", stands);
-            // The firmware has other watts than the limit, and the battery is low.
-            if (PowerService.LowBatteryLine() is { } low) return low;
             if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
@@ -4998,7 +4998,8 @@ namespace Scarlett.Surfaces
                         // With a low battery that is named instead (PowerService.LowBatteryText), until the charger is in.
                         static string? Refused()
                         {
-                            if (PowerService.LimitNotApplied is not { } refused) return null;
+                            // The low battery limit in place of the player's is said here too, unless the draw check found more.
+                            if (PowerService.LimitNotApplied is not { } refused) return PowerService.LimitNotHolding == null ? PowerService.LowBatteryText() : null;
                             var (key, values) = LimitNoticeRules.Card(refused);
                             return PowerService.LowBatteryText() ?? L10n.Format(key, values);
                         }

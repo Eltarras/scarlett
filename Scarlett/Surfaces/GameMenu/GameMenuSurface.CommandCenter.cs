@@ -373,7 +373,7 @@ namespace Scarlett.Surfaces
             view.More = TileChevron("›");
             var watts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { view.Less, view.Value, view.More } };
             // Beside the watts: how high the limit boosts for a while (PowerService.BoostLine), or what it runs at where the
-            // chip follows only the maker's modes (RunsAtLine) or the firmware has other watts at a low battery (LowBatteryLine).
+            // chip follows only the maker's modes (RunsAtLine), or at a low battery what counts then (LowBatteryLine).
             var boost = new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
             watts.Children.Add(boost);
             var track = NewSliderTrack(view);
@@ -434,7 +434,7 @@ namespace Scarlett.Surfaces
                     view.SetFraction(MenuWayShare(st, way) ?? 0);
                 }
                 // In Dynamic or Battery life the value is a target, not watts, and nothing boosts.
-                boost.Text = ours && way == PowerWays.ManualId ? PowerService.RunsAtLine(MenuWatts(st)) ?? PowerService.LowBatteryLine(MenuWatts(st))
+                boost.Text = ours && way == PowerWays.ManualId ? PowerService.LowBatteryLine(MenuWatts(st)) ?? PowerService.RunsAtLine(MenuWatts(st))
                     ?? PowerService.BoostLine(MenuWatts(st), PowerService.Source) ?? "" : "";
                 boost.Visibility = boost.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 wayHint(st);

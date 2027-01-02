@@ -255,6 +255,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionOwnMode.cs" Link="Devices/LegionOwnMode.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitRefusal.cs" Link="Power/LimitRefusal.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitNoticeRules.cs" Link="Power/LimitNoticeRules.cs" />
+    <Compile Include="../Scarlett/Services/Power/LowBatteryRules.cs" Link="Power/LowBatteryRules.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperBacklog.cs" Link="Devices/LegionHelperBacklog.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/SwitchFront.cs" Link="Power/SwitchFront.cs" />

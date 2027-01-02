@@ -18,7 +18,7 @@ namespace Scarlett.Services
         private static readonly string[] StaticSources =
         {
             "PadFace", "ControllerMap", "SettingsStore", "Palette", "ActiveTheme", "DesktopControlsService", "DownloadManager",
-            "IdleSleepNotice", "LibraryService", "PlayStats", "PowerService", "QuickResume", "ForegroundMonitor",
+            "IdleSleepNotice", "LowBatteryNotice", "LibraryService", "PlayStats", "PowerService", "QuickResume", "ForegroundMonitor",
             "GameSurfaceWindow", "GamePresets", "GameMetadataService", "PanelOffSetup", "PowerButtonAccessService",
             "StorageService", "OverlayService", "SteamCommunity", "DevPreview", "FrameProbe", "ThemePreview",
         };

@@ -937,8 +937,8 @@ namespace Scarlett.Services
                         ["err"] = _lastError,
                     };
                     // Where the chip follows only the maker's modes, what this limit runs as, in words; or what the firmware has
-                    // instead of it at a low battery. Not there otherwise.
-                    if ((PowerService.RunsAtNow(home: game == null) ?? PowerService.LowBatteryText()) is { } runsAt) state["runsAt"] = runsAt;
+                    // instead of it at a low battery, or the low battery limit in its place. Not there otherwise.
+                    if ((PowerService.LowBatteryText() ?? PowerService.RunsAtNow(home: game == null)) is { } runsAt) state["runsAt"] = runsAt;
                     // A theme's values, already resolved against the player's choices. Older widgets don't read it and
                     // keep following "accent" and "highlight" above.
                     if (_theme is { } theme) state["theme"] = theme.ToJson();

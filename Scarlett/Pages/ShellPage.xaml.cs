@@ -427,7 +427,16 @@ namespace Scarlett.Pages
             }
             Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); LibraryPromptFollows(); });
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
-            Action powerChanged = () => DispatcherQueue.TryEnqueue(() => { _homeSurface.RefreshQuickResume(); LibraryPromptFollows(); });
+            LoweredLimit? lowered = null;
+            Action powerChanged = () => DispatcherQueue.TryEnqueue(() =>
+            {
+                _homeSurface.RefreshQuickResume();
+                LibraryPromptFollows();
+                // The low battery limit came or went: Settings → Performance says so beside the limit.
+                if (PowerService.Lowered == lowered) return;
+                lowered = PowerService.Lowered;
+                _settings.Refresh();
+            });
             Action sleepReadsController = RefreshPresentation;
             Lifetime.On(() => Services.Sleep.SleepCoordinator.WantsControllerChanged += sleepReadsController,
                 () => Services.Sleep.SleepCoordinator.WantsControllerChanged -= sleepReadsController, "SleepCoordinator.WantsControllerChanged");
@@ -436,6 +445,7 @@ namespace Scarlett.Pages
             // or holds it at the edge of a range it narrowed by itself, said once per held value.
             Action<LimitRefusal> limitRefused = refusal =>
             {
+                if (LowBattery.Says(refusal)) return;
                 var (key, values, kind) = LimitNoticeRules.Toast(refusal);
                 string text = L10n.Format(key, values);
                 DispatcherQueue.TryEnqueue(() => ShowToast(text, kind));
@@ -893,6 +903,7 @@ namespace Scarlett.Pages
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
+            if (LowBattery.TakesPadPress(b)) return;
             // Safe mode's page and the recovery panel are above everything, the tour and the control switch included.
             if (RecoveryInput(b)) return;
             // A device control switch running (or showing why it failed) is the stack's modal window: nothing behind it can be

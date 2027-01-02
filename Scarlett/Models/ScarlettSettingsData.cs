@@ -701,6 +701,12 @@ namespace Scarlett.Models
         public bool CpuBoostOff { get; set; }
         /// <summary>Each power plan's boost values ("ac,dc", by plan GUID) from before Scarlett turned boost off, put back afterwards.</summary>
         public Dictionary<string, string> CpuBoostBefore { get; set; } = new();
+        /// <summary>The power limit is lowered at a low battery. Null until the player chose (Services.Power.LowBatteryRules.OnByDefault).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? LowBatteryLimit { get; set; }
+        /// <summary>To how many watts. Null until the player chose (LowBatteryRules.DefaultWatts).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? LowBatteryWatts { get; set; }
         /// <summary>Quick launch: more power and CPU boost while a game starts. Null until the player chose (QuickLaunchRules.OnByDefault).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? QuickLaunch { get; set; }

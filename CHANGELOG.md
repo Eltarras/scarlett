@@ -43,6 +43,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Power tile says "battery low · held at 25 W", and the menu, **Settings → Performance** and the Game Bar widget say it in a
   sentence. It only shows while the battery is at 20 % or less, isn't charging, and the firmware reads back other watts than
   the limit. The watts Scarlett writes stay the same. Not seen on a device yet.
+- **A power limit of its own for a low battery.** **Settings → Performance → Lower power at low battery** is new and off until
+  you turn it on. From 20 % battery, games then run at 13 W, or at the watts you choose, until you charge. A notification says
+  so and lets you keep your power: hold **View** or tap it. Raising the limit yourself does the same. A lower limit of your own
+  stays as it is, Dynamic stays under the low battery limit, and Battery life isn't changed. On a Legion Go 2, Lenovo's
+  firmware was seen to ignore low limits at a low battery. Scarlett can't change that, and the notification says so when it
+  happens. Not tried on a device yet. Asked for by Scarlett's maintainer.
 - **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
   the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
   game's own values, and a preset made there was made for it. Reported by Bryant on Discord.
