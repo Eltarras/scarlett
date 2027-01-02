@@ -1544,6 +1544,18 @@
   <data name="CouldnTCreateAPhoneLink" xml:space="preserve"><value>No se pudo crear un enlace para el teléfono.</value></data>
   <data name="AudioOutput" xml:space="preserve"><value>Salida de audio</value></data>
   <data name="AudioInput" xml:space="preserve"><value>Entrada de audio</value></data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>No hay ninguna salida de audio conectada</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>No hay ningún micrófono conectado</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Ajustes de sonido de Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
   <data name="LauncherDisplay" xml:space="preserve"><value>Pantalla del launcher</value></data>
   <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve"><value>Elige en qué pantalla se abre Scarlett.</value></data>
   <data name="PairAControllerOrHeadset" xml:space="preserve"><value>Empareja un mando o unos auriculares.</value></data>

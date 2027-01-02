@@ -49,6 +49,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **Choose where the sound goes on a handheld.** Under the volume slider in Quick access and the in-game menu is a new button.
+  It shows what the sound plays through now: speakers, headphones or a TV. It opens a list of every audio output and
+  microphone, whether it is connected by Bluetooth, USB or a dock. A pick switches at once and the list stays open, so you can
+  choose both. A headset that connects or goes shows by itself, and without a microphone the list says so. Suggested by
+  [Y2KSurvivor](https://github.com/ibanezbass), who built the same choice for living-room PCs. Not tried on a handheld yet.
+- **Switching audio devices is more reliable in Quick settings on living-room PCs.** Pressing left and right quickly could end
+  on the wrong device. The device you choose is now also the one for calls and voice chat, and a PC without a microphone
+  says so instead of showing nothing.
+- **Long lists in the menu follow the cursor.** At a larger interface size the cursor could move out of sight in a list that
+  is longer than the screen, such as the audio devices.
 
 ## 0.3.0 (2026-12-31)
 

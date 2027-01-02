@@ -4989,6 +4989,18 @@ Menu · M    Exibir · V</value>
     <value>Entrada de áudio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>Nenhuma saída de áudio conectada</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Nenhum microfone conectado</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Configurações de som do Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
   <data name="LauncherDisplay" xml:space="preserve">
     <value>Tela do launcher</value>
     <comment>ShellPage.LivingRoom.cs</comment>

@@ -20,6 +20,7 @@ namespace Scarlett.Surfaces
     /// over a game and over Home, and of the in-game menu's page, on every tab. The menu's cursor goes to them as to
     /// anything else, left of the menu's left-hand column; A holds the one it is on, up and down then change the level,
     /// and A or B lets go, as with a slider tile. A finger or the mouse drags them, and a tap on the volume's icon mutes.
+    /// On a handheld a button under the volume opens the sound devices (GameMenuSurface.AudioDevices).
     /// They are the device's own levels, one for everything: nothing here is kept per game. What shows and where the
     /// cursor is on them is <see cref="LevelSliders"/>'s.
     /// </summary>
@@ -94,7 +95,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Brightness in the column's upper half, the volume in its lower one. The volume alone keeps its half, so it is in
-        /// the same place with and without the brightness.
+        /// the same place with and without the brightness. On a handheld the sound devices' button is under them.
         /// </summary>
         private void FillLevels()
         {
@@ -104,8 +105,17 @@ namespace Scarlett.Surfaces
             var content = new Grid { RowSpacing = LevelGap };
             content.RowDefinitions.Add(new RowDefinition());
             content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _audioButton = null;
             foreach (var slider in _levels.Shown)
             {
+                if (slider == LevelSlider.AudioDevices)
+                {
+                    var button = NewAudioButton();
+                    Grid.SetRow(button, 2);
+                    content.Children.Add(button);
+                    continue;
+                }
                 var view = NewLevelView(slider);
                 Grid.SetRow(view.El, slider == LevelSlider.Brightness ? 0 : 1);
                 content.Children.Add(view.El);
@@ -156,6 +166,8 @@ namespace Scarlett.Surfaces
             _levelsAside = false;
             _menuRowsComing = false;
             _levelViews.Clear();
+            _audioButton = null;
+            _audioIcon = null;
         }
 
         private LevelView NewLevelView(LevelSlider slider)
@@ -228,6 +240,7 @@ namespace Scarlett.Surfaces
                 if (!ReferenceEquals(view.Icon.Foreground, text)) view.Icon.Foreground = text;
                 if (!ReferenceEquals(view.El.BorderBrush, edge)) view.El.BorderBrush = edge;
             }
+            MarkAudioButton();
         }
 
         // The sliders' muted and lit colours: one brush each for all of their parts, every opening, rather than new ones at
@@ -343,8 +356,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A press while the cursor is on a slider: up and down go between the two, right back to where the cursor was in
-        /// the menu, and A holds the slider (<see cref="HeldLevelInput"/>).
+        /// A press while the cursor is on a slider: up and down go between them and the button under them, right back to
+        /// where the cursor was in the menu, and A holds the slider (<see cref="HeldLevelInput"/>) or opens the sound devices.
         /// </summary>
         private void LevelInput(PadButton b)
         {
@@ -356,6 +369,9 @@ namespace Scarlett.Surfaces
                 case PadButton.Right:
                     _levels.Leave();
                     break;
+                case PadButton.A when _levels.At == LevelSlider.AudioDevices:
+                    OpenAudioDevices();
+                    return;
                 case PadButton.A when _levels.At is { } at && _menuState is { } st && LevelOf(st, at) != null:
                     _levels.Hold();
                     UpdateMenuFocus();

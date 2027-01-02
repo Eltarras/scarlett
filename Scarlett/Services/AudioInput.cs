@@ -10,30 +10,14 @@ namespace Scarlett.Services
     // AudioOutput's, the app's one copy of each (its note there explains what a second one does).
     internal static class AudioInput
     {
-        internal static string? Current => DefaultId();
+        private static string? Current => DefaultId();
 
-        /// <summary>
-        /// The name of the device the sound is listened through now, whether or not <see cref="List"/> has it: a
-        /// device Windows just switched to can be missing from the enumeration a picker was built from.
-        /// </summary>
-        internal static string? CurrentName
-        {
-            get
-            {
-                var enumerator = (IMMDeviceEnumerator)new AudioOutput.MMDeviceEnumerator();
-                try
-                {
-                    if (enumerator.GetDefaultAudioEndpoint(1, 0, out var endpoint) < 0) return null;
-                    try { return DeviceName(endpoint); }
-                    finally { Marshal.ReleaseComObject(endpoint); }
-                }
-                finally { Marshal.ReleaseComObject(enumerator); }
-            }
-        }
+        /// <summary>The devices and the default one's ID, for <see cref="AudioDeviceChoice"/>.</summary>
+        internal static (IReadOnlyList<AudioDevice> Devices, string? Current) Read() => (List(), Current);
 
-        internal static IReadOnlyList<(string Id, string Name)> List()
+        private static IReadOnlyList<AudioDevice> List()
         {
-            var inputs = new List<(string, string)>();
+            var inputs = new List<AudioDevice>();
             var enumerator = (IMMDeviceEnumerator)new AudioOutput.MMDeviceEnumerator();
             try
             {
@@ -47,7 +31,7 @@ namespace Scarlett.Services
                         try
                         {
                             if (device.GetId(out string id) >= 0)
-                                inputs.Add((id, DeviceName(device) ?? $"Audio input {index + 1}"));
+                                inputs.Add(new(id, DeviceName(device) ?? $"Audio input {index + 1}"));
                         }
                         finally { Marshal.ReleaseComObject(device); }
                     }
@@ -99,6 +83,10 @@ namespace Scarlett.Services
                 int result = policy.SetDefaultEndpoint(id, 1); // multimedia
                 if (result < 0 && !string.IsNullOrEmpty(previous)) policy.SetDefaultEndpoint(previous, 0);
                 Marshal.ThrowExceptionForHR(result);
+                // The default for calls as well: a microphone switched to is the one voice chat hears too. Not
+                // worth failing the switch for.
+                result = policy.SetDefaultEndpoint(id, 2); // communications
+                if (result < 0) DebugLogger.Log($"[Audio] the default for calls stayed as it was: 0x{result:X8}");
             }
             finally { Marshal.ReleaseComObject(client); }
         }

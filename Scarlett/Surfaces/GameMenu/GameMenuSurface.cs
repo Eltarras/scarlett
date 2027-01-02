@@ -375,23 +375,33 @@ namespace Scarlett.Surfaces
         private int _pickerIndex;
         private Border? _pickerEl;
         private StackPanel? _pickerList;
+        private ScrollViewer? _pickerScroll;
         private Action? _pickerDismissed;
+        private bool _pickerStays; // a pick leaves the list open (the sound devices: an output, then an input)
+        // In place of a row's Pick: a heading over the rows under it, a line that only says something, or a gap. The cursor passes over them.
+        private static readonly Action PickerHeading = () => { };
+        private static readonly Action PickerLine = () => { };
+        private static readonly Action PickerGap = () => { };
+        private static bool PickerLands((string Label, bool Current, Action Pick) row) => row.Pick != PickerHeading && row.Pick != PickerLine && row.Pick != PickerGap;
 
-        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options, Action? dismissed = null)
+        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options, Action? dismissed = null, bool stays = false)
         {
             if (options.Count == 0) return;
             _picker = options;
             _pickerDismissed = dismissed;
+            _pickerStays = stays;
             _pickerIndex = Math.Max(0, options.FindIndex(o => o.Current));
+            if (!PickerLands(options[_pickerIndex])) _pickerIndex = Math.Max(0, options.FindIndex(PickerLands));
             _pickerList = new StackPanel { Spacing = 4 };
             var panel = new StackPanel { Spacing = 14 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.Wrap });
             // The list takes what the screen leaves after the title, the hints and a margin.
             double room = GameMenuOverlay.ActualHeight > 0 ? GameMenuOverlay.ActualHeight - 160 : 560;
-            panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = Math.Clamp(room, 120, 560), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            _pickerScroll = new ScrollViewer { Content = _pickerList, MaxHeight = Math.Clamp(room, 120, 560), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            panel.Children.Add(_pickerScroll);
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Right, Children = {
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } } } });
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get(stays ? "Close" : "Cancel"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } } } });
             var box = new Border
             {
                 Background = Paint(Palette.SurfaceRaised), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
@@ -415,22 +425,59 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < _picker.Count; i++)
             {
                 var o = _picker[i];
+                if (o.Pick == PickerGap)
+                {
+                    _pickerList.Children.Add(new Border { Height = 6 });
+                    continue;
+                }
+                if (!PickerLands(o))
+                {
+                    var words = o.Pick == PickerHeading ? QuickTabHeading(o.Label)
+                        : new TextBlock { Text = o.Label, FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), TextWrapping = TextWrapping.Wrap };
+                    words.Margin = o.Pick == PickerHeading ? new Thickness(4, i == 0 ? 0 : 12, 4, 2) : new Thickness(16, 8, 16, 8);
+                    _pickerList.Children.Add(words);
+                    continue;
+                }
                 bool focus = i == _pickerIndex;
-                var g = new Grid();
-                g.Children.Add(new TextBlock { Text = o.Label, FontSize = TypeRamp.Subtitle, FontWeight = o.Current ? TypeRamp.Bold : TypeRamp.Regular, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Selection) });
-                if (o.Current) g.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, HorizontalAlignment = HorizontalAlignment.Right, Foreground = focus ? Paint(Palette.TextOnLight) : Palette.AccentBrush });
+                // A long name takes a second line rather than running under the tick.
+                var g = new Grid { ColumnSpacing = 12 };
+                g.ColumnDefinitions.Add(new ColumnDefinition());
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                g.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Text = o.Label, FontSize = TypeRamp.Subtitle, FontWeight = o.Current ? TypeRamp.Bold : TypeRamp.Regular, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Selection) });
+                if (o.Current)
+                {
+                    var tick = new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, VerticalAlignment = VerticalAlignment.Center, Foreground = focus ? Paint(Palette.TextOnLight) : Palette.AccentBrush };
+                    Grid.SetColumn(tick, 1);
+                    g.Children.Add(tick);
+                }
                 var row = new Border { CornerRadius = Shape.CornerMedium, Padding = new Thickness(16, 11, 16, 11), Background = focus ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g };
                 int idx = i;
                 row.Tapped += (_, _) => { _pickerIndex = idx; PickerInput(PadButton.A); };
                 _pickerList.Children.Add(row);
-                if (focus) row.Loaded += (_, _) => row.StartBringIntoView();
             }
+            ShowPickerRow();
+        }
+
+        /// <summary>Scrolls a long list just far enough to show the row with the cursor, and the heading or gap over it.</summary>
+        private void ShowPickerRow()
+        {
+            if (_picker == null || _pickerList == null || _pickerScroll is not { } scroll) return;
+            scroll.UpdateLayout(); // the rows are new: without it they have no place yet, and nothing scrolls
+            if (scroll.ScrollableHeight <= 0) return;
+            int first = _pickerIndex;
+            while (first > 0 && !PickerLands(_picker[first - 1])) first--;
+            var row = (FrameworkElement)_pickerList.Children[_pickerIndex];
+            double top = _pickerList.Children[first].ActualOffset.Y, bottom = row.ActualOffset.Y + row.ActualHeight;
+            double at = scroll.VerticalOffset;
+            double to = Math.Min(top, Math.Max(at, bottom - scroll.ViewportHeight));
+            if (to != at) scroll.ChangeView(null, to, null, disableAnimation: true);
         }
 
         private void ClosePicker(bool dismissed = true)
         {
             if (_pickerEl != null) GameMenuOverlay.Children.Remove(_pickerEl);
-            _picker = null; _pickerEl = null; _pickerList = null;
+            _picker = null; _pickerEl = null; _pickerList = null; _pickerScroll = null;
+            _pickerStays = false;
             var onDismiss = _pickerDismissed;
             _pickerDismissed = null;
             if (dismissed) onDismiss?.Invoke();
@@ -441,8 +488,14 @@ namespace Scarlett.Surfaces
             if (_picker == null) return;
             switch (b)
             {
-                case PadButton.Up when _pickerIndex > 0: _pickerIndex--; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
-                case PadButton.Down when _pickerIndex < _picker.Count - 1: _pickerIndex++; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
+                case PadButton.Up when _picker.FindLastIndex(Math.Max(0, _pickerIndex - 1), Math.Max(0, _pickerIndex), PickerLands) is >= 0 and var up: _pickerIndex = up; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
+                case PadButton.Down when _picker.FindIndex(_pickerIndex + 1, PickerLands) is >= 0 and var down: _pickerIndex = down; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
+                case PadButton.A when _pickerStays:
+                    if (!PickerLands(_picker[_pickerIndex])) break;
+                    _picker[_pickerIndex].Pick();
+                    DrawPicker(); // a finger may have picked a row the cursor wasn't on
+                    UiSound.Play(ElementSoundKind.Invoke);
+                    break;
                 case PadButton.A: { var pick = _picker[_pickerIndex].Pick; ClosePicker(dismissed: false); pick(); UiSound.Play(ElementSoundKind.Invoke); break; }
                 case PadButton.B: ClosePicker(); UiSound.Play(ElementSoundKind.GoBack); break;
             }
@@ -1154,6 +1207,7 @@ namespace Scarlett.Surfaces
             StopMenuFocusWatch();
             ThawMenuGame();
             StopClip();
+            LeaveAudioDevices();
             ClosePicker();
             // The panels opened from the menu close with it; those the card was opened over stay (ClosePanelsOver).
             _host.ClosePanelsOver(this);
@@ -2048,6 +2102,7 @@ namespace Scarlett.Surfaces
         private void RefreshStateOnOpening()
         {
             RefreshMenuState();
+            FollowAudioDevices();
             CommandCenterBridge.BrightnessMayHaveMoved(() => DispatcherQueue.TryEnqueue(RefreshMenuState));
         }
 

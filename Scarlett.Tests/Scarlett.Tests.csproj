@@ -427,6 +427,8 @@
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSliders.cs" Link="Surfaces/LevelSliders.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSends.cs" Link="Surfaces/LevelSends.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/AudioRows.cs" Link="Surfaces/AudioRows.cs" />
+    <Compile Include="../Scarlett/Services/AudioDeviceChoice.cs" Link="Services/AudioDeviceChoice.cs" />
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
     <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />
