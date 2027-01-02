@@ -396,7 +396,7 @@ namespace Scarlett.Models
         public List<string> PreloadLeftOut { get; set; } = new();
         /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
         public List<string> PreloadNeedsYou { get; set; } = new();
-        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming (ExperimentalFeature.Streaming): what is on, and the route each title was last streamed with.</summary>
+        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming: what is on, and the route each title was last streamed with.</summary>
         public Scarlett.Services.Streaming.StreamingSettings Streaming { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
@@ -719,7 +719,7 @@ namespace Scarlett.Models
         public string? FanMode { get; set; }
         /// <summary>
         /// The player's fan curve on a ROG Ally: the fans' speed in percent at each of Services.Power.FanCurve's temperatures. Null:
-        /// the device's own, until one is changed. Does nothing on Stable (ExperimentalFeature.FanCurve).
+        /// the device's own, until one is changed.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<int>? FanCurve { get; set; }

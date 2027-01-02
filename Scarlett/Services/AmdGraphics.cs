@@ -56,7 +56,7 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_cached != null && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(5)) return _cached;
-                _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null), FreeSyncOffered ? FreeSync(null) : NoSync);
+                _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null), FreeSync(null));
                 _cachedAt = DateTime.UtcNow;
                 return _shown = _cached;
             }

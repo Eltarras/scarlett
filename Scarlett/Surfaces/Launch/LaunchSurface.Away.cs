@@ -9,9 +9,9 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The loading screen's buttons (<see cref="ExperimentalFeature.LoadingScreenButtons"/>): B goes Home, and so does going
+    /// The loading screen's buttons: B goes Home, and so does going
     /// anywhere else, while the start goes on without the screen; the game's tile on Home says so, brings the screen back
-    /// and cancels. Y shows the launcher at any moment. Off, none of this is reached: B cancels.
+    /// and cancels. Y shows the launcher at any moment. A stream has none of this: B cancels it.
     /// </summary>
     internal sealed partial class LaunchSurface
     {
@@ -30,7 +30,7 @@ namespace Scarlett.Surfaces
         private LoadingKeys? _keys;
 
         /// <summary>B leaves the start going. Not a stream: it has no tile to come back by.</summary>
-        private bool Leaves => _start != null && ExperimentalFeatures.IsOn(ExperimentalFeature.LoadingScreenButtons);
+        private bool Leaves => _start != null;
 
         /// <summary>This start goes on: its loading screen shows, or the player is elsewhere for a while.</summary>
         private bool Goes(OngoingStart start) =>

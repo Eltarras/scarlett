@@ -123,7 +123,7 @@ namespace Scarlett.Surfaces
             return rows.ToArray();
         }
 
-        /// <summary>What the device does while a game starts (performance.launching): Quick launch, on the Experimental channel.</summary>
+        /// <summary>What the device does while a game starts (performance.launching): Quick launch.</summary>
         private static PadRow[] LaunchingRows() => QuickLaunch.Offered
             ? [PadRow.Section(L10n.Get("LaunchingSection")), new PadRow
             {

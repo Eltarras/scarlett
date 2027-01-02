@@ -13,6 +13,8 @@ namespace Scarlett.Services
     /// the map in front has buttons to keep back (<see cref="Arm"/>), and takes only keys it was given for the current
     /// hold (<see cref="Use"/>) that no program sent (keys Scarlett itself presses pass), plus the key-up of a key it
     /// took the key-down of. It goes with Scarlett's process.
+    /// Windows doesn't call it while a window of Scarlett's is in front (see <see cref="SecondaryKeys"/>): the keys reach
+    /// Scarlett's window then, and AllyButtons says which are down (<see cref="Heard"/>).
     /// </summary>
     internal static class SecondaryKeyHook
     {
@@ -26,11 +28,8 @@ namespace Scarlett.Services
         private static uint _threadId;
         private static bool _armed, _failed;
 
-        /// <summary>Per virtual key: 1 while it is a stand-in of the current hold. Read by the hook's thread.</summary>
-        private static readonly int[] InUse = new int[256];
-        /// <summary>Per virtual key: 1 while its key-down was taken and its key-up hasn't come. Written by the hook's thread.</summary>
-        private static readonly int[] Down = new int[256];
-        private static int _token, _swallowed;
+        private static readonly SecondaryKeys Keys = new();
+        private static int _swallowed;
 
         // The hook's thread only.
         private static IntPtr _hook;
@@ -70,31 +69,21 @@ namespace Scarlett.Services
         /// A hold starts: take these keys from now on. Keys seen down before are forgotten (the chip may not have sent
         /// their key-up when the hold before ended). Returns a token for <see cref="Stop"/>.
         /// </summary>
-        internal static int Use(IEnumerable<ushort> keys)
-        {
-            lock (Gate)
-            {
-                for (int i = 0; i < 256; i++) { Volatile.Write(ref InUse[i], 0); Volatile.Write(ref Down[i], 0); }
-                foreach (var key in keys) Volatile.Write(ref InUse[key & 0xFF], 1);
-                return ++_token;
-            }
-        }
+        internal static int Use(IEnumerable<ushort> keys) => Keys.Use(keys);
 
         /// <summary>
         /// The hold <paramref name="token"/> started has ended and the chip has its map back: stop taking new key-downs.
         /// Nothing happens when another hold has started since. Key-ups of keys taken down are still taken.
         /// </summary>
-        internal static void Stop(int token)
-        {
-            lock (Gate)
-            {
-                if (token != _token) return;
-                for (int i = 0; i < 256; i++) Volatile.Write(ref InUse[i], 0);
-            }
-        }
+        internal static void Stop(int token) => Keys.Stop(token);
 
-        /// <summary>Whether a stand-in key is held now (its key-down was taken, its key-up hasn't come).</summary>
-        internal static bool IsDown(ushort key) => Volatile.Read(ref Down[key & 0xFF]) != 0;
+        /// <summary>
+        /// A key of the controller's own keyboard arrived as raw input, so the hook didn't get to take it. Any thread.
+        /// </summary>
+        internal static void Heard(ushort key, bool up) => Keys.Key(key, up);
+
+        /// <summary>Whether a stand-in key is held now (its key-down came, its key-up hasn't).</summary>
+        internal static bool IsDown(ushort key) => Keys.IsDown(key);
 
         private static void Run(ManualResetEventSlim ready)
         {
@@ -132,7 +121,7 @@ namespace Scarlett.Services
             if (_hook == IntPtr.Zero) return;
             UnhookWindowsHookEx(_hook);
             Volatile.Write(ref _hook, IntPtr.Zero);
-            for (int i = 0; i < 256; i++) Volatile.Write(ref Down[i], 0);
+            Keys.Forget();
             if (_swallowed > 0) DebugLogger.Log($"[Keys] stand-in keys taken from the game: {_swallowed}");
         }
 
@@ -148,15 +137,10 @@ namespace Scarlett.Services
                     uint message = (uint)wParam.ToInt64();
                     if ((flags & LLKHF_INJECTED) == 0)
                     {
-                        if (message is WM_KEYDOWN or WM_SYSKEYDOWN && (Volatile.Read(ref InUse[key]) != 0 || Volatile.Read(ref Down[key]) != 0))
+                        bool down = message is WM_KEYDOWN or WM_SYSKEYDOWN;
+                        if ((down || message is WM_KEYUP or WM_SYSKEYUP) && Keys.Key(key, up: !down))
                         {
-                            Volatile.Write(ref Down[key], 1);
-                            _swallowed++;
-                            return (IntPtr)1;
-                        }
-                        if (message is WM_KEYUP or WM_SYSKEYUP && Volatile.Read(ref Down[key]) != 0)
-                        {
-                            Volatile.Write(ref Down[key], 0);
+                            if (down) _swallowed++;
                             return (IntPtr)1;
                         }
                     }

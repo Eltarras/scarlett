@@ -64,13 +64,6 @@ namespace Scarlett.Services
         /// </summary>
         EnhancedTrackpad,
         /// <summary>
-        /// Settings → Performance → Quick launch: the Turbo level and CPU boost while a game starts. Putting CPU boost back
-        /// after a crash is not held back (CpuBoost.TakeBackAfterCrash).
-        /// </summary>
-        QuickLaunch,
-        /// <summary>Settings → Library → Preload game launchers: Steam and others started quietly after Scarlett.</summary>
-        PreloadLaunchers,
-        /// <summary>
         /// Games' updates that start by themselves on the charger (Settings → Library → Update games automatically, and a
         /// game's own choice in its Options). Updating by hand isn't part of it.
         /// </summary>
@@ -99,32 +92,25 @@ namespace Scarlett.Services
         /// </summary>
         WindowsPower,
         /// <summary>
-        /// ROG Allys: Custom among the fan modes and Settings → Performance → Fan curve. Off, a chosen Custom counts as
-        /// Automatic everywhere and a curve in the firmware is taken off; the curve itself is kept.
-        /// </summary>
-        FanCurve,
-        /// <summary>
         /// Settings → Library → Save backups and the same row in the Options of a game added by hand. Off, nothing of it is
         /// shown, Ludusavi is neither downloaded nor run, and copies already made stay where they are.
         /// </summary>
         SaveBackups,
         /// <summary>
-        /// Streaming a game from the player's own Xbox (remote play) or Xbox Cloud Gaming (Streaming.StreamRoutes): the game
-        /// page's Stream button and Play on…, and Settings → Library → Streaming. Off, none of it is built, looked up on the
-        /// network or started.
+        /// Streaming from the player's own gaming PC, which isn't in Scarlett yet: Settings → Library → Streaming says that it
+        /// is coming. Off, that line isn't there. Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
         /// </summary>
-        Streaming,
+        PcStreaming,
+        /// <summary>
+        /// The player's Xbox in the Library (Streaming.XboxConsoleShelf): the games only a console has, and the tile that opens
+        /// remote play without a game. Off, the Library neither asks for the consoles nor shows what was kept of them.
+        /// </summary>
+        ConsoleLibrary,
         /// <summary>
         /// Quick Resume also stops the threads of a game that a process freeze passes over (QuickResume.StopRunningThreads).
         /// Off, they run on as before; those already stopped are still let go with their game.
         /// </summary>
         FullSuspend,
-        /// <summary>
-        /// Games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher in the library
-        /// (Library.LauncherGames), each with a switch in Settings → Library → Sources. Off, their records aren't read and none of their games is listed; ones the
-        /// player added by hand stay as they are.
-        /// </summary>
-        LauncherGames,
         /// <summary>
         /// Epic games that start through Rockstar's launcher (EpicHandovers): Epic's launcher installs them, and one that
         /// Scarlett installed is stopped at Play and can be handed over to Epic (its Options). Off, they are downloaded and
@@ -138,11 +124,6 @@ namespace Scarlett.Services
         /// chosen.
         /// </summary>
         XboxStoreTool,
-        /// <summary>
-        /// ROG Allys: Settings → System → Lights → Match the screen in games (ScreenLights.ScreenLightsService). Off, the
-        /// screen is never read, the lights stay as chosen, and the switch is kept but not shown.
-        /// </summary>
-        StickLightsMatchScreen,
         /// <summary>
         /// Hibernate beside Sleep in the menu and Quick access, where the PC can hibernate (Sleep.HibernateTile). Off, it isn't
         /// there; Settings → Sleep → Hibernate isn't part of it.
@@ -160,40 +141,11 @@ namespace Scarlett.Services
         /// </summary>
         QuickerGyro,
         /// <summary>
-        /// Handhelds with AMD graphics: VRR among the refresh rates, on a screen that has it (VrrRules, AmdGraphics.FreeSync).
-        /// Off, FreeSync is neither read nor written, other than to put back what a preset changed; a preset's VRR is its
-        /// highest refresh rate.
-        /// </summary>
-        VariableRefreshRate,
-        /// <summary>
         /// ROG Xbox Ally X20: Settings → Controller → M1 and M2 from Scarlett (Devices.AllyRemapping), off until turned on.
         /// Off, nothing is written to its controller's mapping, other than to put M1 and M2 back once if Scarlett had them.
         /// The other Allys' buttons are on both channels.
         /// </summary>
         X20BackButtons,
-        /// <summary>
-        /// Settings → Updates and about → Windows updates (WindowsUpdateService): what Windows Update offers, installed when
-        /// chosen, and an optional restart, asked about on Home and in the power menu. Off, Windows isn't asked about its
-        /// updates or a restart, and the power menu is as before.
-        /// </summary>
-        WindowsUpdates,
-        /// <summary>
-        /// Steam games with Steam Cloud: the loading screen's line about the cloud saves, and the notice when their upload
-        /// failed after the game closed (Library.SteamCloudSaves). Off, Steam's cloud log isn't read.
-        /// </summary>
-        CloudSaveStatus,
-        /// <summary>
-        /// The loading screen's buttons: B goes Home and the game keeps starting (its tile says so, and X there cancels), Y
-        /// shows the launcher at any moment, going to another program counts as B, and a keyboard reaches the screen while it
-        /// covers another program (Surfaces.LaunchSurface). Off, B cancels and Y shows only a window that may need the player.
-        /// </summary>
-        LoadingScreenButtons,
-        /// <summary>
-        /// The loading screen's quieter look: its buttons at the bottom right, the option picked in white, the time since Play,
-        /// and a bar for reported progress, the game's usual time or only that something goes on (LoadingBar). Off, the bar
-        /// shows a rough guess at each step.
-        /// </summary>
-        LoadingScreenLook,
         /// <summary>
         /// The loading screen's card has Steam's own options for a question that takes one press, and passes the press on to
         /// Steam's button (SteamWindowAnswer). Off, Steam's window isn't read, and every question is answered there.

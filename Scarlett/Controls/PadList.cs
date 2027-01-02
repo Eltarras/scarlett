@@ -663,6 +663,12 @@ namespace Scarlett.Controls
                 label.Block.Text = r.Label;
                 label.Block.FontSize = TypeRamp.Subtitle;
                 label.Block.FontWeight = TypeRamp.SemiBold;
+                if (FixedRowHeights && r.Value == null && r.Adjust == null && !r.OpensPage)
+                {
+                    // The Settings rail: with nothing at the right the name has that room too, and half the row's edge.
+                    SetColumnSpan(label, 2);
+                    label.Margin = new Thickness(0, 0, -8, 0);
+                }
                 text.Children.Add(label);
                 _plainText.Add((label.Block, glyph));
                 FitText? detail = null;
@@ -909,25 +915,19 @@ namespace Scarlett.Controls
         {
             int index = _items.Count - 1;
             TextBlock? value = null;
-            var grid = new Grid
-            {
-                MinHeight = ItemHeight,
-                Padding = new Thickness(16, 6, 16, 6),
-                ColumnSpacing = 14,
-                Background = new SolidColorBrush(Colors.Transparent),
-            };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            if (Lead(r, r.Fact ? 0.7 : 1) is { } lead)
-                grid.Children.Add(lead.Element);
-
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-            text.Children.Add(new TextBlock
+            // The icon, the words and the control at the right, which goes under the words where it would squeeze them.
+            var name = new TextBlock
             {
                 Text = r.Label, FontSize = TypeRamp.Subtitle, FontWeight = r.Fact ? TypeRamp.Regular : TypeRamp.SemiBold,
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis,
-            });
+            };
+            text.Children.Add(name);
+            var grid = new SettingsRowPanel(Lead(r, r.Fact ? 0.7 : 1)?.Element, text, name)
+            {
+                MinHeight = ItemHeight,
+                Background = new SolidColorBrush(Colors.Transparent),
+            };
             var parts = new SettingsParts { Card = grid };
             // The summary and the chips show on every row, under the label; the description below them only on the focused one.
             if (r.Summary != null)
@@ -935,7 +935,7 @@ namespace Scarlett.Controls
                 parts.Summary = new TextBlock { FontSize = TypeRamp.Label, Opacity = 0.7, MaxLines = 1, TextTrimming = TextTrimming.CharacterEllipsis };
                 text.Children.Add(parts.Summary);
             }
-            if (r.Chips is { Count: > 0 } chips) text.Children.Add(ChipLine(chips, index));
+            if (r.Chips is { Count: > 0 } chips) text.Children.Add(grid.Chips = ChipLine(chips, index));
             string? detail = r.Detail ?? r.PreviewDetail;
             if (detail != null && detail != r.Label)
             {
@@ -956,8 +956,7 @@ namespace Scarlett.Controls
                 parts.NoteLine = noteLine;
                 text.Children.Add(parts.NoteLine);
             }
-            SetColumn(text, 1);
-            grid.Children.Add(text);
+            (grid.Description, grid.Note) = (parts.Detail, parts.NoteText);
 
             FrameworkElement? right = null;
             if (r.Fact)
@@ -998,12 +997,12 @@ namespace Scarlett.Controls
             }
             else if (r.IsPicker && r.Invoke == null && r.Options!.Count == 2 && !r.ChoiceList)
             {
-                var segments = new StackPanel { Orientation = Orientation.Horizontal };
+                var segments = new ChoicePairPanel();
                 parts.Segments = new (Border, TextBlock)[2];
                 for (int option = 0; option < 2; option++)
                 {
                     int chosen = option;
-                    var label = new TextBlock { Text = r.Options[option], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                    var label = new TextBlock { Text = r.Options[option], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.WrapWholeWords, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                     var box = new Border { CornerRadius = Shape.PillCorner(24), Padding = new Thickness(12, 3, 12, 4), Child = label, Background = new SolidColorBrush(Colors.Transparent) };
                     parts.Segments[option] = (box, label);
                     segments.Children.Add(box);
@@ -1075,11 +1074,7 @@ namespace Scarlett.Controls
                 }
                 right = WithTag(value, right ?? value);
             }
-            if (right != null)
-            {
-                SetColumn(right, 2);
-                grid.Children.Add(right);
-            }
+            if (right != null) grid.SetControl(right);
             grid.OnTaps(mouse => RowTap(index, mouse));
 
             var card = new Border

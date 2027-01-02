@@ -137,7 +137,7 @@ namespace Scarlett.Surfaces
                         AllyLighting.Changed();
                     } });
             var screen = new List<PadRow>();
-            if (AllyLighting.ForScreen is { } forScreen && ExperimentalFeatures.IsOn(ExperimentalFeature.StickLightsMatchScreen))
+            if (AllyLighting.ForScreen is { } forScreen)
             {
                 // Only on the controller: Windows Dynamic Lighting hands the lights to one app at a time, and in a game that isn't Scarlett.
                 string? ScreenBlocked() => StickLightingBlocked()
@@ -248,7 +248,7 @@ namespace Scarlett.Surfaces
                 .. asleep,
                 .. dynamicLighting,
                 .. xboxButton,
-                .. StickLightsTests.Offered && ExperimentalFeatures.IsOn(ExperimentalFeature.StickLightsMatchScreen) ? TestRows() : [],
+                .. StickLightsTests.Offered ? TestRows() : [],
             ];
         }
 
