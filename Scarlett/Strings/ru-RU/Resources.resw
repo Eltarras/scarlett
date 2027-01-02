@@ -10766,6 +10766,18 @@ Menu · M    View · V</value>
     <value>Сейчас прошивка Lenovo удерживает мощность на {1} Вт, поэтому лимит {0} Вт применить нельзя. Прошивка делает это сама (например, при низком заряде); ваш лимит вернётся, когда она снова его разрешит.</value>
     <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>Низкий заряд батареи ({0} %), и прошивка Lenovo удерживает {1} Вт вместо {2} Вт.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>Низкий заряд батареи ({0} %), и прошивка Lenovo считывает {1} Вт вместо {2} Вт. Пока используется её режим {3}.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>низкий заряд · держится {0} Вт</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>низкий заряд · режим {0}</value>
+  </data>
   <data name="LimitRestrictedToast01" xml:space="preserve">
     <value>Прошивка Lenovo теперь удерживает мощность на {1} Вт вместо заданных вами {0} Вт.</value>
     <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>

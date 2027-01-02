@@ -10669,6 +10669,18 @@ X / Y · X / Y
     <value>联想固件目前将功耗保持在 {1} W，因此无法应用您的 {0} W 限制。这是固件自行决定的（例如电量低时）；固件再次允许时，您的限制会恢复。</value>
     <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>电量低（{0}%），联想固件目前保持 {1} W，而不是 {2} W。</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>电量低（{0}%），联想固件读数为 {1} W，而不是 {2} W。目前使用其 {3} 模式。</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>电量低 · 保持在 {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>电量低 · {0} 模式</value>
+  </data>
   <data name="LimitRestrictedToast01" xml:space="preserve">
     <value>联想固件现在将功耗保持在 {1} W，而不是您设置的 {0} W。</value>
     <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>

@@ -2430,6 +2430,8 @@ namespace Scarlett.Surfaces
             int applied = (int)(Num(st, "applied") ?? 0);
             // The chip follows only the maker's modes: no way moves the limit.
             if (PowerService.StandsAt(PowerWays.Parse(way)) is int stands) return L10n.Format("PowerWayStands0W", stands);
+            // The firmware has other watts than the limit, and the battery is low.
+            if (PowerService.LowBatteryLine() is { } low) return low;
             if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
@@ -4993,10 +4995,23 @@ namespace Scarlett.Surfaces
                         // The firmware doesn't take the limit at all, or holds it at the edge of a range it narrowed by itself
                         // (PowerService.LimitNotApplied, worded by LimitNoticeRules): said first, and instead of the draw check's
                         // note. Otherwise the limit written isn't held (PowerService.LimitNotHolding): said first, while it stands.
-                        if (PowerService.LimitNotApplied is { } refused)
+                        // With a low battery that is named instead (PowerService.LowBatteryText), until the charger is in.
+                        static string? Refused()
                         {
+                            if (PowerService.LimitNotApplied is not { } refused) return null;
                             var (key, values) = LimitNoticeRules.Card(refused);
-                            Note(body, L10n.Format(key, values), noteColor, TypeRamp.Body, 0);
+                            return PowerService.LowBatteryText() ?? L10n.Format(key, values);
+                        }
+                        if (Refused() is { } refusedNow)
+                        {
+                            Note(body, refusedNow, noteColor, TypeRamp.Body, 0);
+                            var refusal = (TextBlock)body.Children[^1];
+                            _menuReadouts.Add(_ =>
+                            {
+                                string? now = Refused();
+                                refusal.Text = now ?? "";
+                                refusal.Visibility = now == null ? Visibility.Collapsed : Visibility.Visible;
+                            });
                         }
                         else if (PowerService.LimitNotHolding is { } notHolding)
                             Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",

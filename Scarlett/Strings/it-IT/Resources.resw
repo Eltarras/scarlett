@@ -10579,6 +10579,18 @@ Menu · M    View · V</value>
     <value>Il firmware di Lenovo ora mantiene la potenza a {1} W, quindi il tuo limite di {0} W non può essere applicato. Il firmware lo fa da solo (con la batteria scarica, per esempio); il tuo limite torna quando lo consente di nuovo.</value>
     <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>La batteria è scarica ({0}%) e il firmware di Lenovo mantiene {1} W invece di {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>La batteria è scarica ({0}%) e il firmware di Lenovo legge {1} W invece di {2} W. Nel frattempo è in uso la sua modalità {3}.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>batteria scarica · resta a {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>batteria scarica · modalità {0}</value>
+  </data>
   <data name="LimitRestrictedToast01" xml:space="preserve">
     <value>Il firmware di Lenovo ora mantiene la potenza a {1} W, non ai {0} W che hai impostato.</value>
     <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
