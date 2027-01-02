@@ -48,15 +48,6 @@ namespace Scarlett.Services
         /// <summary>The entry's name, the same in every language.</summary>
         public const string Name = "VRR";
 
-        /// <summary>
-        /// Whether FreeSync may be read (<paramref name="on"/> null) or written. With VRR off, on the Stable channel, only to
-        /// put back what a preset changed on this screen before the channel was switched, and only to that.
-        /// </summary>
-        /// <param name="offered">VRR is among the refresh rates here (ExperimentalFeature.VariableRefreshRate).</param>
-        /// <param name="before">What is still to be put back on this screen (FreeSyncKept); null: nothing.</param>
-        public static bool MayAsk(bool offered, bool? before, bool? on) =>
-            offered || (before is bool kept && (on == null || on == kept));
-
         /// <summary>What the screen has now. Null where Scarlett can't turn VRR on and off, or the driver doesn't say.</summary>
         public static Vrr? Live(bool supported, bool? on, int hz, int highest) => !supported || on is not bool o ? null
             : !o ? Vrr.Off
