@@ -21,7 +21,7 @@ namespace Scarlett.Surfaces
         private PadPanel? _windowsPage;
         private bool _windowsRefreshQueued;
 
-        /// <summary>The Windows updates row: on the Experimental channel, where Windows Update exists.</summary>
+        /// <summary>The Windows updates row: where Windows Update exists.</summary>
         private PadRow[] WindowsUpdateRows() => !WindowsUpdateService.Supported ? [] :
         [
             new() { Label = L10n.Get("WindowsUpdates"), Glyph = GlyphWindows, Detail = L10n.Get("WindowsUpdatesDescription"),

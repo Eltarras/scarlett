@@ -3704,10 +3704,10 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < defs.Length; i++)
             {
                 var d = defs[i];
-                // One line with "…"; on the lit tile a name that doesn't fit scrolls (the tile can't grow).
+                // One line, a step smaller where it doesn't fit, then with "…"; on the lit tile such a name scrolls (the tile can't grow).
                 var label = new FitText
                 {
-                    Overflow = TextOverflow.Scroll, HorizontalAlignment = HorizontalAlignment.Center,
+                    Overflow = TextOverflow.Scroll, HorizontalAlignment = HorizontalAlignment.Center, SmallerSize = TypeRamp.BodySmall,
                     Block = { Text = d.Label, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextAlignment = TextAlignment.Center },
                 };
                 var tile = new Border
@@ -4713,14 +4713,14 @@ namespace Scarlett.Surfaces
                 return el;
             }
             // A live figure (the power draw): a big number over a small caption. It takes no focus; with
-            // <paramref name="hideEmpty"/> it is left out while there is no reading.
+            // <paramref name="hideEmpty"/> it is left out while there is no reading. Smaller where it is wider than the card.
             Border Readout(StackPanel host, string caption, Func<JsonObject, string?> figure, bool hideEmpty)
             {
                 var number = new TextBlock { FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, Text = "—" };
                 var el = new Border
                 {
                     Padding = new Thickness(12, 0, 12, 2), Visibility = hideEmpty ? Visibility.Collapsed : Visibility.Visible,
-                    Child = new StackPanel { Children = { number, new TextBlock { Text = caption, FontSize = TypeRamp.Label, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis } } },
+                    Child = new StackPanel { Children = { new Viewbox { Child = number, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left }, new TextBlock { Text = caption, FontSize = TypeRamp.Label, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis } } },
                 };
                 host.Children.Add(el);
                 estimate += 54;

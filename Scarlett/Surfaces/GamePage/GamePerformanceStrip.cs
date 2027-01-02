@@ -97,6 +97,14 @@ namespace Scarlett.Surfaces
             state.Shown ? registry.Visible(point, state).Select(c => (c.Id, c.Value.Press)).ToArray() : Array.Empty<(string, Action)>();
 
         /// <summary>
+        /// What the strip is drawn from, as one text: drawn again when it changed. The tiles' values, what the strip is for,
+        /// and the colours. The game by its key and name, as the line over the tiles names it: a state as text only says
+        /// that it has a game, so the page of another game with the same settings kept the name of the one before.
+        /// </summary>
+        public static string DrawnFrom(GamePerformanceState state, IEnumerable<string> values, string colours) =>
+            string.Join("\n", values) + "\n" + state.Game?.Key + "\t" + state.Game?.Name + "\n" + state + colours;
+
+        /// <summary>
         /// The Game preset editor's row a built-in tile opens it at (A): the switch, a power row, the frame rate limit,
         /// the display's first row, the first of the graphics rows this device has, CPU boost or else the fan mode.
         /// Null for a tile that isn't built in.

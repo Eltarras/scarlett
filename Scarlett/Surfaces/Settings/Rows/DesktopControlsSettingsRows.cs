@@ -31,7 +31,7 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.DesktopControlsId, rail: 900, hub: 700,
-                () => new(L10n.Get("DesktopControls"), "\uE962", ControllerPages.DesktopControlsSummary));
+                () => new(L10n.Get("DesktopControls"), "\uE962", ControllerPages.DesktopControlsSummary, ShortName: L10n.Get("DesktopControlsShort")));
             AddRows("desktopControls", SettingsViewModel.DesktopControlsId, 0, Rows);
         }
 
