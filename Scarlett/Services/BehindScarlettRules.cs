@@ -30,11 +30,13 @@ namespace Scarlett.Services
         /// <summary>
         /// Programs that show a game running somewhere else: frozen, they lose the connection. They keep running unless
         /// told otherwise. File names only, each taken from the app's own source or documentation: Moonlight
-        /// (moonlight-qt's installer), chiaki-ng (its installer), PXPlay (its launcher integration guide).
+        /// (moonlight-qt's installer), chiaki-ng (its installer), PXPlay (its launcher integration guide). NVIDIA names neither
+        /// of GeForce NOW's: they are from Playnite's add-on for it and Raycast's. The shortcuts its app makes start the second.
         /// </summary>
         private static readonly HashSet<string> Streaming = new(StringComparer.OrdinalIgnoreCase)
         {
             "Moonlight.exe", "chiaki.exe", "PXPlay.exe",
+            "GeForceNOW.exe", "GeForceNOWStreamer.exe",
         };
 
         /// <summary>One of the programs the title runs as is a streaming app's, by its exact file name.</summary>

@@ -68,12 +68,12 @@ namespace Scarlett.Services.Streaming
         /// <summary>Whether a process is the stream's Edge: Edge, on Scarlett's own profile. Any thread; at once for any other program.</summary>
         public static bool Owns(int pid, string? path) =>
             path != null && Path.GetFileNameWithoutExtension(path.AsSpan()).Equals(EdgeProcess, StringComparison.OrdinalIgnoreCase)
-            && StreamRoutes.On && XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);
+            && XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);
 
         /// <summary>The stream a process belongs to, also one left open by a Scarlett that has closed since; null for any other process.</summary>
         public static Game? Of(int pid)
         {
-            if (!StreamRoutes.On || pid <= 4) return null;
+            if (pid <= 4) return null;
             try
             {
                 using var process = Process.GetProcessById(pid);

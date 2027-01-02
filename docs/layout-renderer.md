@@ -804,7 +804,7 @@ tokens change Scarlett's own rows and its own texts alike.
   Every text is one of Home's translated strings, made by the same helpers (`L10n`, `RelativeTime`, `PlayStats`,
   `HomeFeed`), so no new string needs translating. The Library's tiles are games: a game's or an app's, a title's (its
   copy played last; a title only owned in a store has its name, `installed` false and its store's cover and wide art),
-  an achievements tile's game; Recent unlocks and the Add tiles have their `title` as the grid names them and nothing
+  an achievements tile's game; Recent unlocks, Xbox remote play and the Add tiles have their `title` as the grid names them and nothing
   else (`LibraryTileProjection`, made in the app by `GameFields.ForLibrary`).
 
   A store game's fields (the Store's `StoreGame`, Game Pass's `StoreItem`; a View all tile isn't one):
