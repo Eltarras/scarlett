@@ -14620,4 +14620,19 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>baterai lemah · mode {0}</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Hibernasi Berwaktu</value>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Tetap siaga selama waktu yang Anda pilih, sehingga perangkat langsung bangun jika Anda segera kembali. Setelah itu, perangkat berhibernasi. Jika masuk ke mode tidur saat diisi daya, perangkat tetap siaga.</value>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Hibernasi Setelah</value>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Berapa lama perangkat tetap siaga saat menggunakan baterai sebelum berhibernasi. Jika Anda kembali lebih cepat, perangkat langsung bangun.</value>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Jika baterai hampir habis, Windows mungkin berhibernasi lebih cepat.</value>
+  </data>
 </root>

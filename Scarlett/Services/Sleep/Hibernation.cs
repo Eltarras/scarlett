@@ -70,7 +70,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>Whether this PC can hibernate at all. False: the setting is shown, blocked, with the reason.</summary>
         public static bool Available { get; private set; }
 
-        /// <summary>The setting as saved: off, standard or adaptive (<see cref="HibernatePlanner"/>).</summary>
+        /// <summary>The setting as saved: off, standard, timed or adaptive (<see cref="HibernatePlanner"/>).</summary>
         public static string Mode => HibernatePlanner.ModeFor(SettingsStore.Data.Hibernate);
 
         /// <summary>In use: Enhanced sleep is running, the PC can hibernate and the setting isn't off.</summary>
@@ -448,7 +448,7 @@ namespace Scarlett.Services.Sleep
                     return null;
                 }
                 var (leaveAlone, p, look) = Own.Look(why, battery.OnBattery, () => Own.Once ? HibernatePlanner.Once :
-                    HibernatePlanner.Plan(Mode, DateTime.Now, battery.OnBattery, battery.Percent, _history, SettingsStore.Data.HibernateBudget));
+                    HibernatePlanner.Plan(Mode, DateTime.Now, battery.OnBattery, battery.Percent, _history, SettingsStore.Data.HibernateBudget, SettingsStore.Data.HibernateAfter));
                 if (leaveAlone) return _plan?.Plan;
                 if (look is not { } want) return null;
                 bool changed = want != _applied;

@@ -8857,4 +8857,9 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>batería baja · modo {0}</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve"><value>Hibernación temporizada</value></data>
+  <data name="HibernateTimedWhat" xml:space="preserve"><value>Permanece en espera durante el tiempo que elijas, así que tu dispositivo despierta al instante si vuelves pronto. Después hiberna. Si pasa a reposo mientras se carga, permanece en espera.</value></data>
+  <data name="HibernateAfter" xml:space="preserve"><value>Hibernar tras</value></data>
+  <data name="HibernateAfterDescription" xml:space="preserve"><value>Cuánto tiempo permanece tu dispositivo en espera con batería antes de hibernar. Si vuelves antes, despierta al instante.</value></data>
+  <data name="HibernateAfterSooner" xml:space="preserve"><value>Si la batería está casi agotada, Windows puede hibernar antes.</value></data>
 </root>

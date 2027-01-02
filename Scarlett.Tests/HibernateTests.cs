@@ -22,6 +22,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData("off", "off")]
         [InlineData("standard", "standard")]
+        [InlineData("timed", "timed")]
         [InlineData("adaptive", "adaptive")]
         [InlineData(null, "off")]
         [InlineData("", "off")]
@@ -42,6 +43,66 @@ namespace Scarlett.Tests
             Assert.Equal(60, plan.OwnSleepSeconds);
             Assert.True(plan.OwnSleepPluggedIn);
             Assert.Equal(300, plan.TimeoutSeconds);
+        }
+
+        [Theory]
+        [InlineData(5)]
+        [InlineData(20)]
+        [InlineData(120)]
+        public void TimedHibernatesAfterTheChosenTimeWhoeverStartsTheSleep(int minutes)
+        {
+            var plan = HibernatePlanner.Plan("timed", Now, true, 80, NoHistory, timedMinutes: minutes)!.Value;
+            Assert.Equal(minutes * 60, plan.TimeoutSeconds);
+            Assert.Equal(minutes * 60, plan.OwnSleepSeconds);
+            Assert.False(plan.OwnSleepPluggedIn);
+        }
+
+        [Fact]
+        public void TimedGoesByNothingButTheChosenTime()
+        {
+            // A nearly empty battery, the night, a thirsty standby, habits and Adaptive's budget: each of them changes what Adaptive does.
+            var longNights = Enumerable.Range(1, 6).Select(day => Slept(Now.AddDays(-day), 480, from: 90, to: 50)).ToArray();
+            foreach (var at in new[] { Now, Now.Date.AddHours(23) })
+                foreach (double? percent in new double?[] { null, 3, 15, 30, 100 })
+                    Assert.Equal(new HibernatePlan(1800, 1800, false, ""),
+                        HibernatePlanner.Plan("timed", at, true, percent, longNights, 5, 30)!.Value with { Reason = "" });
+        }
+
+        [Fact]
+        public void TimedIsForSleepsThatBeginOnBattery()
+        {
+            var plan = HibernatePlanner.Plan("timed", Now, true, 80, NoHistory, timedMinutes: 20)!.Value;
+            // The charger comes while it sleeps: still after the chosen time.
+            Assert.Equal(20 * 60, HibernatePlanner.OwnSleepPluggedInSeconds(plan, beganOnBattery: true));
+            // It begins on the charger: Windows' own time stays, and the sleep screen doesn't announce a hibernate.
+            Assert.Null(HibernatePlanner.OwnSleepPluggedInSeconds(plan, beganOnBattery: false));
+            var five = HibernatePlanner.Plan("timed", Now, true, 80, NoHistory, timedMinutes: 5)!.Value;
+            Assert.Equal(5, HibernatePlanner.SoonMinutes(five, onBattery: true));
+            Assert.Null(HibernatePlanner.SoonMinutes(five, onBattery: false));
+        }
+
+        [Theory]
+        [InlineData(null, 20)]
+        [InlineData(0, 20)] // 0 would leave it to Windows
+        [InlineData(-5, 20)]
+        [InlineData(1, 5)]
+        [InlineData(20, 20)]
+        [InlineData(25, 20)]
+        [InlineData(50, 60)]
+        [InlineData(int.MaxValue, 120)]
+        public void ASavedTimeIsOneOfTheChoices(int? saved, int minutes)
+        {
+            Assert.Equal(minutes, HibernatePlanner.TimedMinutesFor(saved));
+            Assert.Equal(minutes * 60, HibernatePlanner.Plan("timed", Now, true, 80, NoHistory, timedMinutes: saved)!.Value.TimeoutSeconds);
+        }
+
+        [Fact]
+        public void TheTimesOfferedAreTheOnesAgreedOn()
+        {
+            Assert.Equal(new[] { 5, 10, 15, 20, 30, 60, 120 }, HibernatePlanner.TimedChoices);
+            Assert.Contains(HibernatePlanner.DefaultTimedMinutes, HibernatePlanner.TimedChoices);
+            // Settings and setup list the choices by this order.
+            Assert.Equal(new[] { "off", "standard", "timed", "adaptive" }, HibernatePlanner.Modes);
         }
 
         [Fact]

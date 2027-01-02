@@ -14917,4 +14917,24 @@ X / Y · X / Y
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>البطارية منخفضة · وضع {0}</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>الإسبات بعد مدة محددة</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>يبقى في وضع الاستعداد للمدة التي تختارها، فيستيقظ جهازك فورًا إن عدت قريبًا. ثم يدخل في الإسبات. وإذا دخل في السكون أثناء الشحن، يبقى في وضع الاستعداد.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>الإسبات بعد</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>مدة بقاء جهازك في وضع الاستعداد على البطارية قبل الإسبات. إن عدت قبل ذلك، يستيقظ فورًا.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>إذا كانت البطارية شبه فارغة، فقد يدخل Windows في الإسبات قبل ذلك.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
+  </data>
 </root>

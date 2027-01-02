@@ -15074,4 +15074,24 @@ Menu · M    View · V</value>
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>низкий заряд · режим {0}</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Гибернация по таймеру</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Устройство остаётся в режиме ожидания выбранное вами время, поэтому мгновенно просыпается, если вы скоро вернётесь. Затем переходит в гибернацию. Если оно уснуло во время зарядки, то остаётся в режиме ожидания.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Гибернация через</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Сколько устройство остаётся в режиме ожидания на батарее до перехода в гибернацию. Если вернуться раньше, оно проснётся мгновенно.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Если батарея почти разряжена, Windows может перейти в гибернацию раньше.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
+  </data>
 </root>

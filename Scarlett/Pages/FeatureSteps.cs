@@ -203,7 +203,7 @@ namespace Scarlett.Pages
         /// </summary>
         private PowerButtonAccessState? _access;
         private SleepAnimation _sleepAnimation;
-        /// <summary>Off, standard or adaptive (HibernatePlanner).</summary>
+        /// <summary>Off, standard, timed or adaptive (HibernatePlanner).</summary>
         private string _hibernate = HibernatePlanner.Off;
         private Dictionary<string, string>? _holds;
         private Dictionary<string, string>? _holdsBefore;
@@ -494,7 +494,7 @@ namespace Scarlett.Pages
         internal bool WantsHibernate => WantsSleepAnimation || (!_setup && WantsLegionSleep && _asksLegionSleep && (_sleepAnswer ?? true));
 
         /// <summary>
-        /// Off, Standard and Adaptive, with the selected one spelled out on the right as beside the setting's own
+        /// Off, Standard, Timed and Adaptive, with the selected one spelled out on the right as beside the setting's own
         /// choices. Starts on the current setting, which is Off.
         /// </summary>
         private UIElement RenderHibernate()
@@ -523,6 +523,7 @@ namespace Scarlett.Pages
             {
                 (HibernatePlanner.Off, L10n.Get("Off")),
                 (HibernatePlanner.Standard, L10n.Get("HibernateStandard")),
+                (HibernatePlanner.Timed, L10n.Get("HibernateTimed")),
                 (HibernatePlanner.Adaptive, L10n.Get("HibernateAdaptive")),
             })
             {

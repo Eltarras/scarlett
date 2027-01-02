@@ -14927,4 +14927,24 @@ X / Y · X / Y
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>电量低 · {0} 模式</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>定时休眠</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>在您选择的时间内保持待机，因此如果您很快回来，设备会立即唤醒。之后设备会休眠。如果设备在充电时进入睡眠，则保持待机。</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>休眠前待机时间</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>使用电池时，设备在休眠前保持待机多久。如果您提前回来，设备会立即唤醒。</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>如果电量即将耗尽，Windows 可能会提前休眠。</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
+  </data>
 </root>

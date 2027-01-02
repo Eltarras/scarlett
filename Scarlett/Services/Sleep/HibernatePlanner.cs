@@ -38,6 +38,8 @@ namespace Scarlett.Services.Sleep
     /// - Off: standby, as Windows has it.
     /// - Standard: every sleep Scarlett starts hibernates <see cref="SoonSeconds"/> after standby begins, plugged in
     ///   too; a sleep Windows starts by itself on battery after <see cref="StandardOtherSleepSeconds"/>.
+    /// - Timed: on battery, standby for the time the player chose (<see cref="TimedChoices"/>), then hibernate, whoever
+    ///   starts the sleep and however full the battery is. A sleep that begins on the charger stays in standby.
     /// - Adaptive: standby for as long as it is worth paying for, then hibernate. That is as long as standby costs
     ///   the budget (ScarlettSettingsData.HibernateBudget, <see cref="DefaultBudgetPercent"/> unless changed) of the
     ///   battery at the drain measured on this device (<see cref="DrainPerHour"/>). Nothing watches the battery
@@ -55,10 +57,10 @@ namespace Scarlett.Services.Sleep
     internal static class HibernatePlanner
     {
         /// <summary>The setting's values.</summary>
-        public const string Off = "off", Standard = "standard", Adaptive = "adaptive";
+        public const string Off = "off", Standard = "standard", Timed = "timed", Adaptive = "adaptive";
 
         /// <summary>Every choice, in the order the setting lists them.</summary>
-        public static readonly string[] Modes = { Off, Standard, Adaptive };
+        public static readonly string[] Modes = { Off, Standard, Timed, Adaptive };
 
         /// <summary>The saved choice; null or a value this version doesn't know is <see cref="Off"/>.</summary>
         public static string ModeFor(string? saved) => Array.IndexOf(Modes, saved) >= 0 ? saved! : Off;
@@ -70,6 +72,15 @@ namespace Scarlett.Services.Sleep
         public const int SoonSeconds = 60;
         /// <summary>Standard: how soon a sleep Windows started by itself (idle, on battery) hibernates.</summary>
         public const int StandardOtherSleepSeconds = 5 * 60;
+
+        /// <summary>Timed: the times the setting offers, in minutes. Never 0: to Windows that means a time of its own, not "at once".</summary>
+        public static readonly int[] TimedChoices = { 5, 10, 15, 20, 30, 60, 120 };
+        /// <summary>Timed: the time until the player chooses another, in minutes.</summary>
+        public const int DefaultTimedMinutes = 20;
+
+        /// <summary>The saved time as one of <see cref="TimedChoices"/>: the nearest, or the default when nothing sensible is saved.</summary>
+        public static int TimedMinutesFor(int? saved) =>
+            saved is int minutes && minutes > 0 ? TimedChoices.MinBy(choice => Math.Abs((long)choice - minutes)) : DefaultTimedMinutes;
 
         /// <summary>Battery percent standby may use per sleep before the device hibernates (Adaptive), unless the setting says otherwise.</summary>
         public const double DefaultBudgetPercent = 1.0;
@@ -134,10 +145,11 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// The plan for a sleep starting now, or null when the setting is off. <paramref name="budgetPercent"/>:
-        /// Adaptive's budget as saved (see <see cref="BudgetFor"/>).
+        /// Adaptive's budget as saved (see <see cref="BudgetFor"/>). <paramref name="timedMinutes"/>: Timed's time as saved
+        /// (see <see cref="TimedMinutesFor"/>).
         /// </summary>
         public static HibernatePlan? Plan(string? mode, DateTime localNow, bool onBattery, double? percent, IReadOnlyList<SleepRecord> history,
-            double? budgetPercent = null)
+            double? budgetPercent = null, int? timedMinutes = null)
         {
             switch (ModeFor(mode))
             {
@@ -145,6 +157,9 @@ namespace Scarlett.Services.Sleep
                 case Standard:
                     return new(StandardOtherSleepSeconds, SoonSeconds, true,
                         $"standard: hibernate after {SoonSeconds} s of standby, plugged in too ({StandardOtherSleepSeconds / 60} min on battery for a sleep Windows starts)");
+                case Timed:
+                    int chosen = TimedMinutesFor(timedMinutes);
+                    return new(chosen * 60, chosen * 60, false, $"timed: hibernate after {chosen} min of standby on battery");
             }
 
             double? measured = DrainPerHour(history);
@@ -184,7 +199,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>
         /// The plugged-in timeout for a sleep Scarlett starts, in seconds: its own when the plan has it plugged in too
         /// (Standard), or when the sleep began on battery, so plugging the charger in while it sleeps doesn't take it
-        /// away. Null: the plan's own plugged-in value stays (a sleep that begins on the charger, Adaptive).
+        /// away. Null: the plan's own plugged-in value stays (a sleep that begins on the charger, Timed or Adaptive).
         /// </summary>
         public static int? OwnSleepPluggedInSeconds(HibernatePlan plan, bool beganOnBattery) =>
             plan.OwnSleepPluggedIn || beganOnBattery ? plan.OwnSleepSeconds : null;

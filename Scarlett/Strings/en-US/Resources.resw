@@ -15017,4 +15017,24 @@ Don't press Install in Epic: it may download the whole game again.</value>
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>battery low · {0} mode</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Timed hibernate</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Stays in standby for the time you choose, so your device wakes instantly if you come back soon. Then it hibernates. If it goes to sleep while charging, it stays in standby.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Hibernate after</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>How long your device stays in standby on battery before it hibernates. Come back sooner and it wakes instantly.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>If the battery is nearly empty, Windows may hibernate sooner.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
+  </data>
 </root>

@@ -92,19 +92,12 @@ namespace Scarlett.Surfaces
                     Blocked = () => !d.EnhancedSleep ? L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep"))
                         : !Hibernation.Available ? L10n.Get("HibernateUnavailable") : null,
                     Note = () => Hibernation.AdaptiveMinutesNow is int minutes ? L10n.Format("HibernateAdaptiveNow0", minutes) : null,
-                    Options = new[] { L10n.Get("Off"), L10n.Get("HibernateStandard"), L10n.Get("HibernateAdaptive") },
+                    Options = new[] { L10n.Get("Off"), L10n.Get("HibernateStandard"), L10n.Get("HibernateTimed"), L10n.Get("HibernateAdaptive") },
                     Selected = () => Array.IndexOf(HibernatePlanner.Modes, HibernatePlanner.ModeFor(d.Hibernate)),
-                    Choose = i => { d.Hibernate = HibernatePlanner.Modes[i]; SettingsStore.Save(); Hibernation.Apply(); },
+                    Choose = i => HibernateChosen(HibernatePlanner.Modes[i]),
                     Preview = HibernateChoicesInfo,
                     PreviewOption = i => HibernateInfo(HibernatePlanner.Modes[i]) },
-                new() { Label = L10n.Get("HibernateBudget"), Glyph = "\uE83F", Indent = true,
-                    Detail = L10n.Get("HibernateBudgetDescription"),
-                    Blocked = () => d.EnhancedSleep && Hibernation.Available && HibernatePlanner.ModeFor(d.Hibernate) == HibernatePlanner.Adaptive
-                        ? null : L10n.Format("UsedWith0", L10n.Get("HibernateAdaptive")),
-                    Note = () => Hibernation.AdaptiveMinutesNow is int minutes ? L10n.Format("HibernateAdaptiveNow0", minutes) : null,
-                    Options = HibernatePlanner.Budgets.Select(budget => L10n.Format("BatteryPercent", budget.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture))).ToArray(),
-                    Selected = () => Array.IndexOf(HibernatePlanner.Budgets, HibernatePlanner.BudgetFor(d.HibernateBudget)),
-                    Choose = i => { d.HibernateBudget = HibernatePlanner.Budgets[i]; SettingsStore.Save(); Hibernation.Apply(); } },
+                HibernatePlanner.ModeFor(d.Hibernate) == HibernatePlanner.Timed ? HibernateAfterRow() : HibernateBudgetRow(),
                 new() { Label = L10n.Get("SleepAnimation"), Glyph = "", Indent = true,
                     PreviewDetail = L10n.Get("SleepAnimationDescription"),
                     Note = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
@@ -116,6 +109,55 @@ namespace Scarlett.Surfaces
                     ExtraLabel = SleepPreviewSwitchLabel, ExtraAction = SwitchSleepPreview },
             ];
             return rows;
+        }
+
+        /// <summary>Under Hibernate, unless Timed is chosen: how much battery Adaptive may use before the device hibernates.</summary>
+        private static PadRow HibernateBudgetRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("HibernateBudget"), Glyph = "\uE83F", Indent = true,
+                Detail = L10n.Get("HibernateBudgetDescription"),
+                Blocked = () => d.EnhancedSleep && Hibernation.Available && HibernatePlanner.ModeFor(d.Hibernate) == HibernatePlanner.Adaptive
+                    ? null : L10n.Format("UsedWith0", L10n.Get("HibernateAdaptive")),
+                Note = () => Hibernation.AdaptiveMinutesNow is int minutes ? L10n.Format("HibernateAdaptiveNow0", minutes) : null,
+                Options = HibernatePlanner.Budgets.Select(budget => L10n.Format("BatteryPercent", budget.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture))).ToArray(),
+                Selected = () => Array.IndexOf(HibernatePlanner.Budgets, HibernatePlanner.BudgetFor(d.HibernateBudget)),
+                Choose = i => { d.HibernateBudget = HibernatePlanner.Budgets[i]; SettingsStore.Save(); Hibernation.Apply(); },
+            };
+        }
+
+        /// <summary>Under Hibernate while Timed is chosen, in the budget's place: how long the device stays in standby first.</summary>
+        private static PadRow HibernateAfterRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("HibernateAfter"), Glyph = "\uE823", Indent = true,
+                Detail = L10n.Get("HibernateAfterDescription"),
+                Blocked = () => !d.EnhancedSleep ? L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep"))
+                    : !Hibernation.Available ? L10n.Get("HibernateUnavailable") : null,
+                Options = HibernatePlanner.TimedChoices.Select(minutes => IdleSleepDuration((uint)minutes * 60)).ToArray(),
+                Selected = () => Array.IndexOf(HibernatePlanner.TimedChoices, HibernatePlanner.TimedMinutesFor(d.HibernateAfter)),
+                Choose = i => { d.HibernateAfter = HibernatePlanner.TimedChoices[i]; SettingsStore.Save(); Hibernation.Apply(); },
+                Preview = () => new TextBlock
+                {
+                    Text = L10n.Get("HibernateAfterSooner"), FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.Wrap,
+                    Foreground = new SolidColorBrush(Palette.Text),
+                },
+            };
+        }
+
+        /// <summary>Hibernate was chosen: Timed has another row under it than the rest, which comes or goes with it.</summary>
+        private void HibernateChosen(string mode)
+        {
+            var d = SettingsStore.Data;
+            bool otherRow = (mode == HibernatePlanner.Timed) != (HibernatePlanner.ModeFor(d.Hibernate) == HibernatePlanner.Timed);
+            d.Hibernate = mode;
+            SettingsStore.Save();
+            Hibernation.Apply();
+            if (otherRow) _dispatcher.TryEnqueue(() => Settings.Rebuild());
         }
 
         /// <summary>
@@ -591,15 +633,18 @@ namespace Scarlett.Surfaces
         private static string HibernateWhatKey(string mode) => mode switch
         {
             HibernatePlanner.Standard => "HibernateStandardWhat",
+            HibernatePlanner.Timed => "HibernateTimedWhat",
             HibernatePlanner.Adaptive => "HibernateAdaptiveWhat",
             _ => "HibernateOffWhat",
         };
 
-        /// <summary>Beside the Hibernate row itself, under its description: what Standard and Adaptive each do, by name.</summary>
+        /// <summary>Beside the Hibernate row itself, under its description: the black screen, and what Standard, Timed and Adaptive each do, by name.</summary>
         private static UIElement HibernateChoicesInfo()
         {
             var panel = new StackPanel { Spacing = 12 };
-            foreach (var (mode, name) in new[] { (HibernatePlanner.Standard, "HibernateStandard"), (HibernatePlanner.Adaptive, "HibernateAdaptive") })
+            // First: three choices are longer than the panel in most languages, and each is spelled out on its own page too.
+            panel.Children.Add(new TextBlock { Text = L10n.Get("HibernateBlackScreen"), FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) });
+            foreach (var (mode, name) in new[] { (HibernatePlanner.Standard, "HibernateStandard"), (HibernatePlanner.Timed, "HibernateTimed"), (HibernatePlanner.Adaptive, "HibernateAdaptive") })
             {
                 var text = new TextBlock { FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) };
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(name), FontWeight = TypeRamp.SemiBold });
@@ -607,7 +652,6 @@ namespace Scarlett.Surfaces
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(HibernateWhatKey(mode)) });
                 panel.Children.Add(text);
             }
-            panel.Children.Add(new TextBlock { Text = L10n.Get("HibernateBlackScreen"), FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) });
             return panel;
         }
 

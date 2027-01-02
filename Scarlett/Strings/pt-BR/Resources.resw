@@ -14735,4 +14735,24 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
   <data name="LowBatteryModeLine0" xml:space="preserve">
     <value>bateria fraca · modo {0}</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Hibernação temporizada</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Fica em espera pelo tempo que você escolher, então o dispositivo desperta na hora se você voltar logo. Depois, hiberna. Se for suspenso enquanto carrega, continua em espera.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Hibernar após</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Quanto tempo o dispositivo fica em espera na bateria antes de hibernar. Se você voltar antes, ele desperta na hora.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Se a bateria estiver quase vazia, o Windows pode hibernar antes.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
+  </data>
 </root>

@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Hibernate after a time you choose.** **Settings → Sleep → Hibernate (experimental)** has a new choice, **Timed
+  hibernate**: on battery, your device stays in standby for 5, 10, 15, 20 or 30 minutes, 1 hour or 2 hours, and then
+  hibernates. **Hibernate after** below it sets the time, 20 minutes at first. Come back sooner and it wakes instantly. A
+  sleep that begins on the charger stays in standby. Off, Standard and Adaptive work as before. It hasn't been tried on a
+  handheld yet. Requested by Crixus on Discord.
 - **Legion Go: a low battery is named when the firmware doesn't take your watts.** From about 20 % battery, a Legion Go 2 was
   seen to hold 25 W whatever Scarlett wrote, until it was charged again, and that looked as if Scarlett was stuck. Now the
   Power tile says "battery low · held at 25 W", and the menu, **Settings → Performance** and the Game Bar widget say it in a
