@@ -492,7 +492,7 @@ namespace Scarlett.Services
         // stopped: what the paddles were written as, which context and bindings are live, the press as each source saw
         // it, and what SendInput took. Repeated states are logged once; presses only up to PressLogBudget per run.
 
-        private static string? _paddleLog, _contextLog;
+        private static string? _paddleLog, _contextLog, _administratorLog;
         private const int PressLogBudget = 400;
         private int _pressLogs;
         private uint _lastPressed;
@@ -726,6 +726,11 @@ namespace Scarlett.Services
                 + $"{_bindings.Count} button keys, {_sentinels.Count} paddle keys, {_chords.Count} secondary functions"
                 + (SecondaryLayerActive ? "" : " (no paddle or back button set to Secondary function)")
                 + string.Concat(_chords.Select(c => $"; {c.Button} → {(c.Wheel != 0 ? WheelText(c.Wheel) : c.Action ?? KeysText(c.Keys))}")));
+            // Measured in Windows 11, 2 January 2027: with a program that runs as administrator in front, Scarlett gets no key
+            // of the controller's at all, the paddles' included.
+            if (game != null && _chords.Count > 0 && HardwareRemappingAvailable && ProcessElevation.Of((uint)pid) == true
+                && ProcessElevation.Of((uint)Environment.ProcessId) == false)
+                LogOnce(ref _administratorLog, $"[Keys] {game.Name} runs as administrator: Windows keeps the paddles from Scarlett there, so secondary functions can't work in it");
             if (_bindings.Count == 0 && _sentinels.Count == 0 && _chords.Count == 0) _timer.Stop();
             else if (!_timer.IsRunning) _timer.Start();
         }
@@ -852,6 +857,8 @@ namespace Scarlett.Services
             // Either Secondary-function paddle (or both) holds the one shared layer; on a device whose back buttons hold
             // it, any of those with the role (read by AllyButtons as the controller reports them).
             bool layerHeld = _chords.Count > 0 && (HardwareRemappingAvailable ? _backsDown.Any(IsSecondaryPaddle) : AllyButtons.DeviceLayerHeld);
+            double now = Environment.TickCount64 / 1000.0;
+            LogHold(layerHeld, now);
             if (HardwareRemappingAvailable) UpdateSilence(layerHeld);
             uint xinput = 0, raw = 0;
             // XInput where Windows delivers it (on the Ally it gave nothing, even with Scarlett in front), OR-ed with the
@@ -876,8 +883,15 @@ namespace Scarlett.Services
             bool Pressed(double pull, uint trigger) => SecondaryWheel.TriggerPressed(pull, (_triggersDown & trigger) != 0);
             // Buttons kept back from the game type stand-in keys instead, which the hook or the listener to the controller's
             // keyboard reports (SecondaryKeys). One pressed as the paddle went down changes from one to the other.
-            double now = Environment.TickCount64 / 1000.0;
-            if (_silenceWanted) standIns = SecondarySilence.PressedMask(_chords, _silencePlan, SecondaryKeyHook.IsDown);
+            int taps = 0;
+            uint onPad = pressed;
+            if (_silenceWanted)
+                standIns = SecondarySilence.PressedMask(_chords, _silencePlan, key =>
+                {
+                    bool down = SecondaryKeyHook.Look(key, out bool tap);
+                    if (tap) taps++;
+                    return down;
+                });
             pressed = _handover.Merge(pressed, standIns, _silenceWanted ? SecondarySilence.PressedMask(_chords, _silencePlan, _ => true) : 0, now);
             LogPress(layerHeld, xinput, raw, standIns);
 
@@ -898,12 +912,15 @@ namespace Scarlett.Services
                     LogSent(_held[i], down: false, GameSession.SetMappedKey(_held[i], down: false));
                     _held.RemoveAt(i);
                 }
+            int ran = actions.Count + (notch != 0 ? 1 : 0);
             foreach (ushort key in _desired)
                 if (!_held.Contains(key))
                 {
+                    ran++;
                     LogSent(key, down: true, GameSession.SetMappedKey(key, down: true));
                     _held.Add(key);
                 }
+            if (layerHeld) _holdLog.Saw(onPad & SecondarySilence.PressedMask(_chords, _silencePlan, _ => true), taps, ran);
             // Scarlett's own screens have no use for the wheel: it would scroll whatever the hidden pointer is over.
             if (notch != 0 && _pid != Environment.ProcessId)
             {
@@ -920,6 +937,25 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Keys] running {string.Join(", ", actions)}");
             }
             foreach (var action in actions) ActionRequested?.Invoke(action);
+        }
+
+        private readonly SecondaryHoldLog _holdLog = new();
+        private const int HoldLogBudget = 150;
+        private int _holdLogs;
+
+        /// <summary>A line for each hold of a Secondary-function paddle a button was pressed in (<see cref="SecondaryHoldLog"/>).</summary>
+        private void LogHold(bool held, double now)
+        {
+            if (!HardwareRemappingAvailable) return;
+            if (held)
+            {
+                if (_holdLog.Look(true, now)) SecondaryKeyHook.Presses(); // what came before isn't this hold's
+                return;
+            }
+            if (_holdLog.End(_chipGame?.Name ?? (_pid == Environment.ProcessId ? "Scarlett" : "another program"), _holdLogs < HoldLogBudget ? SecondaryKeyHook.Presses() : default, now) is not { } line
+                || _holdLogs >= HoldLogBudget) return;
+            _holdLogs++;
+            DebugLogger.Log(line);
         }
 
         private void LogSent(ushort key, bool down, bool sent)

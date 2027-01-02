@@ -19,6 +19,8 @@ namespace Scarlett.Services
         private readonly int[] _inUse = new int[256];
         /// <summary>Per virtual key: 1 while it went down as a stand-in and its key-up hasn't come.</summary>
         private readonly int[] _down = new int[256];
+        /// <summary>Per virtual key: 1 from the moment it went down until <see cref="Look"/> was asked about it.</summary>
+        private readonly int[] _unseen = new int[256];
         private int _token;
 
         /// <summary>
@@ -29,7 +31,7 @@ namespace Scarlett.Services
         {
             lock (_gate)
             {
-                for (int i = 0; i < 256; i++) { Volatile.Write(ref _inUse[i], 0); Volatile.Write(ref _down[i], 0); }
+                for (int i = 0; i < 256; i++) { Volatile.Write(ref _inUse[i], 0); Volatile.Write(ref _down[i], 0); Volatile.Write(ref _unseen[i], 0); }
                 foreach (var key in keys) Volatile.Write(ref _inUse[key & 0xFF], 1);
                 return ++_token;
             }
@@ -57,6 +59,8 @@ namespace Scarlett.Services
             key &= 0xFF;
             bool down = Volatile.Read(ref _down[key]) != 0;
             if (!down && (up || Volatile.Read(ref _inUse[key]) == 0)) return false;
+            // Keys repeat while held: only the first down is a press.
+            if (!up && !down) Volatile.Write(ref _unseen[key], 1);
             Volatile.Write(ref _down[key], up ? 0 : 1);
             return true;
         }
@@ -64,10 +68,22 @@ namespace Scarlett.Services
         /// <summary>Whether a stand-in key is held now.</summary>
         internal bool IsDown(ushort key) => Volatile.Read(ref _down[key & 0xFF]) != 0;
 
+        /// <summary>
+        /// Whether a stand-in key is held, or was pressed and let go since this was last asked. Scarlett looks about 60
+        /// times a second, but far less often while a game keeps the processor busy, and a quick press that began and
+        /// ended between two looks would be lost. tap: it was such a press. One reader.
+        /// </summary>
+        internal bool Look(ushort key, out bool tap)
+        {
+            bool unseen = Interlocked.Exchange(ref _unseen[key & 0xFF], 0) != 0, down = IsDown(key);
+            tap = unseen && !down;
+            return unseen || down;
+        }
+
         /// <summary>No key counts as held any more.</summary>
         internal void Forget()
         {
-            for (int i = 0; i < 256; i++) Volatile.Write(ref _down[i], 0);
+            for (int i = 0; i < 256; i++) { Volatile.Write(ref _down[i], 0); Volatile.Write(ref _unseen[i], 0); }
         }
     }
 }
