@@ -11,10 +11,13 @@ namespace Scarlett.Tests
         [InlineData(@"C:\Program Files\Moonlight Game Streaming\Moonlight.exe", true)]
         [InlineData(@"C:\Program Files\chiaki-ng\CHIAKI.EXE", true)]
         [InlineData(@"C:\Program Files\PXPlay\PXPlay.exe", true)]
+        [InlineData(@"C:\Users\Ana\AppData\Local\NVIDIA Corporation\GeForceNOW\CEF\GeForceNOW.exe", true)]
+        [InlineData(@"C:\Users\Ana\AppData\Local\NVIDIA Corporation\GeForceNOW\CEF\GeForceNOWStreamer.exe", true)]
         [InlineData("Moonlight.exe", true)]
         [InlineData(@"C:\Games\Moonlighter\Moonlighter.exe", false)]
         [InlineData(@"C:\Games\Moonlight.exe\Game.exe", false)]
         [InlineData(@"C:\Games\chiaki.exe.bak", false)]
+        [InlineData(@"C:\Downloads\GeForceNOW-release.exe", false)]
         public void AStreamingAppIsKnownByItsExactFileName(string program, bool streaming)
         {
             Assert.Equal(streaming, BehindScarlettRules.IsStreaming(new[] { @"C:\Other\launcher.exe", program }));
