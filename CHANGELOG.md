@@ -13,6 +13,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
+  place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
+  `focused` and `selected` looks could stay on the same way, with `glide` too.
 - **On a ROG Ally, a back paddle with a secondary function works when you hold the paddle first.** With Scarlett's own screens or
   menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
   the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG
@@ -50,6 +53,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
   **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
   limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
+- **GeForce NOW keeps running while Scarlett is open.** If you add NVIDIA's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
+  a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
 
 ## 0.3.0 (2026-12-31)
 
