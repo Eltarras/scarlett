@@ -13802,6 +13802,14 @@ X / Y · X / Y
     <value>电脑没有手柄驱动程序：请查看 Scarlett Host</value>
     <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
+  <data name="ThePcsNormalScreenIsStreamed" xml:space="preserve">
+    <value>正在显示电脑的普通屏幕：请查看 Scarlett Host</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters. The PC couldn't make a display of this device's size (or that isn't set up there), so its own screen is streamed; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0StreamsToAnotherDevice" xml:space="preserve">
+    <value>{0} 正在向另一台设备串流。请先关闭那个串流。</value>
+    <comment>PcHostStreams.cs — error when a game is started; {0} is the PC's name</comment>
+  </data>
   <data name="ArtworkInUse" xml:space="preserve">
     <value>使用中</value>
     <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>

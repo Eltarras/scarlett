@@ -13610,6 +13610,14 @@ Não pressione Instalar na Epic: ela pode baixar o jogo inteiro de novo.</value>
     <value>O PC não tem driver de controle: veja o Scarlett Host</value>
     <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
+  <data name="ThePcsNormalScreenIsStreamed" xml:space="preserve">
+    <value>Mostrando a tela normal do PC: veja o Scarlett Host</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters. The PC couldn't make a display of this device's size (or that isn't set up there), so its own screen is streamed; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0StreamsToAnotherDevice" xml:space="preserve">
+    <value>{0} está transmitindo para outro dispositivo. Feche esse streaming primeiro.</value>
+    <comment>PcHostStreams.cs — error when a game is started; {0} is the PC's name</comment>
+  </data>
   <data name="ArtworkInUse" xml:space="preserve">
     <value>Em uso</value>
     <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>

@@ -33,11 +33,16 @@ namespace Scarlett.Services.Streaming
         /// </summary>
         public static IReadOnlyList<string> Stream(string address, int width, int height, int hz) =>
         [
-            "stream", address, HostProtocol.StreamedApp, "--resolution", $"{Size(width, 1280)}x{Size(height, 720)}", "--fps", Rate(hz).ToString(CultureInfo.InvariantCulture),
+            "stream", address, HostProtocol.StreamedApp, "--resolution", $"{Text(Mode(width, height, hz).Width)}x{Text(Mode(width, height, hz).Height)}", "--fps", Text(Rate(hz)),
             "--display-mode", "borderless", "--quit-after",
         ];
 
-        private static string Size(int size, int otherwise) => (size is >= 256 and <= 8192 ? size & ~1 : otherwise).ToString(CultureInfo.InvariantCulture);
+        /// <summary>What Moonlight asks for on this screen, which is also the display the PC makes for it.</summary>
+        public static (int Width, int Height, int Rate) Mode(int width, int height, int hz) => (Size(width, 1280), Size(height, 720), Rate(hz));
+
+        private static int Size(int size, int otherwise) => size is >= 256 and <= 8192 ? size & ~1 : otherwise;
+
+        private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>The screen's rate, up to 120: more costs a handheld's battery and Wi-Fi more than it shows.</summary>
         internal static int Rate(int hz) => hz is < 30 or > 1000 ? 60 : hz > 120 ? 120 : hz;

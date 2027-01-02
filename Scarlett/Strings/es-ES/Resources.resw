@@ -7762,6 +7762,14 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>El PC no tiene controlador para mandos</value>
     <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
+  <data name="ThePcsNormalScreenIsStreamed" xml:space="preserve">
+    <value>Se ve la pantalla normal del PC: mira Scarlett Host</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters. The PC couldn't make a display of this device's size (or that isn't set up there), so its own screen is streamed; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0StreamsToAnotherDevice" xml:space="preserve">
+    <value>{0} está transmitiendo a otro dispositivo. Cierra antes ese streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started; {0} is the PC's name</comment>
+  </data>
   <data name="ArtworkInUse" xml:space="preserve">
     <value>En uso</value>
     <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>

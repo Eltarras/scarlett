@@ -28,6 +28,11 @@ namespace Scarlett.Services.Streaming
     //                   PIN Scarlett picks, and Scarlett hands the host the same PIN (engine/pair, signed, the PIN itself
     //                   encrypted), which the host gives Sunshine. Moonlight then streams the host's Desktop, where the
     //                   game was started.
+    //   Its display     A launch can say how big the handheld's screen is. The host then makes a display of that size, which
+    //                   is the main one while the handheld streams, and answers which display is streamed (LaunchAnswer). For
+    //                   as long as it is the handheld's own, the handheld says every few seconds that it is still there, and
+    //                   at the end that it is over (stream); silence ends it too. A host from before this answers a launch
+    //                   without a word about displays, and a handheld from before it gets no display of its own.
 
     /// <summary>
     /// What a host says about itself: in answer to a search and to anyone at GET /v1/info only who it is, and to a handheld
@@ -106,6 +111,34 @@ namespace Scarlett.Services.Streaming
     public sealed class LaunchRequest
     {
         public string Key { get; set; } = "";
+        /// <summary>What Moonlight will ask for: the size and rate of the handheld's screen. 0 from a Scarlett that doesn't say.</summary>
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public int Rate { get; set; }
+        /// <summary>A new one for each start (<see cref="HostProtocol.NewId"/>), which the words about this stream then carry.</summary>
+        public string Stream { get; set; } = "";
+    }
+
+    /// <summary>The answer (200) to a launch that said how big the screen is: which display is streamed. Without that it is 204.</summary>
+    public sealed class LaunchAnswer
+    {
+        /// <summary>One of <see cref="StreamedDisplay"/>.</summary>
+        public string Display { get; set; } = "";
+    }
+
+    /// <summary>Which display of the host is streamed, and why it isn't the handheld's own.</summary>
+    public static class StreamedDisplay
+    {
+        /// <summary>One of the handheld's own. All the others are the host's normal screen: the player turned it off there, it was never installed, it couldn't be made.</summary>
+        public const string Own = "own", Off = "off", Missing = "missing", Failed = "failed";
+    }
+
+    /// <summary>POST /v1/stream: the handheld is still there, or its stream is over. 204 while the display is its own, 410 when it isn't (any more).</summary>
+    public sealed class StreamWord
+    {
+        public bool Over { get; set; }
+        /// <summary>Which one, as its launch named it: the end of one stream can arrive after the start of the next, whose display stays.</summary>
+        public string Stream { get; set; } = "";
     }
 
     /// <summary>POST /v1/engine/pair: the PIN Moonlight is pairing with (<see cref="HostProtocol.SealPin"/>), for the host to give Sunshine.</summary>
@@ -123,6 +156,8 @@ namespace Scarlett.Services.Streaming
             SignatureHeader = "X-Scarlett-Signature", AnswerHeader = "X-Scarlett-Answer";
         /// <summary>How far apart the two clocks and a request's travel may be before a signed request is refused.</summary>
         public static readonly TimeSpan Skew = TimeSpan.FromMinutes(2);
+        /// <summary>How often a handheld says that it still streams from its own display, and how long the host waits for that word.</summary>
+        public static readonly TimeSpan StreamWordEvery = TimeSpan.FromSeconds(10), StreamWordLimit = TimeSpan.FromMinutes(1);
         public const int PinLength = 6;
         /// <summary>The program that streams the picture, as a host announces it, and what of it Moonlight streams.</summary>
         public const string Sunshine = "sunshine", StreamedApp = "Desktop";
