@@ -197,6 +197,7 @@ namespace Scarlett.Services.Library
             if (steam == null) return new List<StoreItem>();
             var owned = new Dictionary<string, string>(); // appid → name
             var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
+            IReadOnlyDictionary<string, long> played = new Dictionary<string, long>(); // appid → last played on any device
             var family = new HashSet<string>();            // shared by your Steam Family, not your own
             var listed = new HashSet<string>();            // named by Steam's list
             var art = new List<string>();                  // Steam keeps art for them on this PC
@@ -206,11 +207,13 @@ namespace Scarlett.Services.Library
             string? user = SteamCommunity.LocalUserId() ?? SettingsStore.Data.LinkedSteamId;
             if (user != null)
             {
-                var (given, whole) = await SteamCommunity.OwnedGamesAsync(user);
+                var (given, whole) = await SteamCommunity.OwnedGamesAsync(user, times => played = times);
                 // Named the last time: gone only when Steam leaves it out twice.
                 keep.UnionWith(SteamLastLibrary.Settle(CacheDir, user, null, DateTimeOffset.UtcNow).Games.Select(g => g.AppId));
                 keep.UnionWith(SteamArtFolder.PlayedBy(steam, user));
                 var list = SteamLastLibrary.Settle(CacheDir, user, given, DateTimeOffset.UtcNow);
+                played = SteamLastPlayed.Settle(CacheDir, user, played, DateTimeOffset.UtcNow);
+                DebugLogger.Log($"[Steam] last played on any device: known for {played.Count} games");
                 foreach (var (id, name) in list.Games) owned[id] = name;
                 listed.UnionWith(list.Games.Select(g => g.AppId));
                 // Of an account that isn't the one signed in to Scarlett, Steam gives only what its profile shows.
@@ -273,6 +276,7 @@ namespace Scarlett.Services.Library
                     CoverUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_600x900.jpg",
                     HeroUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_hero.jpg",
                     InstallUri = "steam://install/" + kv.Key,
+                    LastPlayed = played.GetValueOrDefault(kv.Key),
                     FamilyShared = family.Contains(kv.Key),
                 })
                 .OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList();

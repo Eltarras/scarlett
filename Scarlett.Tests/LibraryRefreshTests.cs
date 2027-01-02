@@ -56,6 +56,9 @@ namespace Scarlett.Tests
             // Bought meanwhile, so no longer only the family's.
             Assert.False(LibraryRefresh.SameGames([new StoreItem { Id = "10", Title = "Alpha", FamilyShared = true }], [Item("10", "Alpha")]));
             Assert.False(LibraryRefresh.SameGames(null, []));
+            var played = Item("30", "Gamma");
+            played.LastPlayed = 1_790_000_000; // on another device meanwhile
+            Assert.False(LibraryRefresh.SameGames(before, [Item("10", "Alpha"), played]));
         }
     }
 }

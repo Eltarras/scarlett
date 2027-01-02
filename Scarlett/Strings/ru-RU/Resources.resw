@@ -1084,6 +1084,10 @@
     <value>{0}  ·  касание или геймпад  ·  Y — возврат к экрану загрузки</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Учитываются и игры Steam, в которые вы играли на других устройствах</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
   <data name="DateAdded" xml:space="preserve">
     <value>Дата добавления</value>
     <comment>LibrarySurface.cs — Sort and filter</comment>

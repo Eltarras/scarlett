@@ -49,6 +49,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **Recently played in the Library counts your other Steam devices.** With Steam signed in to Scarlett, a game you played on
+  another PC or a Steam Deck moves up in the Library's **Recently played** here too, and Steam games you haven't installed
+  are sorted the same way after the installed ones. It uses whichever is later, the time Steam has or the one on this
+  device, and offline it uses what Steam said last. Home's order and the time on a game's page stay those of this device.
+  Not tried with a real account yet. Suggested by luxh on Reddit.
 
 ## 0.3.0 (2026-12-31)
 

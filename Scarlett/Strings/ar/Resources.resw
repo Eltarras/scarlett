@@ -1087,6 +1087,10 @@
     <value>{0}  ·  استخدم اللمس أو وحدة التحكم  ·  Y للعودة إلى شاشة التحميل</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>يشمل أيضًا ألعاب Steam التي لعبتها على أجهزتك الأخرى</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
   <data name="DateAdded" xml:space="preserve">
     <value>تاريخ الإضافة</value>
     <comment>LibrarySurface.cs — Sort and filter</comment>
