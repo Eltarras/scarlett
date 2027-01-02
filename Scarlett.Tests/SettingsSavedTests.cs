@@ -36,6 +36,7 @@ namespace Scarlett.Tests
         {
             var meant = new Dictionary<string, string>
             {
+                ["SuspendedGame.CheckAfterWake"] = "Only this Windows wake arms a probe. Restarting Scarlett must not count as another wake.",
                 ["ScarlettSettingsData.SteamGridDbApiKey"] = "a secret: in the Credential Locker",
                 ["ScarlettSettingsData.IsThereAnyDealKey"] = "a secret: in the Credential Locker",
             };

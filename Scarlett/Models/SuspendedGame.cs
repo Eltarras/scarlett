@@ -5,6 +5,8 @@ namespace Scarlett.Models
     /// <summary>A game frozen by Quick Resume.</summary>
     public sealed class SuspendedGame
     {
+        public System.Guid JournalId { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore] public bool CheckAfterWake { get; set; }
         public string Key { get; set; } = "";
         public string Name { get; set; } = "";
         /// <summary>Process ids with their start times (so a reused id isn't mistaken for the game).</summary>

@@ -8078,4 +8078,31 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>{0} se cerró para liberar memoria</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeGameDetail" xml:space="preserve">
+    <value>Desactiva esta opción para que Scarlett no suspenda este juego. Windows seguirá hibernando todo el equipo.</value>
+  </data>
+  <data name="QuickResumeLowMemory" xml:space="preserve">
+    <value>No hay suficiente memoria. Reanuda un juego, guarda la partida y sal antes de volver a intentarlo.</value>
+  </data>
+  <data name="ResumeJournalUnavailable" xml:space="preserve">
+    <value>No se pudo escribir el registro de recuperación. El juego no se suspendió.</value>
+  </data>
+  <data name="ResumeJournalUncertain" xml:space="preserve">
+    <value>No se pudieron verificar algunos registros de Quick Resume. Comprueba los juegos antes de volver a iniciarlos.</value>
+  </data>
+  <data name="ResumeJournalRecovered" xml:space="preserve">
+    <value>Se recuperaron juegos suspendidos en Quick Resume.</value>
+  </data>
+  <data name="ResumeWakeAnswered" xml:space="preserve">
+    <value>La ventana del juego respondió tras la reactivación.</value>
+  </data>
+  <data name="ResumeWakeEnded" xml:space="preserve">
+    <value>El juego se cerró durante la suspensión o al reactivarse.</value>
+  </data>
+  <data name="ResumeWakeTimeout" xml:space="preserve">
+    <value>La ventana no respondió tras la reactivación.</value>
+  </data>
+  <data name="ResumeWakeRepeated" xml:space="preserve">
+    <value>El juego ha dejado de responder varias veces tras la reactivación. Prueba a desactivar Quick Resume para este juego.</value>
+  </data>
 </root>

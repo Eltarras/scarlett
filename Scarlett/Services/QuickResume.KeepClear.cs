@@ -55,17 +55,25 @@ namespace Scarlett.Services
                 long now = MemoryOf(pid);
                 wait = QuickResumeRules.KeepClearWait(now, wait);
                 (held, most, times) = (held + now, Math.Max(most, now), times + 1);
-                ClearNow(pid);
+                ClearNow(game, pid, started);
             }
             if (times > 0)
                 DebugLogger.Log($"[QuickResume] {game.Name} kept clear while suspended: {times} times in {since.Elapsed.TotalSeconds:0} s, held {held / times / 1048576} MB before each on average, {most / 1048576} MB at most, last wait {wait.TotalSeconds:0.0} s");
         }
 
-        private static void ClearNow(int pid)
+        private static void ClearNow(SuspendedGame game, int pid, long started)
         {
             var h = OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, (uint)pid);
             if (h == IntPtr.Zero) return;
-            try { EmptyWorkingSet(h); }
+            try
+            {
+                if (!Matches(h, started)) return;
+                lock (_gate)
+                {
+                    if (_keepClear && !_changing.Contains(game.Key) && SettingsStore.Data.Suspended.Contains(game))
+                        EmptyWorkingSet(h);
+                }
+            }
             finally { CloseHandle(h); }
         }
     }

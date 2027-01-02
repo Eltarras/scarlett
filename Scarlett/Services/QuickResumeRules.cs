@@ -2,7 +2,6 @@ using Scarlett.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 
 namespace Scarlett.Services
 {
@@ -22,10 +21,22 @@ namespace Scarlett.Services
         /// <param name="recorded">The start recorded for the game's process.</param>
         internal static bool SameProcess(long now, long recorded)
         {
-            if (now == 0) return false;                 // gone (or not readable at all)
-            if (recorded == 0) return true;             // recorded by an older build that couldn't read it
-            return Math.Abs(now - recorded) < TimeSpan.TicksPerSecond; // same process, not a reused id
+            return recorded > 0 && now == recorded;
         }
+
+        // A temporary query failure may keep the card visible, but never authorizes acting on the PID.
+        internal static bool PossiblyHeld(long? now, long recorded) =>
+            recorded > 0 && (now == null || SameProcess(now.Value, recorded));
+
+        // Retry only a failed call. A second successful call could release another owner's suspension.
+        internal static bool ReleaseThread(Func<int> resume) => resume() >= 0 || resume() >= 0;
+
+        // Caller holds the session lock until both checks have completed.
+        internal static bool TryReserve(string key, IEnumerable<SuspendedGame> games, HashSet<string> changing) =>
+            !games.Any(g => g.Key == key) && changing.Add(key);
+
+        internal static bool Excluded(string key, IReadOnlyCollection<string> legacy, IReadOnlyCollection<string> excluded) =>
+            legacy.Contains(key) || excluded.Contains(key);
 
         /// <summary>The game's processes that are still there, by ID. <paramref name="same"/>: this ID still has the process that started then.</summary>
         internal static IEnumerable<int> StillThere(SuspendedGame game, Func<int, long, bool> same) =>
@@ -215,6 +226,18 @@ namespace Scarlett.Services
         /// <summary>Not with the screen off (the device sleeps, or is about to), nor right after a wake.</summary>
         internal static bool MayKeepClear(bool displayOff, TimeSpan sinceWake) => !displayOff && sinceWake >= MoveOutSettle;
 
+        // Trimming can release physical pages, never commit. Keep a larger fraction
+        // available on small devices. Only severe pressure shortens the shared cooldown.
+        internal static bool ShouldTrim(bool forSleep, long total, long available, long workingSet, TimeSpan sinceTrim)
+        {
+            if (forSleep || total <= 0 || available < 0 || available > total ||
+                workingSet < CameBackBytes || workingSet > total) return false;
+            long reserve = Math.Min(total / 4, 4L << 30);
+            long critical = Math.Min(total / 8, 1L << 30);
+            var cooldown = available < critical ? TimeSpan.FromSeconds(15) : TimeSpan.FromMinutes(2);
+            return available < reserve && sinceTrim >= cooldown;
+        }
+
         // ── Room for the next game ──────────────────────────────────
 
         /// <summary>Commit kept free for the next game (big games commit 8–10 GB).</summary>
@@ -242,25 +265,9 @@ namespace Scarlett.Services
             return limit - used;
         }
 
-        /// <summary>
-        /// Closes suspended games, the oldest first and one at a time, until <see cref="ReserveBytes"/> is free. One that
-        /// doesn't close stays, and the next is tried.
-        /// </summary>
-        /// <param name="freeCommit">Reads what is free now (<see cref="FreeCommit"/>).</param>
-        /// <param name="close">Closes a game and waits for it to end; false when it didn't.</param>
-        internal static async Task MakeRoomAsync(IEnumerable<SuspendedGame> suspended, Func<Task<long>> freeCommit, Func<SuspendedGame, Task<bool>> close, Action<string> log)
-        {
-            var oldestFirst = suspended.OrderBy(s => s.At).ToList();
-            if (oldestFirst.Count == 0) return;
-            long free = await freeCommit();
-            log($"[QuickResume] before launch: {free / 1048576} MB can still be promised ({oldestFirst.Count} suspended)");
-            foreach (var oldest in oldestFirst)
-            {
-                if (free >= ReserveBytes) break;
-                log($"[QuickResume] only {free / 1048576} MB of memory left; closing {oldest.Name} ({oldest.CommitBytes / 1048576} MB)");
-                if (await close(oldest)) free = await freeCommit();
-            }
-        }
+        // A close request can discard unsaved progress. Only the player can decide which game to exit.
+        internal static bool MayLaunch(bool hasSuspended, long freeCommit) =>
+            !hasSuspended || (freeCommit != long.MaxValue && freeCommit >= ReserveBytes);
 
         // ── The controller and other devices ────────────────────────
 

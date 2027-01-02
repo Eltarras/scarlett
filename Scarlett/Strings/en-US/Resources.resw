@@ -14208,4 +14208,31 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>{0} closed to make room</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeGameDetail" xml:space="preserve">
+    <value>Turn off to prevent Scarlett from freezing this game. Windows still hibernates the entire PC.</value>
+  </data>
+  <data name="QuickResumeLowMemory" xml:space="preserve">
+    <value>Not enough memory to start safely. Resume a game, save and exit, then try again.</value>
+  </data>
+  <data name="ResumeJournalUnavailable" xml:space="preserve">
+    <value>Could not write the recovery journal. The game was not suspended.</value>
+  </data>
+  <data name="ResumeJournalUncertain" xml:space="preserve">
+    <value>Some Quick Resume records could not be verified. Check your games before starting them again.</value>
+  </data>
+  <data name="ResumeJournalRecovered" xml:space="preserve">
+    <value>Recovered suspended games in Quick Resume.</value>
+  </data>
+  <data name="ResumeWakeAnswered" xml:space="preserve">
+    <value>The game window responded after wake.</value>
+  </data>
+  <data name="ResumeWakeEnded" xml:space="preserve">
+    <value>The game closed around wake.</value>
+  </data>
+  <data name="ResumeWakeTimeout" xml:space="preserve">
+    <value>The window did not respond after wake.</value>
+  </data>
+  <data name="ResumeWakeRepeated" xml:space="preserve">
+    <value>Repeated timeouts after wake. Consider turning off Quick Resume for this game.</value>
+  </data>
 </root>

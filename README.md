@@ -59,8 +59,16 @@ handheld to sleep with almost no battery drain, and change how it all looks with
 - **Game artwork.** Use store covers, banners and logos, choose per-game artwork, or add community artwork
   with an optional [SteamGridDB](https://www.steamgriddb.com) API key.
 - **Quick Resume.** Switch between supported games and pick up where you left off without relaunching.
-  Scarlett freezes the game and trims its working set, so Windows can move memory pages to its disk-backed page file
-  and reclaim RAM for the game you're playing next. The game process stays alive, so Quick Resume cannot restore it after a restart.
+  Scarlett normally leaves memory management to Windows. Below 25% available RAM (up to a 4 GiB threshold),
+  it may trim a frozen process holding at least 256 MiB. The shared interval is two minutes, or 15 seconds
+  below 1 GiB available on devices with at least 8 GiB. Games with threads that keep running on the
+  Experimental channel retain their separate, more frequent memory cleanup.
+  The game process stays alive, so Quick Resume cannot restore it after a restart.
+  Turn off **Quick Resume** in an individual game's Options to exclude it from future freezes. When memory is low,
+  save and exit a game yourself before starting another. Scarlett no longer closes games automatically to free memory.
+  If Scarlett stops unexpectedly, its local journal helps recover cards for games still suspended in Windows.
+  After waking, check **Options → Quick Resume** for the last window response. Repeated timeouts suggest turning
+  the feature off for that game. The check cannot verify audio, controller input or in-game progress.
   You can also suspend games automatically when switching and show short gameplay clips on their Home cards.
   Home offers a choice of background, clock format and where suspended games appear. **Minimal UI** hides the
   source pill, on game pages too, and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.

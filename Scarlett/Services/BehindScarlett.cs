@@ -19,10 +19,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>The game is held while Scarlett is in front of it.</summary>
-        internal static bool Holds(Game game) => BehindScarlettRules.Holds(For(game), SettingsStore.Data.InGameMenuPause);
+        internal static bool Holds(Game game) => !QuickResume.Excluded(game) && BehindScarlettRules.Holds(For(game), SettingsStore.Data.InGameMenuPause);
 
         /// <summary>The game is suspended when another starts: Settings say so, and it isn't one to keep running.</summary>
         internal static bool SuspendsOnSwitch(Game game) =>
-            SettingsStore.Data.AutoSuspendOnSwitch && BehindScarlettRules.SuspendsOnSwitch(For(game));
+            SettingsStore.Data.AutoSuspendOnSwitch && !QuickResume.Excluded(game) && BehindScarlettRules.SuspendsOnSwitch(For(game));
     }
 }

@@ -14118,4 +14118,31 @@ X / Y · X / Y
     <value>已关闭 {0} 以腾出内存</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeGameDetail" xml:space="preserve">
+    <value>关闭后，Scarlett 将不会冻结此游戏。Windows 休眠仍会影响整台电脑。</value>
+  </data>
+  <data name="QuickResumeLowMemory" xml:space="preserve">
+    <value>内存不足，无法安全启动。请恢复一款游戏，存档并退出，然后重试。</value>
+  </data>
+  <data name="ResumeJournalUnavailable" xml:space="preserve">
+    <value>无法写入恢复日志。游戏未暂停。</value>
+  </data>
+  <data name="ResumeJournalUncertain" xml:space="preserve">
+    <value>无法验证部分快速恢复记录。请在重新启动游戏前检查其状态。</value>
+  </data>
+  <data name="ResumeJournalRecovered" xml:space="preserve">
+    <value>已在快速恢复中找回暂停的游戏。</value>
+  </data>
+  <data name="ResumeWakeAnswered" xml:space="preserve">
+    <value>唤醒后游戏窗口有响应。</value>
+  </data>
+  <data name="ResumeWakeEnded" xml:space="preserve">
+    <value>游戏在睡眠期间或唤醒后关闭。</value>
+  </data>
+  <data name="ResumeWakeTimeout" xml:space="preserve">
+    <value>唤醒后游戏窗口未响应。</value>
+  </data>
+  <data name="ResumeWakeRepeated" xml:space="preserve">
+    <value>游戏多次在唤醒后无响应。建议为此游戏关闭快速恢复。</value>
+  </data>
 </root>

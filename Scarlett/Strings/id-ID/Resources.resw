@@ -13820,4 +13820,31 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>{0} ditutup untuk memberi ruang memori</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="QuickResumeGameDetail" xml:space="preserve">
+    <value>Nonaktifkan agar Scarlett tidak membekukan game ini. Hibernasi Windows tetap berlaku untuk seluruh PC.</value>
+  </data>
+  <data name="QuickResumeLowMemory" xml:space="preserve">
+    <value>Memori tidak cukup. Lanjutkan salah satu game, simpan progres, lalu keluar dan coba lagi.</value>
+  </data>
+  <data name="ResumeJournalUnavailable" xml:space="preserve">
+    <value>Jurnal pemulihan tidak dapat ditulis. Game tidak ditangguhkan.</value>
+  </data>
+  <data name="ResumeJournalUncertain" xml:space="preserve">
+    <value>Beberapa catatan Quick Resume tidak dapat diverifikasi. Periksa game sebelum memulainya lagi.</value>
+  </data>
+  <data name="ResumeJournalRecovered" xml:space="preserve">
+    <value>Game yang ditangguhkan dipulihkan di Quick Resume.</value>
+  </data>
+  <data name="ResumeWakeAnswered" xml:space="preserve">
+    <value>Jendela game merespons setelah perangkat bangun.</value>
+  </data>
+  <data name="ResumeWakeEnded" xml:space="preserve">
+    <value>Game ditutup saat perangkat tidur atau setelah bangun.</value>
+  </data>
+  <data name="ResumeWakeTimeout" xml:space="preserve">
+    <value>Jendela tidak merespons setelah perangkat bangun.</value>
+  </data>
+  <data name="ResumeWakeRepeated" xml:space="preserve">
+    <value>Game beberapa kali tidak merespons setelah perangkat bangun. Coba nonaktifkan Quick Resume untuk game ini.</value>
+  </data>
 </root>
