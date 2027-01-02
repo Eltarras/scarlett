@@ -13,6 +13,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **Experimental: your gaming PC makes a display for your handheld.** While you stream, the PC gets a second display of
+  exactly your device's size and rate, and the game opens there. The PC's own monitors stay on, and everything is as before
+  when you close the stream. Scarlett Host 0.1.4 on the PC sets this up; until then, or if it can't, the PC's normal screen
+  is streamed as before and Scarlett says so. If another device is streaming from the PC, Scarlett says that too. On the
+  Experimental channel only, and not tried with a real PC yet. Requested by the maintainer.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.

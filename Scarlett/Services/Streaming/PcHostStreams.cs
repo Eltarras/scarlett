@@ -290,19 +290,63 @@ namespace Scarlett.Services.Streaming
             }
 
             say(L10n.Format("StartingGame0OnXbox1", title.Name, host.Name), 0.7);
-            var answer = await AskAsync(host.Id, HttpMethod.Post, "/v1/launch", new LaunchRequest { Key = route.TitleRef ?? "" }, TimeSpan.FromSeconds(45), ct);
-            DebugLogger.Log($"[Stream] the PC was asked to start it: {answer?.Status.ToString() ?? "no answer"}");
-            if (answer?.Status != 204)
-                throw new StreamRefusedException(answer?.Status switch
-                {
-                    404 => L10n.Format("Game0IsntOn1", title.Name, host.Name),
-                    HostClient.NotPaired => L10n.Format("PairWith0Again", host.Name),
-                    null => L10n.Format("Pc0DidntAnswer", host.Name),
-                    _ => L10n.Format("Pc0CouldntStart1", host.Name, title.Name),
-                });
-            ct.ThrowIfCancellationRequested();
             var (width, height, hz) = CommandCenterBridge.CurrentDisplayMode();
-            return Moonlight.Start(MoonlightCommands.Stream(host.Address, width, height, hz));
+            var screen = MoonlightCommands.Mode(width, height, hz);
+            bool mayHaveOne = true; // the PC may have made a display for this device, which goes when it is told that nothing is streamed
+            try
+            {
+                var (outcome, display) = HostDisplay.Read(await AskAsync(host.Id, HttpMethod.Post, "/v1/launch",
+                    new LaunchRequest { Key = route.TitleRef ?? "", Width = screen.Width, Height = screen.Height, Rate = screen.Rate }, TimeSpan.FromSeconds(45), ct));
+                DebugLogger.Log($"[Stream] the PC was asked to start it: {outcome}; display: {display switch { null => "not spoken of", StreamedDisplay.Own => "this device's own", StreamedDisplay.Off => "off there", StreamedDisplay.Missing => "not set up there", _ => "couldn't be made" }}");
+                mayHaveOne = outcome is LaunchOutcome.NoAnswer || display == StreamedDisplay.Own;
+                if (outcome != LaunchOutcome.Started)
+                    throw new StreamRefusedException(outcome switch
+                    {
+                        LaunchOutcome.NotThere => L10n.Format("Game0IsntOn1", title.Name, host.Name),
+                        LaunchOutcome.NotPaired => L10n.Format("PairWith0Again", host.Name),
+                        LaunchOutcome.NoAnswer => L10n.Format("Pc0DidntAnswer", host.Name),
+                        LaunchOutcome.InUse => L10n.Format("Pc0StreamsToAnotherDevice", host.Name),
+                        _ => L10n.Format("Pc0CouldntStart1", host.Name, title.Name),
+                    });
+                if (HostDisplay.WorthANote(display, host.Id, _toldNoDisplay))
+                {
+                    say(L10n.Get("ThePcsNormalScreenIsStreamed"), 0.75);
+                    await Task.Delay(NoteTime, ct);
+                }
+                ct.ThrowIfCancellationRequested();
+                var moonlight = Moonlight.Start(MoonlightCommands.Stream(host.Address, width, height, hz));
+                if (display == StreamedDisplay.Own) _ = KeepDisplayAsync(host, moonlight.Id);
+                mayHaveOne = false;
+                return moonlight;
+            }
+            finally { if (mayHaveOne) _ = TellAsync(host, over: true); }
+        }
+
+        /// <summary>The PCs the player was told about since Scarlett started, that they have no display for this device.</summary>
+        private readonly HashSet<string> _toldNoDisplay = [];
+
+        /// <summary>Keeps the PC's display for this device there while this Moonlight runs, and has it go with it.</summary>
+        private static async Task KeepDisplayAsync(PairedHost host, int moonlight)
+        {
+            try
+            {
+                // Held here on its own: the stream's is let go once its window has closed.
+                using var process = Process.GetProcessById(moonlight);
+                await HostDisplay.KeepAsync(() => !process.HasExited, over => TellAsync(host, over));
+                DebugLogger.Log("[Stream] the PC's display for this device is let go");
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { await TellAsync(host, over: true); } // gone already
+            catch (Exception ex) { DebugLogger.Log($"[Stream] the PC's display: {ex.GetType().Name}"); }
+        }
+
+        private static async Task<HostAnswer?> TellAsync(PairedHost host, bool over)
+        {
+            try { return await AskAsync(host.Id, HttpMethod.Post, "/v1/stream", new StreamWord { Over = over }, TimeSpan.FromSeconds(8), CancellationToken.None); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Stream] the PC wasn't told about the stream: {ex.GetType().Name}");
+                return null;
+            }
         }
 
         /// <summary>Moonlight's picture never came: it may not be paired any more (Sunshine was set up again), which the next start then does.</summary>
