@@ -89,6 +89,7 @@ namespace Scarlett.Surfaces
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : GamePassLayout.Focus(layout);
             Action changed = () =>
             {
+                if (WindowMode.Active) { _catchUp = true; return; } // as the Store's tab does behind the window
                 _model.CatalogChanged();
                 // Loading: the front and the count step aside and the spinner shows. Loaded: the shelves fill in.
                 if (_feed.Loading)
@@ -232,7 +233,7 @@ namespace Scarlett.Surfaces
             UpdateLoading();
         }
 
-        private static string Label(GamePassShelf shelf) => shelf.Kind switch
+        internal static string Label(GamePassShelf shelf) => shelf.Kind switch
         {
             GamePassShelfKind.Recommended => L10n.Get("RecommendedForYou"),
             GamePassShelfKind.BecauseYouPlayed => L10n.Format("BecauseYouPlayed0", shelf.Name),
@@ -399,19 +400,22 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The game page for a Game Pass game (install with Game Pass, or play if installed).</summary>
-        private void OpenGamePassItem(StoreItem s)
+        private void OpenGamePassItem(StoreItem s) => _host.OpenStoreProduct(Product(_feed, _store, s));
+
+        /// <summary>A Game Pass game as one of the Store's, which it joins, with Game Pass among its offers while the catalog has it. The window's Game Pass uses it too.</summary>
+        internal static StoreGame Product(GamePassFeed feed, StoreFeed store, StoreItem s)
         {
             var key = UnifiedStore.Key(s.Title);
-            bool inCatalog = _feed.Catalog.Any(i => i.Id == s.Id);
-            if (!_store.Games.TryGetValue(key, out var g))
+            bool inCatalog = feed.Catalog.Any(i => i.Id == s.Id);
+            if (!store.Games.TryGetValue(key, out var g))
             {
                 g = new StoreGame { Key = key, Title = s.Title, CoverUrl = s.CoverUrl, HeroUrl = s.HeroUrl, WideUrl = s.WideUrl, Description = s.Description };
-                _store.Games[key] = g;
+                store.Games[key] = g;
             }
             if (inCatalog && !g.Offers.Any(o => o.GamePass))
                 g.Offers.Add(new StoreOffer { Source = GameSource.Xbox, GamePass = true, PriceText = "Game Pass", Item = s });
             g.Description ??= s.Description;
-            _host.OpenStoreProduct(g);
+            return g;
         }
 
         /// <summary>A full grid of Game Pass games (a shelf's "View all", or every game).</summary>

@@ -95,7 +95,7 @@ namespace Scarlett.Pages
         /// <summary>The search box finds games: what is typed on Downloads looks among all of them.</summary>
         private void SearchGames()
         {
-            if (_closed) return;
+            if (_closed || SearchStorePage()) return;
             if (OnDownloads && SearchBox.Text.Trim().Length > 0 && _sections.FirstOrDefault(s => s.Id == LibraryViewModel.AllGames) is { } all)
                 Sections.SelectedItem = all;
             else FillGames();

@@ -42,7 +42,7 @@ XAML_RULES = [
 STATIC_KEY = re.compile(r"\{StaticResource\s+([\w.]+)\}")
 DEFINED_KEY = re.compile(r"x:Key=\"([\w.]+)\"")
 # Keys WinUI itself provides.
-PLATFORM_KEYS = {"AccentButtonStyle", "DefaultButtonStyle", "DefaultListViewItemStyle", "TextFillColorSecondaryBrush"}
+PLATFORM_KEYS = {"AccentButtonStyle", "DefaultButtonStyle", "DefaultGridViewItemStyle", "DefaultListViewItemStyle", "TextFillColorSecondaryBrush"}
 
 
 LITERAL_ARG = re.compile(r"^\s*(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?)\s*$")
