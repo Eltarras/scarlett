@@ -55,7 +55,7 @@ namespace Scarlett.Services.Streaming
         /// Starts the app as from the Start menu, with nothing said to it: which console, waking it and signing in are the
         /// app's. Through the shell, which may take a moment: off the UI thread. Null when Windows gave no process for it.
         /// </summary>
-        public static Process? Start(PlayStationInstall install) =>
-            Process.Start(new ProcessStartInfo(install.Program) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(install.Program)! });
+        public static Process? Start(string program) =>
+            Process.Start(new ProcessStartInfo(program) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(program)! });
     }
 }

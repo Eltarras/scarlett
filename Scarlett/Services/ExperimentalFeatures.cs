@@ -175,6 +175,12 @@ namespace Scarlett.Services
         /// aren't looked for; the switch and the app picked are kept.
         /// </summary>
         PlayStationTile,
+        /// <summary>
+        /// GeForce NOW's tile in Library → All games, which opens NVIDIA's app or its website (Streaming.GeForceNowPlayer), and
+        /// its rows in Settings → Library → Streaming. Off, none is there and the app isn't looked for; the switch and the pick
+        /// are kept.
+        /// </summary>
+        GeForceNowTile,
     }
 
     internal static partial class ExperimentalFeatures

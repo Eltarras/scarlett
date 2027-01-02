@@ -20,7 +20,7 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// The tiles All games ends with, after the games whatever the sort and before Add a game: the launchers that have more
-    /// games of the player's than Scarlett can list, then Xbox remote play and the PlayStation. A further one goes in here, in
+    /// games of the player's than Scarlett can list, then Xbox remote play, the PlayStation and GeForce NOW. A further one goes in here, in
     /// <see cref="Shown"/>, and in LibrarySurface.OpenEndTile, which opens it. No XAML: the app and the tests share it.
     /// </summary>
     internal static class EndTiles
@@ -36,8 +36,11 @@ namespace Scarlett.Surfaces
         /// <summary>The player's own PlayStation remote play app (Experimental: PlayStationTile). No store's: it goes when one is picked.</summary>
         public static readonly EndTile PlayStation = new(PlayStationApps.TileKey, null, "PlayStation", "\uE7F4" /* TVMonitor */, Badge: "RemotePlay");
 
+        /// <summary>GeForce NOW (Experimental: GeForceNowTile). Its name as text and a plain cloud, never NVIDIA's logo. No store's either.</summary>
+        public static readonly EndTile GeForceNow = new(Services.Streaming.GeForceNow.TileKey, null, "GeForceNow", "\uE753" /* Cloud */, Badge: "CloudStreaming");
+
         /// <summary>All there are, in the order they show.</summary>
-        public static readonly IReadOnlyList<EndTile> All = [.. Launchers, RemotePlay, PlayStation];
+        public static readonly IReadOnlyList<EndTile> All = [.. Launchers, RemotePlay, PlayStation, GeForceNow];
 
         /// <summary>The tile a tag stands for; null for every other tag.</summary>
         public static EndTile? Of(object? tag) => tag is string text ? All.FirstOrDefault(tile => tile.Tag == text) : null;
@@ -46,7 +49,8 @@ namespace Scarlett.Surfaces
         /// <param name="launchers">The launchers that are installed and on (LauncherGames.Tiles).</param>
         /// <param name="remotePlay">The player has an Xbox to play from (XboxConsoleShelf).</param>
         /// <param name="playStation">There is an app to open for the PlayStation (PlayStationRemote).</param>
-        public static IEnumerable<EndTile> Shown(IReadOnlyCollection<GameSource> launchers, bool remotePlay, bool playStation) =>
-            All.Where(tile => tile == RemotePlay ? remotePlay : tile == PlayStation ? playStation : launchers.Contains(tile.Store!.Value));
+        /// <param name="geForceNow">GeForce NOW is on (GeForceNowPlayer).</param>
+        public static IEnumerable<EndTile> Shown(IReadOnlyCollection<GameSource> launchers, bool remotePlay, bool playStation, bool geForceNow) =>
+            All.Where(tile => tile == RemotePlay ? remotePlay : tile == PlayStation ? playStation : tile == GeForceNow ? geForceNow : launchers.Contains(tile.Store!.Value));
     }
 }

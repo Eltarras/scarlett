@@ -404,6 +404,8 @@ From 0.2.9, the Experimental channel adds:
   (after 0.2.9; not tried on a handheld yet)
 - a PlayStation tile in All games that opens PS Remote Play or chiaki-ng, whichever is installed (after 0.2.9.3; not tried
   with the real apps or a console yet)
+- a GeForce NOW tile in All games that opens NVIDIA's app or its website (after 0.3.0; not tried with a real account or on
+  a handheld yet)
 - a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after
   0.2.9.3; not tried with the real launchers yet)
 - playing the games on your gaming PC, from a game's page (after 0.2.9.3; not tried on a device yet)

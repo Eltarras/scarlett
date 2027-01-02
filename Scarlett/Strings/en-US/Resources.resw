@@ -14937,4 +14937,48 @@ Don't press Install in Epic: it may download the whole game again.</value>
   <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
   <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Updates and about</value></data>
   <data name="DesktopControlsShort" xml:space="preserve"><value>Desktop controls</value></data>
+  <data name="GeForceNow" xml:space="preserve">
+    <value>GeForce NOW</value>
+    <comment>EndTiles.cs, StreamingSettingsRows.GeForceNow.cs — NVIDIA's cloud gaming service: the tile at the end of Library → All games, and its switch in Settings. Its name, the same in every language</comment>
+  </data>
+  <data name="GeForceNowSummary" xml:space="preserve">
+    <value>Plays PC games you own on NVIDIA's computers. You sign in there, not in Scarlett.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the short text under GeForce NOW in the list, two lines at most; the full one is beside it (GeForceNowDescription). "there": in GeForce NOW</comment>
+  </data>
+  <data name="GeForceNowDescription" xml:space="preserve">
+    <value>Plays PC games you own on NVIDIA's computers. A tile at the end of All games opens it; you sign in there, not in Scarlett. It needs an NVIDIA account and a GeForce NOW membership. There is a free one, with ads and a queue. Not available in every country.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — Settings → Library → Streaming, beside the list while GeForce NOW is picked. All games: the Library's list of that name. "there": in GeForce NOW. "a free one": a free membership</comment>
+  </data>
+  <data name="NotMadeOrApprovedByNvidia" xml:space="preserve">
+    <value>Scarlett isn't made or approved by NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the line under GeForce NOW, always shown: nothing here may look like a partnership with NVIDIA</comment>
+  </data>
+  <data name="OpenGeForceNowIn" xml:space="preserve">
+    <value>Open GeForce NOW in</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — what the tile opens: NVIDIA's app or its website, the two choices of this row</comment>
+  </data>
+  <data name="NvidiasApp" xml:space="preserve">
+    <value>NVIDIA's app</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — a choice of that row: the GeForce NOW app by NVIDIA</comment>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Website</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the other choice of that row: GeForce NOW's website</comment>
+  </data>
+  <data name="OpenGeForceNowInDescription" xml:space="preserve">
+    <value>The website opens full screen in a Microsoft Edge window of its own. You sign in to each of the two separately. HDR is only in the app.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. Microsoft Edge: the browser</comment>
+  </data>
+  <data name="GetNvidiasApp" xml:space="preserve">
+    <value>Get NVIDIA's app</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — in that row's place while the app isn't installed: opens NVIDIA's download page</comment>
+  </data>
+  <data name="GetNvidiasAppDescription" xml:space="preserve">
+    <value>You don't need it: without it, the tile opens GeForce NOW's website full screen in Microsoft Edge. HDR is only in the app.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. "it": NVIDIA's app. The tile: GeForce NOW's in the Library</comment>
+  </data>
+  <data name="GeForceNowNeedsEdge" xml:space="preserve">
+    <value>GeForce NOW's website opens in Microsoft Edge, and Edge isn't installed. Install it and try again.</value>
+    <comment>LaunchSurface.Streaming.cs — error when GeForce NOW's website is to open without Microsoft Edge</comment>
+  </data>
 </root>

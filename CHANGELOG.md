@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: open GeForce NOW from the Library.** **All games** ends with a **GeForce NOW** tile. It opens NVIDIA's app if
+  you have it, otherwise its website full screen in a Microsoft Edge window of its own. It isn't paused when you open Scarlett's
+  menu, you can close it from Quick access, and you're back at Home once it closes. **Settings → Library → Streaming → GeForce
+  NOW** shows or hides the tile: it is on by itself only if NVIDIA's app is installed. **Open GeForce NOW in** picks the app or
+  the website, and without the app a row opens NVIDIA's download page. You need an NVIDIA account and a GeForce NOW membership,
+  and sign in there, not in Scarlett. Games are picked in GeForce NOW: their pages in Scarlett don't offer it yet. Scarlett
+  isn't made or approved by NVIDIA. Not tried with the real app or an account yet. Suggested by ElOso on Discord.
 - **On a ROG Ally, a back paddle with a secondary function works when you hold the paddle first.** With Scarlett's own screens or
   menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
   the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG

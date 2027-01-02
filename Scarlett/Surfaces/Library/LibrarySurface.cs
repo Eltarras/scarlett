@@ -427,7 +427,7 @@ namespace Scarlett.Surfaces
         {
             get
             {
-                var now = EndTiles.Shown(LauncherGames.Tiles, RemotePlayShows, PlayStationRemote.TileShows).ToList();
+                var now = EndTiles.Shown(LauncherGames.Tiles, RemotePlayShows, PlayStationRemote.TileShows, GeForceNowPlayer.TileShows).ToList();
                 return now.SequenceEqual(_shownEndTiles) ? _shownEndTiles : _shownEndTiles = now;
             }
         }
@@ -438,6 +438,7 @@ namespace Scarlett.Surfaces
         {
             if (tile == EndTiles.RemotePlay) OpenRemotePlay();
             else if (tile == EndTiles.PlayStation) OpenPlayStation();
+            else if (tile == EndTiles.GeForceNow) OpenGeForceNow();
             else OpenLauncher(tile.Store!.Value);
         }
 

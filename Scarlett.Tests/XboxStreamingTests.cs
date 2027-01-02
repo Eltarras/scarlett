@@ -298,7 +298,7 @@ namespace Scarlett.Tests
             ids = ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)];
             Assert.Contains("if (OwnEdge(process.Id)) ids.Add", ids);
             Assert.Contains("if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add", ids);
-            Assert.Contains("OwnEdge(int pid) => XboxWebPlayer.UsesProfile(CommandLine(pid), XboxPlayerWindow.ProfileDir);", session);
+            Assert.Contains("(XboxWebPlayer.UsesProfile(line, XboxPlayerWindow.ProfileDir) || XboxWebPlayer.UsesProfile(line, GeForceNowPlayer.ProfileDir));", session);
             Assert.Contains("string.Equals(path, Moonlight.Tool.Exe, StringComparison.OrdinalIgnoreCase)", session);
             Assert.DoesNotContain("PlayStats", session);
             Assert.DoesNotContain("QuickResume", session);

@@ -35,6 +35,7 @@ namespace Scarlett.Tests
             (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "public async void Launch()"),
             (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.Streaming.cs", "public async void Stream(StreamRoute route, StreamTitle title)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/Library/LibrarySurface.Streaming.cs", "private void OpenPlayStation()"),
+            (PreviewGate.Launch, "Scarlett/Surfaces/Library/LibrarySurface.Streaming.cs", "private void OpenGeForceNow()"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs", "private void QuickStartRecent(string key)"),
 

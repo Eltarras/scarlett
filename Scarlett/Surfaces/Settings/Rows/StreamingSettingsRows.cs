@@ -10,8 +10,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → Library → Streaming: Xbox Cloud Gaming, remote play from the consoles on the player's Xbox account, and on the
-    /// Experimental channel the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs) and the PlayStation's tile
-    /// (StreamingSettingsRows.PlayStation.cs).
+    /// Experimental channel the PCs that run Scarlett Host (StreamingSettingsRows.Pcs.cs) the PlayStation's tile
+    /// (StreamingSettingsRows.PlayStation.cs) and GeForce NOW's (StreamingSettingsRows.GeForceNow.cs).
     /// </summary>
     internal sealed partial class StreamingSettingsRows : SettingsRowsBase
     {
@@ -40,9 +40,12 @@ namespace Scarlett.Surfaces
                 });
                 Host.Lifetime.On(() => HostOnThisPc.Changed += host, () => HostOnThisPc.Changed -= host, "HostOnThisPc.Changed");
                 Host.Lifetime.On(() => PlayStationRemote.Changed += found, () => PlayStationRemote.Changed -= found, "PlayStationRemote.Changed");
+                Action app = () => ui.TryEnqueue(Settings.Rebuild); // the row under GeForce NOW is another one with the app than without
+                Host.Lifetime.On(() => GeForceNowPlayer.Changed += app, () => GeForceNowPlayer.Changed -= app, "GeForceNowPlayer.Changed");
             }
             StreamRoutes.RefreshSoon();
             LookForPlayStationApps();
+            LookForGeForceNow();
             return
             [
                 PadRow.Section(L10n.Get("Streaming")),
@@ -60,6 +63,7 @@ namespace Scarlett.Surfaces
                 },
                 .. PcHostStreams.On ? PcRows() : [],
                 .. PlayStationRemote.On ? new[] { PlayStationRow() } : [],
+                .. GeForceNowPlayer.On ? GeForceNowRows() : [],
             ];
         }
 
