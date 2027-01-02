@@ -4283,13 +4283,14 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The scroller of a list in the card or its edit panel: up and down, with no bar. It is a little wider than the
-        /// list, since it cuts off whatever is past its edges, in whole pixels: where the scaling rounds the card's width and
-        /// the rows' apart, that was the side of the ring around the row with the cursor.
+        /// list: where the scaling rounds the card's width and the rows' apart, a list of exactly the page's width came out a
+        /// pixel too wide, and the page cut off the side of the ring around the row with the cursor. The list asks for room
+        /// on the left only (it starts where the page does), so it never needs more than the page has.
         /// </summary>
         private static ScrollViewer CardListScroller(StackPanel column)
         {
             var around = column.Margin;
-            column.Margin = new Thickness(around.Left + CardListRoom, around.Top, around.Right + CardListRoom, around.Bottom);
+            column.Margin = new Thickness(around.Left + CardListRoom, around.Top, around.Right, around.Bottom);
             return new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Margin = new Thickness(-CardListRoom, 0, -CardListRoom, 0) };
         }
 
