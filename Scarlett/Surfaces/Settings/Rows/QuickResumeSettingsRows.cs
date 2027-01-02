@@ -21,7 +21,7 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.QuickResumeId, rail: 400, hub: 100,
-                () => new(L10n.Get("QuickResume"), "\uE768", QuickResumeSummary));
+                () => new(L10n.Get("QuickResume"), "\uE768", QuickResumeSummary, ShortName: L10n.Get("QuickResumeShort")));
             AddRows("quickResume", SettingsViewModel.QuickResumeId, 0, QuickResumeRows);
             AddRows("quickResume.onHome", SettingsViewModel.QuickResumeId, 100, OnHomeRows);
             AddRows("quickResume.clips", SettingsViewModel.QuickResumeId, 200, ClipRows);

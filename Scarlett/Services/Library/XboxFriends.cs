@@ -229,6 +229,7 @@ namespace Scarlett.Services.Library
             _ = SecretStore.SetAsync(LostSecret, null);
             _xsts = null;
             Gamertag = null;
+            Streaming.XboxConsoleShelf.Forget();
         }
 
         // ── Friends ──

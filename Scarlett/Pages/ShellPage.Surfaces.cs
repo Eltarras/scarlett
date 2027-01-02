@@ -420,6 +420,8 @@ namespace Scarlett.Pages
 
         void IShellHost.Stream(StreamRoute route, StreamTitle title) => _launch.Stream(route, title);
 
+        void IShellHost.StreamWithoutPage(StreamRoute route, StreamTitle title) => _gamePage.OpenLoadingOnly(title.Name, () => _launch.Stream(route, title));
+
         void IShellHost.StartGame(Game game)
         {
             _gamePage.OpenGame(game);

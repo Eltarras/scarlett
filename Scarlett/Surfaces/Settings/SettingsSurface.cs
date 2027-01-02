@@ -183,7 +183,7 @@ namespace Scarlett.Surfaces
             {
                 var rows = SettingsViewModel.Rows(_contributions, ShellContributions.SettingsRows, c.Id, hub);
                 var head = c.Value.Build(hub);
-                return new SettingsView.Category(c.Id, head.Name, head.Glyph, rows, head.Summary, head.CustomPage, head.Opened);
+                return new SettingsView.Category(c.Id, head.Name, head.Glyph, rows, head.Summary, head.CustomPage, head.Opened, head.ShortName);
             }).ToArray();
 
         /// <summary>The hub header's device: the detected hardware, and the chosen Device profile when it is another one.</summary>

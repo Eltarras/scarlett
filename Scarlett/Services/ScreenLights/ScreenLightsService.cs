@@ -123,8 +123,7 @@ namespace Scarlett.Services.ScreenLights
         private void RefreshNow()
         {
             var d = SettingsStore.Data;
-            bool wanted = ScreenLightRules.Wanted(d) && ExperimentalFeatures.IsOn(ExperimentalFeature.StickLightsMatchScreen)
-                && !SafeStart.Active && AllyLighting.ForScreen != null;
+            bool wanted = ScreenLightRules.Wanted(d) && !SafeStart.Active && AllyLighting.ForScreen != null;
             Listen(wanted);
             if (!wanted)
             {
@@ -139,7 +138,7 @@ namespace Scarlett.Services.ScreenLights
             var lighting = LightsBySource.Rings(d, battery);
             string? why = ScreenLightRules.WhyNot(new ScreenLightsState
             {
-                Offered = true, Supported = true, Lighting = lighting, HeldBy = AllyLighting.HeldBy()?.Name, Path = AllyLighting.WritePath,
+                Supported = true, Lighting = lighting, HeldBy = AllyLighting.HeldBy()?.Name, Path = AllyLighting.WritePath,
                 InGame = game != null, MenuOpen = menu, Asleep = SleepCoordinator.Active, ScreenOff = AllyLighting.Dark,
                 OnBattery = battery, BatteryPercent = battery ? BatteryPercent() : 100, EnergySaver = EnergySaver.On, Unreadable = _unreadablePid != -1,
             });

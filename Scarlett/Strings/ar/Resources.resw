@@ -1431,6 +1431,7 @@
     <value>الاستئناف السريع</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>الاستئناف السريع</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>الاستئناف السريع فوق ألعابك الأخيرة</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -5980,6 +5981,7 @@ X / Y · X / Y
     <value>التحديثات والمعلومات</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>التحديثات والمعلومات</value></data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>يتطلب تحكم Scarlett في الأداء</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
@@ -7410,6 +7412,7 @@ X / Y · X / Y
     <value>تحكم سطح المكتب</value>
     <comment>DesktopControls</comment>
   </data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>تحكم سطح المكتب</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>تشغيل عناصر تحكم سطح المكتب أو إيقافها</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -12952,6 +12955,14 @@ X / Y · X / Y
   <data name="NotOnThisDeviceButYouCanStreamIt" xml:space="preserve">
     <value>ليست على هذا الجهاز، لكن يمكنك بثها</value>
     <comment>GamePageSurface.cs — status line of a game with no copy for this device, when it can be streamed</comment>
+  </data>
+  <data name="OnConsole0" xml:space="preserve">
+    <value>على {0}</value>
+    <comment>LibrarySurface.Streaming.cs — on the tile of a game that is only on the player's own Xbox. {0} = the console's name (Living room). Keep it short</comment>
+  </data>
+  <data name="InstalledOnConsole0NotHere" xml:space="preserve">
+    <value>مثبّتة على {0}، وليست على هذا الجهاز</value>
+    <comment>GamePageSurface.cs — status line of a game that is only on the player's own Xbox. {0} = the console's name</comment>
   </data>
   <data name="StreamNeedsEdge" xml:space="preserve">
     <value>يُفتح بث Xbox في Microsoft Edge، وهو غير مثبّت. ثبّته ثم حاول مرة أخرى.</value>
