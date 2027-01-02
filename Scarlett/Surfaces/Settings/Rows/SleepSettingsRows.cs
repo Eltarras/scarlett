@@ -591,10 +591,12 @@ namespace Scarlett.Surfaces
             _ => "HibernateOffWhat",
         };
 
-        /// <summary>Beside the Hibernate row itself, under its description: what Standard, Timed and Adaptive each do, by name.</summary>
+        /// <summary>Beside the Hibernate row itself, under its description: the black screen, and what Standard, Timed and Adaptive each do, by name.</summary>
         private static UIElement HibernateChoicesInfo()
         {
             var panel = new StackPanel { Spacing = 12 };
+            // First: three choices are longer than the panel in most languages, and each is spelled out on its own page too.
+            panel.Children.Add(new TextBlock { Text = L10n.Get("HibernateBlackScreen"), FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) });
             foreach (var (mode, name) in new[] { (HibernatePlanner.Standard, "HibernateStandard"), (HibernatePlanner.Timed, "HibernateTimed"), (HibernatePlanner.Adaptive, "HibernateAdaptive") })
             {
                 var text = new TextBlock { FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) };
@@ -603,7 +605,6 @@ namespace Scarlett.Surfaces
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(HibernateWhatKey(mode)) });
                 panel.Children.Add(text);
             }
-            panel.Children.Add(new TextBlock { Text = L10n.Get("HibernateBlackScreen"), FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) });
             return panel;
         }
 
