@@ -96,8 +96,8 @@ namespace Scarlett.Surfaces
             NoteProgram(g, monitor.GameProgram);
             ReturnHomeWhenClosed(monitor, g, _launchId, playerIn: inIt);
             string said = L10n.Format("0StartedAnyway", g.Name);
-            // Another start's loading screen, a game or another program has the screen: only told.
-            if (_start != null || _launching || inIt || _host.MenuOverGame || !LaunchMonitor.SameProcess(front, App.MainHwnd)) { _host.ShowToast(said); return; }
+            // Another start's loading screen, a game, another program or Scarlett's window has the screen: only told.
+            if (WindowMode.Active || _start != null || _launching || inIt || _host.MenuOverGame || !LaunchMonitor.SameProcess(front, App.MainHwnd)) { _host.ShowToast(said); return; }
             _host.Offer(said, L10n.Get("StartedAnywayText"),
                 (L10n.Get("Play"), () => LaunchMonitor.BringToFront(window)),
                 (L10n.Get("CloseGame"), async () =>

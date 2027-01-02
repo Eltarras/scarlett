@@ -13227,6 +13227,26 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Tetap di jendela</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Terpasang di {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>{0} sedang berjalan</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>tetap berjalan saat Anda memakai jendela ini</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>Lainnya</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>Tidak ada yang sedang diunduh.</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
   <data name="UseTheStoreTool" xml:space="preserve">
     <value>Gunakan alat Store dari Microsoft</value>
     <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>

@@ -1333,17 +1333,15 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < _dlRows.Count; i++)
             {
                 var (job, frame, status, bar, pause, pauseText, pauseIcon, first, firstText, firstIcon, cancel, freeSpace) = _dlRows[i];
-                var text = job.Status;
-                if (job.State == DownloadState.Downloading && job.Remaining is TimeSpan left) text += " · " + DownloadJob.Eta(left);
-                status.Text = text;
+                status.Text = job.StatusLine;
                 bar.Value = job.Progress;
                 bar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
                 bar.Opacity = job.State == DownloadState.Queued ? 0.4 : 1;
 
                 bool paused = job.State == DownloadState.Paused, failed = job.State == DownloadState.Failed, queued = job.InLine;
-                pauseText.Text = job.NeedsSteamSignIn ? job.SteamSignInLabel : failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
+                pauseText.Text = job.MainLabel;
                 pauseIcon.Glyph = job.NeedsSteamSignIn ? "\uE77B" : failed ? "" : queued ? "" : paused ? "" : "";
-                pause.Opacity = job.CanPause || job.NeedsSteamSignIn || failed || paused || queued ? 1 : 0.35;
+                pause.Opacity = job.MainAction != DownloadAction.None ? 1 : 0.35;
                 // "Download first", or the mark that it is next: accent, and without a button's fill.
                 bool next = DownloadManager.IsNext(job);
                 first.Visibility = next || DownloadManager.CanGoFirst(job) ? Visibility.Visible : Visibility.Collapsed;
@@ -1421,11 +1419,7 @@ namespace Scarlett.Surfaces
                     return true;
                 case PadButton.A when job != null && _dlCol == MainColumn:
                     if (job.NeedsSteamSignIn) _host.OpenSteamAccount();
-                    else if (job.InLine) DownloadManager.StartNow(job);
-                    else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
-                    else if (job.State == DownloadState.Failed) DownloadManager.Retry(job);
-                    else if (job.CanPause) DownloadManager.Pause(job);
-                    else _host.ShowToast(job.CantPauseText);
+                    else if (!DownloadManager.Press(job)) _host.ShowToast(job.CantPauseText);
                     return true;
                 case PadButton.A when job != null && _dlCol == FirstColumn: PutFirst(job); return true;
                 case PadButton.A or PadButton.X when job != null:

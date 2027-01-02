@@ -28,6 +28,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="48"/>
             <RowDefinition/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- The title bar. Everything in it but the search box and the button moves the window. -->
@@ -58,9 +59,14 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="210"/>
                 <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <ListView x:Name="Sections" Padding="8,8,8,8" SelectionMode="Single" SelectionChanged="OnSection">
+            <ListView x:Name="Sections" Padding="8,8,8,8" SelectionMode="Single" SelectionChanged="OnSection" ContainerContentChanging="OnSectionRow">
+                <!-- A heading is a line that can't be picked, not one that is off: it isn't dimmed. -->
+                <ListView.Resources>
+                    <x:Double x:Key="ListViewItemDisabledThemeOpacity">1</x:Double>
+                </ListView.Resources>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="pages:WindowSection">
                         <Grid ColumnSpacing="8">
@@ -68,8 +74,10 @@
                                 <ColumnDefinition/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.BodySmall}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{x:Bind Count}" FontSize="{x:Bind t:TypeRamp.Caption}"
+                            <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind LineShown}" FontSize="{x:Bind t:TypeRamp.BodySmall}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind HeadingShown}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
+                                       Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,16,0,0"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind Count, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}"
                                        Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" VerticalAlignment="Center"/>
                         </Grid>
                     </DataTemplate>
@@ -86,7 +94,7 @@
                     <RowDefinition/>
                 </Grid.RowDefinitions>
 
-                <Grid Padding="20,14,20,10" ColumnSpacing="8">
+                <Grid Padding="20,14,20,10" MinHeight="56" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/>
                         <ColumnDefinition Width="Auto"/>
@@ -115,7 +123,7 @@
                 </Grid>
 
                 <ListView x:Name="GamesList" Grid.Row="2" Padding="20,0,20,12" SelectionMode="Single" ContainerContentChanging="OnListRow"
-                          DoubleTapped="OnOpen" KeyDown="OnGamesKey" ItemContainerStyle="{StaticResource WindowLine}">
+                          SelectionChanged="OnPicked" ContextRequested="OnContext" DoubleTapped="OnOpen" KeyDown="OnGamesKey" ItemContainerStyle="{StaticResource WindowLine}">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="pages:WindowGame">
                             <Grid Height="52" ColumnSpacing="12" Opacity="{x:Bind Opacity}">
@@ -129,8 +137,11 @@
                                 <Border Width="29" Height="44" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
                                     <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Grid.Column="1" Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
-                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{x:Bind State}" Visibility="{x:Bind Marked}" FontSize="{x:Bind t:TypeRamp.Caption}"
+                                               Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{x:Bind Store}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="3" Text="{x:Bind Played}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
@@ -143,12 +154,18 @@
                 </ListView>
 
                 <GridView x:Name="GamesCovers" Grid.Row="2" Padding="20,4,20,12" SelectionMode="Single" Visibility="Collapsed"
-                          ContainerContentChanging="OnCoverTile" DoubleTapped="OnOpen" KeyDown="OnGamesKey">
+                          ContainerContentChanging="OnCoverTile" SelectionChanged="OnPicked" ContextRequested="OnContext" DoubleTapped="OnOpen" KeyDown="OnGamesKey">
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="pages:WindowGame">
                             <StackPanel Width="132" Spacing="6" Padding="4" Opacity="{x:Bind Opacity}">
                                 <Border Width="124" Height="186" CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
-                                    <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Grid>
+                                        <Image x:Name="Art" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Border Visibility="{x:Bind Marked}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2"
+                                                CornerRadius="{x:Bind t:Shape.CornerSmall}" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+                                            <TextBlock Text="{x:Bind State}" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Accent)}"/>
+                                        </Border>
+                                    </Grid>
                                 </Border>
                                 <TextBlock Text="{x:Bind Name}" FontSize="{x:Bind t:TypeRamp.Caption}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
@@ -156,9 +173,50 @@
                     </GridView.ItemTemplate>
                 </GridView>
 
+                <!-- The downloads, in place of the games (WindowPage.Downloads.cs). -->
+                <ScrollViewer x:Name="DownloadsPage" Grid.Row="2" Visibility="Collapsed">
+                    <StackPanel x:Name="DownloadsList" Padding="20,4,20,12" Spacing="8"/>
+                </ScrollViewer>
+
                 <TextBlock x:Name="Nothing" Grid.Row="2" HorizontalAlignment="Center" Margin="0,60,0,0" Visibility="Collapsed"
                            FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                <InfoBar x:Name="Notice" Grid.Row="2" VerticalAlignment="Bottom" Margin="20,0,20,12" IsOpen="False"/>
             </Grid>
+
+            <!-- The picked game, where the window is wide enough for it (WindowPage.Game.cs). -->
+            <!-- IsTabStop: a click beside its buttons stays with the panel, instead of giving the focus to the first of them (Enter would play). -->
+            <ScrollViewer x:Name="Details" IsTabStop="True" UseSystemFocusVisuals="False" Grid.Column="2" Width="272" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceSunken)}">
+                <StackPanel Padding="16" Spacing="8">
+                    <Border Height="135" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.Paint(t:Palette.ArtPlaceholder)}">
+                        <Image x:Name="DetailsArt" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock x:Name="DetailsName" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextWrapping="Wrap" MaxLines="3"
+                               TextTrimming="CharacterEllipsis" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
+                    <TextBlock x:Name="DetailsPlayed" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,4">
+                        <Button x:Name="PlayButton" Style="{StaticResource AccentButtonStyle}" Click="OnPlay"/>
+                        <Button x:Name="OptionsButton" Click="OnOptions"/>
+                    </StackPanel>
+                    <TextBlock x:Name="DetailsFacts" FontSize="{x:Bind t:TypeRamp.Caption}" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <Grid x:Name="RunningBar" Grid.Row="2" Padding="16,10" ColumnSpacing="8" Visibility="Collapsed" Background="{x:Bind t:Palette.Paint(t:Palette.SurfaceRaised)}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="RunningName" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"
+                           Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>
+                <TextBlock x:Name="RunningText" FontSize="{x:Bind t:TypeRamp.Caption}" TextTrimming="CharacterEllipsis" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
+            </StackPanel>
+            <Button x:Name="ReturnButton" Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="OnReturn"/>
+            <Button x:Name="SuspendButton" Grid.Column="2" Click="OnSuspend"/>
+            <Button x:Name="CloseGameButton" Grid.Column="3" Click="OnCloseGame"/>
         </Grid>
     </Grid>
 </UserControl>

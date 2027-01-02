@@ -13677,6 +13677,26 @@ Menu · M    View · V</value>
     <value>Остаться в окне</value>
     <comment>Scarlett's window on the desktop (WindowPage, Settings → System)</comment>
   </data>
+  <data name="WindowInstalledOn0" xml:space="preserve">
+    <value>Установлена на {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="Window0IsRunning" xml:space="preserve">
+    <value>Запущена игра {0}</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowKeepsRunning" xml:space="preserve">
+    <value>продолжает работать, пока вы пользуетесь этим окном</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Game)</comment>
+  </data>
+  <data name="WindowMore" xml:space="preserve">
+    <value>Ещё</value>
+    <comment>Scarlett's window on the desktop (WindowSections): the heading over apps, hidden games and downloads</comment>
+  </data>
+  <data name="WindowNothingDownloading" xml:space="preserve">
+    <value>Сейчас ничего не загружается.</value>
+    <comment>Scarlett's window on the desktop (WindowPage.Downloads)</comment>
+  </data>
   <data name="UseTheStoreTool" xml:space="preserve">
     <value>Использовать инструмент Store от Microsoft</value>
     <comment>LibrarySettingsRows.cs — Settings → Library: a switch under Xbox. The tool is Microsoft's command line program for the Microsoft Store</comment>

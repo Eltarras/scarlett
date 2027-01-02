@@ -25,6 +25,14 @@ namespace Scarlett.Surfaces
         public static string Size(GameUpdate update) =>
             update.Bytes > 0 ? L10n.Format("0ToDownload", DownloadFailures.Size(update.Bytes)) : L10n.Get("UpdateSizeNotKnown");
 
+        /// <summary>Asked before an update that has begun is stopped.</summary>
+        public static string StopQuestion(DownloadJob job) => L10n.Format(job.Source switch
+        {
+            GameSource.Epic => "StopUpdating0EpicGame",
+            GameSource.Steam => "StopUpdating0SteamGame",
+            _ => "StopUpdating0",
+        }, job.Title);
+
         /// <summary>The button that starts it. Pressed while its store is at it, Scarlett follows along.</summary>
         public static string Button(Game game, GameUpdate update) =>
             GameUpdates.IsOpen(game.Key) ? L10n.Get("CloseAndUpdate")

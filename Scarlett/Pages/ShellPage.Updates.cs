@@ -109,13 +109,7 @@ namespace Scarlett.Pages
                 DownloadManager.Cancel(job);
                 return;
             }
-            string question = L10n.Format(job.Source switch
-            {
-                GameSource.Epic => "StopUpdating0EpicGame",
-                GameSource.Steam => "StopUpdating0SteamGame",
-                _ => "StopUpdating0",
-            }, job.Title);
-            Confirm(PanelSide.Right, question, L10n.Get("StopUpdate"), () => DownloadManager.Cancel(job));
+            Confirm(PanelSide.Right, UpdateText.StopQuestion(job), L10n.Get("StopUpdate"), () => DownloadManager.Cancel(job));
         }
     }
 }

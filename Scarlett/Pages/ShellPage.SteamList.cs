@@ -14,7 +14,7 @@ namespace Scarlett.Pages
         private long _steamListAt;
 
         /// <summary>A longer wait under way stays: coming to the front right after a wake doesn't bring the network back sooner.</summary>
-        private void ReadSteamListSoon(int afterMs)
+        internal void ReadSteamListSoon(int afterMs)
         {
             var soon = _steamListSoon ?? WatchToReadSteamList();
             long at = Environment.TickCount64 + afterMs;
@@ -30,7 +30,7 @@ namespace Scarlett.Pages
         {
             var soon = _steamListSoon = DispatcherQueue.CreateTimer();
             soon.IsRepeating = false;
-            soon.Tick += (_, _) => { if (LauncherIsActive) _ = _libraryFeed.ReadSteamOwnedAgainAsync(); };
+            soon.Tick += (_, _) => { if (LauncherIsActive || WindowMode.Active) _ = _libraryFeed.ReadSteamOwnedAgainAsync(); };
             Lifetime.Defer(soon.Stop, "the Steam list's timer");
             Action<bool> display = on =>
             {

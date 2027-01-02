@@ -1382,8 +1382,12 @@ namespace Scarlett.Pages
 
         private ShellNotice _notice = null!;
 
-        /// <summary>A notification at the top of the screen (<see cref="ShellNotice"/>); how long it stays follows its kind.</summary>
-        private void ShowToast(string text, NoticeKind kind = NoticeKind.Info) => _notice.Show(text, kind);
+        /// <summary>A notification at the top of the screen (<see cref="ShellNotice"/>); how long it stays follows its kind. In Scarlett's window, which has this page behind it, one there.</summary>
+        private void ShowToast(string text, NoticeKind kind = NoticeKind.Info)
+        {
+            if (WindowMode.Say is { } say) say(text, kind);
+            else _notice.Show(text, kind);
+        }
 
         private static async Task OpenUriAsync(string uri)
         {

@@ -11,8 +11,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   right and **Settings → System → Switch to window**. **Scarlett opens in**, next to it, says which one Scarlett starts
   with; full screen stays the default. The window never pauses a game, keeps its size and place, and asks once whether
   to go to full screen when you pick up a controller. In Xbox mode there is no window; if you were in it, it is back
-  when you leave Xbox mode. For now a double click opens the game's page in full screen; playing from the window itself
-  comes next. Only on the Experimental channel and with the Living-room PC profile.
+  when you leave Xbox mode. A double click or Enter plays a game, a right click opens its options, and the picked game's
+  details show on the right when the window is wide enough. While a game runs, a bar at the bottom goes back to it,
+  suspends it or closes it. **Downloads** has the same queue and buttons as full screen. Settings, the Store, Game Pass,
+  Friends and a game's own page still open in full screen. Only on the Experimental channel and with the Living-room PC
+  profile.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.
