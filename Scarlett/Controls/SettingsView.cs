@@ -38,9 +38,10 @@ namespace Scarlett.Controls
         /// leaves (B, ← at its left edge) works as on any category page. Built again on every rebuild.
         /// <paramref name="Opened"/>: called whenever the category's page is shown (again after a rebuild), for work only
         /// worth doing once someone looks at it (Storage measures game folders then). Must be cheap to call again.
+        /// <paramref name="ShortName"/>: its name on the rail, where the whole one may not fit; its page has the whole one.
         /// </summary>
         internal sealed record Category(string Id, string Name, string Glyph, IReadOnlyList<PadRow> Rows, Func<string>? Summary = null,
-            Func<PadPanel>? CustomPage = null, Action? Opened = null)
+            Func<PadPanel>? CustomPage = null, Action? Opened = null, string? ShortName = null)
         {
             /// <summary>Has something to show: rows, or a page of its own.</summary>
             public bool HasContent => Rows.Count != 0 || CustomPage != null;
@@ -369,7 +370,7 @@ namespace Scarlett.Controls
             // A category with a summary gets a description line (possibly empty for now), filled in by RefreshSummary.
             categories.Select(category => new PadRow
             {
-                Label = category.Name, Glyph = category.Glyph,
+                Label = category.ShortName ?? category.Name, Glyph = category.Glyph,
                 Detail = category.Summary == null ? null : Summary(category.Summary),
             }).ToArray();
 
