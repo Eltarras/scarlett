@@ -244,6 +244,11 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static bool StartBlocked { get => s_startBlocked; set => s_startBlocked = value; }
 
+        private static volatile bool s_promptDeclined;
+
+        /// <summary>The last elevated script didn't run because the admin prompt was turned down (or closed).</summary>
+        internal static bool PromptDeclined { get => s_promptDeclined; set => s_promptDeclined = value; }
+
         // Where the handoff leaves its progress markers (under HKLM).
         private const string StepKey = @"SOFTWARE\Scarlett", StepValue = "ControlSwitchStep";
 
@@ -257,11 +262,22 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static async Task<bool> RunElevatedAsync(string script, Action<string>? onStep = null)
         {
-            StartBlocked = false;
+            StartBlocked = s_promptDeclined = false;
             string nonce = Random.Shared.NextInt64(1, long.MaxValue).ToString(CultureInfo.InvariantCulture);
             string full = StepPrologue(nonce) + script;
             using var staged = ElevatedScripts.Stage(full, "[Power] handoff");
             if (staged == null) { StartBlocked = true; return false; }
+            if (AdminSetup.ElevatedBatch.Current is { } batch)
+            {
+                // Behind the same prompt as other changes (AdminSetup): the prompt is theirs to raise, the steps still come from here.
+                var shared = batch.RunAsync(staged.Arguments);
+                if (onStep != null) await WatchStepsAsync(shared, nonce, onStep);
+                var (startError, exitCode) = await shared;
+                StartBlocked = ElevatedCommand.Blocked(startError, exitCode);
+                s_promptDeclined = startError == FpsSetup.PromptDeclined;
+                DebugLogger.Log($"[Power] device control handoff, behind a shared prompt, exited with {exitCode?.ToString(CultureInfo.InvariantCulture) ?? $"nothing (start error {startError})"}");
+                return startError == null && exitCode == 0;
+            }
             try
             {
                 // Off the UI thread: Process.Start doesn't return until the admin prompt is answered, and pumps messages
@@ -274,7 +290,7 @@ namespace Scarlett.Services.Power
                 }));
                 if (process == null) return false;
                 if (onStep == null) await process.WaitForExitAsync();
-                else await WatchStepsAsync(process, nonce, onStep);
+                else await WatchStepsAsync(process.WaitForExitAsync(), nonce, onStep);
                 StartBlocked = ElevatedCommand.Blocked(null, process.ExitCode);
                 DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}{(StartBlocked ? ": the script file was missing or changed, so nothing ran" : "")}");
                 return process.ExitCode == 0;
@@ -282,6 +298,7 @@ namespace Scarlett.Services.Power
             catch (System.ComponentModel.Win32Exception ex)
             {
                 StartBlocked = ElevatedCommand.Blocked(ex.NativeErrorCode, null);
+                s_promptDeclined = ex.NativeErrorCode == FpsSetup.PromptDeclined;
                 DebugLogger.Log($"[Power] could not start the elevated handoff ({ex.NativeErrorCode}{(StartBlocked ? ": blocked by Windows or security software" : "")})");
                 return false;
             }
@@ -306,11 +323,10 @@ namespace Scarlett.Services.Power
         /// Until the handoff exits: read its marker about every 150 ms and pass on each new one from this run, then read
         /// once more after it exited. A marker replaced between two reads is missed; the caller reports its step anyway.
         /// </summary>
-        private static async Task WatchStepsAsync(Process process, string nonce, Action<string> onStep)
+        private static async Task WatchStepsAsync(Task exited, string nonce, Action<string> onStep)
         {
             string prefix = nonce + " ";
             string? last = null;
-            var exited = process.WaitForExitAsync();
             while (true)
             {
                 bool done = exited.IsCompleted;

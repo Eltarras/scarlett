@@ -35,6 +35,42 @@ namespace Scarlett.Tests
         public void EachButtonIsTheOneWithItsLetter(string report, string button) =>
             Assert.Equal(button, Read(report).Buttons.ToString());
 
+        [Theory]
+        [InlineData("30-73-40-08-00-00-00-F8-7F-00-F8-7F-00", "B")] // says A, on the right
+        [InlineData("30-E2-40-04-00-00-00-F8-7F-00-F8-7F-00", "A")] // says B, at the bottom
+        [InlineData("30-39-40-02-00-00-00-F8-7F-00-F8-7F-00", "Y")] // says X, at the top
+        [InlineData("30-0B-40-01-00-00-00-F8-7F-00-F8-7F-00", "X")] // says Y, on the left
+        [InlineData("30-74-40-40-00-00-00-F8-7F-00-F8-7F-00", "RightShoulder")]
+        [InlineData("30-80-40-00-01-00-00-F8-7F-00-F8-7F-00", "View")]
+        [InlineData("30-E6-40-00-02-00-00-F8-7F-00-F8-7F-00", "Menu")]
+        [InlineData("30-2A-40-00-00-01-00-F8-7F-00-F8-7F-00", "DPadDown")]
+        public void WithTheXboxLayoutAButtonGoesByWhereItSits(string report, string button) =>
+            Assert.Equal(button, SwitchPro.Read(Convert.FromHexString(report.Replace("-", "")), xboxLayout: true).Buttons.ToString());
+
+        [Theory]
+        [InlineData("30-73-40-08-00-00-00-F8-7F-00-F8-7F-00", false)] // A still down: it doesn't become B
+        [InlineData("30-0B-40-01-00-00-00-F8-7F-00-F8-7F-00", false)]
+        [InlineData("30-95-40-00-00-00-00-F8-7F-00-F8-7F-00", true)]  // let go
+        [InlineData("30-2A-40-00-00-01-00-F8-7F-00-F8-7F-00", true)]  // the D-pad is the same in both
+        public void TheLayoutChangesOnceTheButtonsAreLetGo(string report, bool changes)
+        {
+            var bytes = Convert.FromHexString(report.Replace("-", ""));
+            Assert.Equal(changes, SwitchPro.XboxLayoutFor(bytes, current: false, wanted: true));
+            Assert.Equal(!changes, SwitchPro.XboxLayoutFor(bytes, current: true, wanted: false));
+        }
+
+        [Theory]
+        [InlineData("30-5F-40-00-10-00-00-F8-7F-00-F8-7F-00", true)]
+        [InlineData("30-5F-40-08-12-01-00-F8-7F-00-F8-7F-00", true)]  // with other buttons down
+        [InlineData("30-22-40-00-20-00-00-F8-7F-00-F8-7F-00", false)] // Capture
+        [InlineData("30-E6-40-00-02-00-00-F8-7F-00-F8-7F-00", false)] // +
+        [InlineData("30-95-40-00-00-00-00-F8-7F-00-F8-7F-00", false)]
+        [InlineData("3F-FF-FF-0F-FF-FF-FF-FF-FF-FF-FF-FF", false)]    // the simple report has no such byte
+        [InlineData("30-5F-40-00-10", false)]                         // cut short
+        [InlineData("", false)]
+        public void HomeIsReadOnItsOwn(string report, bool down) =>
+            Assert.Equal(down, SwitchPro.HomeDown(Convert.FromHexString(report.Replace("-", ""))));
+
         [Fact]
         public void ZlAndZrAreTheTriggers()
         {
@@ -104,6 +140,14 @@ namespace Scarlett.Tests
         [InlineData("30-95-40-08")]                         // cut short
         [InlineData("")]
         public void AnythingElseReadsAsNothing(string report) => Assert.Equal(default, Read(report));
+
+        [Theory]
+        [InlineData(0x057E, 0x2009, true)]
+        [InlineData(0x057E, 0x2006, false)] // a Joy-Con
+        [InlineData(0x045E, 0x028E, false)] // how a Nyko Core shows itself over USB
+        [InlineData(0x0B05, 0x2009, false)]
+        public void ItIsKnownByItsIds(int vendor, int product, bool expected) =>
+            Assert.Equal(expected, SwitchPro.IsId((ushort)vendor, (ushort)product));
 
         [Theory]
         [InlineData(@"\\?\HID#{00001124-0000-1000-8000-00805F9B34FB}_VID&0002057E_PID&2009#a&298b46df&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", true)]

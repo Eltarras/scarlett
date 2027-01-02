@@ -164,6 +164,7 @@ namespace Scarlett.Services
         {
             long now = Environment.TickCount64;
             Volatile.Write(ref _gyroAt, now);
+            GamePointerHider.GyroMoved();
             if (_hidden && (!_launcherInFront || now - Volatile.Read(ref _gyroPostedAt) < GyroReparkMs)) return;
             if (Interlocked.Exchange(ref _gyroPosted, 1) != 0) return;
             Volatile.Write(ref _gyroPostedAt, now);

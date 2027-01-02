@@ -15,13 +15,11 @@ namespace Scarlett.Tests
         private const string Source = @"C:\Program Files\WindowsApps\Scarlett_1.0.0.0_x64__abc\Assets\VirtualDisplay";
         private const string User = @"HANDHELD\player";
         private const string BodyFile = @"C:\Users\player\AppData\Local\Packages\Scarlett_abc\LocalState\virtual-display\setup.ps1";
-        private const string Player = "S-1-5-21-1111111111-2222222222-3333333333-1001";
 
         private static string Body(int width = 1920, int height = 1080, string user = User, string source = Source) =>
             S.SetupBody(source, user, width, height) ?? throw new InvalidOperationException("no body");
 
         private static string Standalone => S.SetupScript(BodyFile, S.Sha256(Body()))!;
-        private static string RideAlong => S.RideAlongScript(BodyFile, S.Sha256(Body()))!;
 
         [Fact]
         public void TheSetUpPinsTheThreeFilesAndTheSigner()
@@ -63,7 +61,7 @@ namespace Scarlett.Tests
         [Fact]
         public void NothingUsesTheExperimentsFolder()
         {
-            foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone, RideAlong })
+            foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone })
                 Assert.DoesNotContain(@"C:\VirtualDisplayDriver", script, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Join-Path $env:ProgramFiles 'Scarlett\\VirtualDisplay'", Body());
         }
@@ -100,13 +98,10 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheRideAlongNeverExits()
+        public void OnlyTheStartExits()
         {
-            Assert.DoesNotMatch(@"\bexit\b", RideAlong);
             // The body's only exits are in the switch script it writes, which runs on its own.
             Assert.DoesNotMatch(@"\bexit\b", Body().Replace(S.Quote(S.SwitchScript), ""));
-            Assert.Contains("try {", RideAlong);
-            Assert.EndsWith("} catch { }", RideAlong.TrimEnd());
             Assert.EndsWith($"exit $scarlettPanelRun.Code", Standalone.TrimEnd());
         }
 
@@ -121,19 +116,6 @@ namespace Scarlett.Tests
             Assert.Equal("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", S.Sha256("abc"));
             Assert.Null(S.SetupScript(BodyFile, "not a hash"));
             Assert.Null(S.SetupScript("setup.ps1", hash));
-        }
-
-        [Fact]
-        public void RidingAlongLeavesTheAccessScriptAndItsExitCodesAlone()
-        {
-            string alone = PowerButtonAccess.SetupScript(Player, grant: true);
-            Assert.Equal(alone, PowerButtonAccess.SetupScript(Player, grant: true, ""));
-            string with = PowerButtonAccess.SetupScript(Player, grant: true, RideAlong);
-            int grant = with.IndexOf("$grantOk = $false", StringComparison.Ordinal);
-            int part = with.IndexOf(RideAlong, StringComparison.Ordinal);
-            int firstExit = with.IndexOf("if ($memberOk -and $grantOk) { exit", StringComparison.Ordinal);
-            Assert.True(grant > 0 && grant < part && part < firstExit);
-            Assert.Equal(alone, with.Replace("\n" + RideAlong, ""));
         }
 
         [Fact]
@@ -177,15 +159,14 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("$\"", S.Native);
             Assert.DoesNotContain("?.", S.Native);
             Assert.DoesNotContain("=>", S.Native);
-            foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone, RideAlong })
+            foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone })
                 Assert.True(script.All(c => c < 128), "PowerShell 5.1 reads a file without a byte order mark as the system code page: ASCII only");
         }
 
         [FactOnWindows]
         public void PowerShellAcceptsEveryScript()
         {
-            foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone, RideAlong,
-                PowerButtonAccess.SetupScript(Player, grant: true, RideAlong) })
+            foreach (var script in new[] { Body(), S.SwitchScript, S.RemoveScript(), Standalone })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));
         }
 

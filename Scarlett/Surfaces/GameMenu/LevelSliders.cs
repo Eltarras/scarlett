@@ -3,8 +3,11 @@ using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
 {
-    /// <summary>One of the menu's sliders: the screen's brightness or the volume.</summary>
-    internal enum LevelSlider { Brightness, Volume }
+    /// <summary>
+    /// One of the menu's sliders, the screen's brightness or the volume, or the button under them that opens the list of
+    /// sound devices (it has no level: <see cref="LevelSends"/> never gets it).
+    /// </summary>
+    internal enum LevelSlider { Brightness, Volume, AudioDevices }
 
     /// <summary>
     /// The brightness and volume sliders down the left of Quick access and of the in-game menu: which show, whether the
@@ -18,7 +21,7 @@ namespace Scarlett.Surfaces
         /// <summary><paramref name="shown"/> until the menu's state says otherwise (<see cref="Show"/>).</summary>
         public LevelSliders(IReadOnlyList<LevelSlider> shown) => _shown = shown;
 
-        /// <summary>The sliders that show, top to bottom.</summary>
+        /// <summary>The sliders that show, top to bottom, and the button under them.</summary>
         public IReadOnlyList<LevelSlider> Shown => _shown;
 
         /// <summary>The slider the cursor is on; null while it is in the menu.</summary>
@@ -31,11 +34,14 @@ namespace Scarlett.Surfaces
         public bool Held { get; private set; }
 
         /// <summary>
-        /// Brightness and Volume, or Volume alone: on a living-room PC, whose screen has no brightness to set, and while
-        /// <paramref name="brightness"/> says the screen reports none.
+        /// On a handheld Brightness, Volume and the sound devices' button, without Brightness while
+        /// <paramref name="brightness"/> says the screen reports none. On a living-room PC Volume alone: its screen has no
+        /// brightness to set, and it switches sound devices in Quick settings.
         /// </summary>
         public static IReadOnlyList<LevelSlider> For(bool livingRoom, bool brightness) =>
-            livingRoom || !brightness ? new[] { LevelSlider.Volume } : new[] { LevelSlider.Brightness, LevelSlider.Volume };
+            livingRoom ? new[] { LevelSlider.Volume }
+            : brightness ? new[] { LevelSlider.Brightness, LevelSlider.Volume, LevelSlider.AudioDevices }
+            : new[] { LevelSlider.Volume, LevelSlider.AudioDevices };
 
         /// <summary>Show these. A cursor on one that goes moves to the first left, letting go. False when nothing changed.</summary>
         public bool Show(IReadOnlyList<LevelSlider> sliders)
@@ -77,8 +83,8 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>The slider under the cursor is held, to be adjusted.</summary>
-        public void Hold() => Held = At != null;
+        /// <summary>The slider under the cursor is held, to be adjusted. The devices' button has nothing to hold.</summary>
+        public void Hold() => Held = At is LevelSlider.Brightness or LevelSlider.Volume;
 
         /// <summary>It is let go; the cursor stays on it.</summary>
         public void LetGo() => Held = false;

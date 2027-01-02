@@ -5,10 +5,51 @@ namespace Scarlett.Services
     /// <summary>What a press of "Switch to desktop mode" does (<see cref="DesktopModeRules.ForSwitch"/>).</summary>
     internal enum DesktopSwitch
     {
-        /// <summary>Leave Xbox mode and stay running with no window, for Quick access on the desktop.</summary>
+        /// <summary>Leave Xbox mode and stay running on the taskbar, for the buttons and Quick access on the desktop.</summary>
         Background,
+        /// <summary>Xbox mode is off already: straight to the taskbar, and stay running just the same.</summary>
+        Minimize,
         /// <summary>The old way: leave Xbox mode if it is on, then close Scarlett.</summary>
         Quit,
+    }
+
+    /// <summary>What Scarlett does when its window went to the taskbar or came back from it, by whatever route (<see cref="DesktopModeRules.ForWindow"/>).</summary>
+    internal enum DesktopWindowStep
+    {
+        /// <summary>Nothing: it already knows, or the window's place says nothing here.</summary>
+        Nothing,
+        /// <summary>Minimized on the desktop: keep running in the background.</summary>
+        EnterBackground,
+        /// <summary>Opened again from the taskbar, Alt + Tab or Task View: Back to Scarlett.</summary>
+        ComeBack,
+        /// <summary>Windows put the window back by itself as it left Xbox mode: to the taskbar once more.</summary>
+        MinimizeAgain,
+    }
+
+    /// <summary>What closing Scarlett's window (Alt + F4, its card in Task View) does (<see cref="DesktopModeRules.ForClose"/>).</summary>
+    internal enum DesktopClose
+    {
+        /// <summary>Scarlett closes at once, as any app does.</summary>
+        Close,
+        /// <summary>The window stays and Scarlett asks: close, keep running on the desktop, or neither.</summary>
+        Ask,
+        /// <summary>The window stays until Windows has left Xbox mode, then Scarlett closes.</summary>
+        LeaveAndClose,
+        /// <summary>Nothing: a switch is under way already, or it is the same press held down.</summary>
+        Ignore,
+    }
+
+    /// <summary>How closing Scarlett in Xbox mode goes on once Windows was asked to leave that (<see cref="DesktopModeRules.OnceXboxModeWasAsked"/>).</summary>
+    internal enum DesktopCloseNext
+    {
+        /// <summary>The player stayed in Xbox mode: Scarlett stays open, and in control of the device.</summary>
+        StayOpen,
+        /// <summary>Scarlett closes.</summary>
+        Close,
+        /// <summary>To the taskbar, then Armoury Crate back on (an admin prompt), then Scarlett closes. Declined, it stays there.</summary>
+        GiveBackFromTheTaskbar,
+        /// <summary>Xbox mode couldn't be left: Armoury Crate back on from where Scarlett is, then it closes.</summary>
+        GiveBackHere,
     }
 
     /// <summary>What Scarlett does when Windows says Xbox mode turned on or off (<see cref="DesktopModeRules.ForXboxModeChange"/>).</summary>
@@ -67,8 +108,10 @@ namespace Scarlett.Services
     /// <summary>What the System tab's Power card offers in place of the plain desktop mode row (<see cref="DesktopModeRules.PowerRow"/>).</summary>
     internal enum DesktopPowerRow
     {
-        /// <summary>"Switch to desktop mode": Scarlett stays in the background.</summary>
+        /// <summary>In Xbox mode, "Switch to desktop mode": Scarlett stays in the background.</summary>
         SwitchToDesktop,
+        /// <summary>Open on the desktop: "Minimize Scarlett", then "Close Scarlett".</summary>
+        MinimizeAndClose,
         /// <summary>In desktop mode: "Back to Scarlett", then "Close Scarlett".</summary>
         BackAndClose,
         /// <summary>Where the background state doesn't apply (a living-room PC, the dev modes): the row only closes Scarlett, and says so.</summary>
@@ -86,10 +129,22 @@ namespace Scarlett.Services
         public static readonly TimeSpan ReturnGrace = TimeSpan.FromSeconds(10);
 
         /// <summary>
-        /// Whether Scarlett may stay running with no window once Xbox mode is left: only after first-run setup, not while
-        /// the update page or Xbox mode setup is showing, not on a living-room PC (a normal app there, with Xbox mode off),
-        /// and not in the development modes that skip Xbox mode. A device without Xbox mode never gets that far: it is
-        /// never on there (<see cref="ForSwitch"/>, <see cref="ForXboxModeChange"/>).
+        /// A close this soon after the one before is the same press: Alt + F4 held down closes again with every key repeat,
+        /// which must not answer the question the first one brought up. Longer than the longest wait Windows can be set to
+        /// before the first repeat (a second).
+        /// </summary>
+        public static readonly TimeSpan CloseRepeat = TimeSpan.FromMilliseconds(1200);
+
+        /// <summary>
+        /// The window coming back this soon after Scarlett left Xbox mode is Windows putting the desktop back, not the
+        /// player, and must not lead straight into Xbox mode again (<see cref="ForWindow"/>).
+        /// </summary>
+        public static readonly TimeSpan LeaveSettle = TimeSpan.FromSeconds(2);
+
+        /// <summary>
+        /// Whether Scarlett may stay running in the background, its window on the taskbar: only after first-run setup, not
+        /// while the update page or Xbox mode setup is showing, not on a living-room PC (a normal app there, with Xbox mode
+        /// off), and not in the development modes that skip Xbox mode.
         /// </summary>
         public static bool MayRunInBackground(bool onboarded, bool updateShowing, bool setupShowing, bool livingRoom, bool devMode) =>
             MayHideForDesktop(onboarded, updateShowing, setupShowing, devMode) && !livingRoom;
@@ -123,9 +178,93 @@ namespace Scarlett.Services
         /// </summary>
         public static bool OpensAtSignIn(bool livingRoom, bool ranSinceSignIn) => livingRoom && !ranSinceSignIn;
 
-        /// <summary>"Switch to desktop mode": the background state where it may be had and Xbox mode is on; otherwise the old way, closing.</summary>
+        /// <summary>
+        /// "Switch to desktop mode", or "Minimize Scarlett" with Xbox mode off: the background state where it may be had;
+        /// otherwise the old way, closing.
+        /// </summary>
         public static DesktopSwitch ForSwitch(bool mayRunInBackground, bool xboxModeOn) =>
-            mayRunInBackground && xboxModeOn ? DesktopSwitch.Background : DesktopSwitch.Quit;
+            !mayRunInBackground ? DesktopSwitch.Quit : xboxModeOn ? DesktopSwitch.Background : DesktopSwitch.Minimize;
+
+        /// <summary>
+        /// Whether a start turns Xbox mode on, which Windows then starts Scarlett in as its home app: a plain start with it
+        /// off, unless "Scarlett opens in" says the desktop (<paramref name="opensOnDesktop"/>). Never for a link or a file
+        /// (<paramref name="fromLink"/>: Scarlett opens where it is), the development modes, or a living-room PC.
+        /// </summary>
+        public static bool StartTurnsXboxModeOn(bool xboxModeOn, bool fromLink, bool devSkip, bool livingRoom, bool opensOnDesktop) =>
+            !xboxModeOn && !fromLink && !devSkip && !livingRoom && !opensOnDesktop;
+
+        /// <summary>
+        /// Whether Back to Scarlett turns Xbox mode on again: only when Scarlett went to the background by leaving it
+        /// (<paramref name="leftXboxMode"/>), and "Scarlett opens in" doesn't say the desktop. A Scarlett minimized on the
+        /// desktop comes back there, as any app does.
+        /// </summary>
+        public static bool ReturnsToXboxMode(bool leftXboxMode, bool opensOnDesktop) => leftXboxMode && !opensOnDesktop;
+
+        /// <summary>
+        /// Scarlett's window went to the taskbar (<paramref name="minimized"/>) or came back from it, by its own doing or by
+        /// Windows' (the taskbar, Win + D, Alt + Tab, Task View). With Xbox mode off, going there is the background state and
+        /// coming back is Back to Scarlett. In Xbox mode, and where Scarlett may not stay in the background, it means nothing.
+        /// </summary>
+        /// <param name="active">Scarlett is in the background already.</param>
+        /// <param name="switching">Scarlett is leaving or entering Xbox mode, or coming back, which moves the window itself.</param>
+        /// <param name="sinceLeftXboxMode">How long ago Scarlett went to the background by leaving Xbox mode (<see cref="LeaveSettle"/>).</param>
+        public static DesktopWindowStep ForWindow(bool minimized, bool active, bool xboxModeOn, bool switching, bool mayRunInBackground,
+            TimeSpan sinceLeftXboxMode)
+        {
+            if (switching || xboxModeOn) return DesktopWindowStep.Nothing;
+            if (minimized) return !active && mayRunInBackground ? DesktopWindowStep.EnterBackground : DesktopWindowStep.Nothing;
+            if (!active) return DesktopWindowStep.Nothing;
+            return sinceLeftXboxMode < LeaveSettle ? DesktopWindowStep.MinimizeAgain : DesktopWindowStep.ComeBack;
+        }
+
+        /// <summary>
+        /// A click on the taskbar gave the window the focus but left it minimized: Windows does that to a full-screen window
+        /// (the second click opens it), so Scarlett opens it itself. Only after the taskbar (<paramref name="fromTaskbar"/>):
+        /// a minimized window that gets the focus any other way, as another one closes, stays where the player put it.
+        /// </summary>
+        /// <param name="active">Scarlett is in the background, on the taskbar.</param>
+        /// <param name="switching">Scarlett is leaving or entering Xbox mode, or coming back, which moves the window itself.</param>
+        public static bool OpensFromTaskbar(bool minimized, bool inFront, bool fromTaskbar, bool active, bool switching) =>
+            minimized && inFront && fromTaskbar && active && !switching;
+
+        /// <summary>
+        /// Scarlett's window is being closed. Where it can, it asks first: closed, the controller buttons, the overlay and
+        /// Quick access stop, and it can keep running on the desktop instead. In Xbox mode Windows also starts its home app
+        /// again once it is gone, so there Scarlett leaves Xbox mode before it closes. Closing at once: while Windows signs
+        /// out, restarts, shuts down or installs an update (<paramref name="windowsEnding"/>), which must never be held up
+        /// or turn Xbox mode off; with another app as Xbox mode's home (<paramref name="homeApp"/> false: Xbox mode isn't
+        /// Scarlett's to leave); and on the desktop from the taskbar while minimized (<paramref name="inBackground"/>:
+        /// opening full screen only to ask would be in the way) or where it can't ask.
+        /// </summary>
+        /// <param name="switching">Scarlett is leaving or entering Xbox mode already: that goes on.</param>
+        /// <param name="asking">The question is up. Closing again is the answer: close.</param>
+        /// <param name="sinceLastClose">How long ago the window was last told to close (<see cref="CloseRepeat"/>).</param>
+        /// <param name="canAsk">The launcher is there to show the question over.</param>
+        /// <param name="mayRunInBackground">Keeping it running is there to offer (<see cref="MayRunInBackground"/>); without it there is nothing to ask.</param>
+        public static DesktopClose ForClose(bool windowsEnding, bool xboxModeOn, bool homeApp, bool switching, bool asking,
+            TimeSpan sinceLastClose, bool canAsk, bool mayRunInBackground, bool inBackground)
+        {
+            if (windowsEnding) return DesktopClose.Close;
+            if (xboxModeOn ? !homeApp : inBackground || !mayRunInBackground) return DesktopClose.Close;
+            if (switching) return DesktopClose.Ignore;
+            var close = xboxModeOn ? DesktopClose.LeaveAndClose : DesktopClose.Close;
+            if (asking) return sinceLastClose < CloseRepeat ? DesktopClose.Ignore : close;
+            return canAsk && mayRunInBackground ? DesktopClose.Ask : close;
+        }
+
+        /// <summary>
+        /// Closing Scarlett in Xbox mode, once Windows was asked to leave it. The device goes back to Armoury Crate
+        /// (<paramref name="givesBack"/>) only after that: the other way round, a player who then stays in Xbox mode would have
+        /// Scarlett open and no longer in control.
+        /// </summary>
+        /// <param name="left">Xbox mode is off now.</param>
+        /// <param name="stayed">The player answered Windows with staying in it. Any other failure never keeps Scarlett open.</param>
+        public static DesktopCloseNext OnceXboxModeWasAsked(bool left, bool stayed, bool givesBack)
+        {
+            if (!left && stayed) return DesktopCloseNext.StayOpen;
+            if (!givesBack) return DesktopCloseNext.Close;
+            return left ? DesktopCloseNext.GiveBackFromTheTaskbar : DesktopCloseNext.GiveBackHere;
+        }
 
         /// <summary>
         /// Windows says Xbox mode changed (by any route: Scarlett's own switch, Windows' own, a shortcut).
@@ -165,11 +304,12 @@ namespace Scarlett.Services
         /// <summary>
         /// Whether a Scarlett that has just started asks Windows for the front: opened by a link or a file
         /// (<paramref name="fromLink"/>), by Game Bar's Home or Library button (<paramref name="gameBarTab"/>, the tab it
-        /// asks for), as those bring a running Scarlett forward too, or on a living-room PC. Any other start leaves it to
-        /// Windows: the restart after a crash is a plain one, and may come behind the game being played.
+        /// asks for), as those bring a running Scarlett forward too, or on the desktop, where it is an app the player just
+        /// opened (<paramref name="onDesktop"/>: a living-room PC, or "Scarlett opens in" the desktop). Any other start
+        /// leaves it to Windows: the restart after a crash is a plain one, and may come behind the game being played.
         /// </summary>
-        public static bool StartsInFront(bool fromLink, string? gameBarTab, bool livingRoom) =>
-            fromLink || gameBarTab != null || livingRoom;
+        public static bool StartsInFront(bool fromLink, string? gameBarTab, bool onDesktop) =>
+            fromLink || gameBarTab != null || onDesktop;
 
         /// <summary>
         /// Where a Quick access action runs. Outside desktop mode always where it is. In desktop mode, switching to a
@@ -216,11 +356,12 @@ namespace Scarlett.Services
             windowClass is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
 
         /// <summary>
-        /// The Power card's desktop mode row: in desktop mode Back to Scarlett and Close Scarlett; where Scarlett may stay
-        /// in the background, Switch to desktop mode; elsewhere (a living-room PC, the dev modes) it only ever closed
-        /// Scarlett, and is named for that.
+        /// The Power card's desktop mode rows: in the background Back to Scarlett and Close Scarlett; where Scarlett may
+        /// stay in the background, Switch to desktop mode in Xbox mode, and Minimize Scarlett and Close Scarlett on the
+        /// desktop; elsewhere (a living-room PC, the dev modes) it only ever closed Scarlett, and is named for that.
         /// </summary>
-        public static DesktopPowerRow PowerRow(bool active, bool mayRunInBackground) =>
-            active ? DesktopPowerRow.BackAndClose : mayRunInBackground ? DesktopPowerRow.SwitchToDesktop : DesktopPowerRow.CloseOnly;
+        public static DesktopPowerRow PowerRow(bool active, bool mayRunInBackground, bool xboxModeOn) =>
+            active ? DesktopPowerRow.BackAndClose : !mayRunInBackground ? DesktopPowerRow.CloseOnly
+            : xboxModeOn ? DesktopPowerRow.SwitchToDesktop : DesktopPowerRow.MinimizeAndClose;
     }
 }

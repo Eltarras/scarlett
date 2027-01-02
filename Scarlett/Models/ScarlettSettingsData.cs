@@ -21,6 +21,12 @@ namespace Scarlett.Models
         /// </summary>
         public bool DiscordInviteOff { get; set; }
         public string? DeviceProfile { get; set; }
+        /// <summary>
+        /// Settings → System → Scarlett opens in: the desktop, full screen, without turning Xbox mode on. Off: Xbox mode. Not
+        /// asked on a living-room PC, which always opens on the desktop (DesktopModeRules.StartTurnsXboxModeOn).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool OpensOnDesktop { get; set; }
         public ulong LivingRoomDisplay { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
         public int InterfaceSize { get; set; } = 100;
@@ -64,20 +70,27 @@ namespace Scarlett.Models
         public string? DownloadMode { get; set; } = "on";
         /// <summary>
         /// Enhanced sleep (experimental): what sleep is. "off": standby, as Windows has it. "standard": every sleep
-        /// hibernates after a minute of standby. "adaptive": standby for as long as it is worth its battery, then
-        /// hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
+        /// hibernates after a minute of standby. "timed": on battery, after HibernateAfter minutes of it. "adaptive": standby
+        /// for as long as it is worth its battery, then hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
-        /// The device couldn't come back from its last hibernate: the Hibernate tile asks before it does it again, until one
-        /// has worked.
+        /// The device couldn't come back from its last hibernate, or got stuck in it: the Hibernate tile asks before it does it
+        /// again, until one has worked.
         /// </summary>
         public bool HibernateAskFirst { get; set; }
+        /// <summary>With HibernateAskFirst: it got stuck, which the tile's question says.</summary>
+        public bool HibernateGotStuck { get; set; }
         /// <summary>
         /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
         public double? HibernateBudget { get; set; } = 1;
+        /// <summary>
+        /// Timed hibernate: the minutes of standby on battery before the device hibernates. One of
+        /// Sleep.HibernatePlanner.TimedChoices; anything else counts as the nearest of them (TimedMinutesFor).
+        /// </summary>
+        public int? HibernateAfter { get; set; } = 20;
         /// <summary>
         /// Enhanced sleep's Sleep when idle: minutes without input before the device sleeps by itself, on battery and
         /// plugged in; 0 is Off. One of Sleep.IdleSleepRules.Choices; null counts as the default (10 on battery, 30
@@ -253,6 +266,16 @@ namespace Scarlett.Models
         /// saved before it existed read as on.
         /// </summary>
         public bool BuiltInControlsOffForOtherController { get; set; } = true;
+        /// <summary>
+        /// A Switch Pro Controller's A, B, X and Y go by where they sit, as on an Xbox pad, not by their letters (SwitchPro).
+        /// Only where Scarlett reads the controller itself: games and Steam have their own setting.
+        /// </summary>
+        public bool SwitchProXboxLayout { get; set; }
+        /// <summary>
+        /// A tap of a Switch Pro Controller's Home button opens Scarlett's menu, as a device's menu button does. Off until
+        /// turned on: Steam opens its own menu on the same press while its overlay is on, and Scarlett can't stop that.
+        /// </summary>
+        public bool SwitchProHomeMenu { get; set; }
         /// <summary>Gyro aiming (see <see cref="GyroSettings"/>): the default, off until turned on, and games with their own.</summary>
         public GyroSettings DefaultGyro { get; set; } = new();
         public Dictionary<string, GyroSettings> GameGyro { get; set; } = new();
@@ -396,7 +419,7 @@ namespace Scarlett.Models
         public List<string> PreloadLeftOut { get; set; } = new();
         /// <summary>Launchers that opened a window when they were preloaded: left alone until the player opened them, by id.</summary>
         public List<string> PreloadNeedsYou { get; set; } = new();
-        /// <summary>Streaming from an Xbox or Xbox Cloud Gaming: what is on, and the route each title was last streamed with.</summary>
+        /// <summary>Streaming from an Xbox, Xbox Cloud Gaming or a PC (that one: ExperimentalFeature.PcStreaming): what is on, the PCs paired, and the route each title was last streamed with.</summary>
         public Scarlett.Services.Streaming.StreamingSettings Streaming { get; set; } = new();
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
@@ -411,6 +434,13 @@ namespace Scarlett.Models
         /// is this device, so a settings file copied from another one writes nothing.
         /// </summary>
         public string? PowerButtonLightSetOn { get; set; }
+        /// <summary>
+        /// What was found out about the watts on a ROG Xbox Ally (Services.Power.WattsFollow): "curve", they are followed only
+        /// with a fan curve sent along, or "modes", they aren't at all. Null: written as on every other device.
+        /// </summary>
+        public string? WattsRoute { get; set; }
+        /// <summary>The BIOS and Scarlett version <see cref="WattsRoute"/> was found with: with any other it is looked at again.</summary>
+        public string? WattsRouteFor { get; set; }
         /// <summary>Per-game power limits (W) by game key. 0 = Armoury Crate; missing = use DefaultWatts.</summary>
         public Dictionary<string, int> GameWatts { get; set; } = new();
         /// <summary>
@@ -541,6 +571,12 @@ namespace Scarlett.Models
         public bool OverlayFullItemsAdded { get; set; }
         /// <summary>The frame counter's one-time admin setup has run (it applies after the next sign-in).</summary>
         public bool FpsSetupDone { get; set; }
+        /// <summary>
+        /// The frame counter's and the power button's access was taken back under Settings → System → Administrator set-up, and
+        /// not given again since. An older set-up left no word of adding the account to Windows' group, so it stays in it, and
+        /// the group alone would look like a set-up that is still there.
+        /// </summary>
+        public bool AccessTakenBack { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>
         public bool InGameMenu { get; set; } = true;
         /// <summary>
@@ -585,6 +621,8 @@ namespace Scarlett.Models
         /// (ExperimentalFeature.EnhancedTrackpad).
         /// </summary>
         public bool EnhancedTrackpad { get; set; }
+        /// <summary>Settings → In game → Hide the mouse pointer in games: while the controller is used (GamePointer; Experimental channel). Off until the player turns it on.</summary>
+        public bool HidePointerInGames { get; set; }
         /// <summary>
         /// Settings → Controller → Trackpad speed, while Enhanced trackpad is on: 1 to 10, each two of Windows' 20. Null: as
         /// in Windows. Windows' own setting, changed only while Scarlett runs (WindowsTouchpad).
@@ -659,8 +697,12 @@ namespace Scarlett.Models
         public List<string> NoSuspend { get; set; } = new();
         /// <summary>Games (by key) for which Scarlett asks Lossless Scaling to scale once the game's window is in front (see LosslessScaling).</summary>
         public List<string> LosslessScalingGames { get; set; } = new();
-        /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier; absent: never chosen in Scarlett.</summary>
+        /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier, 1 Adaptive; absent: never chosen in Scarlett.</summary>
         public Dictionary<string, int> LosslessFrameGen { get; set; } = new();
+        /// <summary>Adaptive's target per game (by key), and whether the game had Adaptive last. Replaced as a whole, never changed in place.</summary>
+        public Dictionary<string, LosslessAdaptiveChoice> LosslessAdaptive { get; set; } = new();
+        /// <summary>What the player had in Lossless Scaling's shared profile, and what Scarlett wrote there last (null: nothing yet).</summary>
+        public LosslessShared? LosslessShared { get; set; }
         /// <summary>
         /// The LSFG version (3 or 4) kept for each of Lossless Scaling's profiles (by its title and path), as its settings can't
         /// say it while frame generation is off. Replaced as a whole, never changed in place (LosslessScaling.KeepLsfg).

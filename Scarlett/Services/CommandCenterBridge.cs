@@ -725,6 +725,12 @@ namespace Scarlett.Services
         /// <summary>The main display's refresh rate now (Hz, 0 when it can't be read): one display call.</summary>
         internal static int CurrentRefreshHz() => Display.CurrentHz();
 
+        /// <summary>The size and rate of the display Scarlett is on, for a stream to be sent at; zeros when they can't be read.</summary>
+        internal static (int Width, int Height, int Hz) CurrentDisplayMode() => Display.Current();
+
+        /// <summary>The refresh rate now of the display this window is on, on a living-room PC; a handheld's is the main display's.</summary>
+        internal static int CurrentRefreshHz(IntPtr window) => Display.CurrentHz(window);
+
         /// <summary>The main display's resolution now, a game's own full-screen one included (zeros when it can't be read): one display call.</summary>
         internal static (int W, int H) CurrentDisplaySize() => Display.CurrentSize();
 
@@ -807,7 +813,13 @@ namespace Scarlett.Services
                     var state = BuildState();
                     var tmp = Path.Combine(_dir, "state.tmp");
                     File.WriteAllText(tmp, state.ToJsonString());
-                    File.Move(tmp, Path.Combine(_dir, "state.json"), overwrite: true);
+                    // The widget may be reading the file right now, which refuses the move for a moment: without another
+                    // try it would show the last second's values for one second more.
+                    for (int left = 5; ; left--)
+                    {
+                        try { File.Move(tmp, Path.Combine(_dir, "state.json"), overwrite: true); break; }
+                        catch (Exception ex) when (left > 1 && SafeFile.IsHeld(ex)) { Thread.Sleep(15); }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -936,6 +948,9 @@ namespace Scarlett.Services
                         ["desk"] = DesktopState(),
                         ["err"] = _lastError,
                     };
+                    // Where the chip follows only the maker's modes, what this limit runs as, in words; or what the firmware has
+                    // instead of it at a low battery. Not there otherwise.
+                    if ((PowerService.RunsAtNow(home: game == null) ?? PowerService.LowBatteryText()) is { } runsAt) state["runsAt"] = runsAt;
                     // A theme's values, already resolved against the player's choices. Older widgets don't read it and
                     // keep following "accent" and "highlight" above.
                     if (_theme is { } theme) state["theme"] = theme.ToJson();
@@ -1151,10 +1166,16 @@ namespace Scarlett.Services
                 return modes.Distinct().ToList();
             }
 
-            public static int CurrentHz()
+            public static int CurrentHz(IntPtr window = default)
             {
                 var dm = NewMode();
-                return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? dm.dmDisplayFrequency : 0;
+                return EnumDisplaySettings(window == IntPtr.Zero ? null : DeviceName(window), -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? dm.dmDisplayFrequency : 0;
+            }
+
+            public static (int W, int H, int Hz) Current()
+            {
+                var dm = NewMode();
+                return EnumDisplaySettings(DeviceName(IntPtr.Zero), -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
             }
 
             public static (int W, int H) CurrentSize()

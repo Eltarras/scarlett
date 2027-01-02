@@ -41,6 +41,7 @@ namespace Scarlett.Services.Devices
         public SystemButtonBlock Block => _block;
         public event Action? Changed;
         public ISystemButtonSetup? Setup => _setupOffered() ? _setup : null;
+        public ISystemButtonSetup? SetupMade => _setup;
 
         public void Start()
         {

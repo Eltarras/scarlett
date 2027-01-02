@@ -1351,7 +1351,7 @@ namespace Scarlett.Services
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
                 DateTime? started = GetProcessTimes(h, out long created, out _, out _, out _) && created > 0 ? DateTime.FromFileTimeUtc(created) : null;
-                // A stream's Edge isn't the program of any library entry, Edge itself included.
+                // A stream's Edge or Moonlight isn't the program of any library entry, the player's own included.
                 return Streaming.StreamSession.Owns((int)pid, path) ? (null, null, started) : (path, family, started);
             }
             finally { CloseHandle(h); }
@@ -1430,10 +1430,12 @@ namespace Scarlett.Services
         /// Restore or show <paramref name="hwnd"/> if it needs it, then give it the foreground. Another program's window
         /// is restored or shown with ShowWindowAsync: ShowWindow waits for that window's thread to handle it, and a
         /// game just unfrozen (or hung) may not for seconds, which held Scarlett's UI thread with it. Scarlett's own
-        /// windows keep the synchronous call, so they are shown before they take the foreground.
+        /// windows keep the synchronous call, so they are shown before they take the foreground. Not Scarlett's main window
+        /// in desktop mode: it stays on the taskbar (App.KeepHidden).
         /// </summary>
         public static void BringToFront(IntPtr hwnd)
         {
+            if (App.KeepHidden(hwnd)) return;
             HomeGameHold.BeforeBringingToFront(hwnd); // a game held behind Scarlett goes on first
             if (GetForegroundWindow() == hwnd) return;
             int show = IsIconic(hwnd) ? 9 /* SW_RESTORE */ : !IsWindowVisible(hwnd) ? 4 /* SW_SHOWNOACTIVATE */ : 0;

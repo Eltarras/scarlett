@@ -21,10 +21,13 @@
          while it sets the stick lights directly (DynamicLightingSwitch). -->
     <!-- Windows also keeps new files a packaged app creates under AppData in a private copy. Lossless Scaling's folder
          is written for real: Scarlett changes frame generation in its Settings.xml (in place) and keeps a backup of
-         the file beside it, both of which Lossless Scaling and the player must see (LosslessScaling.WriteFrameGen). -->
+         the file beside it, both of which Lossless Scaling and the player must see (LosslessScaling.WriteFrameGen).
+         Scarlett Host's folder too: it is a program of its own that Windows starts and that stays when Scarlett is removed
+         (HostOnThisPc). -->
     <virtualization:FileSystemWriteVirtualization>
       <virtualization:ExcludedDirectories>
         <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Lossless Scaling</virtualization:ExcludedDirectory>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Programs\Scarlett Host</virtualization:ExcludedDirectory>
       </virtualization:ExcludedDirectories>
     </virtualization:FileSystemWriteVirtualization>
     <virtualization:RegistryWriteVirtualization>
@@ -113,7 +116,7 @@
     <rescap:Capability Name="packageQuery" />
     <!-- Uninstalls Xbox / Microsoft Store games. -->
     <rescap:Capability Name="packageManagement" />
-    <!-- Lets the registry keys and the Lossless Scaling folder above be written outside the app's private copies. -->
+    <!-- Lets the registry keys and the folders above be written outside the app's private copies. -->
     <rescap:Capability Name="unvirtualizedResources" />
     <!-- Allowed to be the Xbox mode home app. -->
     <uap4:CustomCapability Name="Microsoft.appCategory.gamingHome_8wekyb3d8bbwe" />

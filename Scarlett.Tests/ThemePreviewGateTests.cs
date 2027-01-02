@@ -34,6 +34,8 @@ namespace Scarlett.Tests
             // Starting a game: Home, the Library, the game page and search all start through the launch screen.
             (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.cs", "public async void Launch()"),
             (PreviewGate.Launch, "Scarlett/Surfaces/Launch/LaunchSurface.Streaming.cs", "public async void Stream(StreamRoute route, StreamTitle title)"),
+            (PreviewGate.Launch, "Scarlett/Surfaces/Library/LibrarySurface.Streaming.cs", "private void OpenPlayStation()"),
+            (PreviewGate.Launch, "Scarlett/Surfaces/Library/LibrarySurface.Streaming.cs", "private void OpenGeForceNow()"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
             (PreviewGate.Launch, "Scarlett/Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs", "private void QuickStartRecent(string key)"),
 
@@ -147,6 +149,7 @@ namespace Scarlett.Tests
             (PreviewGate.PluginAction, "Scarlett/Plugins/PluginHost.cs", "private void AddGameAction(PluginRuntime runtime, PluginActionHead head)"),
 
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.OpenUri(string uri)"),
+            (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/Library/LibrarySurface.cs", "private async void OpenLauncher(GameSource source)"),
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.ExitToDesktop()"),
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.CloseScarlett()"),
             (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "internal async void GiveBackAndClose(Action close)"),
@@ -172,7 +175,7 @@ namespace Scarlett.Tests
         /// <summary>
         /// Over a game, the menu button never meets a held-back press with nothing to show: it brings Scarlett to the front,
         /// where the preview ends (ThemeTrialFlow.BackToScarlett). Quick access's Game tab and lists run model actions, which
-        /// ask the gate for each action themselves, so its Home and Resume go on.
+        /// ask the gate for each action themselves, so its Home, Back to Scarlett and Resume go on.
         /// </summary>
         [Fact]
         public void OverAGameTheMenuButtonAndQuickAccessHomeLeadBackToScarlett()
@@ -181,7 +184,7 @@ namespace Scarlett.Tests
             Assert.Contains("!item.AsksItself && ThemePreview.Holds(", MethodBody("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void ActivateMenuItem(MenuItem item)"));
             string tab = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Surfaces", "GameMenu", "GameMenuSurface.QuickGameTab.cs"));
             Assert.Contains("ByPress(AddItem(tile, 1, i, () => _model.Run(id)))", tab);
-            Assert.Contains("ByPress(AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume)))", tab);
+            Assert.Contains("ByPress(AddItem(bar, 0, 0, () => _model.Run(first)))", tab); // Resume, or Back to Scarlett / Home over the bare desktop
         }
 
         /// <summary>

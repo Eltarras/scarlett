@@ -37,6 +37,41 @@ namespace Scarlett.Tests
             return at;
         }
 
+        // ── Taking it all back ────────────────────────────────────────────
+
+        [Fact]
+        public void TheRemovalTouchesOnlyWhatScarlettWroteDown()
+        {
+            string remove = PowerButtonAccess.RemoveScript(Player);
+            // The group: only where the set-up noted adding this very account.
+            Assert.True(Index(remove, "-contains $player") < Index(remove, "Remove-LocalGroupMember"));
+            Assert.Contains(@"$addedKey = 'HKLM:\SOFTWARE\Scarlett\AddedToPerformanceLogUsers'", remove);
+            // The power button's rule: only where the set-up saved the rule it changed.
+            Assert.True(Index(remove, "if ($changedHere) {") < Index(remove, "RemoveAce("));
+            Assert.Contains("$ftPlayer = [byte[]]@(" + FpsSetup.SidBytes(Player) + ")", remove);
+            Assert.Contains($"if ($untraceOk -and $unmemberOk -and $revokeOk) {{ exit 0 }}", remove);
+            Assert.EndsWith($"exit {PowerButtonAccess.NotAllRemovedExit}", remove.Trim());
+        }
+
+        [Fact]
+        public void TheSetupWritesDownWhomItAdded()
+        {
+            string member = FpsSetup.MemberFragment(Player);
+            int added = Index(member, "$memberNew = $true"), check = Index(member, "if ($memberOk -and $memberNew) {");
+            Assert.True(added < check && check < Index(member, "-Name $player -Value 1 -Type DWord"));
+            // An account that was in the group already isn't Scarlett's to take out.
+            Assert.DoesNotContain("-like 'MemberExists*') { $memberAdded = $true; $memberNew", member);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("S-1-5-21-1'; exit; '")]
+        public void OnlyAnIdentifierGoesIntoTheRemoval(string notASid) =>
+            Assert.Throws<ArgumentException>(() => PowerButtonAccess.RemoveScript(notASid));
+
+        [FactOnWindows]
+        public void PowerShellAcceptsTheRemoval() => Assert.Equal("", LegionScriptsTests.ParseErrors(PowerButtonAccess.RemoveScript(Player)));
+
         // ── The rule ──────────────────────────────────────────────────────
 
         [Fact]
@@ -175,35 +210,6 @@ namespace Scarlett.Tests
             Assert.Contains($"$player = '{Player}'", setup);
         }
 
-        [Fact]
-        public void TheHandoffAddsTheAccessWrappedSoItCanNotFail()
-        {
-            string both = PowerButtonAccess.HandoffScript(Player, grant: true);
-            Assert.DoesNotMatch(@"\bexit\b", both);
-            Assert.Contains($"$player = '{Player}'", both);
-            Assert.Contains("WMI\\Security", both);
-            string text = both.Replace("\r\n", "\n").Trim();
-            Assert.StartsWith("# Frame counter and Enhanced sleep access: never part of the handoff's result.\ntry {", text);
-            Assert.EndsWith("} catch { }", text);
-            // The player only by identifier; the permission only where asked for.
-            Assert.DoesNotContain("$player", PowerButtonAccess.HandoffScript("DESKTOP\\player", grant: true));
-            Assert.DoesNotContain(PowerButtonAccess.ProviderValue, PowerButtonAccess.HandoffScript(Player, grant: false));
-            Assert.Equal("", PowerButtonAccess.HandoffScript(null, grant: false));
-        }
-
-        [Fact]
-        public void TheHandoffCarriesTheAccessInsideItsTryOnTheAllysAndTheLegionGo()
-        {
-            string access = PowerButtonAccess.HandoffScript(Player, grant: true);
-            string ally = ArmouryCrateScripts.ChangeScript(false, "", "Step 'g-helper-off'\n" + access);
-            Assert.True(Index(ally, "Step 'maker-off'") < Index(ally, access) && Index(ally, access) < Index(ally, "Step 'widget'"));
-            string legion = LegionScripts.ChangeScript(false, "user", @"C:\Program Files\Scarlett\legion-power.ps1", "# helper", "", access);
-            int task = Index(legion, "Register-ScheduledTask -TaskName 'ScarlettLegionPower'");
-            int at = Index(legion, access);
-            int rollback = Index(legion, "Send-Control $(if ($service.WasRunning)");
-            Assert.True(task < at && at < rollback, $"task {task}, access {at}, rollback {rollback}");
-        }
-
         // ── What a run means, and where things stand ──────────────────────
 
         [Theory]
@@ -268,8 +274,6 @@ namespace Scarlett.Tests
             {
                 PowerButtonAccess.SetupScript(Player, grant: true), PowerButtonAccess.SetupScript(Player, grant: false),
                 PowerButtonAccess.GrantScript(), PowerButtonAccess.RevokeScript(),
-                PowerButtonAccess.HandoffScript(Player, grant: true), PowerButtonAccess.HandoffScript(Player, grant: false),
-                PowerButtonAccess.HandoffScript(null, grant: true),
             })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));
         }

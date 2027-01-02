@@ -363,7 +363,7 @@ namespace Scarlett.Surfaces
             if (result == SystemButtonSetupResult.Done)
             {
                 Host.HideToast();
-                AskSystemButtonRestart(removal ? SystemButtonSetUpMessage(result, name, removal)
+                AskSystemButtonRestart(Host, removal ? SystemButtonSetUpMessage(result, name, removal)
                     : SystemButtonDoneMessage(name, TurnOnQuickAccessForSystemButton()));
                 return;
             }
@@ -375,12 +375,12 @@ namespace Scarlett.Surfaces
         /// After a set-up or removal: Restart now or Restart later (the default, and B). Only Restart now restarts. Over
         /// a game, or with Scarlett not in front, it is a toast instead: the row offers Restart now until the restart.
         /// </summary>
-        private void AskSystemButtonRestart(string question)
+        internal static void AskSystemButtonRestart(IShellHost host, string question)
         {
             question = WithSuspendedGames(question);
-            if (!Host.LauncherIsActive)
+            if (!host.LauncherIsActive)
             {
-                Host.ShowToast(question);
+                host.ShowToast(question);
                 return;
             }
             var page = new PadPanel(PanelSide.Full, L10n.Get("Restart"), question, 360, settingsRows: true);
@@ -395,7 +395,7 @@ namespace Scarlett.Surfaces
                 new PadRow { Label = L10n.Get("RestartLater"), Glyph = "\uE711", Invoke = () => page.Back?.Invoke() },
             }, 1);
             // The question beside the rows, as a confirmation shows it.
-            Host.OpenSettingsPage(page, L10n.Get("Restart"), question);
+            host.OpenSettingsPage(page, L10n.Get("Restart"), question);
         }
 
         /// <summary>A on the row while a change waits for the restart: asks, then restarts.</summary>
@@ -442,7 +442,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// What a set-up or removal came to, in words (also the update screen's page, FeatureSteps.SystemButton.cs).
+        /// What a set-up or removal came to, in words.
         /// <paramref name="name"/> is the button's name, <paramref name="inTheWay"/> what a refusal names.
         /// </summary>
         internal static string SystemButtonSetUpMessage(SystemButtonSetupResult result, string name, bool removal, IReadOnlyList<string>? inTheWay = null) => result switch

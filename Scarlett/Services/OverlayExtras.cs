@@ -159,10 +159,12 @@ namespace Scarlett.Services
         private static PowerLine? PowerNow(Game? game)
         {
             if (!Controlled()) return null;
-            int applied = Math.Max(0, PowerService.AppliedWatts);
+            // Where the chip follows only the maker's modes, the watts it runs at.
+            int applied = PowerService.RunsAs(PowerService.AppliedWatts)?.Watts ?? Math.Max(0, PowerService.AppliedWatts);
             // Null while the profile in use is Manual (DynamicPowerControl.State): the limit alone then.
             var dyn = DynamicPowerControl.State(game, PowerService.Source);
-            string way = (string?)dyn?["way"] ?? PowerWays.ManualId;
+            // One that stands still there has no target to show either.
+            string way = dyn?["standsAt"] != null ? PowerWays.ManualId : (string?)dyn?["way"] ?? PowerWays.ManualId;
             int? target = Int(dyn, "fps");
             int? left = Int(dyn, "left");
             int? reach = Int(dyn, "reach");

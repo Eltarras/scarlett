@@ -1906,7 +1906,7 @@
 <data name="AudioInput" xml:space="preserve">
     <value>Input audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  
+  </data>
 <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve">
     <value>Scegli su quale schermata si apre Scarlett</value>
     <comment>ShellPage.LivingRoom.cs</comment>
@@ -2607,7 +2607,6 @@
     <value>Quick Resume</value>
     <comment>ShellPreview.cs</comment>
   </data>  
-  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
 <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>Quick Resume sopra i recenti</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -5572,7 +5571,7 @@ Menu · M    View · V</value>
 <data name="HibernateStandard" xml:space="preserve">
     <value>Ibernazione standard</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
-  </data>  
+  </data>
 <data name="HibernateAdaptive" xml:space="preserve">
     <value>Ibernazione adattiva</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: standby first, hibernate after a time Scarlett works out</comment>
@@ -5588,7 +5587,7 @@ Menu · M    View · V</value>
 <data name="HibernateStandardWhat" xml:space="preserve">
     <value>Iberna sempre il prima possibile (resta in stand-by moderno per circa un minuto prima di tagliare l'alimentazione). Il consumo della batteria durante la sospensione è quasi nullo.</value>
     <comment>ShellPage.Sleep.cs — what Standard hibernate does</comment>
-  </data>  
+  </data>
 <data name="HibernateAdaptiveWhat" xml:space="preserve">
     <value>Impara da quando e per quanto tempo il dispositivo dorme per capire se tornerai presto. Se tornerai presto, il dispositivo resta in stand-by moderno più a lungo; altrimenti iberna dopo cinque minuti. Usa al massimo il budget di batteria impostato per ogni sospensione prima di ibernare, stimato dalla velocità con cui si scarica il dispositivo in stand-by.</value>
     <comment>ShellPage.Sleep.cs — what Adaptive hibernate does</comment>
@@ -5600,7 +5599,7 @@ Menu · M    View · V</value>
 <data name="HibernateBudgetDescription" xml:space="preserve">
     <value>Ibernazione adattiva: la quantità massima di batteria che lo stand-by può usare ogni volta che il dispositivo dorme prima di ibernare. Scarlett la trasforma in un tempo di stand-by in base alla velocità di scarico di questo dispositivo: un budget maggiore mantiene il risveglio immediato più a lungo e costa più batteria per ogni sospensione. Scarlett non può controllare la batteria mentre il dispositivo dorme, quindi il tempo viene calcolato prima di ogni sospensione.</value>
     <comment>ShellPage.Sleep.cs — detail under Standby battery budget</comment>
-  </data>  
+  </data>
 <data name="UsedWith0" xml:space="preserve">
     <value>Usato con {0}</value>
     <comment>Why a setting is blocked: it only matters with another setting's choice. {0} = that choice, e.g. "Adaptive hibernate"</comment>
@@ -7182,7 +7181,6 @@ Menu · M    View · V</value>
     <value>Aggiornamenti e informazioni</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>  
-  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Aggiornamenti</value></data>
 <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Richiede il controllo delle prestazioni di Scarlett</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
@@ -8071,7 +8069,6 @@ Menu · M    View · V</value>
     <value>Controlli desktop</value>
     <comment>DesktopControls</comment>
   </data>  
-  <data name="DesktopControlsShort" xml:space="preserve"><value>Controlli desktop</value></data>
 <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>Controlli desktop attivi o disattivati</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -9234,22 +9231,6 @@ Menu · M    View · V</value>
     <value>Non è stato possibile rimuovere completamente la configurazione per spegnere lo schermo.</value>
     <comment>PanelOffSetup.cs — the removal didn't finish</comment>
   </data>
-  <data name="PanelOffTitle" xml:space="preserve">
-    <value>La modalità download può spegnere lo schermo</value>
-    <comment>FeatureSteps.cs — update screen page title</comment>
-  </data>
-  <data name="PanelOffBody" xml:space="preserve">
-    <value>Finora la modalità download mostrava uno schermo nero alla luminosità minima. Con una configurazione da fare una sola volta, spegne del tutto lo schermo mentre i download continuano.</value>
-    <comment>FeatureSteps.cs — update screen page body</comment>
-  </data>
-  <data name="PanelOffWhat" xml:space="preserve">
-    <value>Cosa viene installato</value>
-    <comment>FeatureSteps.cs — benefit heading</comment>
-  </data>
-  <data name="PanelOffWhatDescription" xml:space="preserve">
-    <value>Un driver di schermo virtuale (Virtual Display Driver, open source). Scarlett lo tiene disattivato tranne quando la modalità download spegne lo schermo.</value>
-    <comment>FeatureSteps.cs — benefit text; “Virtual Display Driver” is the project's name, not translated</comment>
-  </data>
   <data name="PanelOffApproval" xml:space="preserve">
     <value>Un'approvazione</value>
     <comment>FeatureSteps.cs — benefit heading</comment>
@@ -9257,14 +9238,6 @@ Menu · M    View · V</value>
   <data name="PanelOffApprovalDescription" xml:space="preserve">
     <value>Windows chiede una volta l'approvazione di amministratore.</value>
     <comment>FeatureSteps.cs — benefit text</comment>
-  </data>
-  <data name="PanelOffFlicker" xml:space="preserve">
-    <value>Lo schermo potrebbe sfarfallare una volta durante la configurazione.</value>
-    <comment>FeatureSteps.cs — muted line under the benefits</comment>
-  </data>
-  <data name="PanelOffLater" xml:space="preserve">
-    <value>Puoi configurarlo in seguito in {0} → Modalità download.</value>
-    <comment>FeatureSteps.cs — hint; {0} is the Settings place, e.g. Settings → Sleep</comment>
   </data>
   <data name="PanelOffApprovePrompt" xml:space="preserve">
     <value>Approva la richiesta di amministratore per permettere alla modalità download di spegnere lo schermo...</value>
@@ -11918,30 +11891,6 @@ Menu · M    View · V</value>
     <value>Riavviare ora per completare la rimozione? Poi il {0} riaprirà la Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
   </data>
-  <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>Ora Windows riceve il {0} e apre la Game Bar. Scarlett può tenerlo lontano da Windows, così apre Quick access o ciò che imposti in {1}. Funziona mentre Scarlett è in esecuzione.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
-  </data>
-  <data name="SystemButtonPageWhat" xml:space="preserve">
-    <value>Cosa cambia</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit heading</comment>
-  </data>
-  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
-    <value>Viene installato HidHide, un driver gratuito di Nefarius, e il controller di questo dispositivo viene nascosto solo alla barra delle applicazioni e alle Impostazioni rapide di Windows. Giochi, Steam e Scarlett continuano a usarlo. Puoi rimuoverlo quando vuoi in {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide isn't installed yet; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
-    <value>Viene configurato HidHide, già presente su questo dispositivo, per nascondere il suo controller solo alla barra delle applicazioni e alle Impostazioni rapide di Windows. Giochi, Steam e Scarlett continuano a usarlo. Puoi rimuoverlo quando vuoi in {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide is installed already; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
-    <value>Windows chiede una volta l’approvazione di amministratore, poi un riavvio completa il tutto. Puoi riavviare in seguito.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text under PanelOffApproval (One approval)</comment>
-  </data>
-  <data name="SystemButtonPageLater0" xml:space="preserve">
-    <value>Puoi configurarlo in seguito in {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: hint; {0} is the Settings place (Settings → In game)</comment>
-  </data>
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}: resta a Windows e apre la Game Bar finché non lo configuri qui sotto.</value>
   </data>
@@ -12970,9 +12919,6 @@ Menu · M    View · V</value>
   <data name="XboxRemotePlayDescription" xml:space="preserve">
     <value>Gioca da qui ai giochi della tua Xbox. Scarlett riattiva la console e avvia il gioco.</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
-  </data>
-  <data name="PcStreaming" xml:space="preserve">
-    <value>Streaming dal PC</value>
   </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>Accedi a Xbox in Impostazioni → Account per vedere le tue console.</value>
@@ -14176,4 +14122,887 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>{0} chiuso per liberare memoria</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Sembra che il dispositivo si sia bloccato durante l'ibernazione, quindi Windows si è avviato da zero. I giochi sospesi sono stati chiusi.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Sembra che l'ultima volta il dispositivo si sia bloccato durante l'ibernazione. Se succede di nuovo, i giochi aperti si chiudono senza salvare e la batteria può scaricarsi del tutto.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>Nessuna uscita audio collegata</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Nessun microfono collegato</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Impostazioni audio di Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>  
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Conta anche i giochi di Steam giocati sugli altri tuoi dispositivi</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Nascondi il puntatore del mouse nei giochi (sperimentale)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Quando usi il controller in un gioco, il puntatore scompare. Ricompare appena muovi il mouse o usi il touchpad. Non nei giochi con anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Disattivato in {0}: ha un anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Disattivato in {0}: Scarlett non può verificare se ha un anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Controller Switch Pro</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
+  </data>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>La disposizione dei tasti e cosa fa Home.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
+  </data>
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Disposizione dei tasti</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Per lettera, sceglie il tasto con la A. Xbox segue la posizione dei tasti: quello in basso sceglie e quello a destra torna indietro.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
+    <value>Per le schermate e i controlli di Scarlett. I giochi e Steam usano la propria disposizione.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Per lettera</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
+  </data>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
+  </data>
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Tasto Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Una pressione in un gioco apre il menu di Scarlett e un'altra lo chiude. Sopra qualsiasi altra cosa si apre Quick access.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
+    <value>Anche Steam apre il suo menu con Home. Per evitarlo, disattiva l'overlay di Steam nelle proprietà del gioco in Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>In entrambi i casi esci dalla modalità Xbox e vai al desktop di Windows.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed in Xbox mode (Alt + F4); the choices are Close Scarlett, Switch to desktop mode and Cancel, and "either way" means the first two</comment>
+  </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Se il desktop ti serve solo per un po', riducilo a icona.</value>
+    <comment>Pages/ShellPage.Close.cs — under the question CloseScarlettQuestion when Scarlett is closed on the desktop with Xbox mode off (Alt + F4, Close window on the taskbar); the choices are Close Scarlett, Minimize Scarlett and Cancel, each with its own description</comment>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Riduci a icona Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — with Xbox mode off: Scarlett's full-screen window goes to the Windows taskbar and keeps running</comment>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett resta sulla barra delle applicazioni. I tasti del controller, l'overlay e Quick access continuano a funzionare.</value>
+    <comment>Surfaces/GameMenu, Settings → System, Pages/ShellPage.Close.cs — what Minimize Scarlett means, as its row's description and under it in the close question</comment>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Riapri Scarlett a schermo intero, da dove l'avevi lasciato</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row while Scarlett is minimized on the desktop and stays there (BackToScarlettDescription is the one that returns to Xbox mode)</comment>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Scarlett si apre in</value>
+    <comment>Settings → System → Start up: a choice between Xbox mode and Desktop (ScarlettOpensInXboxMode, ScarlettOpensInDesktop)</comment>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Desktop: Scarlett si apre a schermo intero senza attivare la modalità Xbox e puoi ridurlo a icona per usare Windows.</value>
+    <comment>Settings → System → Start up: the description of Scarlett opens in; "Desktop" is the option ScarlettOpensInDesktop</comment>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Modalità Xbox</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in</comment>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Desktop</value>
+    <comment>Settings → System → Start up: an option of Scarlett opens in (the Windows desktop)</comment>
+  </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Altri giochi in {0}</value>
+    <comment>LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Apertura di {0}…</value>
+    <comment>LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher</comment>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>Per EA, Ubisoft e Battle.net non serve accedere qui</value>
+    <comment>AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers</comment>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>I giochi che installi con questi launcher compaiono nella raccolta.</value>
+    <comment>AccountsSettingsRows.cs — under that line. "them": EA, Ubisoft and Battle.net's launchers</comment>
+  </data>
+  <data name="GamingPc" xml:space="preserve">
+    <value>PC da gioco</value>
+    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcIsOn" xml:space="preserve">
+    <value>Acceso</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
+  </data>
+  <data name="PcAsleepOrOff" xml:space="preserve">
+    <value>In sospensione o spento</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
+  </data>
+  <data name="PcNotFound" xml:space="preserve">
+    <value>Non è in questa rete</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
+  </data>
+  <data name="PcPairAgain" xml:space="preserve">
+    <value>Da associare di nuovo</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
+  </data>
+  <data name="PairWith0Again" xml:space="preserve">
+    <value>{0} non riconosce più questo dispositivo. Associalo di nuovo in Impostazioni → Raccolta → Streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0NotSetUp" xml:space="preserve">
+    <value>Lo streaming non è pronto su {0}. Apri Scarlett Host su quel PC e configura lo streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
+    <value>Su {0} manca un driver per controller, quindi questo controller non funziona nei suoi giochi. Il menu di Scarlett Host su quel PC indica cosa installare.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>Download di Moonlight… {0}%</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
+  </data>
+  <data name="MoonlightNotDownloaded" xml:space="preserve">
+    <value>Impossibile scaricare Moonlight, che mostra l'immagine del PC. Controlla la connessione a Internet e riprova.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
+  </data>
+  <data name="MoonlightNotGenuine" xml:space="preserve">
+    <value>Il file scaricato non è il Moonlight che Scarlett si aspetta, quindi non è stato usato. Riprova più tardi.</value>
+    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>Connessione di Moonlight a {0}…</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>Moonlight non è riuscito a connettersi a Sunshine su {0}. Controlla in Scarlett Host su quel PC che lo streaming sia configurato e riprova.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>Nessuna immagine è arrivata da {0}. Controlla in Scarlett Host su quel PC che tutto sia pronto e riprova.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0DidntAnswer" xml:space="preserve">
+    <value>{0} non ha risposto. Assicurati che sia acceso, con l'accesso a Windows effettuato e su questa rete.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0CouldntStart1" xml:space="preserve">
+    <value>{0} non è riuscito ad avviare {1}. Riprova o avvialo su quel PC.</value>
+    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
+  </data>
+  <data name="Game0IsntOn1" xml:space="preserve">
+    <value>{0} non è più installato su {1}.</value>
+    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
+  </data>
+  <data name="OpeningStreamFrom0" xml:space="preserve">
+    <value>Apertura dello streaming da {0}…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>Associa un PC</value>
+    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>Gioca da qui ai giochi del tuo PC da gioco. Sul PC serve Scarlett Host, un piccolo programma gratuito.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="PairWithAPcHelp" xml:space="preserve">
+    <value>Avvia Scarlett Host sul PC e collega entrambi alla stessa rete domestica. Sul PC, Windows deve considerare privata quella rete. Scegli il PC, poi digita il PIN che mostra.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
+  </data>
+  <data name="PcRowDescription" xml:space="preserve">
+    <value>I giochi installati lì hanno Streaming e Gioca su… nella loro pagina. Scarlett riattiva il PC se è in sospensione.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
+  </data>
+  <data name="GamesInstalledThere" xml:space="preserve">
+    <value>Giochi installati lì</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
+  </data>
+  <data name="ForgetThisPc" xml:space="preserve">
+    <value>Dimentica questo PC</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
+  </data>
+  <data name="ForgetThisPcDescription" xml:space="preserve">
+    <value>Anche il PC dimentica questo dispositivo, se è acceso. Con l'ultimo PC, Moonlight viene rimosso da questo dispositivo.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
+  </data>
+  <data name="Forget0Question" xml:space="preserve">
+    <value>Dimenticare {0}? Per giocarci di nuovo dovrai associarlo di nuovo.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
+  </data>
+  <data name="ForgetPc" xml:space="preserve">
+    <value>Dimentica</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>Ricerca dei PC…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
+  </data>
+  <data name="NoPcsFound" xml:space="preserve">
+    <value>Nessun PC con Scarlett Host trovato</value>
+    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0IsPairingAnother" xml:space="preserve">
+    <value>{0} si sta associando a un altro dispositivo. Riprova quando ha finito.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0TakesNoPairing" xml:space="preserve">
+    <value>{0} non accetta associazioni per ora. Aspetta dieci minuti o consentile di nuovo dal menu di Scarlett Host su quel PC.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="TypeThePinOn0" xml:space="preserve">
+    <value>Digita il PIN mostrato da {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
+  </data>
+  <data name="DeleteDigit" xml:space="preserve">
+    <value>Cancella</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
+  </data>
+  <data name="CheckingPin" xml:space="preserve">
+    <value>Verifica del PIN…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
+  </data>
+  <data name="WrongPin0TriesLeft" xml:space="preserve">
+    <value>Il PIN non è corretto. {0} tentativi rimasti.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
+  </data>
+  <data name="WrongPinOneTryLeft" xml:space="preserve">
+    <value>Il PIN non è corretto. Un tentativo rimasto.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
+  </data>
+  <data name="WrongPinOver" xml:space="preserve">
+    <value>Il PIN non era corretto. Scegli di nuovo il PC per averne un altro.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
+  </data>
+  <data name="PairingOver0" xml:space="preserve">
+    <value>Il PIN su {0} non è più valido. Scegli di nuovo il PC per averne un altro.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
+  </data>
+  <data name="NotThePc0" xml:space="preserve">
+    <value>Chi ha risposto non è il PC che mostra il PIN, quindi nulla è stato associato. Controlla chi altro è su questa rete prima di riprovare con {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
+  </data>
+  <data name="PairingNotKept" xml:space="preserve">
+    <value>Windows non ha salvato la chiave di questo PC, quindi non è associato. Riprova.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
+  </data>
+  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
+    <value>Il PC non ha un driver per controller</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
+  </data>
+  <data name="SetUpThisPcForStreaming" xml:space="preserve">
+    <value>Prepara questo PC per lo streaming</value>
+    <comment>StreamingSettingsRows.Host.cs — Settings → Library → Streaming on a PC: the row, and its page's title</comment>
+  </data>
+  <data name="SetUpThisPcForStreamingDescription" xml:space="preserve">
+    <value>Gioca ai giochi di questo PC sulla tua console portatile. Serve Scarlett Host, un piccolo programma gratuito.</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="AboutScarlettHost" xml:space="preserve">
+    <value>Scarlett Host permette alle console portatili che associ di giocare ai giochi di questo PC sulla tua rete domestica. È un programma separato, degli autori di Scarlett. Scarlett lo scarica, controlla che sia esattamente il file giusto con la firma di Scarlett e lo apre. Lo configuri nella sua finestra, dove Windows chiede la tua approvazione.</value>
+    <comment>StreamingSettingsRows.Host.cs — beside the download: what it is, and what happens. It opens without a warning from Windows, so this says so plainly</comment>
+  </data>
+  <data name="DownloadAndOpen" xml:space="preserve">
+    <value>Scarica e apri</value>
+    <comment>StreamingSettingsRows.Host.cs — the action: Scarlett Host is downloaded, checked and opened</comment>
+  </data>
+  <data name="OpenScarlettHost" xml:space="preserve">
+    <value>Apri Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when it is on this PC; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="ScarlettHostIsRunning" xml:space="preserve">
+    <value>Scarlett Host è in esecuzione</value>
+    <comment>StreamingSettingsRows.Host.cs — the row while it runs</comment>
+  </data>
+  <data name="UpdateScarlettHost" xml:space="preserve">
+    <value>Aggiorna Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when this PC has an older one</comment>
+  </data>
+  <data name="UpdateScarlettHostFrom0To1" xml:space="preserve">
+    <value>Dalla versione {0} alla {1}. Le tue console portatili restano associate.</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; {0} and {1} are version numbers</comment>
+  </data>
+  <data name="UpdateScarlettHostOn0" xml:space="preserve">
+    <value>Aggiorna Scarlett Host su {0}</value>
+    <comment>StreamingSettingsRows.Pcs.cs, PcHostStreams.cs — a paired PC's Scarlett Host is too old; {0} is the PC's name</comment>
+  </data>
+  <data name="Version0Size1Mb" xml:space="preserve">
+    <value>{0} · {1} MB</value>
+    <comment>StreamingSettingsRows.Host.cs — the download's version number and size, in megabytes</comment>
+  </data>
+  <data name="GetScarlettHostForYourPc" xml:space="preserve">
+    <value>Ottieni Scarlett Host per il tuo PC</value>
+    <comment>StreamingSettingsRows.Host.cs — Pair with a PC: the row with the web page to open on the PC</comment>
+  </data>
+  <data name="GetScarlettHostForYourPcDescription" xml:space="preserve">
+    <value>Apri questo indirizzo sul PC oppure inquadra il codice con il telefono.</value>
+    <comment>StreamingSettingsRows.Host.cs — beside that row, above the code</comment>
+  </data>
+  <data name="HostDownloadStopped" xml:space="preserve">
+    <value>Il download non è stato completato. Controlla la connessione e riprova.</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: no connection, or it was lost</comment>
+  </data>
+  <data name="HostDownloadNoSpace" xml:space="preserve">
+    <value>Non c’è abbastanza spazio libero nell’unità di Windows.</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: the drive with Windows on it is full</comment>
+  </data>
+  <data name="HostDownloadWrongFile" xml:space="preserve">
+    <value>Il file scaricato non è quello giusto. È stato eliminato senza aprirlo.</value>
+    <comment>StreamingSettingsRows.Host.cs — what came isn't the file Scarlett knows</comment>
+  </data>
+  <data name="HostDownloadNotSigned" xml:space="preserve">
+    <value>Il file non ha la firma di Scarlett. È stato eliminato senza aprirlo.</value>
+    <comment>StreamingSettingsRows.Host.cs — the file came without Scarlett's signature</comment>
+  </data>
+  <data name="HostDownloadNotSaved" xml:space="preserve">
+    <value>Windows non è riuscito a salvare Scarlett Host. Riprova.</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to write the file</comment>
+  </data>
+  <data name="HostDidntOpen" xml:space="preserve">
+    <value>Windows non ha aperto Scarlett Host. Riprova.</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to start it</comment>
+  </data>
+  <data name="HostFileChanged" xml:space="preserve">
+    <value>Scarlett Host su questo PC non è il file che Scarlett conosce, quindi non è stato aperto. Scaricalo di nuovo.</value>
+    <comment>StreamingSettingsRows.Host.cs — the program on this PC isn't the file Scarlett downloaded any more</comment>
+  </data>
+  <data name="RunsAt0W" xml:space="preserve">
+    <value>funziona a {0} W</value>
+    <comment>Beside a power limit ("10 W"), small, on a ROG Xbox Ally whose chip follows only Armoury Crate's three modes: what the closest mode really uses; {0} is watts. Short: it shares a line on the Power tile, as BoostsUpTo0 does</comment>
+  </data>
+  <data name="LimitRunsAt01" xml:space="preserve">
+    <value>{0}, funziona a {1} W</value>
+    <comment>A power limit with what it really runs at beside it: {0} is the limit's text ("10 W"), {1} the watts of the mode it runs as. As RunsAt0W. Short: it is a value on a tile and in a row</comment>
+  </data>
+  <data name="ModesOnly012" xml:space="preserve">
+    <value>Questo dispositivo non segue i watt esatti, solo le tre modalità di Armoury Crate. {0} W funziona come {1}, circa {2} W.</value>
+    <comment>Power card in Scarlett's menu, Settings → Performance and the Game Bar widget, on a ROG Xbox Ally: why the watts chosen aren't what it runs at. {0} = the watts chosen, {1} = Armoury Crate's mode (Silent, Performance, Turbo), {2} = that mode's watts</comment>
+  </data>
+  <data name="ModesOnlyFanMode01" xml:space="preserve">
+    <value>Questo dispositivo non segue i watt esatti e la modalità ventola ne imposta anche la potenza. Con la modalità ventola scelta, {0} W funziona a circa {1} W.</value>
+    <comment>As ModesOnly012, while a fan mode is chosen by hand (FanMode): the fan mode is the power mode there. {0} = the watts chosen, {1} = the watts it runs at</comment>
+  </data>
+  <data name="ModesOnlyDynamic01" xml:space="preserve">
+    <value>Dinamico non può regolare i watt su questo dispositivo: segue solo le tre modalità di Armoury Crate. I giochi funzionano in {0}, circa {1} W.</value>
+    <comment>As ModesOnly012, for a profile on Dynamic (PowerWayDynamic). {0} = Armoury Crate's mode (Performance), {1} = its watts</comment>
+  </data>
+  <data name="ModesOnlyBatteryLife" xml:space="preserve">
+    <value>Durata batteria non può regolare i watt su questo dispositivo: segue solo le tre modalità di Armoury Crate. I giochi funzionano in quella più vicina al tempo scelto.</value>
+    <comment>As ModesOnly012, for a profile on Battery life (PowerWayBatteryLife)</comment>
+  </data>
+  <data name="PowerWayStands0W" xml:space="preserve">
+    <value>qui non può regolare · funziona a {0} W</value>
+    <comment>The line under Dynamic or Battery life on the Power tile, on a ROG Xbox Ally that follows only Armoury Crate's three modes; {0} is the watts it runs at. Short: one line</comment>
+  </data>
+  <data name="PlayStation" xml:space="preserve">
+    <value>PlayStation</value>
+    <comment>EndTiles.cs — the tile at the end of Library → All games that opens the player's PlayStation remote play app. The brand's name, the same in every language</comment>
+  </data>
+  <data name="RemotePlay" xml:space="preserve">
+    <value>Riproduzione remota</value>
+    <comment>EndTiles.cs — the small mark on the PlayStation tile, under its name: playing on the console from this device</comment>
+  </data>
+  <data name="WhichPlayStationApp" xml:space="preserve">
+    <value>Quale app vuoi usare?</value>
+    <comment>LibrarySurface.Streaming.cs — asked once when the PlayStation tile is pressed and both apps are installed (PS Remote Play and chiaki-ng)</comment>
+  </data>
+  <data name="PlayStationRemotePlay" xml:space="preserve">
+    <value>Riproduzione remota PlayStation</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — Settings → Library → Streaming: the row for the PlayStation tile, and its page's name</comment>
+  </data>
+  <data name="PlayStationRemotePlayDescription" xml:space="preserve">
+    <value>Mostra la tua PS5 o PS4 nella Raccolta. Dello streaming si occupa un'app su questo dispositivo; accedi lì, non in Scarlett.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PlayStation remote play</comment>
+  </data>
+  <data name="PsRemotePlayNeedsItsController" xml:space="preserve">
+    <value>PS Remote Play richiede un DualSense o DualShock 4. I controlli integrati non vi funzionano.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — what Sony's app needs. PS Remote Play, DualSense and DualShock 4 are names; "built-in controls": the handheld's own</comment>
+  </data>
+  <data name="NotMadeOrApprovedBySony" xml:space="preserve">
+    <value>Non realizzata né approvata da Sony</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — about chiaki-ng, always beside its name</comment>
+  </data>
+  <data name="PlayStationNeedsAnApp" xml:space="preserve">
+    <value>Richiede PS Remote Play o chiaki-ng su questo dispositivo</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — neither app is installed. PS Remote Play and chiaki-ng are the apps' names</comment>
+  </data>
+  <data name="PlayStationAsksWhichApp" xml:space="preserve">
+    <value>Sono installate due app. Scarlett chiede quale usare la prima volta.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — both apps are installed and none was picked yet</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibrary" xml:space="preserve">
+    <value>Mostra PlayStation nella Raccolta</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the switch on that page</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibraryDescription" xml:space="preserve">
+    <value>Un riquadro alla fine di Tutti i giochi, finché una di queste app è installata. Apre l'app.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
+  </data>
+  <data name="PsRemotePlayDescription" xml:space="preserve">
+    <value>L'app di Sony. I controlli integrati non vi funzionano. Accedi una volta, poi scegli lì la tua console.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Richiede un DualSense o DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
+  </data>
+  <data name="ChiakiDescription" xml:space="preserve">
+    <value>Un'app gratuita creata da volontari. I controlli integrati vi funzionano. Associala alla console una volta, nell'app stessa.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under chiaki-ng, the second of the two apps. "it": chiaki-ng; pairing is done in that app</comment>
+  </data>
+  <data name="OpensItsDownloadPage" xml:space="preserve">
+    <value>Apre la sua pagina di download nel browser</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under one of the two apps while it isn't installed: what A does</comment>
+  </data>
+  <data name="PlayStationButtonInChiaki" xml:space="preserve">
+    <value>Tasto PS in chiaki-ng</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — a line of help on that page. The PS button: the round one on a PlayStation controller</comment>
+  </data>
+  <data name="PlayStationButtonInChiakiDescription" xml:space="preserve">
+    <value>È il tasto Esc. Per averlo su questo dispositivo, assegna Esc a un tasto posteriore in Impostazioni → Controller.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under it. Esc: the keyboard key, which chiaki-ng takes as the PS button. Settings → Controller: as those are named in Scarlett</comment>
+  </data>
+  <data name="AdminSetup" xml:space="preserve">
+    <value>Configurazione da amministratore</value>
+    <comment>AdminSetupSettingsRows.cs — Settings → System: the row and its page</comment>
+  </data>
+  <data name="AdminSetupDescription" xml:space="preserve">
+    <value>Che cosa ha cambiato Scarlett in Windows con la tua approvazione. Ogni modifica chiede una volta il permesso a Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — under the page title</comment>
+  </data>
+  <data name="AdminSetupCount0" xml:space="preserve">
+    <value>{0} configurati</value>
+    <comment>AdminSetupSettingsRows.cs — the row's value: how many of the changes are there</comment>
+  </data>
+  <data name="AdminSetupWhatChanged" xml:space="preserve">
+    <value>Che cosa ha cambiato</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a row</comment>
+  </data>
+  <data name="AdminSetupWhatItChanges" xml:space="preserve">
+    <value>Che cosa cambia</value>
+    <comment>AdminSetupSettingsRows.cs — the same heading where it isn't set up</comment>
+  </data>
+  <data name="AdminSetupIfRemoved" xml:space="preserve">
+    <value>Se lo rimuovi</value>
+    <comment>AdminSetupSettingsRows.cs — second heading of the card</comment>
+  </data>
+  <data name="AdminSetupTurnOnUnder0" xml:space="preserve">
+    <value>Non configurato. Si attiva in {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — a change that isn't set up. {0} = a place in Settings, "Settings → Sleep"</comment>
+  </data>
+  <data name="AdminSetupRemoveAll" xml:space="preserve">
+    <value>Rimuovi tutto</value>
+    <comment>AdminSetupSettingsRows.cs — the last row</comment>
+  </data>
+  <data name="AdminSetupRemoveAllSummary" xml:space="preserve">
+    <value>Ripristina Windows prima di disinstallare Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllDescription" xml:space="preserve">
+    <value>Annulla ogni modifica in questa pagina. Windows chiede una sola volta per tutte. Se una non riesce, le altre vengono rimosse comunque.</value>
+    <comment>AdminSetupSettingsRows.cs — beside Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllQuestion" xml:space="preserve">
+    <value>Rimuovere tutto ciò che Scarlett ha cambiato in Windows? Windows chiede una volta.</value>
+    <comment>AdminSetupSettingsRows.cs — before Remove everything; the changes follow, a line each</comment>
+  </data>
+  <data name="AdminSetupRemoveQuestion0" xml:space="preserve">
+    <value>Rimuovere “{0}”?</value>
+    <comment>AdminSetupSettingsRows.cs — before removing one change. {0} = its name</comment>
+  </data>
+  <data name="AdminSetupRemoved0" xml:space="preserve">
+    <value>Rimosso: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — done. {0} = the change's name</comment>
+  </data>
+  <data name="AdminSetupAllRemoved" xml:space="preserve">
+    <value>È stato rimosso tutto</value>
+    <comment>AdminSetupSettingsRows.cs — Remove everything is done</comment>
+  </data>
+  <data name="AdminSetupNotRemoved0" xml:space="preserve">
+    <value>Impossibile rimuovere: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — some or all weren't removed. {0} = their names</comment>
+  </data>
+  <data name="AdminItemControl" xml:space="preserve">
+    <value>Controllo di Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change: Scarlett controls performance and the buttons</comment>
+  </data>
+  <data name="AdminItemControlSummary" xml:space="preserve">
+    <value>Armoury Crate è disattivato</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Scarlett control. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminItemAccess" xml:space="preserve">
+    <value>Tasto di accensione e contatore FPS</value>
+    <comment>AdminSetupSettingsRows.cs — a change: this account may read what both need</comment>
+  </data>
+  <data name="AdminItemAccessSummary" xml:space="preserve">
+    <value>Consente al tuo account di leggere gli eventi di alimentazione e grafica di Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemAccessCounterSummary" xml:space="preserve">
+    <value>Consente al tuo account di leggere gli eventi grafici di Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminItemScreenOff" xml:space="preserve">
+    <value>Schermo spento in modalità download</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemScreenOffSummary" xml:space="preserve">
+    <value>Driver di schermo virtuale</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemGamepadOnly" xml:space="preserve">
+    <value>Riconnetti solo il gamepad dopo la sospensione</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemGamepadOnlySummary" xml:space="preserve">
+    <value>Tre attività di Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemSystemButton0" xml:space="preserve">
+    <value>{0} per Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change. {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminItemSystemButtonSummary" xml:space="preserve">
+    <value>Driver HidHide</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminControlChangeOff" xml:space="preserve">
+    <value>Disattiva Armoury Crate e i suoi servizi in background.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlChangeHelper" xml:space="preserve">
+    <value>Aggiunge un piccolo helper che imposta i limiti di potenza e la ventola.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes on a Legion Go</comment>
+  </data>
+  <data name="AdminControlChangeReturn" xml:space="preserve">
+    <value>Aggiunge un’attività di Windows che riattiva Armoury Crate quando Scarlett viene disinstallato.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlRemoval0" xml:space="preserve">
+    <value>{0} torna a controllare le prestazioni e i tasti.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = the app that gets the device back, "Armoury Crate"</comment>
+  </data>
+  <data name="AdminAccessChangeGroup" xml:space="preserve">
+    <value>Aggiunge il tuo account al gruppo di Windows “Performance Log Users”.</value>
+    <comment>AdminSetupSettingsRows.cs — "Performance Log Users" is Windows' own group name, not translated</comment>
+  </data>
+  <data name="AdminAccessChangeEvents" xml:space="preserve">
+    <value>Gli dà il diritto di leggere gli eventi grafici e di alimentazione di Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — what the access changes</comment>
+  </data>
+  <data name="AdminAccessChangeGraphicsEvents" xml:space="preserve">
+    <value>Gli dà il diritto di leggere gli eventi grafici di Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminAccessRemovalCounter" xml:space="preserve">
+    <value>Il contatore FPS smette di funzionare.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalPowerButton" xml:space="preserve">
+    <value>Il tasto di accensione sospende il dispositivo nel modo normale di Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalSignIn" xml:space="preserve">
+    <value>Vale del tutto dal prossimo accesso a Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalGroupStays" xml:space="preserve">
+    <value>Una versione precedente di Scarlett non ha annotato di aver aggiunto il tuo account a “Performance Log Users”, quindi resta lì. Il contatore FPS potrebbe continuare a funzionare.</value>
+    <comment>AdminSetupSettingsRows.cs — removing an access an older version gave, which didn't note that it added the account</comment>
+  </data>
+  <data name="AdminScreenOffChangeDriver" xml:space="preserve">
+    <value>Installa un driver di schermo virtuale.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeSigner" xml:space="preserve">
+    <value>Fa sì che Windows consideri attendibile chi ha firmato quel driver.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeTasks" xml:space="preserve">
+    <value>Aggiunge due attività di Windows che lo attivano e disattivano.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffRemoval" xml:space="preserve">
+    <value>La modalità download torna a uno schermo nero alla luminosità minima.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyChange" xml:space="preserve">
+    <value>Aggiunge tre attività di Windows che spengono e riaccendono solo il gamepad.</value>
+    <comment>AdminSetupSettingsRows.cs — what Gamepad only changes</comment>
+  </data>
+  <data name="AdminGamepadOnlyRemoval" xml:space="preserve">
+    <value>Scarlett non agisce più solo sul gamepad intorno alla sospensione. Al risveglio, il controller può connettersi due volte.</value>
+    <comment>AdminSetupSettingsRows.cs — removing Gamepad only</comment>
+  </data>
+  <data name="AdminSystemButtonChange0" xml:space="preserve">
+    <value>Usa HidHide, un driver che Scarlett installa se manca, per evitare che il {0} apra la Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminSystemButtonRemoval0" xml:space="preserve">
+    <value>Il {0} riapre la Game Bar. Potrebbe servire un riavvio di Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="ApprovalAlsoAccess" xml:space="preserve">
+    <value>La stessa approvazione consente al tuo account di leggere gli eventi grafici e di alimentazione di Windows, per il contatore FPS e il tasto di accensione.</value>
+    <comment>ApprovalTexts.cs — after the text of Scarlett taking control</comment>
+  </data>
+  <data name="ApprovalAlsoFrameCounter" xml:space="preserve">
+    <value>La stessa approvazione consente al tuo account di leggere gli eventi grafici di Windows, per il contatore FPS.</value>
+    <comment>ApprovalTexts.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="ApprovalAlsoPowerButton" xml:space="preserve">
+    <value>La stessa approvazione consente a Scarlett di seguire il tasto di accensione.</value>
+    <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
+  </data>
+  <data name="AdminPlanTitle" xml:space="preserve">
+    <value>Una sola approvazione per tutto</value>
+    <comment>FeatureSteps.AdminSetup.cs — title of the page before the one administrator prompt (setup, update screen, Settings)</comment>
+  </data>
+  <data name="AdminPlanDescription" xml:space="preserve">
+    <value>Ciò che hai scelto richiede queste modifiche a Windows. Windows chiede una sola volta. Disattiva quello che non vuoi.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title in first-run setup</comment>
+  </data>
+  <data name="AdminPlanUpdateDescription" xml:space="preserve">
+    <value>Qualcosa che usi già non è del tutto configurato in Windows. Windows chiede una sola volta. Disattiva quello che non vuoi.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title on the update screen</comment>
+  </data>
+  <data name="AdminPlanListDescription" xml:space="preserve">
+    <value>Serve più di una modifica a Windows. Windows chiede una sola volta per quelle lasciate attive.</value>
+    <comment>ApprovalList.cs — about the list, in Settings</comment>
+  </data>
+  <data name="AdminPlanSetUp" xml:space="preserve">
+    <value>Configura</value>
+    <comment>ApprovalList.cs — button that asks Windows for what is on; the count stands beside it</comment>
+  </data>
+  <data name="AdminPlanSetUp0" xml:space="preserve">
+    <value>Configura ({0})</value>
+    <comment>FeatureSteps.AdminSetup.cs — the same as a button. {0} = how many are on</comment>
+  </data>
+  <data name="AdminPlanPromptHint" xml:space="preserve">
+    <value>Windows mostrerà “Windows PowerShell”. Tocca Sì.</value>
+    <comment>FeatureSteps.AdminSetup.cs — said before the prompt; the program name is what Windows shows</comment>
+  </data>
+  <data name="AdminPlanNothingOn" xml:space="preserve">
+    <value>È tutto disattivato</value>
+    <comment>ApprovalList.cs — why Set up can't be pressed</comment>
+  </data>
+  <data name="AdminPlanLeftOut" xml:space="preserve">
+    <value>Se lo lasci fuori</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndo" xml:space="preserve">
+    <value>Per annullarlo</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndoPlace0" xml:space="preserve">
+    <value>Puoi rimuoverlo in {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = a place in Settings, "Settings → System → Administrator set-up"</comment>
+  </data>
+  <data name="AdminPlanNeedsRestart" xml:space="preserve">
+    <value>richiede un riavvio</value>
+    <comment>AdminSetupSettingsRows.cs — after the line about a change</comment>
+  </data>
+  <data name="AdminControlLeft0" xml:space="preserve">
+    <value>Il controllo resta a {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = Armoury Crate or another control app</comment>
+  </data>
+  <data name="AdminAccessLeftCounter" xml:space="preserve">
+    <value>Il contatore dei fotogrammi non mostra nulla.</value>
+    <comment>AdminSetupSettingsRows.cs — without the access</comment>
+  </data>
+  <data name="AdminScreenOffLeft" xml:space="preserve">
+    <value>La modalità download mostra invece uno schermo nero alla luminosità minima.</value>
+    <comment>AdminSetupSettingsRows.cs — without the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyLeft" xml:space="preserve">
+    <value>Scarlett spegne e riaccende l’intero controller, quindi Windows può riprodurre due volte il suono di connessione.</value>
+    <comment>AdminSetupSettingsRows.cs — without the gamepad tasks</comment>
+  </data>
+  <data name="AdminSystemButtonLeft0" xml:space="preserve">
+    <value>Il {0} continua ad aprire la Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminPlanAllDone" xml:space="preserve">
+    <value>Tutto configurato</value>
+    <comment>FeatureSteps.AdminSetup.cs — everything asked for is set up</comment>
+  </data>
+  <data name="AdminPlanSomeDone01" xml:space="preserve">
+    <value>{0} di {1} configurati</value>
+    <comment>FeatureSteps.AdminSetup.cs — {0} = how many worked, {1} = how many were asked for</comment>
+  </data>
+  <data name="AdminPlanSomeFailedDescription" xml:space="preserve">
+    <value>Ciò che non è riuscito è tornato com’era. Il resto non ne risente. Puoi riprovare o continuare.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "2 of 3 set up"</comment>
+  </data>
+  <data name="AdminPlanNothingChanged" xml:space="preserve">
+    <value>Non è cambiato nulla</value>
+    <comment>FeatureSteps.AdminSetup.cs — title when the prompt was refused or blocked</comment>
+  </data>
+  <data name="AdminPlanDeclined" xml:space="preserve">
+    <value>Non è cambiato nulla. Riprova o scegli Adesso no.</value>
+    <comment>FeatureSteps.AdminSetup.cs — the prompt was answered with No</comment>
+  </data>
+  <data name="AdminPlanDeclinedDescription" xml:space="preserve">
+    <value>Windows non ha ricevuto la tua approvazione. Tutto funziona come prima.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" after a No</comment>
+  </data>
+  <data name="AdminPlanBlockedDescription" xml:space="preserve">
+    <value>Windows o il software di sicurezza l’ha bloccato. Tutto funziona come prima.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" when a security program stopped it</comment>
+  </data>
+  <data name="AdminPlanStateFailed" xml:space="preserve">
+    <value>Non riuscito</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change</comment>
+  </data>
+  <data name="AdminPlanStateLeftOut" xml:space="preserve">
+    <value>Lasciato fuori</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change that was switched off</comment>
+  </data>
+  <data name="AdminPlanLater0" xml:space="preserve">
+    <value>Puoi anche configurarlo più tardi in {0}.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the result when something didn't work. {0} = Settings</comment>
+  </data>
+  <data name="AdminPlanNotSetUp0" xml:space="preserve">
+    <value>Non riuscito: {0}</value>
+    <comment>ControlSwitchFlow.cs — toast. {0} = the changes that didn't work</comment>
+  </data>
+  <data name="SetupApprovalLater" xml:space="preserve">
+    <value>Prima che Windows chieda, una pagina successiva elenca ogni modifica.</value>
+    <comment>FeatureSteps.cs — on setup's Enhanced sleep page</comment>
+  </data>
+  <data name="SetupControlLater" xml:space="preserve">
+    <value>Se scegli Scarlett, una pagina successiva elenca che cosa cambia prima che Windows chieda.</value>
+    <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
+  </data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Aggiornamenti</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Controlli desktop</value></data>
+  <data name="GeForceNow" xml:space="preserve">
+    <value>GeForce NOW</value>
+    <comment>EndTiles.cs, StreamingSettingsRows.GeForceNow.cs — NVIDIA's cloud gaming service: the tile at the end of Library → All games, and its switch in Settings. Its name, the same in every language</comment>
+  </data>
+  <data name="GeForceNowSummary" xml:space="preserve">
+    <value>Gioca sui computer di NVIDIA ai giochi per PC che possiedi. Accedi lì, non in Scarlett.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the short text under GeForce NOW in the list, two lines at most; the full one is beside it (GeForceNowDescription). "there": in GeForce NOW</comment>
+  </data>
+  <data name="GeForceNowDescription" xml:space="preserve">
+    <value>Gioca sui computer di NVIDIA ai giochi per PC che possiedi. Si apre da un riquadro alla fine di Tutti i giochi; accedi lì, non in Scarlett. Richiede un account NVIDIA e un abbonamento GeForce NOW. Ce n'è uno gratuito, con pubblicità e coda. Non disponibile in tutti i Paesi.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — Settings → Library → Streaming, beside the list while GeForce NOW is picked. All games: the Library's list of that name. "there": in GeForce NOW. "a free one": a free membership</comment>
+  </data>
+  <data name="NotMadeOrApprovedByNvidia" xml:space="preserve">
+    <value>Scarlett non è realizzato né approvato da NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the line under GeForce NOW, always shown: nothing here may look like a partnership with NVIDIA</comment>
+  </data>
+  <data name="OpenGeForceNowIn" xml:space="preserve">
+    <value>Apri GeForce NOW in</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — what the tile opens: NVIDIA's app or its website, the two choices of this row</comment>
+  </data>
+  <data name="NvidiasApp" xml:space="preserve">
+    <value>App di NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — a choice of that row: the GeForce NOW app by NVIDIA</comment>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Sito web</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the other choice of that row: GeForce NOW's website</comment>
+  </data>
+  <data name="OpenGeForceNowInDescription" xml:space="preserve">
+    <value>Il sito web si apre a schermo intero in una finestra di Microsoft Edge tutta sua. Accedi a ciascuno dei due separatamente. L'HDR è solo nell'app.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. Microsoft Edge: the browser</comment>
+  </data>
+  <data name="GetNvidiasApp" xml:space="preserve">
+    <value>Scarica l'app di NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — in that row's place while the app isn't installed: opens NVIDIA's download page</comment>
+  </data>
+  <data name="GetNvidiasAppDescription" xml:space="preserve">
+    <value>Non è indispensabile: senza, il riquadro apre il sito web di GeForce NOW a schermo intero in Microsoft Edge. L'HDR è solo nell'app.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. "it": NVIDIA's app. The tile: GeForce NOW's in the Library</comment>
+  </data>
+  <data name="GeForceNowNeedsEdge" xml:space="preserve">
+    <value>Il sito web di GeForce NOW si apre in Microsoft Edge, ma Edge non è installato. Installalo e riprova.</value>
+    <comment>LaunchSurface.Streaming.cs — error when GeForce NOW's website is to open without Microsoft Edge</comment>
+  </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Adattiva</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › sceglie Disattivata, 2×, 3×, 4× o Adattiva e [A] applica. Adattiva genera i frame che servono per arrivare al frame rate obiettivo; per ora funziona solo con LSFG 3. Lossless Scaling si riavvia per cambiarla: serve qualche secondo; il suo contatore dei frame viene disattivato.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Frame rate obiettivo</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>Fin dove arriva Adattiva. ‹ › sceglie e [A] applica. Se Adattiva è attiva, Lossless Scaling si riavvia: serve qualche secondo; altrimenti vale dalla prossima volta che la attivi qui.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>Un limite di {0} FPS va bene con {1}× su questo schermo.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>Con Adattiva, imposta un limite di frame rate che il gioco riesce a mantenere e che sia sotto l'obiettivo.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>La batteria è scarica ({0}%) e il firmware di Lenovo mantiene {1} W invece di {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>La batteria è scarica ({0}%) e il firmware di Lenovo legge {1} W invece di {2} W. Nel frattempo è in uso la sua modalità {3}.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>batteria scarica · resta a {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>batteria scarica · modalità {0}</value>
+  </data>
+<data name="HibernateTimed" xml:space="preserve">
+    <value>Ibernazione a tempo</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>  
+<data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Resta in stand-by per il tempo che scegli, così il dispositivo si riattiva subito se torni presto. Poi iberna. Se va in sospensione mentre è in carica, resta in stand-by.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>  
+<data name="HibernateAfter" xml:space="preserve">
+    <value>Iberna dopo</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+<data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Per quanto tempo il dispositivo resta in stand-by a batteria prima di ibernare. Se torni prima, si riattiva subito.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+<data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Se la batteria è quasi scarica, Windows può ibernare prima.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
+  </data>  
 </root>

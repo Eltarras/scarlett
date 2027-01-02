@@ -113,6 +113,7 @@ namespace Scarlett.Pages
             new AccountsSettingsRows(context, _textEntry, _signIn).Register();
             _systemSettings = new SystemSettingsRows(context, _livingRoom);
             _systemSettings.Register();
+            new AdminSetupSettingsRows(context, _controlSwitchFlow).Register();
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context, _textEntry).Register();
@@ -189,6 +190,7 @@ namespace Scarlett.Pages
                 case nameof(ScarlettSettingsData.UpdateChannel):
                     _ = UpdateChannelChangedAsync();
                     Services.Updates.GameUpdates.FollowChannel();
+                    _ = LibraryService.ForceRefreshAsync(); // the launchers' tiles at the end of All games are only on Experimental
                     RefreshGameMenuPerformance();
                     Rebuild();
                     break;

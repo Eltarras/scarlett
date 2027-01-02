@@ -543,14 +543,11 @@ namespace Scarlett.Services.Power
 
             // The maker's software is the backend's to switch; the third-party apps ride along in the same prompt.
             var (others, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
-            // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
-            // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
-            // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
-            string accessRun = FpsSetup.NewRun();
-            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript(accessRun) : "";
+            // The frame counter's and the power button's access is a change of its own (AdminItem.Access): this prompt says
+            // that it hands the device over, so that is all it does.
             // And the maker's software comes back by itself should Scarlett be uninstalled while it has the device.
             string giveBack = MakerReturn.HandoffScript(scarlett, apps, owner);
-            string script = string.Join("\n", new[] { others, access, giveBack }.Where(part => part.Length > 0));
+            string script = string.Join("\n", new[] { others, giveBack }.Where(part => part.Length > 0));
             bool makerOn = !scarlett && into.Maker;
             bool renews = scarlett && HelperNeedsRenewal;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}{(renews ? ", which renews its helper" : "")}");
@@ -567,7 +564,6 @@ namespace Scarlett.Services.Power
                 ?? ArmouryCrateServices.SetEnabledAsync(makerOn, scarlettWidget: !makerOn, script, OnStep)))
             {
                 if (renews) DebugLogger.Log("[Power] the helper was not renewed (the admin prompt was declined, or the handoff failed)");
-                if (access.Length > 0) FpsService.HandoffEnded(accessRun, finished: false);
                 WatchAfterSwitch("did not switch", wasInFront, controls: null, makerOn: false);
                 return false;
             }
@@ -603,11 +599,6 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.ControlGivenBackOnClose = false; // set after this by a switch that closes Scarlett
             SettingsStore.Save();
             Backend?.ControlChanged();
-            if (access.Length > 0)
-            {
-                Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
-                FpsService.HandoffEnded(accessRun, finished: true);
-            }
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back. The
             // CPU / GPU balance works whoever has control, so it stays; what others left there goes as Scarlett takes over
             // (not as it renews its helper or takes back what it already had).
@@ -941,7 +932,9 @@ namespace Scarlett.Services.Power
 
         /// <summary>"Not set", "Silent · 13 W", "21 W"…: a limit Scarlett writes. While another app has control none is written, so none is shown.</summary>
         /// <param name="source">The power source the limit is for: a level can have other watts plugged in. Null: either.</param>
-        public static string Describe(int watts, PowerSource? source = null)
+        public static string Describe(int watts, PowerSource? source = null) => WithRunsAt(DescribeLimit(watts, source), watts);
+
+        private static string DescribeLimit(int watts, PowerSource? source)
         {
             if (watts <= 0) return L10n.Get("NotSet");
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
@@ -1374,6 +1367,107 @@ namespace Scarlett.Services.Power
             Tick();
         }
 
+        // ── Watts that aren't followed (ROG Xbox Ally) ──────────────────
+
+        /// <summary>Whether the watts are followed, where that is in doubt (<see cref="WattsFollow"/>); null on every other device. Any thread.</summary>
+        private static WattsFollow? Follow => (Backend as AllyPower)?.Follow;
+
+        /// <summary>The chip was found to follow only the maker's modes. Any thread.</summary>
+        internal static bool ModesOnly => Follow?.Route == WattsRoute.ModesOnly;
+
+        /// <summary>The mode a limit runs as while only the modes count, or null: the limit is what it says. Any thread.</summary>
+        internal static (string Name, int Watts)? RunsAs(int watts) =>
+            ModesOnly && ScarlettControl && watts > 0 ? WattsFollow.RunsAs(watts, FanModeByHand, Presets) : null;
+
+        /// <summary>The mode a fan mode chosen by hand holds the device to, or null under Automatic and with the player's own curve.</summary>
+        private static string? FanModeByHand => FanProfiles.Choices.First(c => c.Id == FanProfiles.Normalize(Devices.AllyThermal.Chosen)).Mode is { Length: > 0 } mode ? mode : null;
+
+        /// <summary>"runs at 6 W", beside a limit that runs as a mode with other watts; else null.</summary>
+        internal static string? RunsAtLine(int watts) => RunsAs(watts) is { } mode && mode.Watts != watts ? L10n.Format("RunsAt0W", mode.Watts) : null;
+
+        /// <summary>A limit's text with that beside it: "10 W, runs at 6 W". The text alone where the limit is what it says.</summary>
+        internal static string WithRunsAt(string text, int watts) => RunsAs(watts) is { } mode && mode.Watts != watts ? L10n.Format("LimitRunsAt01", text, mode.Watts) : text;
+
+        /// <summary>
+        /// The watts a game runs at in a way that can't move the limit, or null where it can. Dynamic's are known before a game
+        /// runs; Battery life's are those of the mode in force. Any thread.
+        /// </summary>
+        internal static int? StandsAt(PowerWay way) => way switch
+        {
+            PowerWay.Manual => null,
+            PowerWay.Dynamic => RunsAs(WattsFollow.WattsOf("Performance", Presets))?.Watts,
+            _ => RunsAs(AppliedWatts)?.Watts,
+        };
+
+        /// <summary>
+        /// Why, as a sentence, for a profile with this limit and way: null where the limit is what it says. A way says that it
+        /// can't adjust, and what games run as then (DynamicPowerControl.Standing).
+        /// </summary>
+        internal static string? RunsAtText(int watts, PowerWay way)
+        {
+            if (!ModesOnly || !ScarlettControl) return null;
+            if (way == PowerWay.BatteryLife) return L10n.Get("ModesOnlyBatteryLife");
+            if (way == PowerWay.Dynamic)
+                return RunsAs(WattsFollow.WattsOf("Performance", Presets)) is { } stands ? L10n.Format("ModesOnlyDynamic01", L10n.Get(stands.Name), stands.Watts) : null;
+            if (RunsAs(watts) is not { } mode || mode.Watts == watts) return null;
+            return FanModeByHand != null ? L10n.Format("ModesOnlyFanMode01", watts, mode.Watts) : L10n.Format("ModesOnly012", watts, L10n.Get(mode.Name), mode.Watts);
+        }
+
+        /// <summary>The same for the profile in use now, or over Home (<paramref name="home"/>) for the default limit.</summary>
+        internal static string? RunsAtNow(bool home)
+        {
+            if (!ModesOnly) return null;
+            var game = home ? null : ProfileGame;
+            return RunsAtText(EffectiveWatts(game, Source), DynamicPowerControl.Way(game, Source));
+        }
+
+        private static readonly LimitHold FollowHold = new() { Over = WattsFollow.Margin };
+
+        /// <summary>
+        /// The check of <see cref="WattsFollow"/> has this device now, in place of the one for every device: until it is known
+        /// how the watts are followed nothing is said, and then the card says what a limit runs as. A fan mode chosen by
+        /// hand decides the power too, so it would mislead: the old check runs then.
+        /// </summary>
+        private static bool FollowWatches => Follow != null && (ModesOnly || FanModeByHand == null);
+
+        /// <summary>One look at the chip, on a pool thread, like <see cref="WatchLimit"/>'s.</summary>
+        private static void WatchFollow(AllyPower ally, WattsFollow follow, DrawSample sample, int modeWatts)
+        {
+            LimitVerdict? verdict;
+            bool tells = WattsFollow.Tells(sample.Limit, modeWatts) && WattsFollow.Judges(follow.Route, ally.CurveInForce);
+            lock (FollowHold) verdict = FollowHold.Add(sample with { Eligible = sample.Eligible && tells });
+            if (verdict is not { } found) return;
+            OnUi(() =>
+            {
+                // A verdict about a limit no longer applied, or from before the last step, says nothing.
+                if (found.Limit != WrittenLimit(_applied) || sample.LimitSince != _limitSince || follow.Add(found, ally.PlayersCurveInForce) is not { } step) return;
+                DebugLogger.Log($"[Power] watts check: {step.Say}");
+                if (step.Do == FollowDo.WriteAgain) WattsRouteMoved(follow);
+                else if (step.Do == FollowDo.SendCurveAgain)
+                {
+                    ally.SendCurveAgain();
+                    Reapply();
+                }
+            });
+        }
+
+        /// <summary>The mode's own fan curve couldn't be sent (AllyPower's write thread).</summary>
+        internal static void WattsCurveFailed() => OnUi(() =>
+        {
+            if (Follow is not { } follow || follow.CurveFailed() is not { } say) return;
+            DebugLogger.Log($"[Power] watts check: {say}");
+            WattsRouteMoved(follow);
+        });
+
+        /// <summary>Another route is in use: kept, and the limit written again by it. UI thread.</summary>
+        private static void WattsRouteMoved(WattsFollow follow)
+        {
+            SettingsStore.Data.WattsRoute = follow.Saved;
+            SettingsStore.Data.WattsRouteFor = AllyPower.WattsKey;
+            SettingsStore.Save();
+            Reapply();
+        }
+
         /// <summary>
         /// What a limit does, for the line beside it: "boosts up to 20 W", or "no boost" where it could. "Lenovo's own mode"
         /// where the level in force runs in one and what that uses isn't known (a plugged-in Legion Go). Null where nothing is
@@ -1504,7 +1598,7 @@ namespace Scarlett.Services.Power
                 {
                     string boost = PowerBoost.Said(limits, backend.InUnmeasuredMode, SettingsStore.Data.StopBoosting,
                         chosen: dynamic || idle || _overrideWatts != null, known: MakersLimits(source) != null);
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(target > 0 && Follow is { } follow ? WattsFollow.Suffix(follow.Route, RunsAs(target)) : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }
@@ -1530,6 +1624,30 @@ namespace Scarlett.Services.Power
         /// it narrowed by itself (<see cref="LimitRefusal.Restricted"/>): for the Power card. Null while it takes the limit.
         /// </summary>
         internal static LimitRefusal? LimitNotApplied { get; private set; }
+
+        /// <summary>
+        /// While the firmware has other watts than the limit (<see cref="LimitNotApplied"/>) and the battery is low and
+        /// discharging: both, as a sentence; else null. With <paramref name="watts"/> only if the finding is about that limit.
+        /// Any thread.
+        /// </summary>
+        internal static string? LowBatteryText(int? watts = null) => LowBatterySaid(LimitNoticeRules.LowBatteryCard, watts);
+
+        /// <summary>The same in a few words, beside the limit.</summary>
+        internal static string? LowBatteryLine(int? watts = null) => LowBatterySaid(LimitNoticeRules.LowBatteryLine, watts);
+
+        private static string? LowBatterySaid(Func<LimitRefusal, int?, (string Key, object?[] Values)?> rule, int? watts)
+        {
+            if (LimitNotApplied is not { } refusal || !ScarlettControl) return null;
+            if (watts is int w && refusal.Watts != w && refusal.Watts != WrittenLimit(w)) return null;
+            int? charge;
+            try
+            {
+                charge = LimitNoticeRules.LowCharge(Windows.System.Power.PowerManager.BatteryStatus == Windows.System.Power.BatteryStatus.Discharging,
+                    Windows.System.Power.PowerManager.RemainingChargePercent);
+            }
+            catch { return null; }
+            return rule(refusal, charge) is { } said ? L10n.Format(said.Key, said.Values) : null;
+        }
 
         /// <summary>
         /// The limit asked for is not what the chip runs at right now (a Legion Go's firmware doesn't take it, or a recovery
@@ -1610,9 +1728,19 @@ namespace Scarlett.Services.Power
                     Changed?.Invoke();
                 }
             }
-            if (!eligible)
+            if (FollowWatches)
+            {
+                // Said by the other check, before the fan mode was given back to Automatic.
+                if (LimitNotHolding != null)
+                {
+                    LimitNotHolding = null;
+                    Changed?.Invoke();
+                }
+            }
+            if (!eligible || ModesOnly)
             {
                 lock (Hold) Hold.Reset();
+                lock (FollowHold) FollowHold.Reset();
                 return;
             }
             if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
@@ -1621,12 +1749,21 @@ namespace Scarlett.Services.Power
             int? slow = _appliedLimits.Slow > limit ? _appliedLimits.Slow : null;
             bool onBattery = Source == PowerSource.Battery;
             var since = _limitSince;
+            var follow = FollowWatches ? Follow : null;
+            // A way runs in the highest mode's plan whatever its limit is (AllyPower.ApplyDynamic).
+            int modeWatts = follow == null ? 0 : _appliedDynamic ? Presets[^1].Watts : WattsFollow.RunsAs(limit, ModeFor(limit), Presets).Watts;
             var ui = _gameDispatcher;
             _ = Task.Run(() =>
             {
                 try
                 {
                     var sample = new DrawSample(now, limit, since, true, ApuMeter.Watts(), onBattery ? SystemDrawWatts : null, slow);
+                    if (follow != null && backend is AllyPower ally)
+                    {
+                        // The chip's own reading only: the whole device's says too little about two or three watts.
+                        WatchFollow(ally, follow, sample with { Device = null }, modeWatts);
+                        return;
+                    }
                     LimitVerdict? verdict;
                     lock (Hold) verdict = Hold.Add(sample);
                     if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));
@@ -1997,6 +2134,7 @@ namespace Scarlett.Services.Power
             entry.Games = confirmed;
             Running[pid] = entry;
             TrackpadStart.GameStarted(); // it may have anti-cheat
+            GamePointer.Refresh(); // it can be in front already
         }
 
         /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>
@@ -2089,7 +2227,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static List<int> GameProcessIds(Game g, bool exactManual = false)
         {
-            if (StreamSession.IsStream(g)) return StreamSession.ProcessIds(); // never the player's own Edge
+            if (StreamSession.IsStream(g)) return StreamSession.ProcessIds(); // never the player's own Edge or Moonlight
             var ids = new List<int>();
             var dir = GameIdentity.Folder(g);
             var programs = GameIdentity.Programs(g);
@@ -2212,7 +2350,7 @@ namespace Scarlett.Services.Power
                 uint flen = 256;
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
-                // A stream's Edge is nobody's program: Edge in the library is the player's own, not this one.
+                // A stream's Edge or Moonlight is nobody's program: one in the library is the player's own, not this one.
                 return StreamSession.Owns(pid, path) ? (null, null) : (path, family);
             }
             finally { CloseHandle(h); }

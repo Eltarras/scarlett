@@ -5,13 +5,169 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **For theme makers: a list's sliding ring no longer vanishes.** In a theme list with `"listCursor": "glide"`, the ring around
+  the picked game went away when the games changed, such as after hiding one, and came back with the next move.
+- **Hibernate after a time you choose.** **Settings → Sleep → Hibernate (experimental)** has a new choice, **Timed
+  hibernate**: on battery, your device stays in standby for 5, 10, 15, 20 or 30 minutes, 1 hour or 2 hours, and then
+  hibernates. **Hibernate after** below it sets the time, 20 minutes at first. Come back sooner and it wakes instantly. A
+  sleep that begins on the charger stays in standby. Off, Standard and Adaptive work as before. It hasn't been tried on a
+  handheld yet. Requested by Crixus on Discord.
+- **Legion Go: a low battery is named when the firmware doesn't take your watts.** From about 20 % battery, a Legion Go 2 was
+  seen to hold 25 W whatever Scarlett wrote, until it was charged again, and that looked as if Scarlett was stuck. Now the
+  Power tile says "battery low · held at 25 W", and the menu, **Settings → Performance** and the Game Bar widget say it in a
+  sentence. It only shows while the battery is at 20 % or less, isn't charging, and the firmware reads back other watts than
+  the limit. The watts Scarlett writes stay the same. Not seen on a device yet.
+- **GeForce NOW keeps running while Scarlett is open.** If you add NVIDIA's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
+  a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.
+- **Experimental: Adaptive frame generation with Lossless Scaling.** After 4×, **Frame generation** on the Lossless Scaling card
+  and tile now has **Adaptive**: it makes as many frames as it takes to reach a target. **Target frame rate** on the card is
+  your screen's refresh rate or half of it; with VRR it is a little below the highest rate, 120, 90 or 60. It is kept per
+  game. For now Adaptive works with LSFG 3 only, and needs Lossless Scaling 3.1 or later. A line on the card says which frame
+  rate limit goes with your choice; Scarlett doesn't change the limit itself. A game you scale at its start without choosing
+  frame generation for it now gets what you had set in Lossless Scaling, not what the last game left there. Not tried with
+  the real Lossless Scaling or on a handheld yet. Requested by the meowser on Discord.
+- **Experimental: open GeForce NOW from the Library.** **All games** ends with a **GeForce NOW** tile. It opens NVIDIA's app if
+  you have it, otherwise its website full screen in a Microsoft Edge window of its own. It isn't paused when you open Scarlett's
+  menu, you can close it from Quick access, and you're back at Home once it closes. **Settings → Library → Streaming → GeForce
+  NOW** shows or hides the tile: it is on by itself only if NVIDIA's app is installed. **Open GeForce NOW in** picks the app or
+  the website, and without the app a row opens NVIDIA's download page. You need an NVIDIA account and a GeForce NOW membership,
+  and sign in there, not in Scarlett. Games are picked in GeForce NOW: their pages in Scarlett don't offer it yet. Scarlett
+  isn't made or approved by NVIDIA. Not tried with the real app or an account yet. Suggested by ElOso on Discord.
 - **On a ROG Ally, a back paddle with a secondary function works when you hold the paddle first.** With Scarlett's own screens or
   menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
   the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG
   Ally, Ally X, ROG Xbox Ally and ROG Xbox Ally X. Not tried on a handheld yet. Reported by the meowser on Discord.
+- **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
+  the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
+  game's own values, and a preset made there was made for it. Reported by Bryant on Discord.
+- **Descriptions in Settings stay readable beside a wide choice.** Where a row's choices or value left its words a column one
+  word wide, as in **Set the lights** under the stick lighting, they now go on a line of their own under the words. Rows with
+  room for both look as before. Reported by xmeng on Discord.
+- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the
+  longest have a shorter name there in Russian, Spanish, Portuguese, Italian and Indonesian. In Russian, the stick clicks on
+  the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
+  **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
+  limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
+- **One administrator prompt for the whole setup.** First-run setup asked Windows for approval up to three times, and some
+  prompts did more than they said. After the sleep pages, one page now lists every change to Windows that your choices need,
+  each with a switch, what it does, what happens without it and how to undo it. Windows then asks once. If one change doesn't
+  work, the others still run and **Try again** asks only for that one. **Not now**, or No in Windows, changes nothing. Choosing
+  Scarlett on the Device control page and turning on Enhanced sleep no longer ask there and then. After an update the page
+  comes once, only if something you already use isn't set up; it replaces the separate pages about turning the screen off and
+  the Xbox button. In Settings, taking control and turning on Enhanced sleep show the same list where they need more than one
+  change. Living-room PCs see none of it. Not tried on a handheld yet. Asked for by the maintainer.
+- **See and undo what Scarlett changed in Windows.** **Settings → System → Administrator set-up** lists every change you approved
+  with an administrator prompt: Scarlett control, the power button and frame counter, turning the screen off in download mode,
+  reconnecting only the gamepad, and the Xbox button. Each says what it changed and what removing it does. The power button and
+  frame counter can be removed now, which wasn't possible before, and **Remove everything** takes all of it back with one
+  prompt, for before you uninstall Scarlett. Only what Scarlett changed itself is removed. If an older version set up the frame
+  counter, your account stays in Windows' group **Performance Log Users**, because that version didn't note adding it. The
+  texts before each prompt now also say what else the same approval does. Not tried on a handheld yet. Asked for by the
+  maintainer.
+- **Experimental: open your PlayStation from the Library.** With Sony's PS Remote Play or chiaki-ng installed, **All games**
+  ends with a **PlayStation** tile that opens the app full screen. It isn't paused when you open Scarlett's menu, you can close
+  it from Quick access, and you're back at Home once it closes. With both apps installed, Scarlett asks once which to use.
+  **Settings → Library → Streaming → PlayStation remote play** turns the tile off, changes the app, says what each one needs and
+  opens the download page of one you don't have. PS Remote Play needs a DualSense or DualShock 4; chiaki-ng also works with the
+  built-in controls, and isn't made or approved by Sony. You pair the console and sign in inside the app: Scarlett only keeps
+  the switch and which app you picked. Not tried with the real apps or a console yet.
+- **ROG Xbox Ally (the white one): Scarlett checks whether the watts are followed, and says so if they aren't.** This model
+  seems to take Scarlett's watts and then run at its own. In normal play, Scarlett now measures what the chip really uses. If
+  that stays over the limit, it sends the fans' own curve along with the watts, as Armoury Crate does. If that doesn't help
+  either, it uses the closest of Armoury Crate's three modes and shows it: "10 W, runs at 6 W". Dynamic then runs games in
+  Performance, and Battery life in the mode closest to the time you set. Your limits and presets stay as you saved them, and
+  a new BIOS or Scarlett version checks again. Other ROG Allys work as before. Whether the fan curve helps isn't known:
+  nobody has tried this on the device yet. Reported by J 0 X on Discord.
+- **Experimental: get Scarlett Host from Scarlett.** If Scarlett is also on your gaming PC, **Settings → Library →
+  Streaming → Set up this PC for streaming** downloads Scarlett Host there and opens it. Scarlett opens the file only when it
+  is exactly the released one and has Scarlett's signature. You set it up in its own window, where Windows asks for your
+  approval. The same page opens it later, and offers a newer version when there is one; nothing is updated by itself. On a
+  handheld, **Pair with a PC** shows the address to open on the PC, with a code to scan. On the Experimental channel only.
+- **Experimental: play the games on your gaming PC from Scarlett.** When a game is installed on your PC, its page has a
+  **Stream** button, and **Play on…** lists the PC beside your console and the cloud. The PC runs Scarlett Host, a small
+  free program. **Settings → Library → Streaming → Pair with a PC** finds it; type the six-digit PIN the PC shows.
+  Scarlett then wakes the PC, starts the game there and shows it full screen with Moonlight, which it downloads the first
+  time, and you're back at Home when you close it. The PC streams with Sunshine, which Scarlett Host sets up. For your
+  controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
+  Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
+  Requested by Psychological-Let330 on Reddit.
+- **Experimental: open Ubisoft Connect, the EA app and Battle.net from the Library.** Scarlett lists the games you installed
+  with them, but can't list the ones you own and haven't installed. **All games** now ends with a tile for each of these
+  launchers, such as **More in Ubisoft Connect**, which opens the launcher: the EA app at your library, the other two as from
+  the Start menu. A game you install there is in the Library when you come back. A tile only shows while its launcher is
+  installed and switched on under **Settings → Library**. **Settings → Accounts** now also says that these three need no
+  sign-in in Scarlett. Not tried with the real launchers yet. Suggested by Vespira on Discord.
+- **Scarlett on the desktop, without Xbox mode.** **Settings → System → Scarlett opens in** chooses **Xbox mode** (as
+  before) or **Desktop**: Scarlett then opens full screen on the Windows desktop and doesn't turn Xbox mode on. With Xbox
+  mode off you can minimize it, from the **System** tab of Quick access and the menu, from Settings → System, or as any
+  other app (its taskbar button, Win + D). It keeps running on the taskbar, so the device buttons, button mappings, the
+  overlay and Quick access still work, and it comes back full screen where you left it. Closing it there asks first:
+  **Close Scarlett**, **Minimize Scarlett** or **Cancel**. Closed from the taskbar while it is minimized, it closes at once.
+- **Switch to desktop mode leaves Scarlett on the taskbar.** It had no window at all before, so only Quick access or
+  starting it again brought it back. Coming back still returns to Xbox mode, unless Scarlett opens in Desktop.
+- **Closing Scarlett in Xbox mode no longer starts it again.** Closing it (Alt + F4, or its card in Task View) left Xbox
+  mode on, and Windows then started its home app again. Scarlett now asks: **Close Scarlett** leaves Xbox mode and closes
+  it, **Switch to desktop mode** leaves Xbox mode and keeps it running in the background, so the device buttons and Quick
+  access still work on the desktop, and **Cancel** changes nothing. Closing it a second time closes it. While Scarlett
+  can't ask (first-run setup, the update page, a game starting) it leaves Xbox mode and closes. Signing out, shutting
+  down and updates are as before. Where Scarlett has switched Armoury Crate or Legion Space off, the question also offers to
+  turn it back on, after leaving Xbox mode; if you decline the admin prompt, Scarlett stays on the taskbar.
+- **Quick access over the desktop starts on Back to Scarlett.** With only the desktop behind it, its big button was
+  Resume, which had nothing to resume and only closed it, as B does. It is now **Back to Scarlett** (**Home** while
+  Scarlett isn't in desktop mode), and "Running" is gone from under "Desktop". Over a game or an app Resume is as before.
+- These four are contributed by [eugenebond88](https://github.com/eugenebond88), who tried them on a Legion Go 2. Not tried
+  on another handheld yet, nor how it goes when the device sleeps while Scarlett is minimized.
+- **A Switch Pro Controller has a page of its own in Settings.** While one is connected, it is under Settings → Controller →
+  Adjust → Other controllers. **Button layout** can go by where the buttons sit, as on an Xbox controller, instead of by their
+  letters: the lower button chooses and the right one goes back. **Home button** can open Scarlett's menu. Steam opens its own
+  menu on the same press; turning off the Steam overlay in the game's properties stops that. Games and Steam keep their own layout.
+  Contributed by [Grifulkin](https://github.com/Grifulkin).
+- **Experimental: hide the mouse pointer in games.** Some games leave the pointer on the screen while you play with the
+  controller. With **Settings → In game → Hide the mouse pointer in games** on, it disappears once you use the controller and
+  the pointer has been still for a second, and comes back as soon as you move the mouse or use the trackpad. Scarlett changes
+  nothing in the game for it. Games that move the pointer with the controller keep it, and so do games with their Mouse
+  controls on, games with anti-cheat, games Scarlett can't check for it, and games running as administrator. Off until you
+  turn it on, and only on the Experimental update channel. Not tried on a handheld or with a real game yet. Suggested by Muted-Green-2880 on Reddit.
+- **Recently played in the Library counts your other Steam devices.** With Steam signed in to Scarlett, a game you played on
+  another PC or a Steam Deck moves up in the Library's **Recently played** here too, and Steam games you haven't installed
+  are sorted the same way after the installed ones. It uses whichever is later, the time Steam has or the one on this
+  device, and offline it uses what Steam said last. Home's order and the time on a game's page stay those of this device.
+  Not tried with a real account yet. Suggested by luxh on Reddit.
+- **Choose where the sound goes on a handheld.** Under the volume slider in Quick access and the in-game menu is a new button.
+  It shows what the sound plays through now: speakers, headphones or a TV. It opens a list of every audio output and
+  microphone, whether it is connected by Bluetooth, USB or a dock. A pick switches at once and the list stays open, so you can
+  choose both. A headset that connects or goes shows by itself, and without a microphone the list says so. Suggested by
+  [Y2KSurvivor](https://github.com/ibanezbass), who built the same choice for living-room PCs. Not tried on a handheld yet.
+- **Switching audio devices is more reliable in Quick settings on living-room PCs.** Pressing left and right quickly could end
+  on the wrong device. The device you choose is now also the one for calls and voice chat, and a PC without a microphone
+  says so instead of showing nothing.
+- **Long lists in the menu follow the cursor.** At a larger interface size the cursor could move out of sight in a list that
+  is longer than the screen, such as the audio devices.
+- **Hibernate goes off after your device got stuck hibernating.** When the device never finished hibernating, Scarlett now
+  says so at the next start and turns Hibernate off, so the same thing doesn't empty the battery again. You can turn it on
+  again right there. Until now it only did this when the device couldn't come back from hibernate. An empty battery after
+  ordinary sleep, a restart of Windows or a power button held down don't count. This doesn't fix a device that gets stuck,
+  and it hasn't been tried on one. It follows a report by KingMonke90, whose device's cause isn't known yet.
+- **Scarlett leaves the built-in controller alone while the screen is off.** If the controller seemed to be missing after a
+  sleep, Scarlett could switch it off and on just as Windows was about to hibernate the device, which can hold Windows up.
+  It now waits until the screen is on. This is a precaution and hasn't been tried on a handheld. It didn't happen in the log
+  of KingMonke90's ROG Xbox Ally X20, which got stuck hibernating; why that one did still isn't known.
+- **PS Remote Play keeps running while Scarlett is open.** If you add Sony's app to the Library as a game, it is no longer
+  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
+  Paused, it would probably lose the console. **When Scarlett is open** in its **≡ Options** still changes that, and a choice
+  you made there stays. Not tried with the real app or a console yet.
+- **A problem report about power says what Windows does at a nearly empty battery.** Windows has its own setting to sleep,
+  hibernate or shut down then, also on the charger, and every handheld can come with other values. The log now has them, and
+  what Windows did when the battery last got that low. Scarlett only reads this and changes nothing. For the reports that a
+  handheld sleeps at 5%, by SpaceAgeSanta, King26 and C on Discord and jagogardiner on GitHub.
+- **The log is easier to read on ROG Allys.** Lines that repeat every few seconds and mean nothing new are written once and
+  then only when something changes, so a log you send shows what happened. Thanks to J 0 X and the other players who sent
+  theirs.
 - **Experimental: the games on your Xbox are in the Library, and remote play opens without a game.** Xbox remote play was only
   on the pages of games this PC knows, so a game that is only on your console showed nowhere. Games installed on your console
   are now in **All games**, marked with the console's name, and their page's main button streams them. A game you also have
@@ -34,21 +190,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   changes. The next time Scarlett starts, it offers to take over again. Legion Space and G-Helper work the same way. An
   earlier version was tried on a ROG Ally X; declining the prompt and a Legion Go haven't been tried yet. Contributed by
   [ofirlik](https://github.com/ofirlik).
-- **A game's page names the right game over its Performance tiles.** After the page of one game without a preset, the page of
-  the next could still say that the first one "has no preset of its own". Only the name was wrong: the tiles showed the open
-  game's own values, and a preset made there was made for it. Reported by Bryant on Discord.
-- **Descriptions in Settings stay readable beside a wide choice.** Where a row's choices or value left its words a column one
-  word wide, as in **Set the lights** under the stick lighting, they now go on a line of their own under the words. Rows with
-  room for both look as before. Reported by xmeng on Discord.
-- **Long names fit better in Russian and other languages.** The list of Settings pages gives its names more room, and the
-  longest have a shorter name there in Russian, Spanish, Portuguese, Italian and Indonesian. In Russian, the stick clicks on
-  the Controller page and the desktop controls option of a game have shorter names too, and the power modes under
-  **On battery** and **Plugged in** are no longer cut off. In the in-game menu, **Suspend** and the line with the power
-  limit and the device's draw fit their place in every language. Reported by the meowser on Discord.
-- **GeForce NOW keeps running while Scarlett is open.** If you add NVIDIA's app to the Library as a game, it is no longer
-  paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
-  Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
-  a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
 
 ## 0.3.0 (2026-12-31)
 

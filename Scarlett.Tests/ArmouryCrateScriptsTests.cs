@@ -155,11 +155,9 @@ namespace Scarlett.Tests
             foreach (bool scarlett in new[] { true, false })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(
                     ArmouryCrateScripts.ChangeScript(!scarlett, ArmouryCrateScripts.SlotScript(scarlett, widgetInstalled: true, Family))));
-            // Taking the device, with the frame counter's and Enhanced sleep's access (PowerService.SwitchAsync adds it to the others).
-            foreach (bool grant in new[] { true, false })
-                Assert.Equal("", LegionScriptsTests.ParseErrors(ArmouryCrateScripts.ChangeScript(false,
-                    ArmouryCrateScripts.SlotScript(true, widgetInstalled: true, Family),
-                    Others + "\n" + Scarlett.Services.Sleep.PowerButtonAccess.HandoffScript("S-1-5-21-1111111111-2222222222-3333333333-1001", grant))));
+            // Taking the device, with other apps switched off in the same prompt.
+            Assert.Equal("", LegionScriptsTests.ParseErrors(ArmouryCrateScripts.ChangeScript(false,
+                ArmouryCrateScripts.SlotScript(true, widgetInstalled: true, Family), Others)));
         }
     }
 }

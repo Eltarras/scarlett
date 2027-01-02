@@ -21,6 +21,9 @@ namespace Scarlett.Services.Sleep
         private bool _slept;
         private int _said;
 
+        /// <summary>The device has been overdue without a break up to the last look, long enough to say so.</summary>
+        public bool RunsOn => _said > 0;
+
         /// <summary>
         /// One look while the screen is off. <paramref name="offUtc"/>: when it went off. <paramref name="timeoutSeconds"/>: the
         /// hibernate timeout that counts now, null when there is none. <paramref name="asked"/>: Scarlett asked for this sleep;

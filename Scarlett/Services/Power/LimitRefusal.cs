@@ -6,9 +6,10 @@ namespace Scarlett.Services.Power
     /// meanwhile (its name), or null when that couldn't be set either. Restricted (<see cref="Restricted"/>): the firmware's
     /// own range doesn't reach the limit asked for, so it is held at <see cref="Held"/>, the nearest the range allows
     /// (<see cref="RangeMin"/> to <see cref="RangeMax"/>, null when not known); no mode is changed for it.
+    /// <see cref="UsualMax"/>: the most the firmware has allowed on this power source since Scarlett started, null when not known.
     /// </summary>
     internal sealed record LimitRefusal(int Watts, int? Sustained, int? SlowBoost, int? FastBoost, string? Mode,
-        int? Held = null, int? RangeMin = null, int? RangeMax = null)
+        int? Held = null, int? RangeMin = null, int? RangeMax = null, int? UsualMax = null)
     {
         /// <summary>The firmware's own range doesn't hold the limit asked: it is held at <see cref="Held"/> instead. Not a fault.</summary>
         internal bool Restricted => Held != null;

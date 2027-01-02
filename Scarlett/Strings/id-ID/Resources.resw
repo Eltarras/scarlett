@@ -767,7 +767,6 @@
   <data name="UpdatesAndAbout" xml:space="preserve">
     <value>Pembaruan dan Tentang</value>
   </data>
-  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Pembaruan</value></data>
   <data name="DownloadMode" xml:space="preserve">
     <value>Mode Unduhan</value>
   </data>
@@ -1386,7 +1385,6 @@
     <value>Quick Resume</value>
     <comment>ShellPreview.cs</comment>
   </data>
-  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
   <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
     <value>Quick Resume berada di atas game terbaru Anda</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -8199,7 +8197,6 @@
     <value>Kontrol desktop</value>
     <comment>DesktopControls</comment>
   </data>
-  <data name="DesktopControlsShort" xml:space="preserve"><value>Kontrol desktop</value></data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
     <value>Nyalakan atau matikan kontrol desktop</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -8924,22 +8921,6 @@
     <value>Penyiapan untuk mematikan layar tidak dapat dihapus sepenuhnya.</value>
     <comment>PanelOffSetup.cs — the removal didn't finish</comment>
   </data>
-  <data name="PanelOffTitle" xml:space="preserve">
-    <value>Mode Unduhan dapat mematikan layar</value>
-    <comment>FeatureSteps.cs — update screen page title</comment>
-  </data>
-  <data name="PanelOffBody" xml:space="preserve">
-    <value>Sebelumnya, Mode Unduhan menampilkan layar hitam dengan kecerahan terendah. Dengan penyiapan satu kali, layar dimatikan sepenuhnya sementara unduhan Anda tetap berjalan.</value>
-    <comment>FeatureSteps.cs — update screen page body</comment>
-  </data>
-  <data name="PanelOffWhat" xml:space="preserve">
-    <value>Yang dipasang</value>
-    <comment>FeatureSteps.cs — benefit heading</comment>
-  </data>
-  <data name="PanelOffWhatDescription" xml:space="preserve">
-    <value>Driver layar virtual (Virtual Display Driver, sumber terbuka). Scarlett membiarkannya nonaktif kecuali saat Mode Unduhan menggelapkan layar.</value>
-    <comment>FeatureSteps.cs — benefit text; “Virtual Display Driver” is the project's name, not translated</comment>
-  </data>
   <data name="PanelOffApproval" xml:space="preserve">
     <value>Satu persetujuan</value>
     <comment>FeatureSteps.cs — benefit heading</comment>
@@ -8947,14 +8928,6 @@
   <data name="PanelOffApprovalDescription" xml:space="preserve">
     <value>Windows meminta persetujuan administrator satu kali.</value>
     <comment>FeatureSteps.cs — benefit text</comment>
-  </data>
-  <data name="PanelOffFlicker" xml:space="preserve">
-    <value>Layar Anda mungkin berkedip sekali selama penyiapan.</value>
-    <comment>FeatureSteps.cs — muted line under the benefits</comment>
-  </data>
-  <data name="PanelOffLater" xml:space="preserve">
-    <value>Anda dapat menyiapkannya nanti di {0} → Mode Unduhan.</value>
-    <comment>FeatureSteps.cs — hint; {0} is the Settings place, e.g. Settings → Sleep</comment>
   </data>
   <data name="PanelOffApprovePrompt" xml:space="preserve">
     <value>Setujui permintaan admin agar Mode Unduhan dapat mematikan layar…</value>
@@ -11562,30 +11535,6 @@
     <value>Mulai ulang sekarang untuk menyelesaikan penghapusan? Setelah itu {0} kembali membuka Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
   </data>
-  <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>Saat ini Windows menangani {0} dan membuka Game Bar. Scarlett dapat menjauhkannya dari Windows agar membuka Quick access, atau apa pun yang Anda atur di {1}. Ini berfungsi selama Scarlett berjalan.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
-  </data>
-  <data name="SystemButtonPageWhat" xml:space="preserve">
-    <value>Apa yang berubah</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit heading</comment>
-  </data>
-  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
-    <value>Ini memasang HidHide, driver gratis dari Nefarius, dan menyembunyikan kontroler perangkat ini hanya dari bilah tugas dan Pengaturan Cepat Windows. Game, Steam, dan Scarlett tetap dapat menggunakannya. Anda dapat menghapusnya kapan saja di {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide isn't installed yet; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
-    <value>Ini menyiapkan HidHide, yang sudah ada di perangkat ini, untuk menyembunyikan kontrolernya hanya dari bilah tugas dan Pengaturan Cepat Windows. Game, Steam, dan Scarlett tetap dapat menggunakannya. Anda dapat menghapusnya kapan saja di {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide is installed already; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
-    <value>Windows meminta persetujuan administrator satu kali, lalu mulai ulang menyelesaikannya. Anda dapat memulai ulang nanti.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text under PanelOffApproval (One approval)</comment>
-  </data>
-  <data name="SystemButtonPageLater0" xml:space="preserve">
-    <value>Anda dapat menyiapkannya nanti di {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: hint; {0} is the Settings place (Settings → In game)</comment>
-  </data>
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}: tetap ditangani Windows dan membuka Game Bar sampai disiapkan di bawah.</value>
   </data>
@@ -12614,9 +12563,6 @@
   <data name="XboxRemotePlayDescription" xml:space="preserve">
     <value>Mainkan game di Xbox Anda dari sini. Scarlett membangunkan konsol dan memulai gamenya.</value>
     <comment>StreamingSettingsRows.cs — Settings → Library → Streaming, under Xbox remote play</comment>
-  </data>
-  <data name="PcStreaming" xml:space="preserve">
-    <value>Streaming dari PC</value>
   </data>
   <data name="SignInToXboxForConsoles" xml:space="preserve">
     <value>Masuk ke Xbox di Pengaturan → Akun untuk melihat konsol Anda.</value>
@@ -13819,5 +13765,874 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
   <data name="0ClosedToMakeRoom" xml:space="preserve">
     <value>{0} ditutup untuk memberi ruang memori</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
+  </data>
+  <data name="HibernateStuckDescription" xml:space="preserve">
+    <value>Perangkat Anda tampaknya macet saat hibernasi, jadi Windows memulai dari awal. Game yang ditangguhkan telah ditutup.</value>
+    <comment>ShellPage.Hibernate.cs: what happened, when the device never finished hibernating (it isn't always certain)</comment>
+  </data>
+  <data name="HibernateStuckLastTime" xml:space="preserve">
+    <value>Terakhir kali perangkat Anda tampaknya macet saat hibernasi. Jika terjadi lagi, game yang terbuka akan tertutup tanpa disimpan dan baterai bisa habis.</value>
+    <comment>GameMenuSurface.cs: under the Hibernate tile's question after that</comment>
+  </data>
+  <data name="NoAudioOutput" xml:space="preserve">
+    <value>Tidak ada output audio yang terhubung</value>
+    <comment>under Audio output, in the sound list under Quick access' volume slider and in Quick settings, while there is no output at all. Keep it short.</comment>
+  </data>
+  <data name="NoMicrophone" xml:space="preserve">
+    <value>Tidak ada mikrofon yang terhubung</value>
+    <comment>under Audio input, in the sound list under Quick access' volume slider and in Quick settings, while there is no microphone. Keep it short.</comment>
+  </data>
+  <data name="WindowsSoundSettings" xml:space="preserve">
+    <value>Pengaturan Suara Windows</value>
+    <comment>AudioRows.cs — last row of the sound list under Quick access' volume slider: opens the Settings app's sound page</comment>
+  </data>
+  <data name="AlsoCountsSteamGamesPlayedElsewhere" xml:space="preserve">
+    <value>Termasuk game Steam yang dimainkan di perangkat Anda yang lain</value>
+    <comment>LibrarySurface.cs — Sort and filter, under Recently played</comment>
+  </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Sembunyikan penunjuk mouse di game (eksperimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Saat kamu memakai controller di game, penunjuk menghilang. Penunjuk muncul lagi begitu kamu menggerakkan mouse atau memakai touchpad. Tidak berlaku di game dengan anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Nonaktif di {0}: game ini memiliki anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Nonaktif di {0}: Scarlett tidak dapat memeriksa anti-cheat di dalamnya.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="SwitchProController" xml:space="preserve">
+    <value>Switch Pro Controller</value>
+    <comment>ControllerPages.OtherControllers.cs — row and page title, shown while the controller is connected</comment>
+  </data>
+  <data name="SwitchProControllerDescription" xml:space="preserve">
+    <value>Tata letak tombolnya dan fungsi tombol Home.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the page has</comment>
+  </data>
+  <data name="SwitchProButtonLayout" xml:space="preserve">
+    <value>Tata letak tombol</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProButtonLayoutDescription" xml:space="preserve">
+    <value>Menurut huruf, tombol bertuliskan A untuk memilih. Xbox mengikuti posisi tombol: tombol bawah untuk memilih dan tombol kanan untuk kembali.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProButtonLayoutNote" xml:space="preserve">
+    <value>Untuk layar dan kontrol Scarlett. Game dan Steam memakai tata letaknya sendiri.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="SwitchProLayoutLetters" xml:space="preserve">
+    <value>Menurut huruf</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the button that says A</comment>
+  </data>
+  <data name="SwitchProLayoutXbox" xml:space="preserve">
+    <value>Xbox</value>
+    <comment>ControllerPages.OtherControllers.cs — choice: A is the lower button</comment>
+  </data>
+  <data name="SwitchProHomeButton" xml:space="preserve">
+    <value>Tombol Home</value>
+    <comment>ControllerPages.OtherControllers.cs — row label</comment>
+  </data>
+  <data name="SwitchProHomeButtonDescription" xml:space="preserve">
+    <value>Satu ketukan dalam game membuka menu Scarlett, dan satu ketukan lagi menutupnya. Di atas hal lain, Quick access terbuka.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the choice does</comment>
+  </data>
+  <data name="SwitchProHomeButtonNote" xml:space="preserve">
+    <value>Steam juga membuka menunya sendiri dengan Home. Untuk mencegahnya, matikan overlay Steam di properti game di Steam.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the row</comment>
+  </data>
+  <data name="CloseScarlettInXboxMode" xml:space="preserve">
+    <value>Pilihan mana pun membuat Anda keluar dari Mode Xbox dan masuk ke desktop Windows.</value>
+  </data>
+  <data name="CloseScarlettOnDesktop" xml:space="preserve">
+    <value>Jika hanya perlu ke desktop sebentar, minimalkan saja.</value>
+  </data>
+  <data name="MinimizeScarlett" xml:space="preserve">
+    <value>Minimalkan Scarlett</value>
+  </data>
+  <data name="MinimizeScarlettDescription" xml:space="preserve">
+    <value>Scarlett tetap ada di bilah tugas. Tombol controller, overlay, dan Quick access tetap berfungsi.</value>
+  </data>
+  <data name="BackToScarlettOnDesktopDescription" xml:space="preserve">
+    <value>Buka lagi Scarlett dalam layar penuh, di tempat terakhir Anda</value>
+  </data>
+  <data name="ScarlettOpensIn" xml:space="preserve">
+    <value>Scarlett dibuka di</value>
+  </data>
+  <data name="ScarlettOpensInDescription" xml:space="preserve">
+    <value>Desktop: Scarlett dibuka dalam layar penuh tanpa mengaktifkan Mode Xbox, dan Anda bisa meminimalkannya untuk memakai Windows.</value>
+  </data>
+  <data name="ScarlettOpensInXboxMode" xml:space="preserve">
+    <value>Mode Xbox</value>
+  </data>
+  <data name="ScarlettOpensInDesktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="MoreIn0" xml:space="preserve">
+    <value>Lainnya di {0}</value>
+    <comment>LibrarySurface.cs — a tile at the end of Library → All games: it opens the launcher, where the player's other games are. {0} the launcher (Ubisoft Connect, EA app, Battle.net)</comment>
+  </data>
+  <data name="Opening0" xml:space="preserve">
+    <value>Membuka {0}…</value>
+    <comment>LibrarySurface.cs — a notice once that tile was pressed, while the launcher starts. {0} the launcher</comment>
+  </data>
+  <data name="LaunchersNeedNoSignIn" xml:space="preserve">
+    <value>Tidak perlu masuk ke EA, Ubisoft, dan Battle.net di sini</value>
+    <comment>AccountsSettingsRows.cs — a line under the store accounts: there is nothing to sign in to for these launchers</comment>
+  </data>
+  <data name="LaunchersNeedNoSignInDescription" xml:space="preserve">
+    <value>Game yang Anda instal lewat aplikasi-aplikasi itu muncul di Pustaka.</value>
+    <comment>AccountsSettingsRows.cs — under that line. "them": EA, Ubisoft and Battle.net's launchers</comment>
+  </data>
+  <data name="GamingPc" xml:space="preserve">
+    <value>PC gaming</value>
+    <comment>StreamRoutes.cs — Play on…, under a PC, before its state; also the first row of a PC's page in Settings → Library → Streaming</comment>
+  </data>
+  <data name="PcIsOn" xml:space="preserve">
+    <value>Menyala</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it answers</comment>
+  </data>
+  <data name="PcAsleepOrOff" xml:space="preserve">
+    <value>Tidur atau mati</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer, and Scarlett can try to wake it</comment>
+  </data>
+  <data name="PcNotFound" xml:space="preserve">
+    <value>Tidak ada di jaringan ini</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it doesn't answer and isn't on this network</comment>
+  </data>
+  <data name="PcPairAgain" xml:space="preserve">
+    <value>Perlu dipasangkan lagi</value>
+    <comment>StreamRoutes.cs — a paired PC's state: it was forgotten there</comment>
+  </data>
+  <data name="PairWith0Again" xml:space="preserve">
+    <value>{0} tidak mengenali perangkat ini lagi. Pasangkan lagi di Pengaturan → Pustaka → Streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC that doesn't know this device any more, and a note in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0NotSetUp" xml:space="preserve">
+    <value>Streaming belum siap di {0}. Buka Scarlett Host di sana lalu siapkan streaming.</value>
+    <comment>PcHostStreams.cs — error when a game is started, and a note in Settings: Sunshine isn't installed, set up or running there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0HasNoControllerDriver" xml:space="preserve">
+    <value>{0} tidak punya driver kontroler, jadi kontroler ini tidak berfungsi di gamenya. Menu Scarlett Host di sana menunjukkan apa yang perlu diinstal.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a note on the PC's row in Settings; {0} is the PC's name</comment>
+  </data>
+  <data name="DownloadingMoonlight0" xml:space="preserve">
+    <value>Mengunduh Moonlight… {0}%</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; Moonlight is a program's name, {0} the percent</comment>
+  </data>
+  <data name="MoonlightNotDownloaded" xml:space="preserve">
+    <value>Moonlight, yang menampilkan gambar dari PC, tidak dapat diunduh. Periksa koneksi internet lalu coba lagi.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time</comment>
+  </data>
+  <data name="MoonlightNotGenuine" xml:space="preserve">
+    <value>File yang diunduh bukan Moonlight yang diharapkan Scarlett, jadi tidak dipakai. Coba lagi nanti.</value>
+    <comment>PcHostStreams.cs — error when the downloaded file isn't the one it should be (its hash)</comment>
+  </data>
+  <data name="PairingMoonlightWith0" xml:space="preserve">
+    <value>Menghubungkan Moonlight ke {0}…</value>
+    <comment>PcHostStreams.cs — loading screen, the first time; {0} is the PC's name</comment>
+  </data>
+  <data name="MoonlightDidntPairWith0" xml:space="preserve">
+    <value>Moonlight tidak dapat terhubung ke Sunshine di {0}. Periksa di Scarlett Host di sana bahwa streaming sudah disiapkan, lalu coba lagi.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC the first time; Sunshine is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="NoPictureFrom0" xml:space="preserve">
+    <value>Tidak ada gambar yang diterima dari {0}. Periksa di Scarlett Host di sana bahwa semuanya sudah siap, lalu coba lagi.</value>
+    <comment>LaunchSurface.Streaming.cs — error when Moonlight connected to a PC but showed nothing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0DidntAnswer" xml:space="preserve">
+    <value>{0} tidak menjawab. Pastikan PC itu menyala, sudah masuk ke Windows, dan ada di jaringan ini.</value>
+    <comment>PcHostStreams.cs — error when a game is started from a PC, or while pairing; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0CouldntStart1" xml:space="preserve">
+    <value>{0} tidak dapat memulai {1}. Coba lagi, atau mulai di sana.</value>
+    <comment>PcHostStreams.cs — error; {0} is the PC's name, {1} the game</comment>
+  </data>
+  <data name="Game0IsntOn1" xml:space="preserve">
+    <value>{0} tidak terinstal lagi di {1}.</value>
+    <comment>PcHostStreams.cs — error; {0} is the game, {1} the PC's name</comment>
+  </data>
+  <data name="OpeningStreamFrom0" xml:space="preserve">
+    <value>Membuka streaming dari {0}…</value>
+    <comment>LaunchSurface.Streaming.cs — loading screen: Moonlight is opening; {0} is the PC's name</comment>
+  </data>
+  <data name="PairWithAPc" xml:space="preserve">
+    <value>Pasangkan dengan PC</value>
+    <comment>StreamingSettingsRows.Pcs.cs — Settings → Library → Streaming: the row, and its page's title</comment>
+  </data>
+  <data name="PairWithAPcDescription" xml:space="preserve">
+    <value>Mainkan game di PC gaming Anda dari sini. PC itu memerlukan Scarlett Host, program kecil gratis.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="PairWithAPcHelp" xml:space="preserve">
+    <value>Jalankan Scarlett Host di PC dan hubungkan keduanya ke jaringan rumah yang sama. Windows di PC harus menganggap jaringan itu privat. Pilih PC, lalu ketik PIN yang ditampilkannya.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside the PCs found: what to do when one isn't there</comment>
+  </data>
+  <data name="PcRowDescription" xml:space="preserve">
+    <value>Game yang terinstal di sana punya Streaming dan Mainkan di… di halamannya. Scarlett membangunkan PC saat tidur.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — beside a paired PC's row</comment>
+  </data>
+  <data name="GamesInstalledThere" xml:space="preserve">
+    <value>Game yang terinstal di sana</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page: a row with their number</comment>
+  </data>
+  <data name="ForgetThisPc" xml:space="preserve">
+    <value>Lupakan PC ini</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page</comment>
+  </data>
+  <data name="ForgetThisPcDescription" xml:space="preserve">
+    <value>PC itu juga melupakan perangkat ini jika menyala. Bersama PC terakhir, Moonlight dihapus dari perangkat ini.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — a PC's page, beside that row; Moonlight is a program's name</comment>
+  </data>
+  <data name="Forget0Question" xml:space="preserve">
+    <value>Lupakan {0}? Untuk bermain darinya lagi, Anda harus memasangkannya kembali.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — asked before that; {0} is the PC's name</comment>
+  </data>
+  <data name="ForgetPc" xml:space="preserve">
+    <value>Lupakan</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the answer that does it</comment>
+  </data>
+  <data name="LookingForPcs" xml:space="preserve">
+    <value>Mencari PC…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — while the network is searched</comment>
+  </data>
+  <data name="NoPcsFound" xml:space="preserve">
+    <value>Tidak ada PC dengan Scarlett Host</value>
+    <comment>StreamingSettingsRows.Pcs.cs — when none answered; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="Pc0IsPairingAnother" xml:space="preserve">
+    <value>{0} sedang dipasangkan dengan perangkat lain. Coba lagi setelah selesai.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error; {0} is the PC's name</comment>
+  </data>
+  <data name="Pc0TakesNoPairing" xml:space="preserve">
+    <value>{0} tidak menerima pemasangan untuk saat ini. Tunggu sepuluh menit, atau izinkan lagi dari menu Scarlett Host di sana.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after too many tries, or once it was refused there; Scarlett Host is a program's name; {0} is the PC's name</comment>
+  </data>
+  <data name="TypeThePinOn0" xml:space="preserve">
+    <value>Ketik PIN yang ditampilkan {0}.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is the PC's name</comment>
+  </data>
+  <data name="DeleteDigit" xml:space="preserve">
+    <value>Hapus</value>
+    <comment>StreamingSettingsRows.Pcs.cs — the X button's hint over the number pad; PinPadView.cs — the key that does it, for a screen reader</comment>
+  </data>
+  <data name="CheckingPin" xml:space="preserve">
+    <value>Memeriksa PIN…</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad, while the PC checks it</comment>
+  </data>
+  <data name="WrongPin0TriesLeft" xml:space="preserve">
+    <value>PIN salah. Tersisa {0} kali percobaan.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad; {0} is a number above one</comment>
+  </data>
+  <data name="WrongPinOneTryLeft" xml:space="preserve">
+    <value>PIN salah. Tersisa satu kali percobaan.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — over the number pad</comment>
+  </data>
+  <data name="WrongPinOver" xml:space="preserve">
+    <value>PIN salah. Pilih PC lagi untuk mendapatkan PIN baru.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error after the last try</comment>
+  </data>
+  <data name="PairingOver0" xml:space="preserve">
+    <value>PIN di {0} tidak berlaku lagi. Pilih PC lagi untuk mendapatkan PIN baru.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when it took too long or was stopped on the PC; {0} is the PC's name</comment>
+  </data>
+  <data name="NotThePc0" xml:space="preserve">
+    <value>Yang menjawab bukan PC yang menampilkan PIN, jadi tidak ada yang dipasangkan. Periksa siapa lagi di jaringan ini sebelum mencoba {0} lagi.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when what answered couldn't prove that it knows the PIN; {0} is the PC's name</comment>
+  </data>
+  <data name="PairingNotKept" xml:space="preserve">
+    <value>Windows tidak menyimpan kunci PC ini, jadi belum dipasangkan. Coba lagi.</value>
+    <comment>StreamingSettingsRows.Pcs.cs — error when Windows refuses to store the key</comment>
+  </data>
+  <data name="ThePcHasNoControllerDriver" xml:space="preserve">
+    <value>PC tidak punya driver kontroler: lihat Scarlett Host</value>
+    <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
+  </data>
+  <data name="SetUpThisPcForStreaming" xml:space="preserve">
+    <value>Siapkan PC ini untuk streaming</value>
+    <comment>StreamingSettingsRows.Host.cs — Settings → Library → Streaming on a PC: the row, and its page's title</comment>
+  </data>
+  <data name="SetUpThisPcForStreamingDescription" xml:space="preserve">
+    <value>Mainkan game PC ini di perangkat genggam Anda. Diperlukan Scarlett Host, program kecil gratis.</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="AboutScarlettHost" xml:space="preserve">
+    <value>Scarlett Host memungkinkan perangkat genggam yang Anda pasangkan memainkan game PC ini lewat jaringan rumah. Ini program terpisah dari pembuat Scarlett. Scarlett mengunduhnya, memastikan file itu persis yang benar dengan tanda tangan Scarlett, lalu membukanya. Anda menyiapkannya di jendelanya sendiri, tempat Windows meminta persetujuan Anda.</value>
+    <comment>StreamingSettingsRows.Host.cs — beside the download: what it is, and what happens. It opens without a warning from Windows, so this says so plainly</comment>
+  </data>
+  <data name="DownloadAndOpen" xml:space="preserve">
+    <value>Unduh dan buka</value>
+    <comment>StreamingSettingsRows.Host.cs — the action: Scarlett Host is downloaded, checked and opened</comment>
+  </data>
+  <data name="OpenScarlettHost" xml:space="preserve">
+    <value>Buka Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when it is on this PC; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="ScarlettHostIsRunning" xml:space="preserve">
+    <value>Scarlett Host sedang berjalan</value>
+    <comment>StreamingSettingsRows.Host.cs — the row while it runs</comment>
+  </data>
+  <data name="UpdateScarlettHost" xml:space="preserve">
+    <value>Perbarui Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when this PC has an older one</comment>
+  </data>
+  <data name="UpdateScarlettHostFrom0To1" xml:space="preserve">
+    <value>Dari versi {0} ke {1}. Perangkat genggam Anda tetap dipasangkan.</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; {0} and {1} are version numbers</comment>
+  </data>
+  <data name="UpdateScarlettHostOn0" xml:space="preserve">
+    <value>Perbarui Scarlett Host di {0}</value>
+    <comment>StreamingSettingsRows.Pcs.cs, PcHostStreams.cs — a paired PC's Scarlett Host is too old; {0} is the PC's name</comment>
+  </data>
+  <data name="Version0Size1Mb" xml:space="preserve">
+    <value>{0} · {1} MB</value>
+    <comment>StreamingSettingsRows.Host.cs — the download's version number and size, in megabytes</comment>
+  </data>
+  <data name="GetScarlettHostForYourPc" xml:space="preserve">
+    <value>Dapatkan Scarlett Host untuk PC Anda</value>
+    <comment>StreamingSettingsRows.Host.cs — Pair with a PC: the row with the web page to open on the PC</comment>
+  </data>
+  <data name="GetScarlettHostForYourPcDescription" xml:space="preserve">
+    <value>Buka alamat ini di PC, atau pindai kodenya dengan ponsel.</value>
+    <comment>StreamingSettingsRows.Host.cs — beside that row, above the code</comment>
+  </data>
+  <data name="HostDownloadStopped" xml:space="preserve">
+    <value>Unduhan tidak selesai. Periksa koneksi, lalu coba lagi.</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: no connection, or it was lost</comment>
+  </data>
+  <data name="HostDownloadNoSpace" xml:space="preserve">
+    <value>Ruang kosong di drive Windows tidak cukup.</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: the drive with Windows on it is full</comment>
+  </data>
+  <data name="HostDownloadWrongFile" xml:space="preserve">
+    <value>Yang terunduh bukan file yang benar. File itu dihapus dan tidak dibuka.</value>
+    <comment>StreamingSettingsRows.Host.cs — what came isn't the file Scarlett knows</comment>
+  </data>
+  <data name="HostDownloadNotSigned" xml:space="preserve">
+    <value>File itu tidak memiliki tanda tangan Scarlett. File dihapus dan tidak dibuka.</value>
+    <comment>StreamingSettingsRows.Host.cs — the file came without Scarlett's signature</comment>
+  </data>
+  <data name="HostDownloadNotSaved" xml:space="preserve">
+    <value>Windows tidak dapat menyimpan Scarlett Host. Coba lagi.</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to write the file</comment>
+  </data>
+  <data name="HostDidntOpen" xml:space="preserve">
+    <value>Windows tidak membuka Scarlett Host. Coba lagi.</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to start it</comment>
+  </data>
+  <data name="HostFileChanged" xml:space="preserve">
+    <value>Scarlett Host di PC ini bukan file yang dikenal Scarlett, jadi tidak dibuka. Unduh lagi.</value>
+    <comment>StreamingSettingsRows.Host.cs — the program on this PC isn't the file Scarlett downloaded any more</comment>
+  </data>
+  <data name="RunsAt0W" xml:space="preserve">
+    <value>berjalan di {0} W</value>
+    <comment>Beside a power limit ("10 W"), small, on a ROG Xbox Ally whose chip follows only Armoury Crate's three modes: what the closest mode really uses; {0} is watts. Short: it shares a line on the Power tile, as BoostsUpTo0 does</comment>
+  </data>
+  <data name="LimitRunsAt01" xml:space="preserve">
+    <value>{0}, berjalan di {1} W</value>
+    <comment>A power limit with what it really runs at beside it: {0} is the limit's text ("10 W"), {1} the watts of the mode it runs as. As RunsAt0W. Short: it is a value on a tile and in a row</comment>
+  </data>
+  <data name="ModesOnly012" xml:space="preserve">
+    <value>Perangkat ini tidak mengikuti watt persis, hanya tiga mode Armoury Crate. {0} W berjalan sebagai {1}, sekitar {2} W.</value>
+    <comment>Power card in Scarlett's menu, Settings → Performance and the Game Bar widget, on a ROG Xbox Ally: why the watts chosen aren't what it runs at. {0} = the watts chosen, {1} = Armoury Crate's mode (Silent, Performance, Turbo), {2} = that mode's watts</comment>
+  </data>
+  <data name="ModesOnlyFanMode01" xml:space="preserve">
+    <value>Perangkat ini tidak mengikuti watt persis, dan mode kipasnya juga menentukan daya. Dengan mode kipas yang dipilih, {0} W berjalan di sekitar {1} W.</value>
+    <comment>As ModesOnly012, while a fan mode is chosen by hand (FanMode): the fan mode is the power mode there. {0} = the watts chosen, {1} = the watts it runs at</comment>
+  </data>
+  <data name="ModesOnlyDynamic01" xml:space="preserve">
+    <value>Dinamis tidak bisa menyesuaikan watt di perangkat ini: perangkat ini hanya mengikuti tiga mode Armoury Crate. Game berjalan dalam mode {0}, sekitar {1} W.</value>
+    <comment>As ModesOnly012, for a profile on Dynamic (PowerWayDynamic). {0} = Armoury Crate's mode (Performance), {1} = its watts</comment>
+  </data>
+  <data name="ModesOnlyBatteryLife" xml:space="preserve">
+    <value>Daya tahan baterai tidak bisa menyesuaikan watt di perangkat ini: perangkat ini hanya mengikuti tiga mode Armoury Crate. Game berjalan dalam mode yang paling dekat dengan waktu yang Anda atur.</value>
+    <comment>As ModesOnly012, for a profile on Battery life (PowerWayBatteryLife)</comment>
+  </data>
+  <data name="PowerWayStands0W" xml:space="preserve">
+    <value>tak bisa menyesuaikan di sini · berjalan di {0} W</value>
+    <comment>The line under Dynamic or Battery life on the Power tile, on a ROG Xbox Ally that follows only Armoury Crate's three modes; {0} is the watts it runs at. Short: one line</comment>
+  </data>
+  <data name="PlayStation" xml:space="preserve">
+    <value>PlayStation</value>
+    <comment>EndTiles.cs — the tile at the end of Library → All games that opens the player's PlayStation remote play app. The brand's name, the same in every language</comment>
+  </data>
+  <data name="RemotePlay" xml:space="preserve">
+    <value>Bermain jarak jauh</value>
+    <comment>EndTiles.cs — the small mark on the PlayStation tile, under its name: playing on the console from this device</comment>
+  </data>
+  <data name="WhichPlayStationApp" xml:space="preserve">
+    <value>Aplikasi mana yang ingin Anda gunakan?</value>
+    <comment>LibrarySurface.Streaming.cs — asked once when the PlayStation tile is pressed and both apps are installed (PS Remote Play and chiaki-ng)</comment>
+  </data>
+  <data name="PlayStationRemotePlay" xml:space="preserve">
+    <value>Bermain jarak jauh PlayStation</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — Settings → Library → Streaming: the row for the PlayStation tile, and its page's name</comment>
+  </data>
+  <data name="PlayStationRemotePlayDescription" xml:space="preserve">
+    <value>Menampilkan PS5 atau PS4 Anda di Pustaka. Aplikasi di perangkat ini yang melakukan streaming; Anda masuk di sana, bukan di Scarlett.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PlayStation remote play</comment>
+  </data>
+  <data name="PsRemotePlayNeedsItsController" xml:space="preserve">
+    <value>PS Remote Play memerlukan DualSense atau DualShock 4. Kontrol bawaan tidak berfungsi di dalamnya.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — what Sony's app needs. PS Remote Play, DualSense and DualShock 4 are names; "built-in controls": the handheld's own</comment>
+  </data>
+  <data name="NotMadeOrApprovedBySony" xml:space="preserve">
+    <value>Tidak dibuat atau disetujui oleh Sony</value>
+    <comment>StreamingSettingsRows.PlayStation.cs, LibrarySurface.Streaming.cs — about chiaki-ng, always beside its name</comment>
+  </data>
+  <data name="PlayStationNeedsAnApp" xml:space="preserve">
+    <value>Memerlukan PS Remote Play atau chiaki-ng di perangkat ini</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — neither app is installed. PS Remote Play and chiaki-ng are the apps' names</comment>
+  </data>
+  <data name="PlayStationAsksWhichApp" xml:space="preserve">
+    <value>Dua aplikasi terpasang. Scarlett menanyakan mana yang digunakan pada kali pertama.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — both apps are installed and none was picked yet</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibrary" xml:space="preserve">
+    <value>Tampilkan PlayStation di Pustaka</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the switch on that page</comment>
+  </data>
+  <data name="ShowPlayStationInTheLibraryDescription" xml:space="preserve">
+    <value>Ubin di akhir Semua Game, selama salah satu aplikasi ini terpasang. Ubin ini membuka aplikasinya.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under that switch. All games: the Library's list of that name</comment>
+  </data>
+  <data name="PsRemotePlayDescription" xml:space="preserve">
+    <value>Aplikasi milik Sony sendiri. Kontrol bawaan tidak berfungsi di dalamnya. Masuk sekali di sana, lalu pilih konsol Anda.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under PS Remote Play, the first of the two apps</comment>
+  </data>
+  <data name="PsRemotePlayNeeds" xml:space="preserve">
+    <value>Memerlukan DualSense atau DualShock 4</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — the line under PS Remote Play, always shown and cut off when it is long. DualSense and DualShock 4 are names</comment>
+  </data>
+  <data name="ChiakiDescription" xml:space="preserve">
+    <value>Aplikasi gratis buatan sukarelawan. Kontrol bawaan berfungsi di dalamnya. Pasangkan dengan konsol Anda sekali, di aplikasi itu.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under chiaki-ng, the second of the two apps. "it": chiaki-ng; pairing is done in that app</comment>
+  </data>
+  <data name="OpensItsDownloadPage" xml:space="preserve">
+    <value>Membuka halaman unduhannya di browser Anda</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under one of the two apps while it isn't installed: what A does</comment>
+  </data>
+  <data name="PlayStationButtonInChiaki" xml:space="preserve">
+    <value>Tombol PS di chiaki-ng</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — a line of help on that page. The PS button: the round one on a PlayStation controller</comment>
+  </data>
+  <data name="PlayStationButtonInChiakiDescription" xml:space="preserve">
+    <value>Tombol ini adalah tombol Esc. Untuk memakainya di perangkat ini, pasang Esc pada tombol belakang di Pengaturan → Kontroler.</value>
+    <comment>StreamingSettingsRows.PlayStation.cs — under it. Esc: the keyboard key, which chiaki-ng takes as the PS button. Settings → Controller: as those are named in Scarlett</comment>
+  </data>
+  <data name="AdminSetup" xml:space="preserve">
+    <value>Penyiapan administrator</value>
+    <comment>AdminSetupSettingsRows.cs — Settings → System: the row and its page</comment>
+  </data>
+  <data name="AdminSetupDescription" xml:space="preserve">
+    <value>Yang diubah Scarlett di Windows dengan persetujuan Anda. Setiap perubahan meminta izin Windows satu kali.</value>
+    <comment>AdminSetupSettingsRows.cs — under the page title</comment>
+  </data>
+  <data name="AdminSetupCount0" xml:space="preserve">
+    <value>{0} disiapkan</value>
+    <comment>AdminSetupSettingsRows.cs — the row's value: how many of the changes are there</comment>
+  </data>
+  <data name="AdminSetupWhatChanged" xml:space="preserve">
+    <value>Yang diubah</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a row</comment>
+  </data>
+  <data name="AdminSetupWhatItChanges" xml:space="preserve">
+    <value>Yang akan diubah</value>
+    <comment>AdminSetupSettingsRows.cs — the same heading where it isn't set up</comment>
+  </data>
+  <data name="AdminSetupIfRemoved" xml:space="preserve">
+    <value>Jika Anda menghapusnya</value>
+    <comment>AdminSetupSettingsRows.cs — second heading of the card</comment>
+  </data>
+  <data name="AdminSetupTurnOnUnder0" xml:space="preserve">
+    <value>Belum disiapkan. Aktifkan di {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — a change that isn't set up. {0} = a place in Settings, "Settings → Sleep"</comment>
+  </data>
+  <data name="AdminSetupRemoveAll" xml:space="preserve">
+    <value>Hapus semuanya</value>
+    <comment>AdminSetupSettingsRows.cs — the last row</comment>
+  </data>
+  <data name="AdminSetupRemoveAllSummary" xml:space="preserve">
+    <value>Mengembalikan Windows sebelum Anda mencopot Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllDescription" xml:space="preserve">
+    <value>Membatalkan semua perubahan di halaman ini. Windows meminta izin satu kali untuk semuanya. Jika satu gagal, yang lain tetap dihapus.</value>
+    <comment>AdminSetupSettingsRows.cs — beside Remove everything</comment>
+  </data>
+  <data name="AdminSetupRemoveAllQuestion" xml:space="preserve">
+    <value>Hapus semua yang diubah Scarlett di Windows? Windows meminta izin satu kali.</value>
+    <comment>AdminSetupSettingsRows.cs — before Remove everything; the changes follow, a line each</comment>
+  </data>
+  <data name="AdminSetupRemoveQuestion0" xml:space="preserve">
+    <value>Hapus “{0}”?</value>
+    <comment>AdminSetupSettingsRows.cs — before removing one change. {0} = its name</comment>
+  </data>
+  <data name="AdminSetupRemoved0" xml:space="preserve">
+    <value>Dihapus: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — done. {0} = the change's name</comment>
+  </data>
+  <data name="AdminSetupAllRemoved" xml:space="preserve">
+    <value>Semuanya dihapus</value>
+    <comment>AdminSetupSettingsRows.cs — Remove everything is done</comment>
+  </data>
+  <data name="AdminSetupNotRemoved0" xml:space="preserve">
+    <value>Tidak dapat menghapus: {0}</value>
+    <comment>AdminSetupSettingsRows.cs — some or all weren't removed. {0} = their names</comment>
+  </data>
+  <data name="AdminItemControl" xml:space="preserve">
+    <value>Kontrol Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change: Scarlett controls performance and the buttons</comment>
+  </data>
+  <data name="AdminItemControlSummary" xml:space="preserve">
+    <value>Armoury Crate dimatikan</value>
+    <comment>AdminSetupSettingsRows.cs — the line under Scarlett control. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminItemAccess" xml:space="preserve">
+    <value>Tombol daya dan penghitung frame</value>
+    <comment>AdminSetupSettingsRows.cs — a change: this account may read what both need</comment>
+  </data>
+  <data name="AdminItemAccessSummary" xml:space="preserve">
+    <value>Mengizinkan akun Anda membaca peristiwa daya dan grafis Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemAccessCounterSummary" xml:space="preserve">
+    <value>Mengizinkan akun Anda membaca peristiwa grafis Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminItemScreenOff" xml:space="preserve">
+    <value>Layar mati di Mode Unduhan</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemScreenOffSummary" xml:space="preserve">
+    <value>Driver layar virtual</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemGamepadOnly" xml:space="preserve">
+    <value>Sambungkan ulang hanya gamepad setelah tidur</value>
+    <comment>AdminSetupSettingsRows.cs — a change</comment>
+  </data>
+  <data name="AdminItemGamepadOnlySummary" xml:space="preserve">
+    <value>Tiga tugas Windows</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminItemSystemButton0" xml:space="preserve">
+    <value>{0} untuk Scarlett</value>
+    <comment>AdminSetupSettingsRows.cs — a change. {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminItemSystemButtonSummary" xml:space="preserve">
+    <value>Driver HidHide</value>
+    <comment>AdminSetupSettingsRows.cs — the line under it</comment>
+  </data>
+  <data name="AdminControlChangeOff" xml:space="preserve">
+    <value>Mematikan Armoury Crate dan layanan latar belakangnya.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlChangeHelper" xml:space="preserve">
+    <value>Menambahkan helper kecil yang mengatur batas daya dan kipas.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes on a Legion Go</comment>
+  </data>
+  <data name="AdminControlChangeReturn" xml:space="preserve">
+    <value>Menambahkan tugas Windows yang menyalakan kembali Armoury Crate setelah Scarlett dicopot.</value>
+    <comment>AdminSetupSettingsRows.cs — what Scarlett control changes. Armoury Crate = the maker's software here</comment>
+  </data>
+  <data name="AdminControlRemoval0" xml:space="preserve">
+    <value>{0} kembali mengontrol performa dan tombol.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = the app that gets the device back, "Armoury Crate"</comment>
+  </data>
+  <data name="AdminAccessChangeGroup" xml:space="preserve">
+    <value>Menambahkan akun Anda ke grup Windows “Performance Log Users”.</value>
+    <comment>AdminSetupSettingsRows.cs — "Performance Log Users" is Windows' own group name, not translated</comment>
+  </data>
+  <data name="AdminAccessChangeEvents" xml:space="preserve">
+    <value>Memberinya hak untuk membaca peristiwa grafis dan daya Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — what the access changes</comment>
+  </data>
+  <data name="AdminAccessChangeGraphicsEvents" xml:space="preserve">
+    <value>Memberinya hak untuk membaca peristiwa grafis Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="AdminAccessRemovalCounter" xml:space="preserve">
+    <value>Penghitung frame berhenti.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalPowerButton" xml:space="preserve">
+    <value>Tombol daya menidurkan perangkat dengan cara biasa Windows.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalSignIn" xml:space="preserve">
+    <value>Berlaku sepenuhnya mulai masuk Windows berikutnya.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the access</comment>
+  </data>
+  <data name="AdminAccessRemovalGroupStays" xml:space="preserve">
+    <value>Versi Scarlett yang lebih lama tidak mencatat bahwa akun Anda ditambahkan ke “Performance Log Users”, jadi akun tetap di sana. Penghitung frame mungkin tetap berfungsi.</value>
+    <comment>AdminSetupSettingsRows.cs — removing an access an older version gave, which didn't note that it added the account</comment>
+  </data>
+  <data name="AdminScreenOffChangeDriver" xml:space="preserve">
+    <value>Memasang driver layar virtual.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeSigner" xml:space="preserve">
+    <value>Membuat Windows memercayai penanda tangan driver tersebut.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffChangeTasks" xml:space="preserve">
+    <value>Menambahkan dua tugas Windows yang menyalakan dan mematikannya.</value>
+    <comment>AdminSetupSettingsRows.cs — what the screen-off changes</comment>
+  </data>
+  <data name="AdminScreenOffRemoval" xml:space="preserve">
+    <value>Mode Unduhan kembali ke layar hitam dengan kecerahan terendah.</value>
+    <comment>AdminSetupSettingsRows.cs — removing the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyChange" xml:space="preserve">
+    <value>Menambahkan tiga tugas Windows yang mematikan dan menyalakan hanya gamepad.</value>
+    <comment>AdminSetupSettingsRows.cs — what Gamepad only changes</comment>
+  </data>
+  <data name="AdminGamepadOnlyRemoval" xml:space="preserve">
+    <value>Scarlett tidak lagi mengalihkan hanya gamepad di sekitar tidur. Setelah bangun, kontroler dapat tersambung dua kali.</value>
+    <comment>AdminSetupSettingsRows.cs — removing Gamepad only</comment>
+  </data>
+  <data name="AdminSystemButtonChange0" xml:space="preserve">
+    <value>Menggunakan HidHide, driver yang dipasang Scarlett jika belum ada, agar {0} tidak membuka Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminSystemButtonRemoval0" xml:space="preserve">
+    <value>{0} kembali membuka Game Bar. Windows mungkin perlu dimulai ulang.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="ApprovalAlsoAccess" xml:space="preserve">
+    <value>Persetujuan yang sama mengizinkan akun Anda membaca peristiwa grafis dan daya Windows, untuk penghitung frame dan tombol daya.</value>
+    <comment>ApprovalTexts.cs — after the text of Scarlett taking control</comment>
+  </data>
+  <data name="ApprovalAlsoFrameCounter" xml:space="preserve">
+    <value>Persetujuan yang sama mengizinkan akun Anda membaca peristiwa grafis Windows, untuk penghitung frame.</value>
+    <comment>ApprovalTexts.cs — the same where the power button needs nothing</comment>
+  </data>
+  <data name="ApprovalAlsoPowerButton" xml:space="preserve">
+    <value>Persetujuan yang sama memungkinkan Scarlett mengikuti tombol daya.</value>
+    <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
+  </data>
+  <data name="AdminPlanTitle" xml:space="preserve">
+    <value>Satu persetujuan untuk semuanya</value>
+    <comment>FeatureSteps.AdminSetup.cs — title of the page before the one administrator prompt (setup, update screen, Settings)</comment>
+  </data>
+  <data name="AdminPlanDescription" xml:space="preserve">
+    <value>Pilihan Anda memerlukan perubahan ini di Windows. Windows meminta izin satu kali. Matikan yang tidak Anda inginkan.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title in first-run setup</comment>
+  </data>
+  <data name="AdminPlanUpdateDescription" xml:space="preserve">
+    <value>Sesuatu yang sudah Anda gunakan belum sepenuhnya disiapkan di Windows. Windows meminta izin satu kali. Matikan yang tidak Anda inginkan.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title on the update screen</comment>
+  </data>
+  <data name="AdminPlanListDescription" xml:space="preserve">
+    <value>Ini memerlukan lebih dari satu perubahan di Windows. Windows meminta izin satu kali untuk yang tetap aktif.</value>
+    <comment>ApprovalList.cs — about the list, in Settings</comment>
+  </data>
+  <data name="AdminPlanSetUp" xml:space="preserve">
+    <value>Siapkan</value>
+    <comment>ApprovalList.cs — button that asks Windows for what is on; the count stands beside it</comment>
+  </data>
+  <data name="AdminPlanSetUp0" xml:space="preserve">
+    <value>Siapkan ({0})</value>
+    <comment>FeatureSteps.AdminSetup.cs — the same as a button. {0} = how many are on</comment>
+  </data>
+  <data name="AdminPlanPromptHint" xml:space="preserve">
+    <value>Windows akan menampilkan “Windows PowerShell”. Sentuh Ya di sana.</value>
+    <comment>FeatureSteps.AdminSetup.cs — said before the prompt; the program name is what Windows shows</comment>
+  </data>
+  <data name="AdminPlanNothingOn" xml:space="preserve">
+    <value>Semuanya dimatikan</value>
+    <comment>ApprovalList.cs — why Set up can't be pressed</comment>
+  </data>
+  <data name="AdminPlanLeftOut" xml:space="preserve">
+    <value>Jika Anda melewatinya</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndo" xml:space="preserve">
+    <value>Untuk membatalkannya</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndoPlace0" xml:space="preserve">
+    <value>Anda dapat menghapusnya di {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = a place in Settings, "Settings → System → Administrator set-up"</comment>
+  </data>
+  <data name="AdminPlanNeedsRestart" xml:space="preserve">
+    <value>perlu mulai ulang</value>
+    <comment>AdminSetupSettingsRows.cs — after the line about a change</comment>
+  </data>
+  <data name="AdminControlLeft0" xml:space="preserve">
+    <value>{0} tetap memegang kontrol.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = Armoury Crate or another control app</comment>
+  </data>
+  <data name="AdminAccessLeftCounter" xml:space="preserve">
+    <value>Penghitung frame tidak menampilkan apa pun.</value>
+    <comment>AdminSetupSettingsRows.cs — without the access</comment>
+  </data>
+  <data name="AdminScreenOffLeft" xml:space="preserve">
+    <value>Mode unduhan menampilkan layar hitam dengan kecerahan terendah.</value>
+    <comment>AdminSetupSettingsRows.cs — without the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyLeft" xml:space="preserve">
+    <value>Scarlett mematikan dan menyalakan seluruh kontroler, jadi Windows mungkin membunyikan suara sambungan dua kali.</value>
+    <comment>AdminSetupSettingsRows.cs — without the gamepad tasks</comment>
+  </data>
+  <data name="AdminSystemButtonLeft0" xml:space="preserve">
+    <value>{0} tetap membuka Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminPlanAllDone" xml:space="preserve">
+    <value>Semua sudah disiapkan</value>
+    <comment>FeatureSteps.AdminSetup.cs — everything asked for is set up</comment>
+  </data>
+  <data name="AdminPlanSomeDone01" xml:space="preserve">
+    <value>{0} dari {1} disiapkan</value>
+    <comment>FeatureSteps.AdminSetup.cs — {0} = how many worked, {1} = how many were asked for</comment>
+  </data>
+  <data name="AdminPlanSomeFailedDescription" xml:space="preserve">
+    <value>Yang tidak berhasil dikembalikan seperti semula. Yang lain tidak terpengaruh. Anda dapat mencoba lagi atau melanjutkan.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "2 of 3 set up"</comment>
+  </data>
+  <data name="AdminPlanNothingChanged" xml:space="preserve">
+    <value>Tidak ada yang diubah</value>
+    <comment>FeatureSteps.AdminSetup.cs — title when the prompt was refused or blocked</comment>
+  </data>
+  <data name="AdminPlanDeclined" xml:space="preserve">
+    <value>Tidak ada yang diubah. Coba lagi, atau pilih Nanti Saja.</value>
+    <comment>FeatureSteps.AdminSetup.cs — the prompt was answered with No</comment>
+  </data>
+  <data name="AdminPlanDeclinedDescription" xml:space="preserve">
+    <value>Windows tidak mendapat persetujuan Anda. Semuanya bekerja seperti sebelumnya.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" after a No</comment>
+  </data>
+  <data name="AdminPlanBlockedDescription" xml:space="preserve">
+    <value>Windows atau perangkat lunak keamanan Anda memblokirnya. Semuanya bekerja seperti sebelumnya.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" when a security program stopped it</comment>
+  </data>
+  <data name="AdminPlanStateFailed" xml:space="preserve">
+    <value>Tidak berhasil</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change</comment>
+  </data>
+  <data name="AdminPlanStateLeftOut" xml:space="preserve">
+    <value>Dilewati</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change that was switched off</comment>
+  </data>
+  <data name="AdminPlanLater0" xml:space="preserve">
+    <value>Anda juga dapat menyiapkannya nanti di {0}.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the result when something didn't work. {0} = Settings</comment>
+  </data>
+  <data name="AdminPlanNotSetUp0" xml:space="preserve">
+    <value>Tidak berhasil: {0}</value>
+    <comment>ControlSwitchFlow.cs — toast. {0} = the changes that didn't work</comment>
+  </data>
+  <data name="SetupApprovalLater" xml:space="preserve">
+    <value>Sebelum Windows meminta izin, halaman berikutnya mencantumkan setiap perubahan.</value>
+    <comment>FeatureSteps.cs — on setup's Enhanced sleep page</comment>
+  </data>
+  <data name="SetupControlLater" xml:space="preserve">
+    <value>Jika Anda memilih Scarlett, halaman berikutnya mencantumkan apa yang berubah sebelum Windows meminta izin.</value>
+    <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
+  </data>
+  <data name="UpdatesAndAboutShort" xml:space="preserve"><value>Pembaruan</value></data>
+  <data name="QuickResumeShort" xml:space="preserve"><value>Quick Resume</value></data>
+  <data name="DesktopControlsShort" xml:space="preserve"><value>Kontrol desktop</value></data>
+  <data name="GeForceNow" xml:space="preserve">
+    <value>GeForce NOW</value>
+    <comment>EndTiles.cs, StreamingSettingsRows.GeForceNow.cs — NVIDIA's cloud gaming service: the tile at the end of Library → All games, and its switch in Settings. Its name, the same in every language</comment>
+  </data>
+  <data name="GeForceNowSummary" xml:space="preserve">
+    <value>Mainkan game PC milik Anda di komputer NVIDIA. Anda masuk di sana, bukan di Scarlett.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the short text under GeForce NOW in the list, two lines at most; the full one is beside it (GeForceNowDescription). "there": in GeForce NOW</comment>
+  </data>
+  <data name="GeForceNowDescription" xml:space="preserve">
+    <value>Mainkan game PC milik Anda di komputer NVIDIA. Ubin di akhir Semua Game membukanya; Anda masuk di sana, bukan di Scarlett. Memerlukan akun NVIDIA dan keanggotaan GeForce NOW. Ada yang gratis, dengan iklan dan antrean. Tidak tersedia di semua negara.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — Settings → Library → Streaming, beside the list while GeForce NOW is picked. All games: the Library's list of that name. "there": in GeForce NOW. "a free one": a free membership</comment>
+  </data>
+  <data name="NotMadeOrApprovedByNvidia" xml:space="preserve">
+    <value>Scarlett tidak dibuat atau disetujui oleh NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the line under GeForce NOW, always shown: nothing here may look like a partnership with NVIDIA</comment>
+  </data>
+  <data name="OpenGeForceNowIn" xml:space="preserve">
+    <value>Buka GeForce NOW di</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — what the tile opens: NVIDIA's app or its website, the two choices of this row</comment>
+  </data>
+  <data name="NvidiasApp" xml:space="preserve">
+    <value>Aplikasi NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — a choice of that row: the GeForce NOW app by NVIDIA</comment>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Situs web</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — the other choice of that row: GeForce NOW's website</comment>
+  </data>
+  <data name="OpenGeForceNowInDescription" xml:space="preserve">
+    <value>Situs web dibuka layar penuh di jendela Microsoft Edge tersendiri. Anda masuk ke masing-masing secara terpisah. HDR hanya ada di aplikasi.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. Microsoft Edge: the browser</comment>
+  </data>
+  <data name="GetNvidiasApp" xml:space="preserve">
+    <value>Dapatkan aplikasi NVIDIA</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — in that row's place while the app isn't installed: opens NVIDIA's download page</comment>
+  </data>
+  <data name="GetNvidiasAppDescription" xml:space="preserve">
+    <value>Tidak wajib: tanpa aplikasi ini, ubin membuka situs web GeForce NOW layar penuh di Microsoft Edge. HDR hanya ada di aplikasi.</value>
+    <comment>StreamingSettingsRows.GeForceNow.cs — under that row. "it": NVIDIA's app. The tile: GeForce NOW's in the Library</comment>
+  </data>
+  <data name="GeForceNowNeedsEdge" xml:space="preserve">
+    <value>Situs web GeForce NOW dibuka di Microsoft Edge, dan Edge belum terinstal. Instal lalu coba lagi.</value>
+    <comment>LaunchSurface.Streaming.cs — error when GeForce NOW's website is to open without Microsoft Edge</comment>
+  </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Adaptif</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › untuk memilih Nonaktif, 2×, 3×, 4×, atau Adaptif, lalu tekan [A] untuk menerapkan. Adaptif membuat frame sebanyak yang diperlukan untuk mencapai target FPS; untuk saat ini hanya berfungsi dengan LSFG 3. Lossless Scaling akan dimulai ulang saat diubah (memerlukan beberapa detik); penghitung FPS bawaannya akan dinonaktifkan.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Target FPS</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>FPS yang dicapai Adaptif. ‹ › untuk memilih, lalu tekan [A] untuk menerapkan. Jika Adaptif aktif, Lossless Scaling akan dimulai ulang (memerlukan beberapa detik); jika tidak, pilihan ini dipakai saat Anda mengaktifkan Adaptif lagi di sini.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>Batas {0} FPS cocok dengan {1}× di layar ini.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>Dengan Adaptif, atur batas FPS yang mampu dipertahankan game dan berada di bawah target.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>Baterai lemah ({0}%), dan firmware Lenovo menahan daya di {1} W, bukan {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>Baterai lemah ({0}%), dan firmware Lenovo membaca {1} W, bukan {2} W. Sementara itu, mode {3} miliknya digunakan.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>baterai lemah · tertahan di {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>baterai lemah · mode {0}</value>
+  </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Hibernasi Berwaktu</value>
+  </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Tetap siaga selama waktu yang Anda pilih, sehingga perangkat langsung bangun jika Anda segera kembali. Setelah itu, perangkat berhibernasi. Jika masuk ke mode tidur saat diisi daya, perangkat tetap siaga.</value>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Hibernasi Setelah</value>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Berapa lama perangkat tetap siaga saat menggunakan baterai sebelum berhibernasi. Jika Anda kembali lebih cepat, perangkat langsung bangun.</value>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Jika baterai hampir habis, Windows mungkin berhibernasi lebih cepat.</value>
   </data>
 </root>

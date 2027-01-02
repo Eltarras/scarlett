@@ -130,7 +130,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// The group and the trace rules may have changed outside the setup (a device-control handoff carries both): read
+        /// The group and the trace rules may have changed outside the setup (behind one prompt with others: AdminChanges.SetUpAsync): read
         /// the group again next time, and ask again whether this account may trace.
         /// </summary>
         internal static void ForgetMembership()
@@ -187,28 +187,6 @@ namespace Scarlett.Services
             return outcome;
         }
 
-        /// <summary>
-        /// A device-control handoff that carried the frame counter's access (PowerButtonAccess.HandoffScript) has ended: log
-        /// what that part said and whether this account may trace now. It never fails the handoff, so without this nobody
-        /// would know. The setup row follows <see cref="Status"/> as ever: still refused, it is still offered. Returns at once.
-        /// </summary>
-        internal static void HandoffEnded(string run, bool finished) => _ = Task.Run(() =>
-        {
-            try
-            {
-                var report = ReadReport(run);
-                // A handoff that was declined or undone may not have come to this part.
-                if (report == null && !finished) return;
-                DebugLogger.Log($"[FPS] the handoff's part: {report?.Text ?? "it left no report"}");
-                if (!finished) ForgetMembership();
-                var probe = ProbeNow();
-                int? exitCode = report == null ? null : report.GroupOk ? FpsSetup.MemberExit : FpsSetup.NotMemberExit;
-                var outcome = FpsSetup.Outcome(null, exitCode, report, probe.Error, MemberNow);
-                DebugLogger.Log($"[FPS] after the handoff: {outcome.Result}{(outcome.Problem == FpsSetupProblem.None ? "" : $", {outcome.Problem} ({probe.Error}); {Surroundings()}")}");
-            }
-            catch (Exception ex) { DebugLogger.Log("[FPS] after the handoff: " + ex.Message); }
-        });
-
         private static FpsSetupReport? ReadReport(string run) => FpsSetupReport.Read(Machine(FpsSetup.ReportKey, FpsSetup.ReportValue) as string, run);
 
         private static (FrameTraceOutcome Outcome, int Error) ProbeNow() { lock (Gate) return ProbeLocked(); }
@@ -232,7 +210,7 @@ namespace Scarlett.Services
             catch (Exception ex) { return "couldn't look around: " + ex.GetType().Name; }
         }
 
-        private static object? Machine(string path, string name)
+        internal static object? Machine(string path, string name)
         {
             try
             {
@@ -260,11 +238,7 @@ namespace Scarlett.Services
                 bool memberByScript = outcome.StartError == null && outcome.ExitCode is FpsSetup.MemberExit or FpsSetup.GrantFailedExit;
                 _member = IsMember() ?? (memberByScript ? true : _member);
                 _memberRead = true;
-                if (memberByScript && _member != false)
-                {
-                    SettingsStore.Data.FpsSetupDone = true;
-                    SettingsStore.Save();
-                }
+                if (memberByScript && _member != false) AccessGiven();
                 lock (Gate)
                 {
                     if (_trace?.Running != true) _mayTrace = null;
@@ -275,34 +249,89 @@ namespace Scarlett.Services
             finally { Volatile.Write(ref _setupRunning, 0); }
         }
 
-        private static async Task<(int? StartError, int? ExitCode, FpsSetupReport? Report)> RunScriptAsync(bool grant)
+        private static void AccessGiven()
+        {
+            SettingsStore.Data.FpsSetupDone = true;
+            SettingsStore.Data.AccessTakenBack = false;
+            SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// Takes back what <see cref="RunAccessSetupAsync"/> (and an older version's taking of control) gave this account
+        /// (PowerButtonAccess.RemoveScript), with one admin prompt. The Windows error when it couldn't start, or the script's
+        /// exit code (0: all of it is gone); null when a setup is already running.
+        /// </summary>
+        internal static async Task<(int? StartError, int? ExitCode)?> RemoveAccessAsync()
+        {
+            if (Interlocked.Exchange(ref _setupRunning, 1) != 0) return null;
+            try
+            {
+                if (PlayerSid() is not { } sid) return (-1, null);
+                using var staged = ElevatedScripts.Stage(Sleep.PowerButtonAccess.RemoveScript(sid), "[FPS] removal");
+                if (staged == null) return (-1, null);
+                DebugLogger.Log("[FPS] asking for admin to take this account's access to the graphics and power events back");
+                var ended = await RunElevatedAsync(staged.Arguments);
+                if (ended is { StartError: null, ExitCode: 0 })
+                {
+                    SettingsStore.Data.FpsSetupDone = false;
+                    SettingsStore.Data.AccessTakenBack = true;
+                    SettingsStore.Save();
+                    // One that runs would go on: Windows asks for the right only as it starts.
+                    lock (Gate) StopLocked();
+                }
+                ForgetMembership();
+                return ended;
+            }
+            finally { Volatile.Write(ref _setupRunning, 0); }
+        }
+
+        /// <summary>This account's identifier, read unelevated: whoever approves the prompt, it is the player who is meant.</summary>
+        private static string? PlayerSid()
         {
             string? sid;
             try { sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value; }
-            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null, null); }
-            if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null, null); }
-            string run = FpsSetup.NewRun();
-            // Enhanced sleep's prompt also sets up download mode's screen-off where it's wanted: one prompt, not two.
-            string part = grant ? Sleep.PanelOffSetup.RideAlongScript() : "";
-            try
-            {
-                // As text on the command line, which also works in constrained language mode; from a checked file if it is ever too long.
-                string script = Sleep.PowerButtonAccess.SetupScript(sid!, grant, part, run);
-                string? readable = ElevatedCommand.Readable(script);
-                using var staged = readable == null ? ElevatedScripts.Stage(script, "[FPS] setup") : null;
-                if ((readable ?? staged?.Arguments) is not { } arguments) return (-1, null, null);
-                var (startError, exitCode) = await RunElevatedAsync(arguments, grant);
-                if (startError != null) return (startError, exitCode, null);
-                var report = ReadReport(run);
-                DebugLogger.Log(report != null ? $"[FPS] setup script: {report.Text}" : "[FPS] setup script: it left no report, so it was stopped before its end or couldn't write one");
-                return (startError, exitCode, report);
-            }
-            finally { if (part.Length > 0) Sleep.PanelOffSetup.RodeAlong(); }
+            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return null; }
+            if (FpsSetup.IsSid(sid)) return sid;
+            DebugLogger.Log("[FPS] couldn't read this account's identifier");
+            return null;
         }
 
-        private static async Task<(int? StartError, int? ExitCode)> RunElevatedAsync(string arguments, bool grant)
+        /// <summary>Scarlett wrote down putting this account into "Performance Log Users", so a removal takes it out again.</summary>
+        internal static bool AddedByScarlett
         {
+            get
+            {
+                try
+                {
+                    using var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+                    using var key = machine.OpenSubKey(FpsSetup.AddedMembersKey);
+                    return key != null && PlayerSid() is { } sid && key.GetValue(sid) != null;
+                }
+                catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read what Scarlett added: " + ex.GetType().Name); return false; }
+            }
+        }
+
+        private static async Task<(int? StartError, int? ExitCode, FpsSetupReport? Report)> RunScriptAsync(bool grant)
+        {
+            if (PlayerSid() is not { } sid) return (-1, null, null);
+            string run = FpsSetup.NewRun();
+            // As text on the command line, which also works in constrained language mode; from a checked file if it is ever too long.
+            string script = Sleep.PowerButtonAccess.SetupScript(sid, grant, run);
+            string? readable = ElevatedCommand.Readable(script);
+            using var staged = readable == null ? ElevatedScripts.Stage(script, "[FPS] setup") : null;
+            if ((readable ?? staged?.Arguments) is not { } arguments) return (-1, null, null);
             DebugLogger.Log($"[FPS] asking for admin to let this account read the graphics events and add it to Performance Log Users{(grant ? " and let it follow the power button" : "")}");
+            var (startError, exitCode) = await RunElevatedAsync(arguments);
+            if (startError != null) return (startError, exitCode, null);
+            var report = ReadReport(run);
+            DebugLogger.Log(report != null ? $"[FPS] setup script: {report.Text}" : "[FPS] setup script: it left no report, so it was stopped before its end or couldn't write one");
+            return (startError, exitCode, report);
+        }
+
+        private static async Task<(int? StartError, int? ExitCode)> RunElevatedAsync(string arguments)
+        {
+            // Behind the same prompt as other changes (AdminSetup): the prompt is theirs to raise.
+            if (AdminSetup.ElevatedBatch.Current is { } batch) return await batch.RunAsync(arguments);
             try
             {
                 // Off the UI thread (the widget's command arrives there): Process.Start waits for the admin prompt.

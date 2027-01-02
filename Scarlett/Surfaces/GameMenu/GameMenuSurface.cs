@@ -375,23 +375,33 @@ namespace Scarlett.Surfaces
         private int _pickerIndex;
         private Border? _pickerEl;
         private StackPanel? _pickerList;
+        private ScrollViewer? _pickerScroll;
         private Action? _pickerDismissed;
+        private bool _pickerStays; // a pick leaves the list open (the sound devices: an output, then an input)
+        // In place of a row's Pick: a heading over the rows under it, a line that only says something, or a gap. The cursor passes over them.
+        private static readonly Action PickerHeading = () => { };
+        private static readonly Action PickerLine = () => { };
+        private static readonly Action PickerGap = () => { };
+        private static bool PickerLands((string Label, bool Current, Action Pick) row) => row.Pick != PickerHeading && row.Pick != PickerLine && row.Pick != PickerGap;
 
-        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options, Action? dismissed = null)
+        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options, Action? dismissed = null, bool stays = false)
         {
             if (options.Count == 0) return;
             _picker = options;
             _pickerDismissed = dismissed;
+            _pickerStays = stays;
             _pickerIndex = Math.Max(0, options.FindIndex(o => o.Current));
+            if (!PickerLands(options[_pickerIndex])) _pickerIndex = Math.Max(0, options.FindIndex(PickerLands));
             _pickerList = new StackPanel { Spacing = 4 };
             var panel = new StackPanel { Spacing = 14 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.Wrap });
             // The list takes what the screen leaves after the title, the hints and a margin.
             double room = GameMenuOverlay.ActualHeight > 0 ? GameMenuOverlay.ActualHeight - 160 : 560;
-            panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = Math.Clamp(room, 120, 560), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            _pickerScroll = new ScrollViewer { Content = _pickerList, MaxHeight = Math.Clamp(room, 120, 560), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            panel.Children.Add(_pickerScroll);
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Right, Children = {
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } } } });
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get(stays ? "Close" : "Cancel"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } } } });
             var box = new Border
             {
                 Background = Paint(Palette.SurfaceRaised), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
@@ -415,22 +425,59 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < _picker.Count; i++)
             {
                 var o = _picker[i];
+                if (o.Pick == PickerGap)
+                {
+                    _pickerList.Children.Add(new Border { Height = 6 });
+                    continue;
+                }
+                if (!PickerLands(o))
+                {
+                    var words = o.Pick == PickerHeading ? QuickTabHeading(o.Label)
+                        : new TextBlock { Text = o.Label, FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), TextWrapping = TextWrapping.Wrap };
+                    words.Margin = o.Pick == PickerHeading ? new Thickness(4, i == 0 ? 0 : 12, 4, 2) : new Thickness(16, 8, 16, 8);
+                    _pickerList.Children.Add(words);
+                    continue;
+                }
                 bool focus = i == _pickerIndex;
-                var g = new Grid();
-                g.Children.Add(new TextBlock { Text = o.Label, FontSize = TypeRamp.Subtitle, FontWeight = o.Current ? TypeRamp.Bold : TypeRamp.Regular, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Selection) });
-                if (o.Current) g.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, HorizontalAlignment = HorizontalAlignment.Right, Foreground = focus ? Paint(Palette.TextOnLight) : Palette.AccentBrush });
+                // A long name takes a second line rather than running under the tick.
+                var g = new Grid { ColumnSpacing = 12 };
+                g.ColumnDefinitions.Add(new ColumnDefinition());
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                g.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Text = o.Label, FontSize = TypeRamp.Subtitle, FontWeight = o.Current ? TypeRamp.Bold : TypeRamp.Regular, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Selection) });
+                if (o.Current)
+                {
+                    var tick = new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, VerticalAlignment = VerticalAlignment.Center, Foreground = focus ? Paint(Palette.TextOnLight) : Palette.AccentBrush };
+                    Grid.SetColumn(tick, 1);
+                    g.Children.Add(tick);
+                }
                 var row = new Border { CornerRadius = Shape.CornerMedium, Padding = new Thickness(16, 11, 16, 11), Background = focus ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g };
                 int idx = i;
                 row.Tapped += (_, _) => { _pickerIndex = idx; PickerInput(PadButton.A); };
                 _pickerList.Children.Add(row);
-                if (focus) row.Loaded += (_, _) => row.StartBringIntoView();
             }
+            ShowPickerRow();
+        }
+
+        /// <summary>Scrolls a long list just far enough to show the row with the cursor, and the heading or gap over it.</summary>
+        private void ShowPickerRow()
+        {
+            if (_picker == null || _pickerList == null || _pickerScroll is not { } scroll) return;
+            scroll.UpdateLayout(); // the rows are new: without it they have no place yet, and nothing scrolls
+            if (scroll.ScrollableHeight <= 0) return;
+            int first = _pickerIndex;
+            while (first > 0 && !PickerLands(_picker[first - 1])) first--;
+            var row = (FrameworkElement)_pickerList.Children[_pickerIndex];
+            double top = _pickerList.Children[first].ActualOffset.Y, bottom = row.ActualOffset.Y + row.ActualHeight;
+            double at = scroll.VerticalOffset;
+            double to = Math.Min(top, Math.Max(at, bottom - scroll.ViewportHeight));
+            if (to != at) scroll.ChangeView(null, to, null, disableAnimation: true);
         }
 
         private void ClosePicker(bool dismissed = true)
         {
             if (_pickerEl != null) GameMenuOverlay.Children.Remove(_pickerEl);
-            _picker = null; _pickerEl = null; _pickerList = null;
+            _picker = null; _pickerEl = null; _pickerList = null; _pickerScroll = null;
+            _pickerStays = false;
             var onDismiss = _pickerDismissed;
             _pickerDismissed = null;
             if (dismissed) onDismiss?.Invoke();
@@ -441,8 +488,14 @@ namespace Scarlett.Surfaces
             if (_picker == null) return;
             switch (b)
             {
-                case PadButton.Up when _pickerIndex > 0: _pickerIndex--; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
-                case PadButton.Down when _pickerIndex < _picker.Count - 1: _pickerIndex++; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
+                case PadButton.Up when _picker.FindLastIndex(Math.Max(0, _pickerIndex - 1), Math.Max(0, _pickerIndex), PickerLands) is >= 0 and var up: _pickerIndex = up; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
+                case PadButton.Down when _picker.FindIndex(_pickerIndex + 1, PickerLands) is >= 0 and var down: _pickerIndex = down; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
+                case PadButton.A when _pickerStays:
+                    if (!PickerLands(_picker[_pickerIndex])) break;
+                    _picker[_pickerIndex].Pick();
+                    DrawPicker(); // a finger may have picked a row the cursor wasn't on
+                    UiSound.Play(ElementSoundKind.Invoke);
+                    break;
                 case PadButton.A: { var pick = _picker[_pickerIndex].Pick; ClosePicker(dismissed: false); pick(); UiSound.Play(ElementSoundKind.Invoke); break; }
                 case PadButton.B: ClosePicker(); UiSound.Play(ElementSoundKind.GoBack); break;
             }
@@ -1154,6 +1207,7 @@ namespace Scarlett.Surfaces
             StopMenuFocusWatch();
             ThawMenuGame();
             StopClip();
+            LeaveAudioDevices();
             ClosePicker();
             // The panels opened from the menu close with it; those the card was opened over stay (ClosePanelsOver).
             _host.ClosePanelsOver(this);
@@ -1458,7 +1512,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Hibernate tile: at once, as Sleep does. It only asks after a hibernate the device couldn't come back from, until
+        /// The Hibernate tile: at once, as Sleep does. It only asks after a hibernate the device got stuck in or couldn't come back from, until
         /// one has worked again.
         /// </summary>
         private void MenuHibernate()
@@ -1468,7 +1522,7 @@ namespace Scarlett.Surfaces
                 Hibernate();
                 return;
             }
-            AskInMenu(L10n.Get("HibernateTheDevice"), L10n.Get("HibernateFailedLastTime"), L10n.Get("Hibernate"), Hibernate);
+            AskInMenu(L10n.Get("HibernateTheDevice"), L10n.Get(SettingsStore.Data.HibernateGotStuck ? "HibernateStuckLastTime" : "HibernateFailedLastTime"), L10n.Get("Hibernate"), Hibernate);
 
             // The menu goes the same ways as for Sleep (the Power card).
             void Hibernate()
@@ -2048,6 +2102,7 @@ namespace Scarlett.Surfaces
         private void RefreshStateOnOpening()
         {
             RefreshMenuState();
+            FollowAudioDevices();
             CommandCenterBridge.BrightnessMayHaveMoved(() => DispatcherQueue.TryEnqueue(RefreshMenuState));
         }
 
@@ -2379,6 +2434,8 @@ namespace Scarlett.Surfaces
             int w = MenuWatts(st);
             string mode = MenuMode(st);
             string name = L10n.Get(MenuModes.First(x => x.Id == mode).Key);
+            // Where the chip follows only the maker's modes, what it runs at takes the name's room: the marks show the mode.
+            if (PowerService.RunsAtLine(w) != null) return PowerService.WithRunsAt($"{w} W", w);
             return w > 0 ? $"{name}  ·  {w} W" : name;
         }
 
@@ -2426,6 +2483,10 @@ namespace Scarlett.Surfaces
         private static string MenuWayLine(JsonObject st, string way)
         {
             int applied = (int)(Num(st, "applied") ?? 0);
+            // The chip follows only the maker's modes: no way moves the limit.
+            if (PowerService.StandsAt(PowerWays.Parse(way)) is int stands) return L10n.Format("PowerWayStands0W", stands);
+            // The firmware has other watts than the limit, and the battery is low.
+            if (PowerService.LowBatteryLine() is { } low) return low;
             if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
@@ -4989,14 +5050,41 @@ namespace Scarlett.Surfaces
                         // The firmware doesn't take the limit at all, or holds it at the edge of a range it narrowed by itself
                         // (PowerService.LimitNotApplied, worded by LimitNoticeRules): said first, and instead of the draw check's
                         // note. Otherwise the limit written isn't held (PowerService.LimitNotHolding): said first, while it stands.
-                        if (PowerService.LimitNotApplied is { } refused)
+                        // With a low battery that is named instead (PowerService.LowBatteryText), until the charger is in.
+                        static string? Refused()
                         {
+                            if (PowerService.LimitNotApplied is not { } refused) return null;
                             var (key, values) = LimitNoticeRules.Card(refused);
-                            Note(body, L10n.Format(key, values), noteColor, TypeRamp.Body, 0);
+                            return PowerService.LowBatteryText() ?? L10n.Format(key, values);
+                        }
+                        if (Refused() is { } refusedNow)
+                        {
+                            Note(body, refusedNow, noteColor, TypeRamp.Body, 0);
+                            var refusal = (TextBlock)body.Children[^1];
+                            _menuReadouts.Add(_ =>
+                            {
+                                string? now = Refused();
+                                refusal.Text = now ?? "";
+                                refusal.Visibility = now == null ? Visibility.Collapsed : Visibility.Visible;
+                            });
                         }
                         else if (PowerService.LimitNotHolding is { } notHolding)
                             Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
                                 notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
+                        // Where the chip follows only the maker's modes: what the limit runs as, and why (PowerService.RunsAtText).
+                        // It follows the limit, the way and the fan mode chosen in this same menu.
+                        else if (PowerService.ModesOnly)
+                        {
+                            Note(body, PowerService.RunsAtNow(_menuHome) ?? "", noteColor, TypeRamp.Body, 0);
+                            var runsAt = (TextBlock)body.Children[^1];
+                            void Say(string? text)
+                            {
+                                runsAt.Text = text ?? "";
+                                runsAt.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
+                            }
+                            Say(PowerService.RunsAtNow(_menuHome));
+                            _menuReadouts.Add(st => Say(PowerService.RunsAtText(MenuWatts(st), PowerWays.Parse(MenuWay(st)))));
+                        }
                         if (_menuHome)
                         {
                             // Over Home, both defaults (as Settings → Performance has them): what Scarlett sets outside games
@@ -5033,9 +5121,9 @@ namespace Scarlett.Surfaces
                                 {
                                     if (MenuWay(st) is var way && way != PowerWays.ManualId) return MenuWayLabel(st, way, " · ");
                                     int w = MenuWatts(st);
-                                    return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
+                                    return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? " · " + PowerService.WithRunsAt($"{w} W", w) : "");
                                 }, L10n.Format("Silent0WPerformance1WTurbo2WManual", ModeWatts(st0, "silent"), ModeWatts(st0, "perf"), ModeWatts(st0, "turbo")),
-                                note: st => MenuWay(st) is var way && way != PowerWays.ManualId ? MenuWayLine(st, way) : MenuWatts(st) is int w and > 0 ? $"{w} W" : "",
+                                note: st => MenuWay(st) is var way && way != PowerWays.ManualId ? MenuWayLine(st, way) : MenuWatts(st) is int w and > 0 ? PowerService.WithRunsAt($"{w} W", w) : "",
                                 extra: MenuDrawLine,
                                 shortOptions: MenuModeChoices.Select(x => L10n.Get(x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
                             // In Dynamic or Battery life it shows "—" as in a level; stepping it sets Manual watts, back in Manual.
@@ -5133,7 +5221,7 @@ namespace Scarlett.Surfaces
                     // setup still waiting for a sign-out is finished by the same action, at once.
                     string fpsStatus = FpsService.Status;
                     if (fpsStatus == "setup")
-                        Row(body, RowKind.Button, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("SetUpFrameCounterOnceDescription"), icon: "");
+                        Row(body, RowKind.Button, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, ApprovalTexts.WithFrameCounter(L10n.Get("SetUpFrameCounterOnceDescription")), icon: "");
                     else if (fpsStatus == "signin")
                         Row(body, RowKind.Button, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("FinishFrameCounterSetupDescription"), icon: "");
                 });
@@ -5269,13 +5357,17 @@ namespace Scarlett.Surfaces
                     if (HibernateTile.Shown)
                         tiles.Insert(1, (L10n.Get("Hibernate"), Snowflake, MenuHibernate, L10n.Get(HibernateTile.DescriptionKey(SleepCoordinator.HibernateWayHere)), null));
                     ActionTiles(body, tiles.ToArray());
-                    // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
-                    // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
+                    // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Minimize or
+                    // Back to Scarlett, and Close Scarlett; where it can't stay in the background, Close Scarlett alone.
                     switch (_host.DesktopModeRow)
                     {
                         case DesktopPowerRow.BackAndClose:
                             Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null,
-                                DesktopModeRules.ReturnEntersXboxMode(DeviceProfile.IsLivingRoom) ? L10n.Get("BackToScarlettDescription") : null, icon: "\uE80F");
+                                _host.ReturnsToXboxMode ? L10n.Get("BackToScarlettDescription") : DeviceProfile.IsLivingRoom ? null : L10n.Get("BackToScarlettOnDesktopDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
+                            break;
+                        case DesktopPowerRow.MinimizeAndClose:
+                            Row(body, RowKind.Button, L10n.Get("MinimizeScarlett"), _ => "", MenuMinimize, null, L10n.Get("MinimizeScarlettDescription"), icon: "\uE921");
                             Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
                             break;
                         case DesktopPowerRow.CloseOnly:

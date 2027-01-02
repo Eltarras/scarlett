@@ -114,23 +114,38 @@ namespace Scarlett.Services
         }
 
         /// <summary>Asks Windows to enter Xbox mode. Windows confirms with the user, then relaunches the home app.</summary>
-        public static bool Enter() => Switch(true);
+        public static bool Enter() => Switch(true) >= 0;
 
         /// <summary>Asks Windows to leave Xbox mode (Windows shows its "switch to desktop" prompt).</summary>
-        public static bool Leave() => Switch(false);
+        public static bool Leave() => Leave(out _);
 
-        private static bool Switch(bool on)
+        /// <summary>
+        /// Asks Windows to leave Xbox mode, as <see cref="Leave()"/> does. When it doesn't, <paramref name="stayed"/> tells
+        /// the user's answer (they chose to stay) from a failure.
+        /// </summary>
+        public static bool Leave(out bool stayed)
+        {
+            int hr = Switch(false);
+            stayed = hr == Aborted;
+            return hr >= 0;
+        }
+
+        /// <summary>E_ABORT: the user answered Windows' prompt with staying where they are ("Stay on desktop").</summary>
+        private const int Aborted = unchecked((int)0x80004004);
+
+        /// <summary>Windows' answer as an HRESULT: negative when nothing was switched (<see cref="Aborted"/>, or a failure).</summary>
+        private static int Switch(bool on)
         {
             try
             {
                 int hr = SetGamingFullScreenExperience(on);
                 DebugLogger.Log($"[XboxMode] switch {(on ? "on" : "off")}: 0x{hr:X8}");
-                return hr >= 0; // E_ABORT when the user picks "Stay on desktop"
+                return hr;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[XboxMode] switch {(on ? "on" : "off")} failed: {ex.Message}");
-                return false;
+                return unchecked((int)0x80004005); // E_FAIL
             }
         }
 

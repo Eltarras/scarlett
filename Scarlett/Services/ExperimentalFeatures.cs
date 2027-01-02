@@ -97,8 +97,10 @@ namespace Scarlett.Services
         /// </summary>
         SaveBackups,
         /// <summary>
-        /// Streaming from the player's own gaming PC, which isn't in Scarlett yet: Settings → Library → Streaming says that it
-        /// is coming. Off, that line isn't there. Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
+        /// Streaming a game from a PC of the player's that runs Scarlett Host (Streaming.PcHostStreams), and starting one here
+        /// for a handheld that streams from this PC: its routes on the game page, the PCs in Settings → Library → Streaming, and
+        /// scarlett://play links. Off, none of it is built, looked up on the network or started; the PCs paired are kept.
+        /// Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
         /// </summary>
         PcStreaming,
         /// <summary>
@@ -156,6 +158,35 @@ namespace Scarlett.Services
         /// on. Off, it isn't shown and the controller is left to RecompLauncher, whatever was chosen.
         /// </summary>
         ControllerAsAppKeys,
+        /// <summary>
+        /// Settings → In game → Hide the mouse pointer in games (GamePointer), off until turned on. Off, the switch isn't there
+        /// and the pointer in games is left to them, whatever was chosen. On Scarlett's own screens it is hidden on both channels.
+        /// </summary>
+        HidePointerInGames,
+        /// <summary>
+        /// Library → All games ends with a tile for Ubisoft Connect, the EA app and Battle.net that opens the launcher
+        /// (Library.LauncherGames.WithTile), and Settings → Accounts says they need no sign-in. Off, neither is there. Their
+        /// installed games are listed on both channels.
+        /// </summary>
+        LauncherTiles,
+        /// <summary>
+        /// The PlayStation's tile in Library → All games, which opens the player's own PS Remote Play or chiaki-ng
+        /// (Streaming.PlayStationRemote), and its row in Settings → Library → Streaming. Off, neither is there and the apps
+        /// aren't looked for; the switch and the app picked are kept.
+        /// </summary>
+        PlayStationTile,
+        /// <summary>
+        /// GeForce NOW's tile in Library → All games, which opens NVIDIA's app or its website (Streaming.GeForceNowPlayer), and
+        /// its rows in Settings → Library → Streaming. Off, none is there and the app isn't looked for; the switch and the pick
+        /// are kept.
+        /// </summary>
+        GeForceNowTile,
+        /// <summary>
+        /// Lossless Scaling's Adaptive frame generation with its target frame rate (the menu's card and tile), the line on a
+        /// fitting frame rate limit, and the profile games share put back for a game without a choice of its own. Off, a
+        /// game with Adaptive chosen counts as off, and what Lossless Scaling's settings hold stays.
+        /// </summary>
+        LosslessAdaptive,
     }
 
     internal static partial class ExperimentalFeatures

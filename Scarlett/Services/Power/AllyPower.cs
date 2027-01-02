@@ -29,6 +29,10 @@ namespace Scarlett.Services.Power
         /// <summary>The watts whose mode Automatic follows: the last full apply's (<see cref="SwitchModeThenApplyAsync"/>), 0 before one.</summary>
         private volatile int _fanWatts;
         private readonly Lazy<bool> _fanProfiles;
+        /// <summary>The mode's own curve was sent along with the watts (<see cref="WattsRoute.WithCurve"/>) and is still in the firmware.</summary>
+        private volatile bool _ownCurveSent;
+        /// <summary>Whether the watts are followed, on the one model where that is in doubt; null on every other.</summary>
+        internal WattsFollow? Follow { get; }
         /// <summary>The player's curve in the firmware now, or null while it runs the mode's own (<see cref="FanCurve"/>).</summary>
         private volatile int[]? _curveWritten;
         /// <summary>The player's curve the firmware last didn't take, not tried again until it changes, the device slept or control changed hands; or null.</summary>
@@ -39,6 +43,8 @@ namespace Scarlett.Services.Power
         private AllyPower(AllyModel model)
         {
             _model = model;
+            Follow = WattsFollow.For(model.BoardPrefix, SettingsStore.Data.WattsRoute, SettingsStore.Data.WattsRouteFor, () => WattsKey);
+            if (Follow is { Route: not WattsRoute.Plain } found) DebugLogger.Log($"[Power] watts check: found before on this BIOS and Scarlett ({WattsKey}): {found.Saved}");
             // The same presence check the Linux asus-wmi driver makes before it offers platform profiles.
             _fanProfiles = new(() =>
             {
@@ -61,6 +67,24 @@ namespace Scarlett.Services.Power
                 }).Where(fan => fan.Curve != null).ToArray();
                 return (own.Select(fan => fan.Fan).ToArray(), FanCurve.Start(own.Select(fan => fan.Curve).ToArray()));
             });
+        }
+
+        /// <summary>The BIOS and Scarlett version a finding about the watts stands for (<see cref="WattsFollow.Key"/>).</summary>
+        internal static string WattsKey
+        {
+            get
+            {
+                string bios = "", scarlett = "";
+                try
+                {
+                    using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+                    bios = key?.GetValue("BIOSVersion") as string ?? "";
+                    var v = Windows.ApplicationModel.Package.Current.Id.Version;
+                    scarlett = $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Power] watts check: the versions weren't read: {ex.Message}"); }
+                return WattsFollow.Key(bios, scarlett);
+            }
         }
 
         /// <summary>
@@ -103,7 +127,7 @@ namespace Scarlett.Services.Power
                 // switch is a call into Windows' power service, both at every change of game, a resume's too. Busy from
                 // here on, so PowerService.Tick neither starts a second switch nor queues a limit write meanwhile.
                 _switchingPlan = true;
-                _pending = Task.Run(() => SwitchModeThenApplyAsync(limits, source, floor, limits.Steady));
+                _pending = Task.Run(() => SwitchModeThenApplyAsync(limits, source, floor, WattsFollow.PlanWatts(Follow, limits.Steady, Presets)));
             }
             else _pending = QueueEnforce(limits, floor); // enforce exact limits
         }
@@ -117,7 +141,9 @@ namespace Scarlett.Services.Power
         /// </summary>
         public void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor)
         {
-            if (entering)
+            // Only the modes count: a way stands still in one (DynamicPowerControl.Standing), which is no limit to move under Turbo.
+            if (Follow?.Route == WattsRoute.ModesOnly) Apply(BoostLimits.Level(watts), source, entering || changed, floor, level: null);
+            else if (entering)
             {
                 if (_preview) { DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode for {_model.MaxWatts} W and write {watts} W (a way of control)"); return; }
                 _switchingPlan = true;
@@ -160,8 +186,24 @@ namespace Scarlett.Services.Power
         /// </summary>
         private Task QueueEnforce(BoostLimits limits, int floor)
         {
-            if (_fanWatts > 0 && (_fanStale || FanCurve.Due(Devices.AllyThermal.CurveWanted, _curveWritten, _curveRefused))) QueueWriteFanMode(_fanWatts);
+            if (_fanWatts > 0 && (_fanStale || OwnCurveWanted != _ownCurveSent || FanCurve.Due(Devices.AllyThermal.CurveWanted, _curveWritten, _curveRefused))) QueueWriteFanMode(_fanWatts);
             return QueueWriteLimits(limits, floor);
+        }
+
+        /// <summary>The mode's own curve is to go along with the watts. The player's curve in its place does the same, if the firmware takes it.</summary>
+        private bool OwnCurveWanted => Follow != null && WattsFollow.SendsCurve(Follow, Devices.AllyThermal.CurveWanted != null && _curveRefused == null);
+
+        /// <summary>The player's own fan curve is in the firmware. Any thread.</summary>
+        internal bool PlayersCurveInForce => _curveWritten != null;
+
+        /// <summary>A fan curve is in the firmware: the player's, or the mode's own sent along with the watts. Any thread.</summary>
+        internal bool CurveInForce => _curveWritten != null || _ownCurveSent;
+
+        /// <summary>The mode and its own fan curve are written again with the next limits. Any thread.</summary>
+        internal void SendCurveAgain()
+        {
+            _ownCurveSent = false;
+            _fanStale = true;
         }
 
         /// <summary>
@@ -171,6 +213,7 @@ namespace Scarlett.Services.Power
         public void Woke() => _ = Task.Delay(3000).ContinueWith(_ =>
         {
             _curveRefused = null;
+            Follow?.Woke();
             _fanStale = true;
         }, TaskScheduler.Default);
 
@@ -245,18 +288,24 @@ namespace Scarlett.Services.Power
         /// </summary>
         private void WriteFanMode(int watts)
         {
-            if (!_fanProfiles.Value) return;
+            if (!_fanProfiles.Value)
+            {
+                // Without the mode setting nothing would take a curve off again: none is sent.
+                if (OwnCurveWanted) CurveNotSent("this firmware doesn't have the mode setting");
+                return;
+            }
             string choice = Devices.AllyThermal.Chosen;
             var curve = Devices.AllyThermal.CurveWanted;
             string mode = PowerService.ModeFor(watts);
             // Taken back before the write, so a wake while it is under way still counts.
             bool stale = _fanStale;
             _fanStale = false;
-            bool curveOff = curve == null && _curveWritten != null;
+            bool curveOff = (curve == null && _curveWritten != null) || (_ownCurveSent && !OwnCurveWanted);
             if (curve == null) _curveRefused = null;
             if (FanProfiles.ToWrite(choice, mode, _fanWritten, stale || curveOff) is not int policy)
             {
                 WriteFanCurve(curve);
+                WriteOwnCurve();
                 return;
             }
             var answer = AsusAcpi.Write(AsusAcpi.PerformanceMode, policy);
@@ -265,13 +314,16 @@ namespace Scarlett.Services.Power
             {
                 _fanWritten = policy;
                 _curveWritten = null; // the mode's own curves are in force with it
+                _ownCurveSent = false;
                 DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, firmware took it");
                 WriteFanCurve(curve);
+                WriteOwnCurve();
                 return;
             }
             // Not taken: leave what was remembered, so the next change asks again (the next check, after a wake).
             if (stale) _fanStale = true;
             DebugLogger.Log($"[Power] fan mode {what}: wrote policy {policy}, not taken ({answer?.ToString() ?? "no answer"})");
+            if (OwnCurveWanted) CurveNotSent("its mode wasn't taken");
         }
 
         /// <summary>
@@ -298,14 +350,45 @@ namespace Scarlett.Services.Power
                 + $"the mode's own curves put back: {(back == 1 ? "ok" : "not taken, tried again")}");
         }
 
+        /// <summary>
+        /// The curves of the mode in force written back to its fans, unchanged: the fans run as before, and the firmware has been
+        /// sent a curve, as it is by Armoury Crate's Manual mode. If any fan's can't be, the mode is written again and it is
+        /// tried again with the next limits, until <see cref="WattsFollow.CurveTried"/> says that is enough.
+        /// </summary>
+        private void WriteOwnCurve()
+        {
+            if (!OwnCurveWanted || _ownCurveSent || _fanWritten is not int policy) return;
+            // Both, should the one look at which fans have a curve have come at a bad moment.
+            var fans = _fanCurves.Value.Fans is { Length: > 0 } known ? known : new[] { FanCurve.CpuFan, FanCurve.GpuFan };
+            var answers = fans.Select(fan => AsusAcpi.WriteOwnFanCurve(fan, policy)).ToArray();
+            if (answers.All(answer => answer == 1))
+            {
+                _ownCurveSent = true;
+                Follow?.CurveTried(true, DateTime.UtcNow);
+                DebugLogger.Log($"[Power] the mode's own fan curve sent along with the watts (policy {policy}): firmware took it");
+                return;
+            }
+            AsusAcpi.Write(AsusAcpi.PerformanceMode, policy);
+            CurveNotSent(string.Join(", ", answers.Select(a => a?.ToString() ?? "no answer")));
+        }
+
+        /// <summary>One try to send the mode's own curve failed: tried again with the next limits, or left out after enough of them.</summary>
+        private void CurveNotSent(string why)
+        {
+            bool enough = Follow?.CurveTried(false, DateTime.UtcNow) == true;
+            DebugLogger.Log($"[Power] the mode's own fan curve wasn't sent ({why}){(enough ? "" : ", tried again")}");
+            if (enough) PowerService.WattsCurveFailed();
+        }
+
         /// <summary>The player's curve taken off before the device goes to other software: its mode written again brings the mode's own back.</summary>
         private void QueueTakeCurveOff() => _writes = _writes.ContinueWith(_ =>
         {
-            if (_curveWritten == null) return;
+            if (_curveWritten == null && !_ownCurveSent) return;
             try
             {
                 if (_fanWritten is not int policy || AsusAcpi.Write(AsusAcpi.PerformanceMode, policy) != 1) return;
                 _curveWritten = null;
+                _ownCurveSent = false;
                 DebugLogger.Log("[Power] the fan curve is taken off: the mode's own is back");
             }
             catch (Exception ex) { DebugLogger.Log($"[Power] taking the fan curve off failed: {ex.Message}"); }
@@ -341,17 +424,26 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The last limit without its boost, now: Scarlett closes, or stops setting limits, and would leave it in the
-        /// firmware. Queued behind any write still under way, so it is the last one.
+        /// firmware. Queued behind any write still under way, so it is the last one. A fan curve sent along with the watts goes
+        /// too, and the limit is written after it, as the mode can bring limits of its own.
         /// </summary>
         public Task TakeBoostOff() => _writes = _writes.ContinueWith(_ =>
         {
-            if (!_written.Boosts) return;
+            bool curve = _ownCurveSent;
+            if (!_written.Boosts && !curve) return;
             try
             {
+                if (curve && _fanWritten is int policy && AsusAcpi.Write(AsusAcpi.PerformanceMode, policy) == 1)
+                {
+                    _ownCurveSent = false;
+                    DebugLogger.Log("[Power] the mode's own fan curve is no longer sent along");
+                }
+                // Closing between the curve and the first limit: there is none to write again.
+                if (_written.Steady <= 0) return;
                 _written = BoostLimits.Level(_written.Steady);
                 var write = WriteThree(_written);
                 BoostGuard.Tell(_written);
-                DebugLogger.Log($"[Power] the boost is taken off: {write.Describe()}");
+                DebugLogger.Log($"[Power] {(curve ? "the limit is written again" : "the boost is taken off")}: {write.Describe()}");
             }
             catch (Exception ex) { DebugLogger.Log($"[Power] taking the boost off failed: {ex.Message}"); }
         }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

@@ -512,9 +512,11 @@ namespace Scarlett.Services
                                         byte code = Marshal.ReadByte(buf, dataOffset + i * reportSize + 1);
                                         if (code == 0) continue;
                                         NoteInput(); // Sleep when idle: a device button is input
-                                        DebugLogger.Log($"[AllyButtons] button {code}");
+                                        bool noise = AllyButtonGestures.IsNoiseCode(code);
+                                        if (!noise) DebugLogger.Log($"[AllyButtons] button {code}");
                                         if (!AllyButtonGestures.IsKnownCode(code) && _loggedUnknownCodes.Add(code))
-                                            DebugLogger.Log($"[AllyButtons] unknown button code {code} (0x{code:X2}) first seen: report {ReportBytes(buf, dataOffset + i * reportSize, reportSize)}");
+                                            DebugLogger.Log($"[AllyButtons] {(noise ? "no button, the controller's own code" : "unknown button code")} {code} (0x{code:X2}) first seen{(noise ? " (said once)" : "")}: "
+                                                + $"report {ReportBytes(buf, dataOffset + i * reportSize, reportSize)}");
                                         var gesture = _gestures.Report(code, Environment.TickCount64, HasHoldShortcut);
                                         if (gesture == null && _gestures.IsCommandCenterHoldCode(code))
                                             DebugLogger.Log($"[AllyButtons] button {CommandCenterPress} held (code {code}): ignored, "
@@ -551,9 +553,9 @@ namespace Scarlett.Services
         private static readonly System.Collections.Generic.HashSet<ushort> _loggedControllerKeys = new();
 
         // Codes on the buttons' collection that Scarlett has no meaning for, already logged with their report this run.
-        // Every code gets its "[AllyButtons] button N" line as it arrives; this one says the code is new to Scarlett and
-        // shows the whole report, so a hold that a model sends as a code of its own (the X20's Library hold is not known)
-        // can be told from the log.
+        // Every code gets its "[AllyButtons] button N" line as it arrives, but for the chip's own noise
+        // (AllyButtonGestures.IsNoiseCode); this one says the code is new to Scarlett and shows the whole report, so a hold
+        // that a model sends as a code of its own (the X20's Library hold is not known) can be told from the log.
         private static readonly System.Collections.Generic.HashSet<byte> _loggedUnknownCodes = new();
 
         /// <summary>The first bytes (eight at most) of one report in a WM_INPUT buffer, as hex.</summary>

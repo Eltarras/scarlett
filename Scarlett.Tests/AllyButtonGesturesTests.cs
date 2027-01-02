@@ -322,6 +322,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheChipsOwnNoiseIsNoButton()
+        {
+            Assert.True(AllyButtonGestures.IsNoiseCode(236));
+            // No code with a meaning is ever taken for noise, and one nobody knows yet isn't either: it may be a new button.
+            for (int code = 0; code < 256; code++)
+                Assert.False(AllyButtonGestures.IsNoiseCode((byte)code) && AllyButtonGestures.IsKnownCode((byte)code));
+            foreach (byte code in new byte[] { 1, 146, 161, 163, 235, 237, 255 }) Assert.False(AllyButtonGestures.IsNoiseCode(code));
+        }
+
+        [Fact]
         public void APaddlesStandInKeyComingUpCountsForAShortWhile()
         {
             const ushort F13 = AllyButtonGestures.LeftPaddleStandInKey, F14 = AllyButtonGestures.RightPaddleStandInKey;

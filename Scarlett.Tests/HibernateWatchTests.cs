@@ -26,18 +26,20 @@ namespace Scarlett.Tests
         private HibernateWatch NewRun() => new(FilePath, () => _now);
         private Func<string, string?> Log(string? events) => query => { _asked.Add(query); return events; };
 
-        [Fact]
-        public void AFailedResumeIsFoundAndRememberedUntilThePlayerIsTold()
+        [Theory]
+        [InlineData("adaptive")]
+        [InlineData("timed")]
+        public void AFailedResumeIsFoundAndRememberedUntilThePlayerIsTold(string mode)
         {
             NewRun().Begin();
-            Assert.True(NewRun().FoundFailedResume(Log(Event16), "adaptive"));
+            Assert.True(NewRun().FoundFailure(Log(Event16), mode));
             Assert.Contains("Kernel-Boot", Assert.Single(_asked));
             Assert.Contains("2026-12-06T18:00:00.000Z", _asked[0]);
             // Closed before the player saw it: still to tell, and not found a second time.
             var next = NewRun();
-            Assert.False(next.FoundFailedResume(Log(Event16), "off"));
+            Assert.False(next.FoundFailure(Log(Event16), "off"));
             Assert.True(next.FailureToTell);
-            Assert.Equal("adaptive", next.FailedMode);
+            Assert.Equal(mode, next.FailedMode); // what "Turn it on again" brings back
             next.End();
             Assert.True(next.FailureToTell);
             next.Told();
@@ -50,7 +52,7 @@ namespace Scarlett.Tests
         public void ACrashOrAPowerCutIsNotAFailedResume(string? events)
         {
             NewRun().Begin();
-            Assert.False(NewRun().FoundFailedResume(Log(events), "standard"));
+            Assert.False(NewRun().FoundFailure(Log(events), "standard"));
             Assert.False(NewRun().FailureToTell);
         }
 
@@ -60,7 +62,7 @@ namespace Scarlett.Tests
             var run = NewRun();
             run.Begin();
             run.End();
-            Assert.False(NewRun().FoundFailedResume(Log(Event16), "off"));
+            Assert.False(NewRun().FoundFailure(Log(Event16), "off"));
             Assert.Empty(_asked);
         }
 
@@ -71,7 +73,7 @@ namespace Scarlett.Tests
             run.Begin();
             _now = Began.AddHours(9);
             run.Begin();
-            NewRun().FoundFailedResume(Log(""), "standard");
+            NewRun().FoundFailure(Log(""), "standard");
             Assert.Contains("2026-12-06T18:00:00.000Z", _asked[0]);
         }
 
@@ -80,11 +82,11 @@ namespace Scarlett.Tests
         {
             NewRun().Begin();
             var run = NewRun();
-            run.FoundFailedResume(Log(Event16), "standard");
+            run.FoundFailure(Log(Event16), "standard");
             _now = Began.AddHours(9);
             run.Begin(); // Hibernate went off with the failure: only the player turns it on
             Assert.False(run.FailureToTell);
-            Assert.True(NewRun().FoundFailedResume(Log(Event16), "adaptive"));
+            Assert.True(NewRun().FoundFailure(Log(Event16), "adaptive"));
             Assert.Contains("2026-12-07T03:00:00.000Z", _asked[1]);
         }
 
@@ -93,9 +95,91 @@ namespace Scarlett.Tests
         {
             Directory.CreateDirectory(_folder);
             File.WriteAllText(FilePath, "{ half");
-            Assert.False(NewRun().FoundFailedResume(Log(Event16), "standard"));
+            Assert.False(NewRun().FoundFailure(Log(Event16), "standard"));
             NewRun().Begin();
-            Assert.True(NewRun().FoundFailedResume(Log(Event16), "standard"));
+            Assert.True(NewRun().FoundFailure(Log(Event16), "standard"));
+        }
+
+        /// <summary>Windows' answers by question: the failed resume, and how the runs of Windows ended.</summary>
+        private Func<string, string?> Windows(string? resume, string? ends) => query =>
+        {
+            _asked.Add(query);
+            return query == StuckHibernate.Query ? ends : resume;
+        };
+
+        [Fact]
+        public void AStuckHibernateIsFoundAndRememberedAsOne()
+        {
+            var run = NewRun();
+            run.Begin();
+            run.NoteOverdue(new OverdueNote(41, 78.5));
+            run.Begin(); // the plans written again meanwhile
+            var next = NewRun();
+            Assert.True(next.FoundFailure(Windows("", StuckHibernateTests.Ended(41)), "adaptive", boot: 42));
+            Assert.NotNull(next.StuckVerdict);
+            Assert.True(NewRun().FailedStuck);
+            Assert.Equal("adaptive", NewRun().FailedMode);
+            next.Told();
+            Assert.False(NewRun().FailedStuck);
+        }
+
+        [Fact]
+        public void AFailedResumeIsNotCalledStuck()
+        {
+            NewRun().Begin();
+            NewRun().NoteOverdue(new OverdueNote(41, 78.5));
+            var next = NewRun();
+            Assert.True(next.FoundFailure(Windows(Event16, StuckHibernateTests.Ended(41)), "standard", boot: 42));
+            Assert.False(next.FailedStuck);
+            Assert.True(next.FailureToTell);
+        }
+
+        [Fact]
+        public void WithoutANoteTheEndOfTheLastRunIsNotLookedAt()
+        {
+            // The battery ran out in ordinary standby: Scarlett doesn't run there, so nothing was noted.
+            NewRun().Begin();
+            Assert.False(NewRun().FoundFailure(Windows("", StuckHibernateTests.Ended(41)), "adaptive", boot: 42));
+            Assert.DoesNotContain(StuckHibernate.Query, _asked);
+        }
+
+        [Fact]
+        public void ANoteTakenBackIsGone()
+        {
+            var run = NewRun();
+            run.Begin();
+            run.NoteOverdue(new OverdueNote(41, 78.5));
+            Assert.True(run.ForgetOverdue());
+            Assert.False(run.ForgetOverdue());
+            Assert.True(run.UnderWay);
+            Assert.False(NewRun().FoundFailure(Windows("", StuckHibernateTests.Ended(41)), "adaptive", boot: 42));
+        }
+
+        [Fact]
+        public void OnlyTheFirstNoteOfAStretchCounts()
+        {
+            // Stuck for hours, down to an empty battery: what it had when it got stuck decides.
+            var run = NewRun();
+            run.Begin();
+            run.NoteOverdue(new OverdueNote(41, 78.5));
+            run.NoteOverdue(new OverdueNote(41, 1));
+            Assert.True(NewRun().FoundFailure(Windows("", StuckHibernateTests.Ended(41)), "adaptive", boot: 42));
+        }
+
+        [Fact]
+        public void WithoutHibernateInUseNothingIsNoted()
+        {
+            NewRun().NoteOverdue(new OverdueNote(41, 78.5));
+            Assert.False(File.Exists(FilePath));
+        }
+
+        [Fact]
+        public void ANoteThatIsNotStuckIsForgottenAtTheNextStart()
+        {
+            NewRun().Begin();
+            NewRun().NoteOverdue(new OverdueNote(41, 78.5));
+            Assert.False(NewRun().FoundFailure(Windows("", null), "adaptive", boot: 42));
+            Assert.False(File.Exists(FilePath));
         }
 
         [Fact]

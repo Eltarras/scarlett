@@ -139,7 +139,7 @@ namespace Scarlett.Services.Sleep
         /// Takes back what <see cref="GrantFragment"/> gave: removes only the entries for "Performance Log Users" with
         /// exactly the enable right, and leaves every other entry as it is. Leaves <c>$revokeOk</c> true when no such
         /// entry is left. A fragment: never exits, never throws; the new rule is built and checked before it is written.
-        /// No setting offers it yet.
+        /// Settings → System → Administrator set-up runs it (<see cref="RemoveScript"/>).
         /// </summary>
         internal static string RevokeFragment() => $$"""
             $revokeOk = $false
@@ -177,16 +177,14 @@ namespace Scarlett.Services.Sleep
         /// (all done), <see cref="FpsSetup.NotMemberExit"/> (the group failed), <see cref="FpsSetup.GrantFailedExit"/>
         /// (only the permission failed) or <see cref="FpsSetup.NeitherExit"/>. The trace rules don't change the exit
         /// code: the app probes the trace afterwards, which is the frame counter's answer.
-        /// <paramref name="part"/> runs after all of that and before the exit: another set-up riding along in the same
-        /// prompt (download mode's screen-off, PanelOffSetupScript.RideAlongScript), which never exits and never throws.
-        /// Empty, the script is exactly what it was without it. With <paramref name="run"/> the script also leaves its account
+        /// With <paramref name="run"/> the script also leaves its account
         /// of itself (<see cref="FpsSetup.ReportFragment"/>).
         /// </summary>
-        internal static string SetupScript(string playerSid, bool grant, string part = "", string run = "") => $$"""
+        internal static string SetupScript(string playerSid, bool grant, string run = "") => $$"""
             $ErrorActionPreference = 'Stop'
             {{FpsSetup.MemberFragment(playerSid)}}
             {{FpsSetup.TraceFragment(playerSid)}}
-            {{(grant ? GrantFragment() : "$grantOk = $true")}}{{(run.Length > 0 ? "\n" + FpsSetup.ReportFragment(run) : "")}}{{(part.Length > 0 ? "\n" + part : "")}}
+            {{(grant ? GrantFragment() : "$grantOk = $true")}}{{(run.Length > 0 ? "\n" + FpsSetup.ReportFragment(run) : "")}}
             if ($memberOk -and $grantOk) { exit {{FpsSetup.MemberExit}} }
             if ($memberOk) { exit {{FpsSetup.GrantFailedExit}} }
             if ($grantOk) { exit {{FpsSetup.NotMemberExit}} }
@@ -209,29 +207,32 @@ namespace Scarlett.Services.Sleep
             exit 1
             """;
 
+        /// <summary>What <see cref="RemoveScript"/> ends with when something couldn't be taken back.</summary>
+        internal const int NotAllRemovedExit = 6;
+
         /// <summary>
-        /// What the device-control handoff adds when Scarlett takes the device: the player into "Performance Log Users"
-        /// and the frame counter's trace rules for the player (when <paramref name="playerSid"/> is one; read by the app,
-        /// unelevated, as for the Game Bar slot) and, when
-        /// <paramref name="grant"/>, the power button permission. It must never fail the handoff: the fragments catch
-        /// their own errors, never exit, and the whole is wrapped once more. Empty when there is nothing to add.
+        /// Takes back all of <see cref="SetupScript"/>, run elevated: the player's entries in the frame counter's trace rules
+        /// (<see cref="FpsSetup.UntraceFragment"/>), the player's place in "Performance Log Users" where Scarlett wrote down
+        /// giving it (<see cref="FpsSetup.UnmemberFragment"/>), and the group's entry in the power button's rule
+        /// (<see cref="RevokeFragment"/>), only where Scarlett changed that rule (it saved the rule before it did). With the
+        /// entry gone the saved rule has no more use and goes too. Each is tried whatever the others did. Exits 0 when all is
+        /// taken back, else <see cref="NotAllRemovedExit"/>; run again, it takes back what is left.
         /// </summary>
-        /// <param name="run">When given, the player's part leaves its account of itself under this mark
-        /// (<see cref="FpsSetup.ReportFragment"/>): what goes wrong here shows nowhere else.</param>
-        internal static string HandoffScript(string? playerSid, bool grant, string run = "")
-        {
-            bool member = FpsSetup.IsSid(playerSid);
-            if (!member && !grant) return "";
-            return $$"""
-                # Frame counter and Enhanced sleep access: never part of the handoff's result.
-                try {
-                {{(member ? FpsSetup.MemberFragment(playerSid!) : "")}}
-                {{(member ? FpsSetup.TraceFragment(playerSid!) : "")}}
-                {{(grant ? GrantFragment() : "")}}
-                {{(member && run.Length > 0 ? (grant ? "" : "$grantOk = 'not asked'\n") + FpsSetup.ReportFragment(run) : "")}}
-                } catch { }
-                """;
-        }
+        internal static string RemoveScript(string playerSid) => $$"""
+            $ErrorActionPreference = 'Stop'
+            {{FpsSetup.UntraceFragment(playerSid)}}
+            {{FpsSetup.UnmemberFragment(playerSid)}}
+            $revokeOk = $true
+            $savedKey = 'HKLM:\{{SaveKey}}'
+            $savedRule = '{{SavedValue}}'
+            $changedHere = (Test-Path -LiteralPath $savedKey) -and @((Get-Item -LiteralPath $savedKey).Property) -contains $savedRule
+            if ($changedHere) {
+            {{RevokeFragment()}}
+                if ($revokeOk) { try { Remove-ItemProperty -LiteralPath $savedKey -Name $savedRule } catch { } }
+            }
+            if ($untraceOk -and $unmemberOk -and $revokeOk) { exit 0 }
+            exit {{NotAllRemovedExit}}
+            """;
 
         // ── What a run means, and where things stand ──────────────────────
 

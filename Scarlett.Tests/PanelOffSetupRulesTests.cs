@@ -80,24 +80,13 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData(PanelOffSetupState.NotSetUp, true, "on", true)]
-        [InlineData(PanelOffSetupState.NeedsUpdate, true, "charger", true)]
-        [InlineData(PanelOffSetupState.NotSetUp, true, null, true)]
-        [InlineData(PanelOffSetupState.NotSetUp, true, "off", false)]
-        [InlineData(PanelOffSetupState.NotSetUp, false, "on", false)]
-        [InlineData(PanelOffSetupState.SetUp, true, "on", false)]
-        [InlineData(PanelOffSetupState.NotOffered, true, "on", false)]
-        public void TheUpdateScreenAsksPeopleWhoUseDownloadMode(object state, bool enhancedSleep, string? downloadMode, bool asks) =>
-            Assert.Equal(asks, R.AskOnUpdate((PanelOffSetupState)state, enhancedSleep, downloadMode));
-
-        [Theory]
         [InlineData(PanelOffSetupState.NotSetUp, "on", true)]
         [InlineData(PanelOffSetupState.NeedsUpdate, "charger", true)]
         [InlineData(PanelOffSetupState.NotSetUp, "off", false)]
         [InlineData(PanelOffSetupState.SetUp, "on", false)]
         [InlineData(PanelOffSetupState.NotOffered, "on", false)]
-        public void RidesAlongOnlyWhenWantedAndUsed(object state, string downloadMode, bool rides) =>
-            Assert.Equal(rides, R.RideAlong((PanelOffSetupState)state, downloadMode));
+        public void GoesWithSleepOnlyWhenWantedAndUsed(object state, string downloadMode, bool rides) =>
+            Assert.Equal(rides, R.GoesWithSleep((PanelOffSetupState)state, downloadMode));
 
         [Fact]
         public void WhatARunSays()

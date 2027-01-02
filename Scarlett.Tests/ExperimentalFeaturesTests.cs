@@ -40,7 +40,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.EnhancedSleepOtherPcs,
                 ExperimentalFeature.WindowsPower,
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
-                ExperimentalFeature.PcStreaming, // not built yet: only its line in Settings
+                ExperimentalFeature.PcStreaming, // after 0.2.9.3
                 ExperimentalFeature.ConsoleLibrary, // after 0.2.9.3
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
@@ -51,6 +51,11 @@ namespace Scarlett.Tests
                 ExperimentalFeature.X20BackButtons, // after 0.2.9.2
                 ExperimentalFeature.LoadingScreenAnswers, // after 0.2.9.2
                 ExperimentalFeature.ControllerAsAppKeys, // after 0.2.9.2
+                ExperimentalFeature.HidePointerInGames, // after 0.2.9.3
+                ExperimentalFeature.LauncherTiles, // after 0.2.9.3
+                ExperimentalFeature.PlayStationTile, // after 0.2.9.3
+                ExperimentalFeature.GeForceNowTile, // after 0.3.0
+                ExperimentalFeature.LosslessAdaptive, // after 0.3
             }, ExperimentalFeatures.All);
         }
 

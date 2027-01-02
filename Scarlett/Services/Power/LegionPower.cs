@@ -550,6 +550,7 @@ namespace Scarlett.Services.Power
             int asked = _last is { } l && Wanted(l.Watts).Target == result.Target ? l.Watts : watts;
             // Where the firmware's usual range on this source would hold it: only a difference from that is a restriction.
             int usual = LegionModel.Clamp(asked, Lowest, _maxWatts, _usualRange.TryGetValue(source, out var wide) ? wide : _range);
+            int? usualMax = wide.Max > 0 ? (int)wide.Max : null;
             var followUp = LegionLimitRecovery.FollowUp(result, wanted: PowerService.ScarlettControl && _last != null, usual: usual);
             if (followUp.Forget)
             {
@@ -577,7 +578,7 @@ namespace Scarlett.Services.Power
                 // once per held value.
                 _restricted = true;
                 PowerService.SetLimitNotApplied(new LimitRefusal(asked, (int?)result.Spl, (int?)result.Sppt, (int?)result.Fppt, Mode: null,
-                    Held: result.Target, RangeMin: (int?)_range?.Min, RangeMax: (int?)_range?.Max),
+                    Held: result.Target, RangeMin: (int?)_range?.Min, RangeMax: (int?)_range?.Max, UsualMax: usualMax),
                     announce: _restrictedSaid != result.Target);
                 _restrictedSaid = result.Target;
             }
@@ -588,7 +589,7 @@ namespace Scarlett.Services.Power
             }
             if (followUp.Refused)
                 PowerService.SetLimitNotApplied(new LimitRefusal(result.Target, (int?)result.Spl, (int?)result.Sppt, (int?)result.Fppt,
-                    result.FallbackMode is uint mode ? LegionPowerLevelRules.ModeName(mode) : null), result.Announce);
+                    result.FallbackMode is uint mode ? LegionPowerLevelRules.ModeName(mode) : null, UsualMax: usualMax), result.Announce);
             // NoAnswer and Unsettled: the next check writes again.
         }
 

@@ -142,7 +142,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { XboxConsoleRemote.WebTargetId }, ConsoleGames.RemotePlayRoutes([], "Xbox remote play").Select(r => r.TargetId));
             var routes = ConsoleGames.RemotePlayRoutes([new("A", "Living room"), new("B", "Bedroom")], "Xbox remote play");
             Assert.Equal(new[] { "Living room", "Bedroom" }, routes.Select(r => r.TargetName));
-            Assert.All(routes, r => Assert.Null(r.Product)); // no game is started: the console is at its Home
+            Assert.All(routes, r => Assert.Null(r.TitleRef)); // no game is started: the console is at its Home
         }
 
         // ── In the library ──────────────────────────────────────────────
@@ -203,9 +203,9 @@ namespace Scarlett.Tests
 
             // Not answered yet: the console it was on last time, which is asked again as the stream starts.
             var before = Assert.Single(XboxConsoleRemote.Routes(title, null, "Remote play"));
-            Assert.Equal(("A", Racer, false), (before.TargetId, before.Product, before.Detected));
+            Assert.Equal(("A", Racer, false), (before.TargetId, before.TitleRef, before.Detected));
             var now = Assert.Single(XboxConsoleRemote.Routes(title, Consoles((Console("A"), [Game(Racer, "Night Racer")])), "Remote play"));
-            Assert.Equal(("A", Racer, true), (now.TargetId, now.Product, now.Detected));
+            Assert.Equal(("A", Racer, true), (now.TargetId, now.TitleRef, now.Detected));
         }
 
         [Fact]
@@ -255,6 +255,28 @@ namespace Scarlett.Tests
             page.ShowStreams(new[] { Route("B", true), Route("A", false) }, null);
             Assert.Equal("B", page.MainRoute!.TargetId);
             Assert.Equal(new[] { GamePageViewModel.Primary, GamePageViewModel.ChooseStore, GamePageViewModel.PlayOn }, page.Actions); // one Stream button
+        }
+
+        [Fact]
+        public void AGamingPcThatHasItTooIsStreamedFromFirstUntilTheXboxWasPicked()
+        {
+            var entries = Library([], OnXbox("Night Racer"));
+            var title = StreamTitles.From(entries[0], null)!;
+            var hosts = new[] { new PairedHost { Id = "PC", Name = "Desk" } };
+            IReadOnlyList<HostGame> has = new[] { new HostGame { Key = "steam:77", Name = "Night Racer (PC)", StoreIds = [Racer] } };
+            StreamRoute pc = Assert.Single(HostRoutes.For(title, hosts, _ => has, _ => HostState.On)),
+                pcAway = Assert.Single(HostRoutes.For(title, hosts, _ => has, _ => HostState.Away)), xbox = Route("A", true);
+            var page = Page(entries, new List<string>());
+            page.Open(entries[0], null, null);
+
+            page.ShowStreams(StreamRouteRules.Order(new[] { xbox, pc }), null);
+            Assert.Equal((GamePageButton.Stream, "PC"), (page.MainButton, page.MainRoute!.TargetId));
+            Assert.Contains(GamePageViewModel.PlayOn, page.Actions);
+            Assert.DoesNotContain(GamePageViewModel.StreamNow, page.Actions);
+            page.ShowStreams(StreamRouteRules.Order(new[] { xbox, pc }), xbox.Id);
+            Assert.Equal("A", page.MainRoute!.TargetId);
+            page.ShowStreams(StreamRouteRules.Order(new[] { Route("A", false), pcAway }), null); // neither answers: the Xbox it is listed for
+            Assert.Equal("A", page.MainRoute!.TargetId);
         }
 
         [Fact]

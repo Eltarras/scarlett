@@ -125,7 +125,7 @@ namespace Scarlett.Pages
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlFan"), L10n.Get("LegionControlFanDescription")));
             }
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlApproval"),
-                L10n.Get(renew ? "LegionHelperApprovalDescription" : "LegionControlApprovalDescription")));
+                renew ? L10n.Get("LegionHelperApprovalDescription") : LegionControlApproval()));
             page.Children.Add(OnboardingPage.Text(L10n.Get("SwitchStepApproveHelp"), TypeRamp.Body, OnboardingPage.Muted));
 
             // Back here after the handoff went through: nothing left to do but go on.
@@ -149,6 +149,13 @@ namespace Scarlett.Pages
             _host.SetHint(_controlRunning ? L10n.Get("WaitingForWindowsApproval")
                 : L10n.Format("LegionControlLater", SettingsPlaces.Path(PerformanceSettingsPlace(), L10n.Get("PerformanceControl"))));
             return OnboardingPage.Split(page, ShellPreview.GameMenu(GameMenuSurface.MenuTabs));
+        }
+
+        /// <summary>The approval, with the access where it is still missing and so comes with it.</summary>
+        private static string LegionControlApproval()
+        {
+            string text = L10n.Get("LegionControlApprovalDescription");
+            return Services.AdminSetup.AdminChanges.Missing(Services.AdminSetup.AdminItem.Access) ? ApprovalTexts.WithControl(text) : text;
         }
 
         private void SetControlButtonsEnabled(bool enabled)
@@ -179,12 +186,17 @@ namespace Scarlett.Pages
                     if (_host.IsOnScreen(LegionControlId)) _host.SetHint(L10n.Format("CloseAppToSwitchDeviceControl", blocking));
                     return;
                 }
-                bool done = await PowerService.SwitchControlAsync(null);
+                // The page says that its approval also gives the access: both behind the one prompt. Renewing the helper is
+                // only that.
+                bool done = !_controlWasOn && Services.AdminSetup.AdminChanges.Missing(Services.AdminSetup.AdminItem.Access)
+                    ? await Services.AdminSetup.AdminChanges.SetUpAsync(new[] { Services.AdminSetup.AdminItem.Control, Services.AdminSetup.AdminItem.Access }) is { } outcomes
+                        && outcomes[Services.AdminSetup.AdminItem.Control] == Services.AdminSetup.AdminOutcome.Done
+                    : await PowerService.SwitchControlAsync(null);
                 DebugLogger.Log($"{_log} Legion Go: handoff {(done ? "done" : "not done")}");
                 if (done)
                 {
                     _controlAnswer = true;
-                    // The handoff also gives Enhanced sleep its permission: read where it stands again.
+                    // The same prompt also gave Enhanced sleep its permission: read where it stands again.
                     _access = null;
                     _host.PagesChanged();
                     if (_host.IsOnScreen(LegionControlId)) _host.Next();

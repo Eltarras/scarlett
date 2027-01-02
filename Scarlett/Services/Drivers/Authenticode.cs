@@ -14,7 +14,7 @@ namespace Scarlett.Services.Drivers
         /// <summary>The signer's certificate subject when the signature is valid; null when it isn't (or there is none).</summary>
         internal static string? ValidSigner(string path)
         {
-            if (!Verify(path)) return null;
+            if (Verify(path) != 0) return null;
             try
             {
 #pragma warning disable SYSLIB0057 // the signer of a signed file; there is no replacement API for this
@@ -29,7 +29,29 @@ namespace Scarlett.Services.Drivers
             }
         }
 
-        private static bool Verify(string path)
+        /// <summary>
+        /// The file is unchanged since it was signed, and signed with this very certificate. Windows needn't trust the
+        /// certificate: Scarlett's own is self-signed, and what counts is that it is the one written down.
+        /// </summary>
+        /// <param name="certificate">The SHA-256 of the signer's certificate.</param>
+        internal static bool SignedWith(string path, string certificate)
+        {
+            // Windows checks the file against its signature first, and only then whom the certificate goes back to.
+            if (Verify(path) is not (0 or CERT_E_UNTRUSTEDROOT)) return false;
+            try
+            {
+#pragma warning disable SYSLIB0057 // as above
+                using var cert = X509Certificate.CreateFromSignedFile(path);
+#pragma warning restore SYSLIB0057
+                return cert.GetCertHashString(System.Security.Cryptography.HashAlgorithmName.SHA256).Equals(certificate, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (System.Security.Cryptography.CryptographicException) { return false; }
+        }
+
+        private const int CERT_E_UNTRUSTEDROOT = unchecked((int)0x800B0109);
+
+        /// <summary>What Windows says of the file's signature: 0 when it is valid and trusted.</summary>
+        private static int Verify(string path)
         {
             var file = new WINTRUST_FILE_INFO { cbStruct = (uint)Marshal.SizeOf<WINTRUST_FILE_INFO>(), pcwszFilePath = path };
             IntPtr filePtr = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_FILE_INFO>());
@@ -48,7 +70,7 @@ namespace Scarlett.Services.Drivers
                 };
                 int result = WinVerifyTrust(new IntPtr(-1), GenericVerifyV2, ref data);
                 if (result != 0) DebugLogger.Log($"[Drivers] {System.IO.Path.GetFileName(path)}: signature not valid (0x{result:X8})");
-                return result == 0;
+                return result;
             }
             finally
             {

@@ -86,14 +86,19 @@ namespace Scarlett
             string? failure = null;
             try
             {
-                ShowWindow(_hwnd, SwRestore);
-                front = App.TakeForeground(_hwnd, App.KeepOnTop);
+                // Minimized for the desktop meanwhile (DesktopMode): it stays on the taskbar.
+                if (!DesktopMode.Active)
+                {
+                    ShowWindow(_hwnd, SwRestore);
+                    front = App.TakeForeground(_hwnd, App.KeepOnTop);
+                }
             }
             catch (Exception ex) { failure = ex.Message; }
             finally
             {
                 _ownPresenterSwitch--;
                 _paceResetting = false;
+                _minimized = IsIconic(_hwnd); // its size messages weren't followed meanwhile (MainWindow.Minimize)
                 ForegroundMonitor.Release();
             }
             DebugLogger.Log("[Display] frame pace: a game's preset changed the refresh rate while Scarlett was covered, so Scarlett's window "

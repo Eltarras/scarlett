@@ -74,6 +74,9 @@ namespace Scarlett
         private readonly ControllerPressOrHold _xboxGesture = new();
         private int _xboxContextPid = -1;
         private string? _xboxContextGame;
+        // A Switch Pro Controller's Home button while it opens the menu (see UpdateHomeButton).
+        private readonly DispatcherQueueTimer _homeButtonPoll;
+        private readonly ControllerTapShortcut _homeTap = new();
         private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
@@ -151,6 +154,9 @@ namespace Scarlett
             _xboxButtonPoll = DispatcherQueue.CreateTimer();
             _xboxButtonPoll.Interval = TimeSpan.FromMilliseconds(50);
             _xboxButtonPoll.Tick += (_, _) => PollXboxButton();
+            _homeButtonPoll = DispatcherQueue.CreateTimer();
+            _homeButtonPoll.Interval = TimeSpan.FromMilliseconds(50);
+            _homeButtonPoll.Tick += (_, _) => PollHomeButton();
             SettingsStore.Changed += OnSettingsChanged;
             // PlayStation pads (DualSense, DualSense Edge): Windows delivers their input to no app (they are not
             // XInput pads and Windows.Gaming.Input doesn't list them), so DualSenseInput reads their HID reports
@@ -177,6 +183,7 @@ namespace Scarlett
             _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen, () => ShellPageControl.LoadingScreenShown, window => ShellPageControl.SteamAsksIn(window));
             DesktopControlsService.ActionRequested += OnDesktopAction;
             TrackpadStart.Start(DispatcherQueue);
+            GamePointer.Start(DispatcherQueue);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
             Services.Library.GameTimesService.Start();
@@ -208,6 +215,12 @@ namespace Scarlett
                 // A close that arrives while the clean-up runs (its blocking waits let messages in): the window stays
                 // until the clean-up ends the process, so nothing it still uses goes from under it.
                 if (_shuttingDown) { args.Cancel = true; return; }
+                // The window stays for now where Scarlett asks, or leaves Xbox mode, first. Should that fail, it closes: a
+                // window gone with the process left behind would be worse.
+                bool now = true;
+                try { now = ClosesNow(); }
+                catch (Exception ex) { DebugLogger.Log($"[App] asking before closing failed, closing: {ex}"); }
+                if (!now) { args.Cancel = true; return; }
                 CloseWithWindows("Windows is closing the window");
             };
 
@@ -290,6 +303,9 @@ namespace Scarlett
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
         internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
+
+        /// <summary>Starts a library game by its key, once the library has it (App.PlayFromLink).</summary>
+        internal void PlayGame(string key) => ShellPageControl.PlayGame(key);
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
         public void ShowShell(string? tab = null)
@@ -412,6 +428,7 @@ namespace Scarlett
             PowerService.LauncherInFront(inFront);
             // Back from a game (gyro aiming may have moved the pointer there): no mouse pointer left over Scarlett.
             PointerHider.LauncherFront(inFront);
+            UpdateMinimizeBox(); // setup or the update page may have made way since (MainWindow.Minimize)
             // Cheap: only a repair put off for a game, or a presenter that isn't full screen, is worth a look.
             try
             {
@@ -431,6 +448,7 @@ namespace Scarlett
             if (_shuttingDown) return;
             UpdateMenuShortcut();
             ApplyLivingRoomDisplay();
+            UpdateMinimizeBox(); // the device profile may have changed
             // "Open Quick access instead of Game Bar" may have changed: the left edge swipe goes with it.
             if (LeftSwipeOn != _leftEdgeTaken) ApplyWindowsLeftEdge(LeftSwipeOn);
         });
@@ -445,6 +463,7 @@ namespace Scarlett
             if (!_shuttingDown && SettingsStore.Data.OnboardingCompleted) _keyboardShortcuts.Enable(home: enabled);
             else _keyboardShortcuts.Dispose();
             UpdateXboxButton();
+            UpdateHomeButton();
             ApplyWindowsShortcuts(enabled);
             if (enabled == _menuShortcut.IsRunning) return;
             _menuPress.Reset();
@@ -722,8 +741,8 @@ namespace Scarlett
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
             // Asked first whether it may close (WM_QUERYENDSESSION), then told (WM_ENDSESSION; 0 when it was called off).
-            if (message == 0x0011) Services.Sleep.PowerButtonService.WindowsEnding(true);
-            else if (message == 0x0016 && wParam == IntPtr.Zero) Services.Sleep.PowerButtonService.WindowsEnding(false);
+            if (message == 0x0011) Services.Sleep.PowerButtonService.WindowsEnding(_windowsEnding = true);
+            else if (message == 0x0016 && wParam == IntPtr.Zero) Services.Sleep.PowerButtonService.WindowsEnding(_windowsEnding = false);
             // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
             // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
             if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
@@ -731,6 +750,13 @@ namespace Scarlett
                 SafeStart.EndRun("Windows is ending the session");
                 CloseWithWindows("Windows is ending the session", EndSessionLimit);
             }
+            if (message == 0x007C /* WM_STYLECHANGING */)
+            {
+                var handled = DefSubclassProc(hwnd, message, wParam, lParam);
+                KeepMinimizeBox(wParam, lParam);
+                return handled;
+            }
+            if (message == 0x0005 /* WM_SIZE */) OnWindowSized(minimized: wParam.ToInt64() == 1 /* SIZE_MINIMIZED */);
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
                 try
@@ -746,7 +772,10 @@ namespace Scarlett
             }
             else if ((message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) != 0 /* not WA_INACTIVE */)
                 || (message == 0x001C /* WM_ACTIVATEAPP */ && wParam != IntPtr.Zero))
+            {
                 OnWindowActivated();
+                if (message == 0x001C) OpenIfFromTaskbar(unchecked((uint)lParam.ToInt64()));
+            }
             return DefSubclassProc(hwnd, message, wParam, lParam);
         }
 
@@ -909,8 +938,9 @@ namespace Scarlett
         /// <summary>Windows relaunched the home app, or Game Bar's Home / Library was pressed, while we're running.</summary>
         public void Reactivate(string? tab = null)
         {
-            // A dev preview runs on the desktop of whatever PC it's on, so Xbox mode's state there says nothing.
-            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn && !DeviceProfile.IsLivingRoom && !DevPreview.Active
+            // A dev preview runs on the desktop of whatever PC it's on, so Xbox mode's state there says nothing. Nor does
+            // it where Scarlett opens on the desktop.
+            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn && !DeviceProfile.IsLivingRoom && !DevPreview.Active && !SettingsStore.Data.OpensOnDesktop
                 && XboxMode.Problem() is var problem && problem != XboxModeProblem.None)
             {
                 ShowSetup(problem);
@@ -943,6 +973,7 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
+            UpdateHomeButton();
             AfterStart.Stop();
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
@@ -954,6 +985,7 @@ namespace Scarlett
             DualSenseInput.Stop(); // its listener window and the pads' descriptions go with it
             TouchScreenInput.Stop();
             TrackpadStart.Stop();
+            GamePointer.Stop();
             ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
             // Before the page goes: their tabs leave the menu, and their threads end at their next statement.
@@ -1034,6 +1066,48 @@ namespace Scarlett
             App.ExitApp();
         }
 
+        // Windows asked whether Scarlett may be closed for a sign-out, restart, shutdown or update, and hasn't called it off.
+        private bool _windowsEnding;
+        private long _lastCloseAt; // Environment.TickCount64; 0: never told to close
+
+        /// <summary>
+        /// The window is told to close (Alt + F4, its card in Task View, the taskbar): whether Scarlett just closes. Mostly
+        /// it asks first, as it can keep running on the desktop instead. In Xbox mode, where Windows would start it again,
+        /// it leaves that and then closes by itself (<see cref="DesktopModeRules.ForClose"/>).
+        /// </summary>
+        private bool ClosesNow()
+        {
+            long now = Environment.TickCount64;
+            var sinceLast = TimeSpan.FromMilliseconds(now - _lastCloseAt);
+            _lastCloseAt = now;
+            bool xboxMode = !_windowsEnding && XboxMode.IsOn;
+            var step = DesktopModeRules.ForClose(_windowsEnding, xboxMode, xboxMode && XboxMode.IsScarlettHomeApp,
+                _leaving || DesktopMode.Switching, ShellPageControl.CloseQuestionOpen, sinceLast,
+                ShellPageControl.CanAskToClose, DesktopMode.MayRunInBackground, DesktopMode.Active);
+            if (step != DesktopClose.Ignore) DebugLogger.Log($"[App] told to close (Xbox mode {(xboxMode ? "on" : "off")}, Windows ending={_windowsEnding}): {step}");
+            switch (step)
+            {
+                case DesktopClose.Ask:
+                    ShellPageControl.AskToClose(xboxMode, close: xboxMode ? () => _ = DesktopMode.LeaveXboxModeAndQuitAsync() : DesktopMode.Quit,
+                        giveBackAndClose: xboxMode ? giveBack => _ = DesktopMode.LeaveXboxModeAndQuitAsync(giveBack) : giveBack => giveBack(DesktopMode.Quit),
+                        toDesktop: LeaveToDesktop);
+                    // Closed from Task View or the taskbar, Scarlett may be behind it or a game: the question has to be
+                    // seen. Once Windows has its answer to this close.
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (_shuttingDown || !ShellPageControl.CloseQuestionOpen || GameSession.IsForeground(_hwnd)) return;
+                        App.ForceForeground();
+                        HomeGameHold.WatchFocus();
+                    });
+                    break;
+                case DesktopClose.LeaveAndClose:
+                    ShellPageControl.DropCloseQuestion();
+                    _ = DesktopMode.LeaveXboxModeAndQuitAsync();
+                    break;
+            }
+            return step == DesktopClose.Close;
+        }
+
         /// <summary>
         /// Desktop mode: where Scarlett may stay in the background it does (DesktopMode); otherwise, as before, leave Xbox
         /// mode if it's on (Windows asks the user to confirm), then quit.
@@ -1064,16 +1138,9 @@ namespace Scarlett
 
         bool IDesktopModeHost.SetupShowing => SetupPageControl.Visibility == Visibility.Visible;
 
-        void IDesktopModeHost.HideForDesktop()
-        {
-            // A menu closes as it does for an action (a game under it keeps the screen, still paused); everything else runs on.
-            if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
-            ShowWindow(_hwnd, 0 /* SW_HIDE */);
-            UpdateLauncherForeground(); // Home idles: nothing of it is on screen
-        }
-
         void IDesktopModeHost.ShowShellOn(string? tab)
         {
+            UpdateDesktopRows();
             ShowShell(tab);
             App.ForceForeground();
             HomeGameHold.WatchFocus();
@@ -1119,8 +1186,10 @@ namespace Scarlett
         {
             if (!DeviceButtonApplies(code))
             {
-                DebugLogger.Log($"[AllyButtons] button {code}: its map doesn't apply (Scarlett in control: {PowerService.ScarlettControl}, "
-                    + $"third-party app: {PowerService.ThirdPartyHasButtons}, device: {ControllerMap.DeviceFamily?.ToString() ?? "none"})");
+                // The Allys' chip sends codes of its own every few seconds, with no button behind them.
+                if (layer != null || !AllyButtonGestures.IsNoiseCode(code))
+                    DebugLogger.Log($"[AllyButtons] button {code}: its map doesn't apply (Scarlett in control: {PowerService.ScarlettControl}, "
+                        + $"third-party app: {PowerService.ThirdPartyHasButtons}, device: {ControllerMap.DeviceFamily?.ToString() ?? "none"})");
                 OnAllyButton(code);
                 return;
             }
@@ -1374,6 +1443,31 @@ namespace Scarlett
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
             RunDeviceFunction(run);
+        }
+
+        /// <summary>
+        /// Start or stop watching a Switch Pro Controller's Home button: while Settings says it opens the menu, after
+        /// first-run setup and until closing. Its raw reports reach Scarlett with a game in front too.
+        /// </summary>
+        private void UpdateHomeButton()
+        {
+            bool watch = SettingsStore.Data.SwitchProHomeMenu && !_shuttingDown && SettingsStore.Data.OnboardingCompleted;
+            if (watch == _homeButtonPoll.IsRunning) return;
+            _homeTap.Reset();
+            BackgroundGamepad.SetHomeButtonWatch(watch);
+            if (watch) _homeButtonPoll.Start();
+            else _homeButtonPoll.Stop();
+            DebugLogger.Log($"[Input] Switch Pro Controller's Home button: {(watch ? "watched" : "not watched")}");
+        }
+
+        /// <summary>Every 50 ms while Home is watched: a tap does what a device button set to Scarlett's menu does.</summary>
+        private void PollHomeButton()
+        {
+            if (_shuttingDown || !_homeTap.Poll(BackgroundGamepad.ReadHomeButton(), Environment.TickCount64)) return;
+            if (Services.Sleep.SleepCoordinator.Active) return;
+            DebugLogger.Log("[Input] Switch Pro Controller's Home button tap: menu");
+            PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
+            HandleMenuRequest(quickMenuOutside: true);
         }
 
         private void RunDeviceFunction(DeviceFunction function)

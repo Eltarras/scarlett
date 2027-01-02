@@ -127,8 +127,11 @@
     <Compile Include="../Scarlett/Services/LegionHandheld.cs" Link="Services/LegionHandheld.cs" />
     <Compile Include="../Scarlett/Services/ExperimentalFeatures.cs" Link="Services/ExperimentalFeatures.cs" />
     <Compile Include="../Scarlett/Services/Streaming/Core/*.cs" LinkBase="Streaming" />
+    <Compile Include="../Scarlett/Services/Drivers/Authenticode.cs" Link="Services/Drivers/Authenticode.cs" />
     <Compile Include="../Scarlett/Services/UpdateCheck.Releases.cs" Link="Services/UpdateCheck.Releases.cs" />
     <Compile Include="../Scarlett/Services/UpdateInstallers.cs" Link="Services/UpdateInstallers.cs" />
+    <Compile Include="../Scarlett/Services/LogOnce.cs" Link="Services/LogOnce.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/SilentSensor.cs" Link="Devices/Ally/SilentSensor.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
     <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
@@ -164,6 +167,7 @@
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitHold.cs" Link="Power/LimitHold.cs" />
+    <Compile Include="../Scarlett/Services/Power/WattsFollow.cs" Link="Power/WattsFollow.cs" />
     <Compile Include="../Scarlett/Services/Power/LaunchHold.cs" Link="Power/LaunchHold.cs" />
     <Compile Include="../Scarlett/Services/Power/BrightnessHold.cs" Link="Power/BrightnessHold.cs" />
     <Compile Include="../Scarlett/Services/Power/ApuMeterRules.cs" Link="Power/ApuMeterRules.cs" />
@@ -263,6 +267,9 @@
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />
     <Compile Include="../Scarlett/Services/Power/MakerReturnScripts.cs" Link="Power/MakerReturnScripts.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
+    <Compile Include="../Scarlett/Services/AdminSetup/AdminItems.cs" Link="AdminSetup/AdminItems.cs" />
+    <Compile Include="../Scarlett/Services/AdminSetup/AdminPlan.cs" Link="AdminSetup/AdminPlan.cs" />
+    <Compile Include="../Scarlett/Services/AdminSetup/ElevatedBatch.cs" Link="AdminSetup/ElevatedBatch.cs" />
     <Compile Include="../Scarlett/Services/FrameTimeGraph.cs" Link="Services/FrameTimeGraph.cs" />
     <Compile Include="../Scarlett/Services/OverlayGameRules.cs" Link="Services/OverlayGameRules.cs" />
     <Compile Include="../Scarlett/Services/OverlayItemRules.cs" Link="Services/OverlayItemRules.cs" />
@@ -299,6 +306,7 @@
     <Compile Include="../Scarlett/Services/Library/SteamWebToken.cs" Link="Library/SteamWebToken.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamArtFolder.cs" Link="Library/SteamArtFolder.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamLastLibrary.cs" Link="Library/SteamLastLibrary.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamLastPlayed.cs" Link="Library/SteamLastPlayed.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamSignInCheck.cs" Link="Library/SteamSignInCheck.cs" />
     <Compile Include="../Scarlett/Services/Library/XboxSignInAnswers.cs" Link="Library/XboxSignInAnswers.cs" />
     <Compile Include="../Scarlett/Services/Library/AchievementListRules.cs" Link="Library/AchievementListRules.cs" />
@@ -325,7 +333,10 @@
     <Compile Include="../Scarlett/Services/Sleep/HibernateTimeoutPlans.cs" Link="Sleep/HibernateTimeoutPlans.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernateWatch.cs" Link="Sleep/HibernateWatch.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernateOverdue.cs" Link="Sleep/HibernateOverdue.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/ScreenOnWait.cs" Link="Sleep/ScreenOnWait.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/StuckHibernate.cs" Link="Sleep/StuckHibernate.cs" />
     <Compile Include="../Scarlett/Services/Sleep/WindowsSleepRecords.cs" Link="Sleep/WindowsSleepRecords.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/CriticalBattery.cs" Link="Sleep/CriticalBattery.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepHistoryFile.cs" Link="Sleep/SleepHistoryFile.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepAnimation.cs" Link="Sleep/SleepAnimation.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PanelOffRules.cs" Link="Sleep/PanelOffRules.cs" />
@@ -339,6 +350,7 @@
     <Compile Include="../Scarlett/Services/Downloads/SteamManifestPoll.cs" Link="Downloads/SteamManifestPoll.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
     <Compile Include="../Scarlett/Services/PointerRules.cs" Link="Services/PointerRules.cs" />
+    <Compile Include="../Scarlett/Services/GamePointerRules.cs" Link="Services/GamePointerRules.cs" />
     <!-- Enhanced trackpad: the start of a stroke Windows leaves out -->
     <Compile Include="../Scarlett/Services/TrackpadStartRules.cs" Link="Services/TrackpadStartRules.cs" />
     <Compile Include="../Scarlett/Services/TrackpadGlideRules.cs" Link="Services/TrackpadGlideRules.cs" />
@@ -415,6 +427,7 @@
     <Compile Include="../Scarlett/Surfaces/GamePass/GamePassViewModel.cs" Link="Surfaces/GamePassViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Library/LibraryViewModel.cs" Link="Surfaces/LibraryViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Library/LibraryRefresh.cs" Link="Surfaces/LibraryRefresh.cs" />
+    <Compile Include="../Scarlett/Surfaces/Library/EndTiles.cs" Link="Surfaces/EndTiles.cs" />
     <Compile Include="../Scarlett/Surfaces/Library/LibraryCollections.cs" Link="Surfaces/LibraryCollections.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeShelves.cs" Link="Surfaces/HomeShelves.cs" />
@@ -427,6 +440,8 @@
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSliders.cs" Link="Surfaces/LevelSliders.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/LevelSends.cs" Link="Surfaces/LevelSends.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/AudioRows.cs" Link="Surfaces/AudioRows.cs" />
+    <Compile Include="../Scarlett/Services/AudioDeviceChoice.cs" Link="Services/AudioDeviceChoice.cs" />
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
     <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />

@@ -65,10 +65,10 @@ namespace Scarlett.Tests
         /// <summary>What a setting is until the player changes it, and in a file from before it existed. A change here changes Scarlett for everybody who never touched it.</summary>
         private static readonly Dictionary<string, object?> Defaults = new()
         {
-            ["OnboardingCompleted"] = false, ["LastSeenVersion"] = null, ["DeviceProfile"] = null,
+            ["OnboardingCompleted"] = false, ["LastSeenVersion"] = null, ["DeviceProfile"] = null, ["OpensOnDesktop"] = false,
             ["InterfaceSize"] = 100, ["SettingsLayout"] = "rail", ["ReduceMotion"] = false, ["AccentColor"] = "windows",
             ["AutoSuspendOnSwitch"] = true, ["EnhancedSleep"] = false, ["SleepAnimation"] = "lights-out", ["DownloadMode"] = "on",
-            ["Hibernate"] = "off", ["HibernateAskFirst"] = false, ["HibernateBudget"] = 1.0, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,
+            ["Hibernate"] = "off", ["HibernateAskFirst"] = false, ["HibernateGotStuck"] = false, ["HibernateBudget"] = 1.0, ["HibernateAfter"] = 20, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,
             ["HideGamePass"] = false, ["HideStore"] = false, ["HideFriends"] = false, ["HidePlayStats"] = false,
             ["AchievementPopups"] = "auto", ["AchievementPopupStyle"] = "capsule", ["AchievementPopupPosition"] = "bottom",
             // Null: Scarlett leaves the device's own value alone until the player picks one.
@@ -76,7 +76,7 @@ namespace Scarlett.Tests
             ["PowerButtonLight"] = null, ["LegionController"] = null, ["DefaultFrameLimit"] = null, ["ChargeLimit"] = null,
             ["DeviceButtons"] = null, ["PowerLevelOf"] = null, ["CommandCenterTiles"] = null, ["QuickTabOrder"] = null,
             ["SecondaryHidesOwnPress"] = true, ["BuiltInControlsOffForOtherController"] = true,
-            ["X20BackButtons"] = false, ["X20BackButtonsWritten"] = false,
+            ["X20BackButtons"] = false, ["X20BackButtonsWritten"] = false, ["HidePointerInGames"] = false,
             ["Clock24h"] = false, ["UpdateNotify"] = true, ["AutoUpdate"] = false, ["UpdateChannel"] = null, ["AutomaticGameUpdates"] = false,
             ["Sounds"] = true, ["RecentCount"] = 10, ["LaunchBoxMetadataEnabled"] = false, ["LaunchGogViaGalaxy"] = false,
             ["SaveBackups"] = false, ["SaveBackupFolder"] = null, ["SaveBackupCopies"] = 5, ["XboxStoreTool"] = false,

@@ -79,7 +79,8 @@ namespace Scarlett.Services.Library
         /// features it still limits. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
         /// Whole: nothing is missing from the list, by Steam's own count.
         /// </summary>
-        public static async Task<(List<(string AppId, string Name)>? Games, bool Whole)> OwnedGamesAsync(string userId)
+        /// <param name="played">Told when each game was last played on any device, which the same answer says.</param>
+        public static async Task<(List<(string AppId, string Name)>? Games, bool Whole)> OwnedGamesAsync(string userId, Action<Dictionary<string, long>>? played = null)
         {
             if (!HasSession) return (null, false);
             try
@@ -96,6 +97,7 @@ namespace Scarlett.Services.Library
                 }
                 var list = ParseOwnedGames(result.Body!, out bool whole);
                 if (list == null) DebugLogger.Log("[Steam] owned games: the Web API returned no games");
+                played?.Invoke(ParseLastPlayed(result.Body!));
                 return (list, whole);
             }
             catch (Exception ex)

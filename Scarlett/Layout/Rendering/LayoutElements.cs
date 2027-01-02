@@ -145,7 +145,7 @@ namespace Scarlett.Layout.Rendering
         private readonly IReadOnlyList<Controls.FitText> _trailingFits;
         private readonly string _where;
         private int _total, _selected = -1;
-        private bool _cursor, _warned, _ringPlaced;
+        private bool _cursor, _warned, _ringPlaced, _ringWaits;
 
         public LayoutList(PlanOrientation? orientation, double? spacing, bool glide, Func<object?, TemplateInstance?> build, FrameworkElement? trailing,
             IReadOnlyList<TemplateHost> trailingHosts, IReadOnlyList<Controls.FitText> trailingFits, string where)
@@ -298,7 +298,8 @@ namespace Scarlett.Layout.Rendering
         /// <summary>
         /// Puts the gliding ring on the picked item: sliding there from where it was with <paramref name="animate"/> once
         /// it has been placed, otherwise at once. It shows only while the list has the cursor. Nothing happens for a list
-        /// that snaps, or before the items are laid out (the panel's size change places it then).
+        /// that snaps. Items that were just drawn aren't laid out yet: the ring is then placed right after their layout,
+        /// before they show, as the panel keeps its size when it still has as much room as before.
         /// </summary>
         private void PlaceRing(bool animate)
         {
@@ -306,6 +307,7 @@ namespace Scarlett.Layout.Rendering
             var picked = Picked;
             bool laidOut = picked != null && picked.ActualHeight > 0;
             _glideRing.Opacity = _cursor && laidOut ? 1 : 0;
+            WaitForLayout(picked != null && !laidOut);
             if (!laidOut) return;
             Windows.Foundation.Point at;
             try { at = picked!.TransformToVisual(_panel).TransformPoint(default); }
@@ -335,8 +337,22 @@ namespace Scarlett.Layout.Rendering
             _ringPlaced = true;
         }
 
+        private void WaitForLayout(bool wait)
+        {
+            if (wait == _ringWaits) return;
+            _ringWaits = wait;
+            if (wait) _panel.LayoutUpdated += OnLayoutUpdated;
+            else _panel.LayoutUpdated -= OnLayoutUpdated;
+        }
+
+        private void OnLayoutUpdated(object? sender, object e)
+        {
+            if (Picked is not { ActualHeight: <= 0 }) PlaceRing(animate: false);
+        }
+
         public void Dispose()
         {
+            WaitForLayout(false);
             foreach (var item in _items) item.Dispose();
             _items.Clear();
             _panel.Children.Clear();

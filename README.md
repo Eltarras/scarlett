@@ -41,7 +41,9 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   and GOG. Add other games and apps manually, one at a time or a whole folder of games at once
   (**Add a game → Scan a folder for games**), or uninstall games from any of the four stores.
   It also lists the games installed by Ubisoft Connect, the EA app, Battle.net and RecompLauncher, and starts them
-  through their launcher. Each has a switch under **Settings → Library**.
+  through their launcher. Each has a switch under **Settings → Library**. On the Experimental channel, **All games** also
+  ends with a tile that opens Ubisoft Connect, the EA app or Battle.net, for the games you own there but haven't
+  installed.
   A program that ended up among the games, or a game among the apps, moves with **≡ Options → Move to Apps** or
   **Move to Games**.
 - **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
@@ -74,12 +76,14 @@ handheld to sleep with almost no battery drain, and change how it all looks with
   removed, or at the next sign-in after a power loss. It uses about 9 MB of memory and goes away when Scarlett gives
   the button back. **Hibernate** (experimental) then saves everything in memory to the drive and cuts all power, so
   the device uses almost no battery however long it sleeps, with your suspended games still ready to resume.
-  **Standard hibernate** cuts power about a minute after you put the device to sleep. **Adaptive hibernate** learns
+  **Standard hibernate** cuts power about a minute after you put the device to sleep. **Timed hibernate** stays in
+  standby on battery for a time you choose, from 5 minutes to 2 hours, for an instant wake until then; a sleep that
+  begins on the charger stays in standby. **Adaptive hibernate** learns
   when and how long you put the device down: it stays in standby for an instant wake while you are likely to come
   back, within a battery budget you set (1% per sleep by default), and hibernates after five minutes when you are not.
   Waking from hibernation takes a little longer than waking from standby. While the device hibernates, its screen is
-  black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, Scarlett
-  says so at the next start and turns Hibernate off.
+  black and the power button does nothing for up to half a minute. If it couldn't come back from hibernate, or
+  seems to have got stuck hibernating, Scarlett says so at the next start and turns Hibernate off.
   On the Experimental channel, a **Hibernate** button beside Sleep in the menu and Quick access does it once, whatever the
   setting says. It isn't on ROG Allys yet.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the last game
@@ -400,6 +404,13 @@ From 0.2.9, the Experimental channel adds:
 - Windows' own power mode with a CPU / GPU balance
 - quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
   (after 0.2.9; not tried on a handheld yet)
+- a PlayStation tile in All games that opens PS Remote Play or chiaki-ng, whichever is installed (after 0.2.9.3; not tried
+  with the real apps or a console yet)
+- a GeForce NOW tile in All games that opens NVIDIA's app or its website (after 0.3.0; not tried with a real account or on
+  a handheld yet)
+- a tile in All games that opens Ubisoft Connect, the EA app or Battle.net, for the games you haven't installed (after
+  0.2.9.3; not tried with the real launchers yet)
+- playing the games on your gaming PC, from a game's page (after 0.2.9.3; not tried on a device yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it
@@ -422,6 +433,8 @@ From 0.2.9, the Experimental channel adds:
 - answers to some of Steam's questions on the loading screen (after 0.2.9.2; not tried with a real question yet)
 - RecompLauncher's own keys pressed for the controller (after 0.2.9.2; off until you turn it on, not tried with the real
   launcher yet)
+- hiding the mouse pointer in games while you use the controller (after 0.2.9.3; off until you turn it on, never in games
+  with anti-cheat, not tried on a handheld or with a real game yet)
 - the mouse wheel as a button's secondary function; on the ROG Allys the triggers are then also kept from the game
   while the paddle is held
 - Enhanced sleep on other handhelds and laptops: **Sleep** in Scarlett's menus and **Sleep when idle** suspend your games
@@ -541,11 +554,17 @@ one on first run, so import the release certificate first if you have it).
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick
-  access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
-  on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
-  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**. If you
-  leave Xbox mode there with Windows' own switch, Scarlett goes to the background; start it again, or press the menu
-  button for Quick access, to get back to it.
+  access). Scarlett keeps running on the taskbar, so the device buttons and Quick access still open on the desktop;
+  open it from the taskbar, or with **Back to Scarlett** in Quick access, to return to Xbox mode. **Close Scarlett**
+  closes it completely (the buttons do nothing until it is opened again). On a living-room PC the row is
+  **Close Scarlett**. If you leave Xbox mode there with Windows' own switch, Scarlett goes to the taskbar; open it from
+  there, or press the menu button for Quick access, to get back to it.
+- Closing Scarlett in Xbox mode (Alt + F4) asks whether to close it or switch to desktop mode. Either way you leave Xbox
+  mode, as Windows would start Scarlett again otherwise.
+- To use Scarlett without Xbox mode, set **Settings → System → Scarlett opens in** to **Desktop**. It opens full screen on
+  the Windows desktop, and **Minimize Scarlett** (in the **System** tab of Quick access, or Settings → System) or its
+  taskbar button puts it on the taskbar. The device buttons, button mappings, the overlay and Quick access keep working
+  there. Closing it (Alt + F4) asks whether to close or minimize it.
 
 Found a bug? Send it with **Report a problem**, or open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

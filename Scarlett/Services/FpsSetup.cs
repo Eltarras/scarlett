@@ -123,6 +123,7 @@ namespace Scarlett.Services
                     $memberWhy = 'not there'
                     $player = '{{playerSid}}'
                     $memberAdded = $false
+                    $memberNew = $false
                     $groupName = $null
                     try {
                         $groupSid = New-Object System.Security.Principal.SecurityIdentifier('{{PerfLogUsers}}')
@@ -140,17 +141,66 @@ namespace Scarlett.Services
                         } catch { return $null }
                     }
                     if (-not (Test-Member)) {
-                        try { Add-LocalGroupMember -SID '{{PerfLogUsers}}' -Member $player; $memberAdded = $true }
+                        try { Add-LocalGroupMember -SID '{{PerfLogUsers}}' -Member $player; $memberAdded = $true; $memberNew = $true }
                         catch {
                             $memberWhy = Get-ScarlettWhy $_
                             if ($memberWhy -like 'MemberExists*') { $memberAdded = $true }
-                            else { try { ([ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + $groupName + ',group')).Add('WinNT://' + $player); $memberAdded = $true } catch { } }
+                            else { try { ([ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + $groupName + ',group')).Add('WinNT://' + $player); $memberAdded = $true; $memberNew = $true } catch { } }
                         }
                     }
                     $memberNow = Test-Member
                     if ($null -eq $memberNow) { $memberOk = $memberAdded } else { $memberOk = $memberNow }
                     if ($memberOk) { $memberWhy = 'ok' }
+                    # Only what Scarlett added is ever taken back (UnmemberFragment), so that is written down.
+                    if ($memberOk -and $memberNew) {
+                        try {
+                            if (-not (Test-Path -LiteralPath 'HKLM:\{{AddedMembersKey}}')) { New-Item -Path 'HKLM:\{{AddedMembersKey}}' -Force | Out-Null }
+                            Set-ItemProperty -LiteralPath 'HKLM:\{{AddedMembersKey}}' -Name $player -Value 1 -Type DWord
+                        } catch { }
+                    }
                 } catch { $memberOk = $false }
+                """;
+        }
+
+        /// <summary>
+        /// Under HKLM: the accounts Scarlett itself put into "Performance Log Users", a value each, named by its identifier.
+        /// Set-ups before this was written down left no word of it, so those accounts stay in the group.
+        /// </summary>
+        internal const string AddedMembersKey = @"SOFTWARE\Scarlett\AddedToPerformanceLogUsers";
+
+        /// <summary>
+        /// Takes the player's account out of "Performance Log Users" again, only where Scarlett wrote down adding it
+        /// (<see cref="AddedMembersKey"/>): somebody else may have put it there, for something else. Leaves
+        /// <c>$unmemberOk</c> true when there is nothing left to take back. A fragment: never exits, never throws. It counts
+        /// from the account's next sign-in.
+        /// </summary>
+        internal static string UnmemberFragment(string playerSid)
+        {
+            if (!IsSid(playerSid)) throw new ArgumentException("Not a security identifier: " + playerSid, nameof(playerSid));
+            return $$"""
+                $unmemberOk = $false
+                try {
+                    $player = '{{playerSid}}'
+                    $logUsers = '{{PerfLogUsers}}'
+                    $addedKey = 'HKLM:\{{AddedMembersKey}}'
+                    $addedHere = (Test-Path -LiteralPath $addedKey) -and @((Get-Item -LiteralPath $addedKey).Property) -contains $player
+                    if (-not $addedHere) {
+                        # Not Scarlett's to take back.
+                        $unmemberOk = $true
+                    } else {
+                        try { Remove-LocalGroupMember -SID $logUsers -Member $player; $unmemberOk = $true }
+                        catch {
+                            if ((([string]$_.FullyQualifiedErrorId) -split ',')[0] -like 'MemberNotFound*') { $unmemberOk = $true }
+                            else {
+                                $groupSid = New-Object System.Security.Principal.SecurityIdentifier($logUsers)
+                                $groupName = $groupSid.Translate([System.Security.Principal.NTAccount]).Value.Split('\')[-1]
+                                ([ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + $groupName + ',group')).Remove('WinNT://' + $player)
+                                $unmemberOk = $true
+                            }
+                        }
+                        if ($unmemberOk) { Remove-ItemProperty -LiteralPath $addedKey -Name $player }
+                    }
+                } catch { $unmemberOk = $false }
                 """;
         }
 
@@ -181,6 +231,69 @@ namespace Scarlett.Services
             + "000000052000000020020000";
 
         /// <summary>
+        /// What <see cref="TraceFragment"/> and its undo (<see cref="UntraceFragment"/>) read a trace rule with: where the rules
+        /// are, the player's identifier as bytes, and functions that take a rule's bytes apart. None of .NET's classes.
+        /// </summary>
+        private static string RuleReaders(string playerSid) => $$"""
+                $ftKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'
+                $ftPlayer = [byte[]]@({{SidBytes(playerSid)}})
+                $ftDefault = '{{FrameEvents.DefaultRuleGuid}}'
+                # A number of 2 or 4 bytes, low byte first; and back.
+                function Read-ScarlettNumber([byte[]]$bytes, [int]$at, [int]$size) {
+                    $number = 0
+                    for ($i = $size - 1; $i -ge 0; $i--) { $number = $number * 256 + $bytes[$at + $i] }
+                    return $number
+                }
+                function Get-ScarlettBytes([int]$number, [int]$size) {
+                    for ($i = 0; $i -lt $size; $i++) { [byte](($number -shr (8 * $i)) -band 255) }
+                }
+                # Where the rule's allow list starts and ends, and whether it allows the player these rights already.
+                function Read-ScarlettFrameRule([byte[]]$bytes, [int]$rights) {
+                    if ($bytes.Count -lt 20 -or $bytes[0] -ne 1 -or ($bytes[3] -band 128) -eq 0) { throw 'not a rule' }
+                    $start = Read-ScarlettNumber $bytes 16 4
+                    # No list at all: everyone is allowed.
+                    if (($bytes[2] -band 4) -eq 0 -or $start -eq 0) { return @{ Start = 0; End = 0; Allows = $true } }
+                    if ($start -lt 20 -or $start + 8 -gt $bytes.Count) { throw 'not a rule' }
+                    $allows = $false
+                    $at = $start + 8
+                    $count = Read-ScarlettNumber $bytes ($start + 4) 2
+                    for ($entry = 0; $entry -lt $count; $entry++) {
+                        if ($at + 8 -gt $bytes.Count) { throw 'not a rule' }
+                        $size = Read-ScarlettNumber $bytes ($at + 2) 2
+                        if ($size -lt 8 -or $at + $size -gt $bytes.Count) { throw 'not a rule' }
+                        # An allow entry (0) for the player, that isn't only for what's below (inherit only, 8).
+                        if ($bytes[$at] -eq 0 -and ($bytes[$at + 1] -band 8) -eq 0 -and $size -eq 8 + $ftPlayer.Count) {
+                            $same = ((Read-ScarlettNumber $bytes ($at + 4) 2) -band $rights) -eq $rights
+                            for ($i = 0; $same -and $i -lt $ftPlayer.Count; $i++) { $same = $bytes[$at + 8 + $i] -eq $ftPlayer[$i] }
+                            if ($same) { $allows = $true }
+                        }
+                        $at += $size
+                    }
+                    # The size the list gives itself must hold its entries, and end within the rule.
+                    $listEnd = $start + (Read-ScarlettNumber $bytes ($start + 2) 2)
+                    if ($listEnd -lt $at -or $listEnd -gt $bytes.Count) { throw 'not a rule' }
+                    return @{ Start = $start; End = $at; Allows = $allows }
+                }
+                # The value as bytes, or nothing when there is none.
+                function Get-ScarlettFrameRule([string]$name) {
+                    if (@((Get-Item -LiteralPath $ftKey).Property) -notcontains $name) { return $null }
+                    $value = (Get-ItemProperty -LiteralPath $ftKey -Name $name).$name
+                    if ($value -isnot [byte[]]) { throw 'the rule is not binary' }
+                    return , $value
+                }
+            """;
+
+        /// <summary>The four trace identifiers the player is let into, each with the rights the frame counter needs there.</summary>
+        private static string TracedRules => $$"""
+                $ftRules = [ordered]@{
+                    '{{FrameEvents.SessionGuid}}' = {{FrameEvents.SessionRights}}
+                    '{{FrameEvents.DxgiGuid}}' = {{FrameEvents.ProviderRights}}
+                    '{{FrameEvents.D3D9Guid}}' = {{FrameEvents.ProviderRights}}
+                    '{{FrameEvents.DxgKrnlGuid}}' = {{FrameEvents.ProviderRights}}
+                }
+            """;
+
+        /// <summary>
         /// Lets the player's account run the frame counter's trace at once (<see cref="FrameEvents"/>), leaving
         /// <c>$traceOk</c> true only when all four rules allow it at the end, and <c>$traceWhy</c> with how each went.
         /// Windows keeps a trace access rule per identifier, as a binary security descriptor under
@@ -205,45 +318,7 @@ namespace Scarlett.Services
                 $traceOk = $false
                 try {
                     $traceWhy = @()
-                    $ftKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Security'
-                    $ftPlayer = [byte[]]@({{SidBytes(playerSid)}})
-                    $ftDefault = '{{FrameEvents.DefaultRuleGuid}}'
-                    # A number of 2 or 4 bytes, low byte first; and back.
-                    function Read-ScarlettNumber([byte[]]$bytes, [int]$at, [int]$size) {
-                        $number = 0
-                        for ($i = $size - 1; $i -ge 0; $i--) { $number = $number * 256 + $bytes[$at + $i] }
-                        return $number
-                    }
-                    function Get-ScarlettBytes([int]$number, [int]$size) {
-                        for ($i = 0; $i -lt $size; $i++) { [byte](($number -shr (8 * $i)) -band 255) }
-                    }
-                    # Where the rule's allow list starts and ends, and whether it allows the player these rights already.
-                    function Read-ScarlettFrameRule([byte[]]$bytes, [int]$rights) {
-                        if ($bytes.Count -lt 20 -or $bytes[0] -ne 1 -or ($bytes[3] -band 128) -eq 0) { throw 'not a rule' }
-                        $start = Read-ScarlettNumber $bytes 16 4
-                        # No list at all: everyone is allowed.
-                        if (($bytes[2] -band 4) -eq 0 -or $start -eq 0) { return @{ Start = 0; End = 0; Allows = $true } }
-                        if ($start -lt 20 -or $start + 8 -gt $bytes.Count) { throw 'not a rule' }
-                        $allows = $false
-                        $at = $start + 8
-                        $count = Read-ScarlettNumber $bytes ($start + 4) 2
-                        for ($entry = 0; $entry -lt $count; $entry++) {
-                            if ($at + 8 -gt $bytes.Count) { throw 'not a rule' }
-                            $size = Read-ScarlettNumber $bytes ($at + 2) 2
-                            if ($size -lt 8 -or $at + $size -gt $bytes.Count) { throw 'not a rule' }
-                            # An allow entry (0) for the player, that isn't only for what's below (inherit only, 8).
-                            if ($bytes[$at] -eq 0 -and ($bytes[$at + 1] -band 8) -eq 0 -and $size -eq 8 + $ftPlayer.Count) {
-                                $same = ((Read-ScarlettNumber $bytes ($at + 4) 2) -band $rights) -eq $rights
-                                for ($i = 0; $same -and $i -lt $ftPlayer.Count; $i++) { $same = $bytes[$at + 8 + $i] -eq $ftPlayer[$i] }
-                                if ($same) { $allows = $true }
-                            }
-                            $at += $size
-                        }
-                        # The size the list gives itself must hold its entries, and end within the rule.
-                        $listEnd = $start + (Read-ScarlettNumber $bytes ($start + 2) 2)
-                        if ($listEnd -lt $at -or $listEnd -gt $bytes.Count) { throw 'not a rule' }
-                        return @{ Start = $start; End = $at; Allows = $allows }
-                    }
+                {{RuleReaders(playerSid)}}
                     # The same rule with one more entry at the end of its list: the player, exactly these rights.
                     function Add-ScarlettFrameEntry([byte[]]$bytes, [int]$rights) {
                         $rule = Read-ScarlettFrameRule $bytes $rights
@@ -270,21 +345,9 @@ namespace Scarlett.Services
                         }
                         return , $new
                     }
-                    # The value as bytes, or nothing when there is none.
-                    function Get-ScarlettFrameRule([string]$name) {
-                        if (@((Get-Item -LiteralPath $ftKey).Property) -notcontains $name) { return $null }
-                        $value = (Get-ItemProperty -LiteralPath $ftKey -Name $name).$name
-                        if ($value -isnot [byte[]]) { throw 'the rule is not binary' }
-                        return , $value
-                    }
                     try { if (-not (Test-Path -LiteralPath $ftKey)) { New-Item -Path $ftKey | Out-Null } }
                     catch { $traceWhy += ('start ' + (Get-ScarlettWhy $_)) }
-                    $ftRules = [ordered]@{
-                        '{{FrameEvents.SessionGuid}}' = {{FrameEvents.SessionRights}}
-                        '{{FrameEvents.DxgiGuid}}' = {{FrameEvents.ProviderRights}}
-                        '{{FrameEvents.D3D9Guid}}' = {{FrameEvents.ProviderRights}}
-                        '{{FrameEvents.DxgKrnlGuid}}' = {{FrameEvents.ProviderRights}}
-                    }
+                {{TracedRules}}
                     $ftAllowed = 0
                     foreach ($ftName in @($ftRules.Keys)) {
                         $ftRights = [int]$ftRules[$ftName]
@@ -324,6 +387,83 @@ namespace Scarlett.Services
                     }
                     $traceOk = $ftAllowed -eq $ftRules.Count
                 } catch { $traceOk = $false }
+                """;
+        }
+
+        /// <summary>
+        /// Takes back what <see cref="TraceFragment"/> gave: from each of the four rules, only the allow entries for the player
+        /// with exactly the rights Scarlett gives there; every other entry stays as it is. A rule that then says no more than
+        /// Windows' default rule goes altogether: Scarlett wrote it as a copy of the default, which applies without it too. Leaves
+        /// <c>$untraceOk</c> true when none of the four holds such an entry any more. A rule that can't be made sense of is left
+        /// alone and counts as not done. A fragment like the other: never exits, never throws, none of .NET's classes.
+        /// </summary>
+        internal static string UntraceFragment(string playerSid)
+        {
+            if (!IsSid(playerSid)) throw new ArgumentException("Not a security identifier: " + playerSid, nameof(playerSid));
+            return $$"""
+                $untraceOk = $false
+                try {
+                {{RuleReaders(playerSid)}}
+                    # The same rule without the player's entries with exactly these rights; the same bytes when it has none.
+                    function Get-ScarlettRuleWithout([byte[]]$bytes, [int]$rights) {
+                        $rule = Read-ScarlettFrameRule $bytes $rights
+                        $start = $rule.Start
+                        if ($start -eq 0) { return , $bytes }
+                        $listEnd = $start + (Read-ScarlettNumber $bytes ($start + 2) 2)
+                        $count = Read-ScarlettNumber $bytes ($start + 4) 2
+                        $kept = @()
+                        $stay = 0
+                        $at = $start + 8
+                        for ($entry = 0; $entry -lt $count; $entry++) {
+                            $size = Read-ScarlettNumber $bytes ($at + 2) 2
+                            $own = $bytes[$at] -eq 0 -and $bytes[$at + 1] -eq 0 -and $size -eq 8 + $ftPlayer.Count -and (Read-ScarlettNumber $bytes ($at + 4) 4) -eq $rights
+                            for ($i = 0; $own -and $i -lt $ftPlayer.Count; $i++) { $own = $bytes[$at + 8 + $i] -eq $ftPlayer[$i] }
+                            if (-not $own) { $kept += @($bytes[$at..($at + $size - 1)]); $stay++ }
+                            $at += $size
+                        }
+                        if ($stay -eq $count) { return , $bytes }
+                        $new = @($bytes[0..($start + 7)]) + $kept
+                        if ($listEnd -lt $bytes.Count) { $new += @($bytes[$listEnd..($bytes.Count - 1)]) }
+                        $new = [byte[]]$new
+                        # The list is shorter now and holds fewer; what lies behind it moved.
+                        $length = @(Get-ScarlettBytes (8 + $kept.Count) 2)
+                        $number = @(Get-ScarlettBytes $stay 2)
+                        $new[$start + 2] = $length[0]; $new[$start + 3] = $length[1]
+                        $new[$start + 4] = $number[0]; $new[$start + 5] = $number[1]
+                        foreach ($field in 4, 8, 12) {
+                            $offset = Read-ScarlettNumber $bytes $field 4
+                            if ($offset -ge $listEnd) {
+                                $moved = @(Get-ScarlettBytes ($offset + $new.Count - $bytes.Count) 4)
+                                for ($i = 0; $i -lt 4; $i++) { $new[$field + $i] = $moved[$i] }
+                            }
+                        }
+                        return , $new
+                    }
+                {{TracedRules}}
+                    $ftStay = 0
+                    foreach ($ftName in @($ftRules.Keys)) {
+                        $ftRights = [int]$ftRules[$ftName]
+                        try {
+                            $ftOld = Get-ScarlettFrameRule $ftName
+                            if ($null -ne $ftOld) {
+                                $ftNew = Get-ScarlettRuleWithout $ftOld $ftRights
+                                $ftBase = Get-ScarlettFrameRule $ftDefault
+                                if ($null -eq $ftBase) { $ftBase = [byte[]]@({{HexBytes(ShippedDefaultRule)}}) }
+                                # None of Scarlett's in it: it stays as it is, whatever it says.
+                                if ($ftNew.Count -eq $ftOld.Count) { continue }
+                                if (($ftNew -join ',') -eq ($ftBase -join ',')) { Remove-ItemProperty -LiteralPath $ftKey -Name $ftName }
+                                else {
+                                    # Read in full before it is written: a rule that doesn't read back is never put there.
+                                    Read-ScarlettFrameRule $ftNew $ftRights | Out-Null
+                                    Set-ItemProperty -LiteralPath $ftKey -Name $ftName -Value ([byte[]]$ftNew) -Type Binary
+                                }
+                                $ftNow = Get-ScarlettFrameRule $ftName
+                                if ($null -ne $ftNow -and (Get-ScarlettRuleWithout $ftNow $ftRights).Count -ne $ftNow.Count) { throw 'the entry is still there' }
+                            }
+                        } catch { $ftStay++ }
+                    }
+                    $untraceOk = $ftStay -eq 0
+                } catch { $untraceOk = $false }
                 """;
         }
 

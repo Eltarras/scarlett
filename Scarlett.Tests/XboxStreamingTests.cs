@@ -1,6 +1,8 @@
 using Scarlett.Models;
+using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Streaming;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -98,7 +100,7 @@ namespace Scarlett.Tests
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "9nkx70bbcdrn" }, "Xbox Cloud Gaming"));
 
             Assert.Equal(RouteReach.Detected, route.Reach);
-            Assert.Equal("9NKX70BBCDRN", route.Product);
+            Assert.Equal("9NKX70BBCDRN", route.TitleRef);
         }
 
         [Fact]
@@ -234,8 +236,8 @@ namespace Scarlett.Tests
             // Remote features off, or switched off: listed all the same, so the player learns why it isn't ready.
             Assert.Equal(new[] { "F400", "F401", "F402", "F403", "F404" }, routes.Select(r => r.TargetId));
             Assert.Equal(new[] { "F400" }, routes.Where(r => r.Detected).Select(r => r.TargetId));
-            Assert.Equal("9NKX70BBCDRN", routes[0].Product);
-            Assert.Null(routes[3].Product); // not installed there: nothing to start
+            Assert.Equal("9NKX70BBCDRN", routes[0].TitleRef);
+            Assert.Null(routes[3].TitleRef); // not installed there: nothing to start
         }
 
         [Fact]
@@ -244,7 +246,7 @@ namespace Scarlett.Tests
             var route = Assert.Single(XboxConsoleRemote.Routes(Title("ELDEN RING™", keys: ["steam:1245620"]), Consoles("F400"), "Remote play"));
 
             Assert.True(route.Detected);
-            Assert.Null(route.Product); // no product to start: remote play opens the console's Home
+            Assert.Null(route.TitleRef); // no product to start: remote play opens the console's Home
             Assert.Empty(XboxConsoleRemote.Routes(Title("Netflix"), Consoles("F400"), "Remote play")); // an app there, not a game
         }
 
@@ -260,7 +262,7 @@ namespace Scarlett.Tests
         {
             var route = Assert.Single(XboxConsoleRemote.Routes(Title("Halo", products: ["9X"]), null, "Xbox remote play"));
 
-            Assert.Equal((XboxConsoleRemote.WebTargetId, "Xbox remote play", RouteReach.Attemptable, null), (route.TargetId, route.TargetName, route.Reach, route.Product));
+            Assert.Equal((XboxConsoleRemote.WebTargetId, "Xbox remote play", RouteReach.Attemptable, null), (route.TargetId, route.TargetName, route.Reach, route.TitleRef));
             Assert.Empty(XboxConsoleRemote.Routes(Title("Hades", keys: ["steam:1145360"]), null, "Xbox remote play"));
             // An account without a console has nothing to play from.
             Assert.Empty(XboxConsoleRemote.Routes(Title("Halo", products: ["9X"]),
@@ -285,17 +287,66 @@ namespace Scarlett.Tests
         private static string Source(params string[] path) => File.ReadAllText(Path.Combine([LayoutCatalogTests.RepoRoot(), "Scarlett", .. path]));
 
         [Fact]
-        public void AStreamIsNobodysProgramAndNeverEndsThePlayersBrowser()
+        public void AStreamIsNobodysProgramAndNeverEndsThePlayersOwnPrograms()
         {
-            // The classes need Windows, so their code is read: every place that names or ends processes asks for the profile.
+            // The classes need Windows, so their code is read: every place that names or ends processes asks whose they are.
             Assert.Contains("StreamSession.Owns(pid, path) ? (null, null)", Source("Services", "Power", "PowerService.cs"));
             Assert.Contains("if (StreamSession.IsStream(g)) return StreamSession.ProcessIds();", Source("Services", "Power", "PowerService.cs"));
             Assert.Contains("StreamSession.Owns((int)pid, path)", Source("Services", "LaunchMonitor.cs"));
             var session = Source("Services", "Streaming", "StreamSession.cs");
-            var ids = session[session.IndexOf("public static List<int> ProcessIds()", StringComparison.Ordinal)..];
-            Assert.Contains("XboxWebPlayer.UsesProfile(", ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)]);
+            var ids = session[session.IndexOf("private static List<int> OwnIds()", StringComparison.Ordinal)..];
+            ids = ids[..ids.IndexOf("return ids;", StringComparison.Ordinal)];
+            Assert.Contains("if (OwnEdge(process.Id)) ids.Add", ids);
+            Assert.Contains("if (OwnMoonlight(process.Id, ProgramPath(process.Id))) ids.Add", ids);
+            Assert.Contains("(XboxWebPlayer.UsesProfile(line, XboxPlayerWindow.ProfileDir) || XboxWebPlayer.UsesProfile(line, GeForceNowPlayer.ProfileDir));", session);
+            Assert.Contains("string.Equals(path, Moonlight.Tool.Exe, StringComparison.OrdinalIgnoreCase)", session);
             Assert.DoesNotContain("PlayStats", session);
             Assert.DoesNotContain("QuickResume", session);
+        }
+
+        [Fact]
+        public void AStreamIsNeverSuspendedNorTakenForALaunchersGame()
+        {
+            // A stream counts as an app, added by hand: frozen, its picture would stop and the PC would hang up.
+            var session = Source("Services", "Streaming", "StreamSession.cs");
+            Assert.Contains("Source = GameSource.Manual, SourceId = key, Name = name, IsApp = true,", session);
+            Assert.Null(LauncherGames.Of(GameSource.Manual));
+            var over = new GameMenuWhere(GameMenuViewModel.QuickContext, HasGame: false, HasApp: true);
+            Assert.DoesNotContain(GameMenuEntries.Pick(GameMenuEntries.Actions, over), a => a == GameMenuViewModel.Suspend);
+            Assert.DoesNotContain(MenuTab.Achievements, GameMenuEntries.Pick(GameMenuEntries.Tabs, over));
+            // Every way into the freeze, and so into the full stop of a game's threads, passes over apps.
+            Assert.Contains("if (game.IsApp || QuickResume.IsSuspended(game.Key)) continue;", Source("Services", "Sleep", "SleepCoordinator.cs"));
+            Assert.Contains("RunningGameProcesses().Where(g => !g.Game.IsApp)", Source("Services", "Sleep", "SuspendCatch.cs"));
+            Assert.Contains("CanSuspend(Game g) => !g.IsApp &&", Source("Surfaces", "Home", "HomeSurface.cs"));
+            Assert.Contains("g.IsApp || QuickResume.IsSuspended(g.Key)) return true;", Source("Surfaces", "GameMenu", "GameMenuSurface.cs"));
+        }
+
+        [Fact]
+        public void NothingIsAskedOfTheNetworkWhileNoPcIsPaired()
+        {
+            var pcs = Source("Services", "Streaming", "PcHostStreams.cs");
+            var refresh = pcs[pcs.IndexOf("public async Task<bool> RefreshAsync(", StringComparison.Ordinal)..];
+            // Before anything else in it.
+            int none = refresh.IndexOf("if (hosts.Count == 0) return false;", StringComparison.Ordinal);
+            Assert.InRange(none, 0, refresh.IndexOf("Networks()", StringComparison.Ordinal));
+            Assert.InRange(none, 0, refresh.IndexOf("LookAsync(", StringComparison.Ordinal));
+            Assert.DoesNotContain("Timer", pcs); // and nothing looks by the clock
+        }
+
+        [Fact]
+        public void PcStreamingStaysOnTheExperimentalChannelWithoutTheXbox()
+        {
+            // Streaming from an Xbox is on both channels; everything of a PC's asks for its own feature first.
+            Assert.Contains("public static bool On => ExperimentalFeatures.IsOn(ExperimentalFeature.PcStreaming);", Source("Services", "Streaming", "PcHostStreams.cs"));
+            var routes = Source("Services", "Streaming", "StreamRoutes.cs");
+            Assert.Contains("if (PcHostStreams.On) routes.AddRange(Pcs.RoutesFor(title));", routes);
+            Assert.Contains("pcs ? LookAsync(\"PCs\", Pcs.RefreshAsync, cts.Token)", routes);
+            Assert.Contains("pcs = PcHostStreams.On;", routes);
+            Assert.Contains(".. PcHostStreams.On ? PcRows() : [],", Source("Surfaces", "Settings", "Rows", "StreamingSettingsRows.cs"));
+            Assert.Contains("PcHostStreams.On && OwnMoonlight(pid, path)", Source("Services", "Streaming", "StreamSession.cs"));
+            var link = Source("App.xaml.cs");
+            link = link[link.IndexOf("public static void PlayFromLink(string key)", StringComparison.Ordinal)..];
+            Assert.InRange(link.IndexOf("if (!Services.Streaming.PcHostStreams.On)", StringComparison.Ordinal), 0, link.IndexOf("w.PlayGame(key)", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -305,7 +356,7 @@ namespace Scarlett.Tests
                 .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(d => d is "bin" or "obj"))
                 .Where(f => File.ReadAllText(f).Contains("StreamRoutes.RefreshSoon(")).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal);
 
-            Assert.Equal(new[] { "GamePageSurface.Streaming.cs", "StreamingSettingsRows.cs" }, callers);
+            Assert.Equal(new[] { "GamePageSurface.Streaming.cs", "StreamingSettingsRows.Pcs.cs", "StreamingSettingsRows.cs" }, callers);
         }
     }
 }

@@ -758,7 +758,8 @@ namespace ScarlettWidget
         /// <summary>Lossless Scaling frame generation choices: off, then LSFG 3 at a fixed multiplier.</summary>
         private static readonly int[] FrameGens = { 0, 2, 3, 4 };
 
-        private static string Times(int x) => x > 0 ? x + "×" : "Off";
+        // 1: Adaptive, chosen in Scarlett's menu. It isn't among the choices here.
+        private static string Times(int x) => x == 1 ? Loc.T("Adaptive") : x > 0 ? x + "×" : "Off";
 
         /// <summary>
         /// Lossless Scaling frame generation for the game in front: a choice just made here, the one Scarlett is switching
@@ -1553,8 +1554,10 @@ namespace ScarlettWidget
                 string way = ours ? WayOn(st) : null;
                 mode.Text = !ours ? Owner(st) : way != null ? WayName(way) : Loc.T(Modes.First(x => x.Id == EditMode(st)).Label);
                 marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
+                // What the limit runs as where the chip follows only the maker's modes, in the app's own words; not there otherwise.
+                string runsAt = ours ? st.Str("runsAt") : null;
                 note.Text = ours
-                    ? (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
+                    ? (runsAt != null ? runsAt + (also.Length > 0 ? " " : "") : "") + (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
                     : Loc.T(OwnerOff(st) ? "Switched off, so nothing controls performance. A shows what you can do."
                         : "In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
                 note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -2307,6 +2310,7 @@ namespace ScarlettWidget
         private static readonly Dictionary<string, string> Es = new Dictionary<string, string>
         {
             ["Windows"] = "Windows",
+            ["Adaptive"] = "Adaptativa",
             ["Silent"] = "Silencioso",
             ["Performance"] = "Rendimiento",
             ["Turbo"] = "Turbo",
