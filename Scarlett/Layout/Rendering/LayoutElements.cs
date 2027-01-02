@@ -232,6 +232,9 @@ namespace Scarlett.Layout.Rendering
                 DebugLogger.Log($"[Layout] the list at {_where} has {_total} items and shows the first {LayoutLimits.MaxListItems}: lists aren't virtualised yet.");
             }
             if (_trailing != null) _panel.Children.Add(_trailing);
+            // The items are new, but the trailing node is kept: the pick that was on it (place 0 of an empty list, say) may
+            // be an item's now.
+            if (_selected != _total) MarkTrailing(false);
             Mark(_selected, true);
             BringIntoView(animate: false);
             PlaceRing(animate: false);
@@ -266,16 +269,21 @@ namespace Scarlett.Layout.Rendering
                 _items[index].Set(LayoutCatalog.Selected, picked);
                 _items[index].Set(LayoutCatalog.Focused, picked && _cursor);
             }
-            else if (index == _total && _trailing != null)
+            else if (index == _total)
             {
-                if (_trailingRing != null) _trailingRing.BorderBrush = picked && _cursor ? Palette.FocusRingBrush : LayoutStates.NoRing;
-                foreach (var host in _trailingHosts)
-                {
-                    host.Set(LayoutCatalog.Selected, picked);
-                    host.Set(LayoutCatalog.Focused, picked && _cursor);
-                }
-                foreach (var fit in _trailingFits) fit.Focused = picked && _cursor;
+                MarkTrailing(picked);
             }
+        }
+
+        private void MarkTrailing(bool picked)
+        {
+            if (_trailingRing != null) _trailingRing.BorderBrush = picked && _cursor ? Palette.FocusRingBrush : LayoutStates.NoRing;
+            foreach (var host in _trailingHosts)
+            {
+                host.Set(LayoutCatalog.Selected, picked);
+                host.Set(LayoutCatalog.Focused, picked && _cursor);
+            }
+            foreach (var fit in _trailingFits) fit.Focused = picked && _cursor;
         }
 
         private FrameworkElement? Picked => _selected >= 0 && _selected < _items.Count ? _items[_selected].Root : _selected == _total ? _trailing : null;

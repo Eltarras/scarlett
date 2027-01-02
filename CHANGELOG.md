@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
+  place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
+  `focused` and `selected` looks could stay on the same way, with `glide` too.
 - **On a ROG Ally, a back paddle with a secondary function works when you hold the paddle first.** With Scarlett's own screens or
   menu in front, holding the paddle and then pressing the button did nothing. It only worked with the button first, or both at
   the same moment. Now the order doesn't matter, and pressing both at once doesn't run the function twice. This is for the ROG
