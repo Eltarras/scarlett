@@ -8845,4 +8845,16 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
   <data name="LosslessTargetRateDescription" xml:space="preserve"><value>Hasta dónde llega Adaptativa. ‹ › elige y [A] lo aplica. Si Adaptativa está activada, Lossless Scaling se reinicia, lo que tarda unos segundos; si no, se usa la próxima vez que la actives aquí.</value></data>
   <data name="LosslessLimitFits01" xml:space="preserve"><value>Un límite de {0} FPS va bien con {1}× en esta pantalla.</value></data>
   <data name="LosslessLimitAdaptive" xml:space="preserve"><value>Con Adaptativa, pon un límite de FPS que el juego pueda mantener y que esté por debajo del objetivo.</value></data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>La batería está baja ({0} %) y el firmware de Lenovo mantiene {1} W en lugar de {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>La batería está baja ({0} %) y el firmware de Lenovo lee {1} W en lugar de {2} W. Mientras tanto se usa su modo {3}.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>batería baja · se queda en {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>batería baja · modo {0}</value>
+  </data>
 </root>

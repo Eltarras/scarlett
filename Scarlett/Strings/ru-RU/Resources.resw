@@ -15062,4 +15062,16 @@ Menu · M    View · V</value>
     <value>Для адаптивной генерации задайте ограничение частоты кадров, которое игра может удерживать и которое ниже целевой частоты.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>Низкий заряд батареи ({0} %), и прошивка Lenovo удерживает {1} Вт вместо {2} Вт.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>Низкий заряд батареи ({0} %), и прошивка Lenovo считывает {1} Вт вместо {2} Вт. Пока используется её режим {3}.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>низкий заряд · держится {0} Вт</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>низкий заряд · режим {0}</value>
+  </data>
 </root>

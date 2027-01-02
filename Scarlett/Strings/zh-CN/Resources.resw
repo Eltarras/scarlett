@@ -14915,4 +14915,16 @@ X / Y · X / Y
     <value>使用自适应时，请设置游戏能够稳定保持且低于目标的帧率上限。</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>电量低（{0}%），联想固件目前保持 {1} W，而不是 {2} W。</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>电量低（{0}%），联想固件读数为 {1} W，而不是 {2} W。目前使用其 {3} 模式。</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>电量低 · 保持在 {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>电量低 · {0} 模式</value>
+  </data>
 </root>

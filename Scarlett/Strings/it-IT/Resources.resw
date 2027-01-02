@@ -14973,4 +14973,16 @@ Non premere Installa in Epic: potrebbe scaricare di nuovo tutto il gioco.</value
     <value>Con Adattiva, imposta un limite di frame rate che il gioco riesce a mantenere e che sia sotto l'obiettivo.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>La batteria è scarica ({0}%) e il firmware di Lenovo mantiene {1} W invece di {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>La batteria è scarica ({0}%) e il firmware di Lenovo legge {1} W invece di {2} W. Nel frattempo è in uso la sua modalità {3}.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>batteria scarica · resta a {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>batteria scarica · modalità {0}</value>
+  </data>
 </root>

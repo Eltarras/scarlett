@@ -14905,4 +14905,16 @@ X / Y · X / Y
     <value>مع الوضع التكيفي، اضبط حدًا لمعدل الإطارات تستطيع اللعبة الحفاظ عليه ويكون أقل من المعدل المستهدف.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
+  <data name="LowBatteryHolds012" xml:space="preserve">
+    <value>البطارية منخفضة ({0}%)، ويثبّت البرنامج الثابت من Lenovo الطاقة عند {1} W بدلًا من {2} W.</value>
+  </data>
+  <data name="LowBatteryMode0123" xml:space="preserve">
+    <value>البطارية منخفضة ({0}%)، ويقرأ البرنامج الثابت من Lenovo القيمة {1} W بدلًا من {2} W. ويُستخدم وضعه {3} في هذه الأثناء.</value>
+  </data>
+  <data name="LowBatteryHoldsLine0" xml:space="preserve">
+    <value>البطارية منخفضة · مثبّت عند {0} W</value>
+  </data>
+  <data name="LowBatteryModeLine0" xml:space="preserve">
+    <value>البطارية منخفضة · وضع {0}</value>
+  </data>
 </root>

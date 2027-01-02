@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go: a low battery is named when the firmware doesn't take your watts.** From about 20 % battery, a Legion Go 2 was
+  seen to hold 25 W whatever Scarlett wrote, until it was charged again, and that looked as if Scarlett was stuck. Now the
+  Power tile says "battery low · held at 25 W", and the menu, **Settings → Performance** and the Game Bar widget say it in a
+  sentence. It only shows while the battery is at 20 % or less, isn't charging, and the firmware reads back other watts than
+  the limit. The watts Scarlett writes stay the same. Not seen on a device yet.
 - **A Switch Pro Controller has a page of its own in Settings.** While one is connected, it is under Settings → Controller →
   Adjust → Other controllers. **Button layout** can go by where the buttons sit, as on an Xbox controller, instead of by their
   letters: the lower button chooses and the right one goes back. **Home button** can open Scarlett's menu. Steam opens its own

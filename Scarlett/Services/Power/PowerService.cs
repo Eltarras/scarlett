@@ -1626,6 +1626,30 @@ namespace Scarlett.Services.Power
         internal static LimitRefusal? LimitNotApplied { get; private set; }
 
         /// <summary>
+        /// While the firmware has other watts than the limit (<see cref="LimitNotApplied"/>) and the battery is low and
+        /// discharging: both, as a sentence; else null. With <paramref name="watts"/> only if the finding is about that limit.
+        /// Any thread.
+        /// </summary>
+        internal static string? LowBatteryText(int? watts = null) => LowBatterySaid(LimitNoticeRules.LowBatteryCard, watts);
+
+        /// <summary>The same in a few words, beside the limit.</summary>
+        internal static string? LowBatteryLine(int? watts = null) => LowBatterySaid(LimitNoticeRules.LowBatteryLine, watts);
+
+        private static string? LowBatterySaid(Func<LimitRefusal, int?, (string Key, object?[] Values)?> rule, int? watts)
+        {
+            if (LimitNotApplied is not { } refusal || !ScarlettControl) return null;
+            if (watts is int w && refusal.Watts != w && refusal.Watts != WrittenLimit(w)) return null;
+            int? charge;
+            try
+            {
+                charge = LimitNoticeRules.LowCharge(Windows.System.Power.PowerManager.BatteryStatus == Windows.System.Power.BatteryStatus.Discharging,
+                    Windows.System.Power.PowerManager.RemainingChargePercent);
+            }
+            catch { return null; }
+            return rule(refusal, charge) is { } said ? L10n.Format(said.Key, said.Values) : null;
+        }
+
+        /// <summary>
         /// The limit asked for is not what the chip runs at right now (a Legion Go's firmware doesn't take it, or a recovery
         /// is under way). For a way that moves the limit (Dynamic, Battery life): hold while true. Any thread.
         /// </summary>
