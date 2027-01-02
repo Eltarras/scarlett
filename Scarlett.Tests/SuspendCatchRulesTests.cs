@@ -37,5 +37,33 @@ namespace Scarlett.Tests
             Assert.True(SuspendCatchRules.WokenByPerson(SleepWay.Suspend));
             Assert.False(SuspendCatchRules.WokenByPerson(SleepWay.ScreenOff));
         }
+
+        [Fact]
+        public void WatchedOnlyWhereEverythingItNeedsIsOn() =>
+            Assert.Null(SuspendCatchRules.WhyNotWatched(ownsButton: false, offered: true, enhancedSleep: true, suspendsGames: true));
+
+        [Theory]
+        [InlineData(true, true, true, true, "power button")]
+        [InlineData(false, false, true, true, "isn't offered")]
+        [InlineData(false, true, false, true, "Enhanced sleep is off")]
+        [InlineData(false, true, true, false, "Suspend when switching games")]
+        public void TheLogSaysWhatIsMissing(bool ownsButton, bool offered, bool enhancedSleep, bool suspendsGames, string names) =>
+            Assert.Contains(names, SuspendCatchRules.WhyNotWatched(ownsButton, offered, enhancedSleep, suspendsGames));
+
+        [Theory]
+        [InlineData(100, 0, 101, true)]     // the button pressed twice, a display switched over
+        [InlineData(100, 0, 102, false)]    // off for longer: a sleep, or meant as one
+        [InlineData(100, 0, 5000, false)]
+        [InlineData(100, 101, 101, false)]  // Windows called: it was going to sleep
+        [InlineData(0, 0, 1, false)]        // the screen never went off
+        public void AScreenOffForAMomentIsNoSleep(long off, long windows, long on, bool blinked) =>
+            Assert.Equal(blinked, SuspendCatchRules.OnlyBlinked(off * Second, windows * Second, on * Second, Second));
+
+        [Fact]
+        public void AGapBetweenTwoLooksMeansThatWindowsStoppedScarlett()
+        {
+            Assert.False(SuspendCatchRules.StoodStill(100 * Second, 102 * Second, Second)); // only a slow look
+            Assert.True(SuspendCatchRules.StoodStill(100 * Second, 160 * Second, Second));
+        }
     }
 }

@@ -129,7 +129,8 @@ namespace Scarlett.Surfaces
             [
                 new() { Label = L10n.Get("EnhancedSleep"), Glyph = "\uE708",
                     Detail = L10n.Get("EnhancedSleepOtherPcDescription"),
-                    Note = () => L10n.Get("EnhancedSleepOtherPcNote"),
+                    // Without it no game is suspended, and Enhanced sleep would seem to do nothing.
+                    Note = () => d.EnhancedSleep && !d.AutoSuspendOnSwitch ? L10n.Format("UsedWhen0IsOn", L10n.Get("SuspendWhenSwitchingGames")) : L10n.Get("EnhancedSleepOtherPcNote"),
                     IsOn = () => d.EnhancedSleep,
                     Adjust = _ => { d.EnhancedSleep = !d.EnhancedSleep; SettingsStore.Save(); EnhancedSleepSwitched(); },
                     Preview = () => SleepScreen.Preview(SleepAnimations.FromId(d.SleepAnimation)) },

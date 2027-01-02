@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Experimental: Enhanced sleep acts sooner when Windows puts the device to sleep.** On handhelds and laptops whose power
+  button stays with Windows, such as the MSI Claw, Scarlett waited for Windows to say that it suspends before it suspended
+  your game. Windows may say that late or not at all. Now Scarlett suspends the game as soon as the screen goes off. If the
+  screen is back within a moment, the game just runs on. Settings also says that the sleep animation doesn't show then, and
+  when Enhanced sleep has nothing to do because **Suspend when switching games** is off. The log now says what would be
+  suspended, what was, and how the sleep went. Nothing changes on the ROG Ally, Xbox Ally and Legion Go. Not tried on a
+  device yet. Reported by Callum on Discord.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.
