@@ -2678,6 +2678,10 @@
     <value>Hibernação padrão</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Hibernação temporizada</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
+  </data>
   <data name="HibernateAdaptive" xml:space="preserve">
     <value>Hibernação adaptativa</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: standby first, hibernate after a time Scarlett works out</comment>
@@ -2694,6 +2698,10 @@
     <value>Sempre hiberna o quanto antes (fica em espera moderna por cerca de um minuto antes de cortar a energia). Quase não há consumo de bateria durante a suspensão.</value>
     <comment>ShellPage.Sleep.cs — what Standard hibernate does</comment>
   </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Fica em espera pelo tempo que você escolher, então o dispositivo desperta na hora se você voltar logo. Depois, hiberna. Se for suspenso enquanto carrega, continua em espera.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
+  </data>
   <data name="HibernateAdaptiveWhat" xml:space="preserve">
     <value>Aprende com os horários e a duração das suspensões para prever se você deve voltar logo. Se for provável, o dispositivo fica mais tempo em espera moderna; se não, hiberna após cinco minutos. Gasta no máximo a cota de bateria definida por suspensão antes de hibernar, estimada pela velocidade com que a espera descarrega o dispositivo.</value>
     <comment>ShellPage.Sleep.cs — what Adaptive hibernate does</comment>
@@ -2705,6 +2713,18 @@
   <data name="HibernateBudgetDescription" xml:space="preserve">
     <value>Hibernação adaptativa: o máximo de bateria que a espera pode usar a cada suspensão antes de hibernar. O Scarlett converte isso em tempo de espera com base na velocidade de descarga do dispositivo, então uma cota maior mantém o despertar instantâneo por mais tempo e gasta mais bateria por suspensão. O Scarlett não consegue ler a bateria com o dispositivo suspenso, então o tempo é calculado antes de cada suspensão.</value>
     <comment>ShellPage.Sleep.cs — detail under Standby battery budget</comment>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Hibernar após</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Quanto tempo o dispositivo fica em espera na bateria antes de hibernar. Se você voltar antes, ele desperta na hora.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Se a bateria estiver quase vazia, o Windows pode hibernar antes.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
   </data>
   <data name="UsedWith0" xml:space="preserve">
     <value>Usado com {0}</value>

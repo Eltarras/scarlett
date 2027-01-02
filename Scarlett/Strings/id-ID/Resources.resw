@@ -5984,6 +5984,9 @@
   <data name="HibernateStandard" xml:space="preserve">
     <value>Hibernasi Standar</value>
   </data>
+  <data name="HibernateTimed" xml:space="preserve">
+    <value>Hibernasi Berwaktu</value>
+  </data>
   <data name="HibernateAdaptive" xml:space="preserve">
     <value>Hibernasi Adaptif</value>
   </data>
@@ -5996,6 +5999,9 @@
   <data name="HibernateStandardWhat" xml:space="preserve">
     <value>Selalu berhibernasi secepat mungkin (berada dalam Modern Standby selama sekitar satu menit terlebih dahulu, lalu mematikan daya). Hampir tidak mengonsumsi daya baterai saat tidur.</value>
   </data>
+  <data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Tetap siaga selama waktu yang Anda pilih, sehingga perangkat langsung bangun jika Anda segera kembali. Setelah itu, perangkat berhibernasi. Jika masuk ke mode tidur saat diisi daya, perangkat tetap siaga.</value>
+  </data>
   <data name="HibernateAdaptiveWhat" xml:space="preserve">
     <value>Memprediksi apakah Anda akan segera kembali berdasarkan kapan dan berapa lama perangkat tidur. Jika kemungkinan segera kembali, perangkat bertahan lebih lama di Modern Standby; jika tidak, perangkat berhibernasi setelah lima menit. Setiap sesi tidur mengonsumsi maksimal anggaran baterai yang ditetapkan sebelum hibernasi, dihitung berdasarkan laju konsumsi daya siaga perangkat ini.</value>
   </data>
@@ -6004,6 +6010,15 @@
   </data>
   <data name="HibernateBudgetDescription" xml:space="preserve">
     <value>Hibernasi Adaptif: batas maksimum daya baterai yang boleh digunakan saat siaga sebelum perangkat berhibernasi di setiap sesi tidur. Scarlett mengonversinya menjadi durasi siaga berdasarkan laju konsumsi daya siaga perangkat ini, sehingga anggaran yang lebih besar memberi waktu bangun seketika lebih lama, tetapi mengonsumsi lebih banyak baterai tiap sesi tidur. Scarlett tidak dapat memantau baterai saat perangkat tidur, jadi durasi siaga dihitung sebelum setiap sesi tidur dimulai.</value>
+  </data>
+  <data name="HibernateAfter" xml:space="preserve">
+    <value>Hibernasi Setelah</value>
+  </data>
+  <data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Berapa lama perangkat tetap siaga saat menggunakan baterai sebelum berhibernasi. Jika Anda kembali lebih cepat, perangkat langsung bangun.</value>
+  </data>
+  <data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Jika baterai hampir habis, Windows mungkin berhibernasi lebih cepat.</value>
   </data>
   <data name="UsedWith0" xml:space="preserve">
     <value>Digunakan saat memilih {0}</value>

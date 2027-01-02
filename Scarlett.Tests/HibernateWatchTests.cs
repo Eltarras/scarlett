@@ -26,18 +26,20 @@ namespace Scarlett.Tests
         private HibernateWatch NewRun() => new(FilePath, () => _now);
         private Func<string, string?> Log(string? events) => query => { _asked.Add(query); return events; };
 
-        [Fact]
-        public void AFailedResumeIsFoundAndRememberedUntilThePlayerIsTold()
+        [Theory]
+        [InlineData("adaptive")]
+        [InlineData("timed")]
+        public void AFailedResumeIsFoundAndRememberedUntilThePlayerIsTold(string mode)
         {
             NewRun().Begin();
-            Assert.True(NewRun().FoundFailure(Log(Event16), "adaptive"));
+            Assert.True(NewRun().FoundFailure(Log(Event16), mode));
             Assert.Contains("Kernel-Boot", Assert.Single(_asked));
             Assert.Contains("2026-12-06T18:00:00.000Z", _asked[0]);
             // Closed before the player saw it: still to tell, and not found a second time.
             var next = NewRun();
             Assert.False(next.FoundFailure(Log(Event16), "off"));
             Assert.True(next.FailureToTell);
-            Assert.Equal("adaptive", next.FailedMode);
+            Assert.Equal(mode, next.FailedMode); // what "Turn it on again" brings back
             next.End();
             Assert.True(next.FailureToTell);
             next.Told();

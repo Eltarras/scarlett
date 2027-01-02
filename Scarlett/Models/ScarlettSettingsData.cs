@@ -64,8 +64,8 @@ namespace Scarlett.Models
         public string? DownloadMode { get; set; } = "on";
         /// <summary>
         /// Enhanced sleep (experimental): what sleep is. "off": standby, as Windows has it. "standard": every sleep
-        /// hibernates after a minute of standby. "adaptive": standby for as long as it is worth its battery, then
-        /// hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
+        /// hibernates after a minute of standby. "timed": on battery, after HibernateAfter minutes of it. "adaptive": standby
+        /// for as long as it is worth its battery, then hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
         /// </summary>
         public string? Hibernate { get; set; } = "off";
         /// <summary>
@@ -80,6 +80,11 @@ namespace Scarlett.Models
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
         public double? HibernateBudget { get; set; } = 1;
+        /// <summary>
+        /// Timed hibernate: the minutes of standby on battery before the device hibernates. One of
+        /// Sleep.HibernatePlanner.TimedChoices; anything else counts as the nearest of them (TimedMinutesFor).
+        /// </summary>
+        public int? HibernateAfter { get; set; } = 20;
         /// <summary>
         /// Enhanced sleep's Sleep when idle: minutes without input before the device sleeps by itself, on battery and
         /// plugged in; 0 is Off. One of Sleep.IdleSleepRules.Choices; null counts as the default (10 on battery, 30

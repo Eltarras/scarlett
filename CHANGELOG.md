@@ -47,6 +47,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   again right there. Until now it only did this when the device couldn't come back from hibernate. An empty battery after
   ordinary sleep, a restart of Windows or a power button held down don't count. This doesn't fix a device that gets stuck,
   and it hasn't been tried on one. It follows a report by KingMonke90, whose device's cause isn't known yet.
+- **Hibernate after a time you choose.** **Settings → Sleep → Hibernate (experimental)** has a new choice, **Timed
+  hibernate**: on battery, your device stays in standby for 5, 10, 15, 20 or 30 minutes, 1 hour or 2 hours, and then
+  hibernates. **Hibernate after** below it sets the time, 20 minutes at first. Come back sooner and it wakes instantly. A
+  sleep that begins on the charger stays in standby. Off, Standard and Adaptive work as before. It hasn't been tried on a
+  handheld yet. Requested by Crixus on Discord.
 
 ## 0.3.0 (2026-12-31)
 

@@ -68,7 +68,7 @@ namespace Scarlett.Tests
             ["OnboardingCompleted"] = false, ["LastSeenVersion"] = null, ["DeviceProfile"] = null,
             ["InterfaceSize"] = 100, ["SettingsLayout"] = "rail", ["ReduceMotion"] = false, ["AccentColor"] = "windows",
             ["AutoSuspendOnSwitch"] = true, ["EnhancedSleep"] = false, ["SleepAnimation"] = "lights-out", ["DownloadMode"] = "on",
-            ["Hibernate"] = "off", ["HibernateAskFirst"] = false, ["HibernateGotStuck"] = false, ["HibernateBudget"] = 1.0, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,
+            ["Hibernate"] = "off", ["HibernateAskFirst"] = false, ["HibernateGotStuck"] = false, ["HibernateBudget"] = 1.0, ["HibernateAfter"] = 20, ["IdleSleepBattery"] = 10, ["IdleSleepPlugged"] = 30,
             ["HideGamePass"] = false, ["HideStore"] = false, ["HideFriends"] = false, ["HidePlayStats"] = false,
             ["AchievementPopups"] = "auto", ["AchievementPopupStyle"] = "capsule", ["AchievementPopupPosition"] = "bottom",
             // Null: Scarlett leaves the device's own value alone until the player picks one.

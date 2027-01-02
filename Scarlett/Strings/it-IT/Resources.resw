@@ -5576,6 +5576,10 @@ Menu · M    View · V</value>
 <data name="HibernateStandard" xml:space="preserve">
     <value>Ibernazione standard</value>
     <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
+  </data>
+<data name="HibernateTimed" xml:space="preserve">
+    <value>Ibernazione a tempo</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby on battery for the time the player chose, then hibernate</comment>
   </data>  
 <data name="HibernateAdaptive" xml:space="preserve">
     <value>Ibernazione adattiva</value>
@@ -5592,6 +5596,10 @@ Menu · M    View · V</value>
 <data name="HibernateStandardWhat" xml:space="preserve">
     <value>Iberna sempre il prima possibile (resta in stand-by moderno per circa un minuto prima di tagliare l'alimentazione). Il consumo della batteria durante la sospensione è quasi nullo.</value>
     <comment>ShellPage.Sleep.cs — what Standard hibernate does</comment>
+  </data>
+<data name="HibernateTimedWhat" xml:space="preserve">
+    <value>Resta in stand-by per il tempo che scegli, così il dispositivo si riattiva subito se torni presto. Poi iberna. Se va in sospensione mentre è in carica, resta in stand-by.</value>
+    <comment>ShellPage.Sleep.cs — what Timed hibernate does</comment>
   </data>  
 <data name="HibernateAdaptiveWhat" xml:space="preserve">
     <value>Impara da quando e per quanto tempo il dispositivo dorme per capire se tornerai presto. Se tornerai presto, il dispositivo resta in stand-by moderno più a lungo; altrimenti iberna dopo cinque minuti. Usa al massimo il budget di batteria impostato per ogni sospensione prima di ibernare, stimato dalla velocità con cui si scarica il dispositivo in stand-by.</value>
@@ -5604,6 +5612,18 @@ Menu · M    View · V</value>
 <data name="HibernateBudgetDescription" xml:space="preserve">
     <value>Ibernazione adattiva: la quantità massima di batteria che lo stand-by può usare ogni volta che il dispositivo dorme prima di ibernare. Scarlett la trasforma in un tempo di stand-by in base alla velocità di scarico di questo dispositivo: un budget maggiore mantiene il risveglio immediato più a lungo e costa più batteria per ogni sospensione. Scarlett non può controllare la batteria mentre il dispositivo dorme, quindi il tempo viene calcolato prima di ogni sospensione.</value>
     <comment>ShellPage.Sleep.cs — detail under Standby battery budget</comment>
+  </data>
+<data name="HibernateAfter" xml:space="preserve">
+    <value>Iberna dopo</value>
+    <comment>ShellPage.Sleep.cs — Timed hibernate: the row with the time; its value is a time, e.g. "20 min"</comment>
+  </data>
+<data name="HibernateAfterDescription" xml:space="preserve">
+    <value>Per quanto tempo il dispositivo resta in stand-by a batteria prima di ibernare. Se torni prima, si riattiva subito.</value>
+    <comment>ShellPage.Sleep.cs — detail under Hibernate after</comment>
+  </data>
+<data name="HibernateAfterSooner" xml:space="preserve">
+    <value>Se la batteria è quasi scarica, Windows può ibernare prima.</value>
+    <comment>ShellPage.Sleep.cs — beside Hibernate after, under its description</comment>
   </data>  
 <data name="UsedWith0" xml:space="preserve">
     <value>Usato con {0}</value>

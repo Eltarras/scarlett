@@ -774,13 +774,18 @@
   <data name="HibernateFailedTurnOn" xml:space="preserve"><value>Volver a activarla</value></data>
   <data name="HibernateFailedTurnOnDescription" xml:space="preserve"><value>Puede volver a ocurrir. Guarda tus partidas antes de que el dispositivo entre en reposo.</value></data>
   <data name="HibernateStandard" xml:space="preserve"><value>Hibernación estándar</value></data>
+  <data name="HibernateTimed" xml:space="preserve"><value>Hibernación temporizada</value></data>
   <data name="HibernateAdaptive" xml:space="preserve"><value>Hibernación adaptativa</value></data>
   <data name="HibernateAdaptiveNow0" xml:space="preserve"><value>Ahora mismo: hiberna tras {0} min de espera con batería</value></data>
   <data name="HibernateOffWhat" xml:space="preserve"><value>El reposo se queda en espera moderna: el dispositivo despierta al instante, pero la batería sigue gastándose mientras duerme. Scarlett aun así registra cuándo y cuánto tiempo duerme el dispositivo, solo en este dispositivo, para que la hibernación adaptativa conozca tus hábitos si la eliges más tarde.</value></data>
   <data name="HibernateStandardWhat" xml:space="preserve"><value>Hiberna siempre lo antes posible (permanece en espera moderna alrededor de un minuto antes de cortar la energía). Esto casi no consume batería durante el reposo.</value></data>
+  <data name="HibernateTimedWhat" xml:space="preserve"><value>Permanece en espera durante el tiempo que elijas, así que tu dispositivo despierta al instante si vuelves pronto. Después hiberna. Si pasa a reposo mientras se carga, permanece en espera.</value></data>
   <data name="HibernateAdaptiveWhat" xml:space="preserve"><value>Aprende de cuándo y cuánto tiempo duerme tu dispositivo para predecir si es probable que vuelvas pronto. Si es probable, el dispositivo permanece más tiempo en espera moderna; si no, hiberna a los cinco minutos. Esto consume como máximo el presupuesto de batería fijado por cada reposo antes de hibernar, estimado según la rapidez con que la espera gasta batería en tu dispositivo.</value></data>
   <data name="HibernateBudget" xml:space="preserve"><value>Presupuesto de batería en espera</value></data>
   <data name="HibernateBudgetDescription" xml:space="preserve"><value>Hibernación adaptativa: lo máximo de batería que puede gastar la espera cada vez que el dispositivo pasa a reposo antes de hibernar. Scarlett lo convierte en un tiempo de espera según la rapidez con que la espera gasta batería en este dispositivo, así que un presupuesto mayor mantiene más tiempo el despertar instantáneo y cuesta más batería por reposo. Scarlett no puede comprobar la batería mientras el dispositivo duerme, por eso el tiempo se calcula antes de cada reposo.</value></data>
+  <data name="HibernateAfter" xml:space="preserve"><value>Hibernar tras</value></data>
+  <data name="HibernateAfterDescription" xml:space="preserve"><value>Cuánto tiempo permanece tu dispositivo en espera con batería antes de hibernar. Si vuelves antes, despierta al instante.</value></data>
+  <data name="HibernateAfterSooner" xml:space="preserve"><value>Si la batería está casi agotada, Windows puede hibernar antes.</value></data>
   <data name="UsedWith0" xml:space="preserve"><value>Se usa con {0}</value></data>
   <data name="EnhancedSleepDescription" xml:space="preserve"><value>El botón de encendido suspende tus juegos antes de pasar a reposo y mantiene las descargas con la pantalla apagada. Scarlett cambia el ajuste del botón de encendido de Windows mientras se ejecuta y lo restaura al cerrarse.</value></data>
   <data name="SleepAnimation" xml:space="preserve"><value>Animación de reposo</value></data>
