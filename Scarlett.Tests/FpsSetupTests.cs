@@ -178,7 +178,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheSetupAndTheHandoffCarryTheTraceRulesWithoutChangingTheExitCodes()
+        public void TheSetupCarriesTheTraceRulesWithoutChangingTheExitCodes()
         {
             foreach (bool grant in new[] { true, false })
             {
@@ -189,8 +189,6 @@ namespace Scarlett.Tests
                 Assert.True(member < trace && trace < done, $"member {member}, trace {trace}, done {done}");
                 Assert.DoesNotContain("if ($traceOk", setup);
             }
-            Assert.Contains("$traceOk = $false", PowerButtonAccess.HandoffScript(Player, grant: false));
-            Assert.DoesNotContain("$traceOk", PowerButtonAccess.HandoffScript("DESKTOP\\player", grant: true));
         }
 
         [Theory]

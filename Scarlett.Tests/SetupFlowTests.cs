@@ -9,13 +9,13 @@ namespace Scarlett.Tests
     {
         private static readonly SetupFlow.Facts AllyHandheld = new(
             LivingRoom: false, DeviceControl: true, HoldShortcuts: true, EnhancedSleep: true, Hibernate: true, SleepAnimation: true, EmulatedGames: true,
-            QuickAccess: true, Buttons: true);
+            QuickAccess: true, Buttons: true, AdminSetup: true);
 
         [Fact]
         public void AnAllyHandheldGetsEveryPageInItsPlace() => Assert.Equal(new[]
         {
             Step.Device, Step.DeviceControl, Step.Buttons, Step.Colors, Step.HoldShortcuts, Step.QuickResume, Step.EnhancedSleep, Step.Hibernate, Step.SleepAnimation,
-            Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.AchievementPopups, Step.QuickAccess, Step.Updates, Step.SteamGridDb,
+            Step.AdminSetup, Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.AchievementPopups, Step.QuickAccess, Step.Updates, Step.SteamGridDb,
             Step.Accounts, Step.EmulatedGames, Step.Community,
         }, SetupFlow.Order(AllyHandheld));
 
@@ -103,6 +103,29 @@ namespace Scarlett.Tests
             Assert.DoesNotContain(Step.Buttons, SetupFlow.Order(AllyHandheld with { LivingRoom = true }));
         }
 
+        [Fact]
+        public void TheOneApprovalComesAfterEveryAnswerItHangsOn()
+        {
+            var order = SetupFlow.Order(AllyHandheld);
+            Assert.Equal(order.IndexOf(Step.SleepAnimation) + 1, order.IndexOf(Step.AdminSetup));
+            // Without the sleep pages it still follows where they would be.
+            order = SetupFlow.Order(AllyHandheld with { EnhancedSleep = false });
+            Assert.Equal(order.IndexOf(Step.QuickResume) + 1, order.IndexOf(Step.AdminSetup));
+            // Nobody who needs nothing sees it, and a living-room PC never does.
+            Assert.DoesNotContain(Step.AdminSetup, SetupFlow.Order(AllyHandheld with { AdminSetup = false }));
+            Assert.DoesNotContain(Step.AdminSetup, SetupFlow.Order(AllyHandheld with { LivingRoom = true }));
+        }
+
+        [Fact]
+        public void WithControlWaitingForTheApprovalWhoHasTheButtonsIsAskedAfterIt()
+        {
+            // Scarlett was chosen, and it is only known after the prompt whether it got control.
+            var order = SetupFlow.Order(AllyHandheld with { ButtonsLast = true });
+            Assert.Single(order, step => step == Step.Buttons);
+            Assert.Equal(order.IndexOf(Step.AdminSetup) + 1, order.IndexOf(Step.Buttons));
+            Assert.DoesNotContain(Step.Buttons, SetupFlow.Order(AllyHandheld with { ButtonsLast = true, Buttons = false }));
+        }
+
         [Theory]
         // Before the Device control page is answered: coming wherever Armoury Crate is, or may be (not looked yet).
         [InlineData(true, false, false, false, false, true)]
@@ -178,7 +201,7 @@ namespace Scarlett.Tests
             {
                 AllyHandheld with { HoldShortcuts = false }, AllyHandheld with { EnhancedSleep = false }, AllyHandheld with { Hibernate = false },
                 AllyHandheld with { SleepAnimation = false }, AllyHandheld with { EmulatedGames = false }, AllyHandheld with { QuickAccess = false },
-                AllyHandheld with { Buttons = false },
+                AllyHandheld with { Buttons = false }, AllyHandheld with { AdminSetup = false }, AllyHandheld with { ButtonsLast = true },
             })
                 Assert.All(SetupFlow.Order(fewer), step => Assert.Contains(step, full));
         }

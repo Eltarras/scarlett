@@ -112,7 +112,7 @@ namespace Scarlett.Surfaces
             _ => L10n.Format("AdminItemSystemButton0", ButtonName()),
         };
 
-        private static string Glyph(AdminItem item) => item switch
+        internal static string Glyph(AdminItem item) => item switch
         {
             AdminItem.Control => "\uE945",
             AdminItem.Access => "\uE7E8",
@@ -150,6 +150,8 @@ namespace Scarlett.Surfaces
             AdminItem.Access => [L10n.Get("AdminAccessChangeGroup"), L10n.Get(AdminChanges.AccessHasPowerButton ? "AdminAccessChangeEvents" : "AdminAccessChangeGraphicsEvents")],
             AdminItem.ScreenOff => [L10n.Get("AdminScreenOffChangeDriver"), L10n.Get("AdminScreenOffChangeSigner"), L10n.Get("AdminScreenOffChangeTasks")],
             AdminItem.GamepadOnly => [L10n.Get("AdminGamepadOnlyChange")],
+            _ when Handheld.Current.DeviceButtons?.SystemButton?.Setup is { State: SystemButtonSetupState.NotInstalled } setup && InGameSettingsRows.SyntheticBus(setup) =>
+                [L10n.Format("AdminSystemButtonChange0", ButtonName()), L10n.Get("SystemButtonSetupSyntheticBus")],
             _ => [L10n.Format("AdminSystemButtonChange0", ButtonName())],
         };
 
@@ -171,12 +173,48 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>The card beside the rows: what this changed (or would), and what removing it does.</summary>
-        private static UIElement Card(AdminItem item, AdminItemState state)
+        internal static UIElement Card(AdminItem item, AdminItemState state)
         {
             bool there = AdminItems.Removable(state);
+            return there ? Parts((L10n.Get("AdminSetupWhatChanged"), Changes(item)), (L10n.Get("AdminSetupIfRemoved"), Removal(item)))
+                : Parts((L10n.Get("AdminSetupWhatItChanges"), Changes(item)));
+        }
+
+        /// <summary>
+        /// The card beside a list that comes before the prompt (setup, the update screen, <see cref="ApprovalList"/>): what the
+        /// change does, what stays as it is without it, and where it is undone.
+        /// </summary>
+        internal static UIElement PlanCard(AdminItem item) => Parts(
+            (L10n.Get("AdminSetupWhatItChanges"), Changes(item)),
+            (L10n.Get("AdminPlanLeftOut"), LeftOut(item)),
+            (L10n.Get("AdminPlanUndo"), [L10n.Format("AdminPlanUndoPlace0", UndoPlace())]));
+
+        /// <summary>Where everything here is undone: "Settings → System → Administrator set-up".</summary>
+        internal static string UndoPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("System"), L10n.Get("AdminSetup"));
+
+        /// <summary>A change in one line, for a list where it isn't there yet.</summary>
+        internal static string PlanSummary(AdminItem item) => item switch
+        {
+            AdminItem.Access => L10n.Get(AdminChanges.AccessHasPowerButton ? "AdminItemAccessSummary" : "AdminItemAccessCounterSummary"),
+            AdminItem.SystemButton => L10n.Get("AdminItemSystemButtonSummary") + " · " + L10n.Get("AdminPlanNeedsRestart"),
+            _ => Changes(item)[0].TrimEnd('.', '。'),
+        };
+
+        /// <summary>What it means for the player to go on without it.</summary>
+        private static IReadOnlyList<string> LeftOut(AdminItem item) => item switch
+        {
+            AdminItem.Control => [L10n.Format("AdminControlLeft0", ControlSwitchFlow.ControlAppName(PowerService.HandBackTarget))],
+            AdminItem.Access => AdminChanges.AccessHasPowerButton ? [L10n.Get("AdminAccessLeftCounter"), L10n.Get("AdminAccessRemovalPowerButton")] : [L10n.Get("AdminAccessLeftCounter")],
+            AdminItem.ScreenOff => [L10n.Get("AdminScreenOffLeft")],
+            AdminItem.GamepadOnly => [L10n.Get("AdminGamepadOnlyLeft")],
+            _ => [L10n.Format("AdminSystemButtonLeft0", ButtonName())],
+        };
+
+        /// <summary>Headings, each with its lines under it.</summary>
+        private static UIElement Parts(params (string Heading, IReadOnlyList<string> Lines)[] parts)
+        {
             var panel = new StackPanel { Spacing = 10 };
-            Part(L10n.Get(there ? "AdminSetupWhatChanged" : "AdminSetupWhatItChanges"), Changes(item));
-            if (there) Part(L10n.Get("AdminSetupIfRemoved"), Removal(item));
+            foreach (var (heading, lines) in parts) Part(heading, lines);
             return panel;
 
             void Part(string heading, IReadOnlyList<string> lines)

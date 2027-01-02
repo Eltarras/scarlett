@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.AdminSetup;
 using Scarlett.Services.Power;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -95,14 +96,19 @@ namespace Scarlett.Surfaces
         // async void: anything that escaped would end the app, and a switch that fails half way must not.
         /// <summary>
         /// Hand the device to Scarlett (null) or to one of the control apps (a <see cref="ControlSoftware"/> id), in one
-        /// admin prompt however many apps it turns off or on, with a window showing each step.
+        /// admin prompt however many apps it turns off or on, with a window showing each step. To Scarlett while the frame
+        /// counter's and the power button's access is missing too, both are listed first (<see cref="ListFirst"/>), and what is
+        /// left on runs behind the one prompt.
         /// </summary>
         internal async void SwitchControl(string? target)
         {
             if (_switchingControl || ThemePreview.Holds(PreviewGate.ControlSwitch)) return;
-            _switchingControl = true;
             // Quick access is a window of its own over a game: the progress window would be behind the game, in Scarlett's.
             bool overGame = _gameMenu.QuickOpen;
+            var alongside = _alongside;
+            _alongside = null;
+            if (target == null && alongside == null && !overGame && ListFirst()) return;
+            _switchingControl = true;
             try
             {
                 bool toScarlett = target == null;
@@ -128,15 +134,80 @@ namespace Scarlett.Surfaces
                 var plan = await PowerService.PlanSwitchAsync(target, again: again);
                 await RunSwitchAsync(name,
                     target == null ? L10n.Get("ScarlettNowControlsPerformance") : L10n.Format("App0ControlsPerformance", name),
-                    plan, progress => PowerService.SwitchControlAsync(target, progress, again), overGame);
+                    plan, progress => alongside is { Count: > 0 } ? TakeWithAsync(alongside, progress, again)
+                        : PowerService.SwitchControlAsync(target, progress, again), overGame);
+                if (_alongsideLeft is { } left) _host.ShowToast(L10n.Format("AdminPlanNotSetUp0", left), NoticeKind.Error);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Power] switching control failed: {ex.GetType().Name} {ex.Message}");
                 _host.ShowToast(L10n.Get("NotChangedAdminPromptDeclined"));
             }
-            finally { _switchingControl = false; }
+            finally
+            {
+                _switchingControl = false;
+                _alongsideLeft = null;
+            }
             RefreshPowerViews();
+        }
+
+        /// <summary>What the list said to set up behind the prompt that takes control; null: the list hasn't been shown.</summary>
+        private IReadOnlyList<AdminItem>? _alongside;
+
+        /// <summary>The names of what was asked for alongside control and didn't work, though control did; null otherwise.</summary>
+        private string? _alongsideLeft;
+
+        /// <summary>
+        /// Taking control starts with the list when the access is missing as well: it always came along with control, and
+        /// nothing comes along unlisted. An access the player took back starts off. True when the list is up.
+        /// </summary>
+        private bool ListFirst()
+        {
+            if (PowerService.ScarlettControl || !PowerService.Supported) return false;
+            var items = AdminPlan.Concerned(AdminChanges.AllMissing(), AdminItem.Control, AdminItem.Access);
+            if (items.Count == 0) return false;
+            ApprovalList.Open(_settings, L10n.Get("PerformanceSection"), items,
+                SettingsStore.Data.AccessTakenBack ? [AdminItem.Access] : [], chosen =>
+                {
+                    if (chosen.Contains(AdminItem.Control))
+                    {
+                        _alongside = chosen.Where(item => item != AdminItem.Control).ToList();
+                        SwitchControl(null);
+                        _alongside = null; // taken above, or another switch is running and this one was refused
+                    }
+                    else _ = SetUpAloneAsync(chosen);
+                });
+            return true;
+        }
+
+        /// <summary>Control and what else was left on the list, behind one prompt. True when control was taken.</summary>
+        private async Task<bool> TakeWithAsync(IReadOnlyList<AdminItem> alongside, IProgress<ControlSwitchStep>? progress, bool again)
+        {
+            var outcomes = await AdminChanges.SetUpAsync(alongside.Prepend(AdminItem.Control).ToList(), progress, again);
+            if (outcomes == null || outcomes[AdminItem.Control] != AdminOutcome.Done) return false;
+            var left = alongside.Where(item => outcomes[item] != AdminOutcome.Done).ToList();
+            _alongsideLeft = left.Count == 0 ? null : string.Join(", ", left.Select(AdminSetupSettingsRows.Name));
+            return true;
+        }
+
+        /// <summary>Control was switched off on the list: only the rest, with a toast in place of the progress window.</summary>
+        private async Task SetUpAloneAsync(IReadOnlyList<AdminItem> items)
+        {
+            _host.ShowToast(L10n.Get("WaitingForWindowsApproval"), NoticeKind.Working);
+            if (await AdminChanges.SetUpAsync(items) is not { } outcomes) { _host.HideToast(); return; }
+            ShowOutcome(_host, outcomes);
+            RefreshPowerViews();
+        }
+
+        /// <summary>How a run of the list went, in a toast.</summary>
+        internal static void ShowOutcome(IShellHost host, IReadOnlyDictionary<AdminItem, AdminOutcome> outcomes)
+        {
+            var (done, asked, again) = AdminPlan.Result(outcomes);
+            var stopped = AdminPlan.Stopped(outcomes);
+            if (done == asked) host.ShowToast(L10n.Get("AdminPlanAllDone"));
+            else if (stopped != null) host.ShowToast(L10n.Get(stopped == AdminOutcome.Declined ? "AdminPlanDeclined" : "NotChangedBlockedBySecurity"),
+                stopped == AdminOutcome.Declined ? NoticeKind.Info : NoticeKind.Error);
+            else host.ShowToast(L10n.Format("AdminPlanNotSetUp0", string.Join(", ", again.Select(AdminSetupSettingsRows.Name))), NoticeKind.Error);
         }
 
         /// <summary>The app the close question offers to turn back on, or null (<see cref="ControlSoftware.BackOnClose"/>).</summary>
@@ -435,7 +506,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new PadRow { Label = PowerService.Oem(L10n.Get("AnotherAppTurnedArmouryCrateBackOn")), Enabled = false,
                     Detail = PowerService.Oem(L10n.Get("AnotherAppTurnedArmouryCrateBackOnDescription")) });
                 rows.Add(new PadRow { Label = PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgain")), Glyph = "",
-                    Detail = ApprovalTexts.WithControl(PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgainDescription"))),
+                    Detail = PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgainDescription")),
                     Invoke = () => { _host.ClosePanel(); RetakeArmouryCrate(); } });
                 rows.Add(new PadRow { Label = PowerService.Oem(L10n.Get("LetArmouryCrateControlPerformance")), Glyph = "",
                     Detail = PowerService.Oem(L10n.Get("LetArmouryCrateControlPerformanceDescription")),
@@ -451,7 +522,7 @@ namespace Scarlett.Surfaces
                 var scripted = running.Where(app => app.Scripted).ToList();
                 if (scripted.Count > 0)
                     rows.Add(new PadRow { Label = L10n.Format("TurnAppsOffAgain0", JoinNames(scripted.Select(app => app.Name))), Glyph = "",
-                        Detail = ApprovalTexts.WithControl(L10n.Get("TurnArmouryCrateOffAgainDescription")),
+                        Detail = L10n.Get("TurnArmouryCrateOffAgainDescription"),
                         Invoke = () => { _host.ClosePanel(); RetakeArmouryCrate(); } });
                 foreach (var app in running.Where(app => !app.Scripted))
                     rows.Add(new PadRow { Label = L10n.Format("CloseAppByHand0", app.Name), Enabled = false,
@@ -659,7 +730,7 @@ namespace Scarlett.Surfaces
             };
             if (PowerService.Supported)
                 rows.Add(new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
-                    Detail = ApprovalTexts.WithControl(L10n.Get("GHelperLetScarlettControlDescription")),
+                    Detail = L10n.Get("GHelperLetScarlettControlDescription"),
                     Invoke = () => { _host.ClosePanel(); SwitchControl(null); } });
             rows.Add(new PadRow { Label = L10n.Get("GHelperKeep"), Glyph = "\uE7E8", Detail = L10n.Get("GHelperKeepDescription"),
                 Invoke = () => { SettingsStore.Data.GHelperMouseModeNoticeDismissed = true; SettingsStore.Save(); _host.ClosePanel(); } });
@@ -727,7 +798,7 @@ namespace Scarlett.Surfaces
                 new PadRow { Label = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformance"), name), Enabled = false,
                     Detail = L10n.Get("TurnedBackOnWhenScarlettClosed") },
                 new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
-                    Detail = ApprovalTexts.WithControl(PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription"), name)),
+                    Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription"), name),
                     Invoke = () => { _host.ClosePanel(); SwitchControl(null); } },
                 new PadRow { Label = PowerService.Oem(L10n.Get("KeepArmouryCrate"), name), Glyph = "\uE7E8",
                     Detail = L10n.Get("ScarlettWontAskAgainAtStart"),

@@ -9103,22 +9103,6 @@ X / Y · X / Y
     <value>无法完全移除关闭屏幕设置。</value>
     <comment>PanelOffSetup.cs — the removal didn't finish</comment>
   </data>
-  <data name="PanelOffTitle" xml:space="preserve">
-    <value>下载模式可以关闭屏幕</value>
-    <comment>FeatureSteps.cs — update screen page title</comment>
-  </data>
-  <data name="PanelOffBody" xml:space="preserve">
-    <value>此前，下载模式会以最低亮度显示黑屏。完成一次性设置后，它会在下载继续进行时完全关闭屏幕。</value>
-    <comment>FeatureSteps.cs — update screen page body</comment>
-  </data>
-  <data name="PanelOffWhat" xml:space="preserve">
-    <value>会安装什么</value>
-    <comment>FeatureSteps.cs — benefit heading</comment>
-  </data>
-  <data name="PanelOffWhatDescription" xml:space="preserve">
-    <value>一个虚拟显示驱动程序（Virtual Display Driver，开源）。除下载模式熄屏期间外，Scarlett 会让它保持停用。</value>
-    <comment>FeatureSteps.cs — benefit text; “Virtual Display Driver” is the project's name, not translated</comment>
-  </data>
   <data name="PanelOffApproval" xml:space="preserve">
     <value>一次批准</value>
     <comment>FeatureSteps.cs — benefit heading</comment>
@@ -9126,14 +9110,6 @@ X / Y · X / Y
   <data name="PanelOffApprovalDescription" xml:space="preserve">
     <value>Windows 会请求一次管理员批准。</value>
     <comment>FeatureSteps.cs — benefit text</comment>
-  </data>
-  <data name="PanelOffFlicker" xml:space="preserve">
-    <value>设置过程中屏幕可能会闪烁一次。</value>
-    <comment>FeatureSteps.cs — muted line under the benefits</comment>
-  </data>
-  <data name="PanelOffLater" xml:space="preserve">
-    <value>您可以稍后在 {0} → 下载模式 中设置。</value>
-    <comment>FeatureSteps.cs — hint; {0} is the Settings place, e.g. Settings → Sleep</comment>
   </data>
   <data name="PanelOffApprovePrompt" xml:space="preserve">
     <value>在管理员提示中批准，让下载模式可以关闭屏幕…</value>
@@ -11860,30 +11836,6 @@ X / Y · X / Y
     <value>现在重启以完成移除吗？之后 {0} 将重新打开 Game Bar。</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
   </data>
-  <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>目前 Windows 会接收 {0} 并打开 Game Bar。Scarlett 可以让 Windows 不再接收它，使其打开 Quick access，或您在 {1} 中设置的任何操作。仅在 Scarlett 运行时有效。</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
-  </data>
-  <data name="SystemButtonPageWhat" xml:space="preserve">
-    <value>会有哪些变化</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit heading</comment>
-  </data>
-  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
-    <value>这将安装 Nefarius 的免费驱动 HidHide，并且只对 Windows 的任务栏和快速设置隐藏本设备的控制器。游戏、Steam 和 Scarlett 仍可使用它。您可以随时在 {0} 中移除。</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide isn't installed yet; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
-    <value>这将设置本设备上已有的 HidHide，只对 Windows 的任务栏和快速设置隐藏本设备的控制器。游戏、Steam 和 Scarlett 仍可使用它。您可以随时在 {0} 中移除。</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide is installed already; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
-    <value>Windows 会请求一次管理员批准，之后重启即可完成。您可以稍后再重启。</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text under PanelOffApproval (One approval)</comment>
-  </data>
-  <data name="SystemButtonPageLater0" xml:space="preserve">
-    <value>您可以稍后在 {0} 中设置。</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: hint; {0} is the Settings place (Settings → In game)</comment>
-  </data>
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}：在下方完成设置之前，仍由 Windows 处理并打开 Game Bar。</value>
   </data>
@@ -14310,8 +14262,124 @@ X / Y · X / Y
     <value>同一次批准还让 Scarlett 能够跟随电源键。</value>
     <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
   </data>
-  <data name="ApprovalAlsoScreenOff" xml:space="preserve">
-    <value>它还会安装虚拟显示驱动程序并信任其签名者，以便下载模式关闭屏幕。</value>
-    <comment>ApprovalTexts.cs — after the text of Enhanced sleep's set-up</comment>
+  <data name="AdminPlanTitle" xml:space="preserve">
+    <value>一次批准，全部完成</value>
+    <comment>FeatureSteps.AdminSetup.cs — title of the page before the one administrator prompt (setup, update screen, Settings)</comment>
+  </data>
+  <data name="AdminPlanDescription" xml:space="preserve">
+    <value>您的选择需要对 Windows 进行以下更改。Windows 只会请求一次批准。不需要的可以关闭。</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title in first-run setup</comment>
+  </data>
+  <data name="AdminPlanUpdateDescription" xml:space="preserve">
+    <value>您已在使用的某项功能尚未在 Windows 中完全设置好。Windows 只会请求一次批准。不需要的可以关闭。</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title on the update screen</comment>
+  </data>
+  <data name="AdminPlanListDescription" xml:space="preserve">
+    <value>这需要对 Windows 进行多项更改。对于保持开启的各项，Windows 只会请求一次批准。</value>
+    <comment>ApprovalList.cs — about the list, in Settings</comment>
+  </data>
+  <data name="AdminPlanSetUp" xml:space="preserve">
+    <value>设置</value>
+    <comment>ApprovalList.cs — button that asks Windows for what is on; the count stands beside it</comment>
+  </data>
+  <data name="AdminPlanSetUp0" xml:space="preserve">
+    <value>设置（{0}）</value>
+    <comment>FeatureSteps.AdminSetup.cs — the same as a button. {0} = how many are on</comment>
+  </data>
+  <data name="AdminPlanPromptHint" xml:space="preserve">
+    <value>Windows 会显示“Windows PowerShell”。请轻触“是”。</value>
+    <comment>FeatureSteps.AdminSetup.cs — said before the prompt; the program name is what Windows shows</comment>
+  </data>
+  <data name="AdminPlanNothingOn" xml:space="preserve">
+    <value>所有项目均已关闭</value>
+    <comment>ApprovalList.cs — why Set up can't be pressed</comment>
+  </data>
+  <data name="AdminPlanLeftOut" xml:space="preserve">
+    <value>如果不设置</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndo" xml:space="preserve">
+    <value>如何撤销</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndoPlace0" xml:space="preserve">
+    <value>可在 {0} 中移除。</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = a place in Settings, "Settings → System → Administrator set-up"</comment>
+  </data>
+  <data name="AdminPlanNeedsRestart" xml:space="preserve">
+    <value>需要重启</value>
+    <comment>AdminSetupSettingsRows.cs — after the line about a change</comment>
+  </data>
+  <data name="AdminControlLeft0" xml:space="preserve">
+    <value>仍由 {0} 控制。</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = Armoury Crate or another control app</comment>
+  </data>
+  <data name="AdminAccessLeftCounter" xml:space="preserve">
+    <value>帧率计数器不显示任何内容。</value>
+    <comment>AdminSetupSettingsRows.cs — without the access</comment>
+  </data>
+  <data name="AdminScreenOffLeft" xml:space="preserve">
+    <value>下载模式将改为以最低亮度显示黑屏。</value>
+    <comment>AdminSetupSettingsRows.cs — without the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyLeft" xml:space="preserve">
+    <value>Scarlett 会关闭并打开整个控制器，因此 Windows 可能会播放两次连接提示音。</value>
+    <comment>AdminSetupSettingsRows.cs — without the gamepad tasks</comment>
+  </data>
+  <data name="AdminSystemButtonLeft0" xml:space="preserve">
+    <value>{0} 仍会打开 Game Bar。</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminPlanAllDone" xml:space="preserve">
+    <value>全部设置完成</value>
+    <comment>FeatureSteps.AdminSetup.cs — everything asked for is set up</comment>
+  </data>
+  <data name="AdminPlanSomeDone01" xml:space="preserve">
+    <value>已设置 {0}/{1} 项</value>
+    <comment>FeatureSteps.AdminSetup.cs — {0} = how many worked, {1} = how many were asked for</comment>
+  </data>
+  <data name="AdminPlanSomeFailedDescription" xml:space="preserve">
+    <value>未成功的项目已恢复原状，其他项目不受影响。您可以重试或继续。</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "2 of 3 set up"</comment>
+  </data>
+  <data name="AdminPlanNothingChanged" xml:space="preserve">
+    <value>未做任何更改</value>
+    <comment>FeatureSteps.AdminSetup.cs — title when the prompt was refused or blocked</comment>
+  </data>
+  <data name="AdminPlanDeclined" xml:space="preserve">
+    <value>未做任何更改。请重试，或选择“以后再说”。</value>
+    <comment>FeatureSteps.AdminSetup.cs — the prompt was answered with No</comment>
+  </data>
+  <data name="AdminPlanDeclinedDescription" xml:space="preserve">
+    <value>Windows 未获得您的批准。一切照旧。</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" after a No</comment>
+  </data>
+  <data name="AdminPlanBlockedDescription" xml:space="preserve">
+    <value>被 Windows 或您的安全软件阻止。一切照旧。</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" when a security program stopped it</comment>
+  </data>
+  <data name="AdminPlanStateFailed" xml:space="preserve">
+    <value>未成功</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change</comment>
+  </data>
+  <data name="AdminPlanStateLeftOut" xml:space="preserve">
+    <value>未选择</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change that was switched off</comment>
+  </data>
+  <data name="AdminPlanLater0" xml:space="preserve">
+    <value>您也可以稍后在“{0}”中设置。</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the result when something didn't work. {0} = Settings</comment>
+  </data>
+  <data name="AdminPlanNotSetUp0" xml:space="preserve">
+    <value>未成功：{0}</value>
+    <comment>ControlSwitchFlow.cs — toast. {0} = the changes that didn't work</comment>
+  </data>
+  <data name="SetupApprovalLater" xml:space="preserve">
+    <value>在 Windows 询问之前，后面的页面会列出每项更改。</value>
+    <comment>FeatureSteps.cs — on setup's Enhanced sleep page</comment>
+  </data>
+  <data name="SetupControlLater" xml:space="preserve">
+    <value>如果选择 Scarlett，后面的页面会在 Windows 询问之前列出将做的更改。</value>
+    <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
 </root>

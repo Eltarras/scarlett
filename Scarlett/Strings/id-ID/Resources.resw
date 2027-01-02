@@ -8924,22 +8924,6 @@
     <value>Penyiapan untuk mematikan layar tidak dapat dihapus sepenuhnya.</value>
     <comment>PanelOffSetup.cs — the removal didn't finish</comment>
   </data>
-  <data name="PanelOffTitle" xml:space="preserve">
-    <value>Mode Unduhan dapat mematikan layar</value>
-    <comment>FeatureSteps.cs — update screen page title</comment>
-  </data>
-  <data name="PanelOffBody" xml:space="preserve">
-    <value>Sebelumnya, Mode Unduhan menampilkan layar hitam dengan kecerahan terendah. Dengan penyiapan satu kali, layar dimatikan sepenuhnya sementara unduhan Anda tetap berjalan.</value>
-    <comment>FeatureSteps.cs — update screen page body</comment>
-  </data>
-  <data name="PanelOffWhat" xml:space="preserve">
-    <value>Yang dipasang</value>
-    <comment>FeatureSteps.cs — benefit heading</comment>
-  </data>
-  <data name="PanelOffWhatDescription" xml:space="preserve">
-    <value>Driver layar virtual (Virtual Display Driver, sumber terbuka). Scarlett membiarkannya nonaktif kecuali saat Mode Unduhan menggelapkan layar.</value>
-    <comment>FeatureSteps.cs — benefit text; “Virtual Display Driver” is the project's name, not translated</comment>
-  </data>
   <data name="PanelOffApproval" xml:space="preserve">
     <value>Satu persetujuan</value>
     <comment>FeatureSteps.cs — benefit heading</comment>
@@ -8947,14 +8931,6 @@
   <data name="PanelOffApprovalDescription" xml:space="preserve">
     <value>Windows meminta persetujuan administrator satu kali.</value>
     <comment>FeatureSteps.cs — benefit text</comment>
-  </data>
-  <data name="PanelOffFlicker" xml:space="preserve">
-    <value>Layar Anda mungkin berkedip sekali selama penyiapan.</value>
-    <comment>FeatureSteps.cs — muted line under the benefits</comment>
-  </data>
-  <data name="PanelOffLater" xml:space="preserve">
-    <value>Anda dapat menyiapkannya nanti di {0} → Mode Unduhan.</value>
-    <comment>FeatureSteps.cs — hint; {0} is the Settings place, e.g. Settings → Sleep</comment>
   </data>
   <data name="PanelOffApprovePrompt" xml:space="preserve">
     <value>Setujui permintaan admin agar Mode Unduhan dapat mematikan layar…</value>
@@ -11562,30 +11538,6 @@
     <value>Mulai ulang sekarang untuk menyelesaikan penghapusan? Setelah itu {0} kembali membuka Game Bar.</value>
     <comment>InGameSettingsRows.SystemButton.cs — Settings → In game, the system button set-up row (SystemButtonSetupRow0): A on the row while the removal waits for the restart: the question before restarting; {0} is the button's name</comment>
   </data>
-  <data name="SystemButtonPageBody01" xml:space="preserve">
-    <value>Saat ini Windows menangani {0} dan membuka Game Bar. Scarlett dapat menjauhkannya dari Windows agar membuka Quick access, atau apa pun yang Anda atur di {1}. Ini berfungsi selama Scarlett berjalan.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: the text under the title; {0} is the button's name, {1} the Settings place (Settings → Controller)</comment>
-  </data>
-  <data name="SystemButtonPageWhat" xml:space="preserve">
-    <value>Apa yang berubah</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit heading</comment>
-  </data>
-  <data name="SystemButtonPageWhatDescription0" xml:space="preserve">
-    <value>Ini memasang HidHide, driver gratis dari Nefarius, dan menyembunyikan kontroler perangkat ini hanya dari bilah tugas dan Pengaturan Cepat Windows. Game, Steam, dan Scarlett tetap dapat menggunakannya. Anda dapat menghapusnya kapan saja di {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide isn't installed yet; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageWhatInstalledDescription0" xml:space="preserve">
-    <value>Ini menyiapkan HidHide, yang sudah ada di perangkat ini, untuk menyembunyikan kontrolernya hanya dari bilah tugas dan Pengaturan Cepat Windows. Game, Steam, dan Scarlett tetap dapat menggunakannya. Anda dapat menghapusnya kapan saja di {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text when HidHide is installed already; {0} is the Settings place (Settings → In game)</comment>
-  </data>
-  <data name="SystemButtonPageApprovalDescription" xml:space="preserve">
-    <value>Windows meminta persetujuan administrator satu kali, lalu mulai ulang menyelesaikannya. Anda dapat memulai ulang nanti.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: benefit text under PanelOffApproval (One approval)</comment>
-  </data>
-  <data name="SystemButtonPageLater0" xml:space="preserve">
-    <value>Anda dapat menyiapkannya nanti di {0}.</value>
-    <comment>FeatureSteps.SystemButton.cs — the update screen page for the system button set-up: hint; {0} is the Settings place (Settings → In game)</comment>
-  </data>
   <data name="QuickAccessSystemButtonSetUpBelow0" xml:space="preserve">
     <value>{0}: tetap ditangani Windows dan membuka Game Bar sampai disiapkan di bawah.</value>
   </data>
@@ -14012,8 +13964,124 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Persetujuan yang sama memungkinkan Scarlett mengikuti tombol daya.</value>
     <comment>ApprovalTexts.cs — after the text of the frame counter's set-up</comment>
   </data>
-  <data name="ApprovalAlsoScreenOff" xml:space="preserve">
-    <value>Persetujuan ini juga memasang driver layar virtual dan memercayai penanda tangannya, agar Mode Unduhan dapat mematikan layar.</value>
-    <comment>ApprovalTexts.cs — after the text of Enhanced sleep's set-up</comment>
+  <data name="AdminPlanTitle" xml:space="preserve">
+    <value>Satu persetujuan untuk semuanya</value>
+    <comment>FeatureSteps.AdminSetup.cs — title of the page before the one administrator prompt (setup, update screen, Settings)</comment>
+  </data>
+  <data name="AdminPlanDescription" xml:space="preserve">
+    <value>Pilihan Anda memerlukan perubahan ini di Windows. Windows meminta izin satu kali. Matikan yang tidak Anda inginkan.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title in first-run setup</comment>
+  </data>
+  <data name="AdminPlanUpdateDescription" xml:space="preserve">
+    <value>Sesuatu yang sudah Anda gunakan belum sepenuhnya disiapkan di Windows. Windows meminta izin satu kali. Matikan yang tidak Anda inginkan.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the title on the update screen</comment>
+  </data>
+  <data name="AdminPlanListDescription" xml:space="preserve">
+    <value>Ini memerlukan lebih dari satu perubahan di Windows. Windows meminta izin satu kali untuk yang tetap aktif.</value>
+    <comment>ApprovalList.cs — about the list, in Settings</comment>
+  </data>
+  <data name="AdminPlanSetUp" xml:space="preserve">
+    <value>Siapkan</value>
+    <comment>ApprovalList.cs — button that asks Windows for what is on; the count stands beside it</comment>
+  </data>
+  <data name="AdminPlanSetUp0" xml:space="preserve">
+    <value>Siapkan ({0})</value>
+    <comment>FeatureSteps.AdminSetup.cs — the same as a button. {0} = how many are on</comment>
+  </data>
+  <data name="AdminPlanPromptHint" xml:space="preserve">
+    <value>Windows akan menampilkan “Windows PowerShell”. Sentuh Ya di sana.</value>
+    <comment>FeatureSteps.AdminSetup.cs — said before the prompt; the program name is what Windows shows</comment>
+  </data>
+  <data name="AdminPlanNothingOn" xml:space="preserve">
+    <value>Semuanya dimatikan</value>
+    <comment>ApprovalList.cs — why Set up can't be pressed</comment>
+  </data>
+  <data name="AdminPlanLeftOut" xml:space="preserve">
+    <value>Jika Anda melewatinya</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndo" xml:space="preserve">
+    <value>Untuk membatalkannya</value>
+    <comment>AdminSetupSettingsRows.cs — heading of the card beside a change</comment>
+  </data>
+  <data name="AdminPlanUndoPlace0" xml:space="preserve">
+    <value>Anda dapat menghapusnya di {0}.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = a place in Settings, "Settings → System → Administrator set-up"</comment>
+  </data>
+  <data name="AdminPlanNeedsRestart" xml:space="preserve">
+    <value>perlu mulai ulang</value>
+    <comment>AdminSetupSettingsRows.cs — after the line about a change</comment>
+  </data>
+  <data name="AdminControlLeft0" xml:space="preserve">
+    <value>{0} tetap memegang kontrol.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = Armoury Crate or another control app</comment>
+  </data>
+  <data name="AdminAccessLeftCounter" xml:space="preserve">
+    <value>Penghitung frame tidak menampilkan apa pun.</value>
+    <comment>AdminSetupSettingsRows.cs — without the access</comment>
+  </data>
+  <data name="AdminScreenOffLeft" xml:space="preserve">
+    <value>Mode unduhan menampilkan layar hitam dengan kecerahan terendah.</value>
+    <comment>AdminSetupSettingsRows.cs — without the screen-off</comment>
+  </data>
+  <data name="AdminGamepadOnlyLeft" xml:space="preserve">
+    <value>Scarlett mematikan dan menyalakan seluruh kontroler, jadi Windows mungkin membunyikan suara sambungan dua kali.</value>
+    <comment>AdminSetupSettingsRows.cs — without the gamepad tasks</comment>
+  </data>
+  <data name="AdminSystemButtonLeft0" xml:space="preserve">
+    <value>{0} tetap membuka Game Bar.</value>
+    <comment>AdminSetupSettingsRows.cs — {0} = "Xbox button"</comment>
+  </data>
+  <data name="AdminPlanAllDone" xml:space="preserve">
+    <value>Semua sudah disiapkan</value>
+    <comment>FeatureSteps.AdminSetup.cs — everything asked for is set up</comment>
+  </data>
+  <data name="AdminPlanSomeDone01" xml:space="preserve">
+    <value>{0} dari {1} disiapkan</value>
+    <comment>FeatureSteps.AdminSetup.cs — {0} = how many worked, {1} = how many were asked for</comment>
+  </data>
+  <data name="AdminPlanSomeFailedDescription" xml:space="preserve">
+    <value>Yang tidak berhasil dikembalikan seperti semula. Yang lain tidak terpengaruh. Anda dapat mencoba lagi atau melanjutkan.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "2 of 3 set up"</comment>
+  </data>
+  <data name="AdminPlanNothingChanged" xml:space="preserve">
+    <value>Tidak ada yang diubah</value>
+    <comment>FeatureSteps.AdminSetup.cs — title when the prompt was refused or blocked</comment>
+  </data>
+  <data name="AdminPlanDeclined" xml:space="preserve">
+    <value>Tidak ada yang diubah. Coba lagi, atau pilih Nanti Saja.</value>
+    <comment>FeatureSteps.AdminSetup.cs — the prompt was answered with No</comment>
+  </data>
+  <data name="AdminPlanDeclinedDescription" xml:space="preserve">
+    <value>Windows tidak mendapat persetujuan Anda. Semuanya bekerja seperti sebelumnya.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" after a No</comment>
+  </data>
+  <data name="AdminPlanBlockedDescription" xml:space="preserve">
+    <value>Windows atau perangkat lunak keamanan Anda memblokirnya. Semuanya bekerja seperti sebelumnya.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under "Nothing was changed" when a security program stopped it</comment>
+  </data>
+  <data name="AdminPlanStateFailed" xml:space="preserve">
+    <value>Tidak berhasil</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change</comment>
+  </data>
+  <data name="AdminPlanStateLeftOut" xml:space="preserve">
+    <value>Dilewati</value>
+    <comment>FeatureSteps.AdminSetup.cs — beside a change that was switched off</comment>
+  </data>
+  <data name="AdminPlanLater0" xml:space="preserve">
+    <value>Anda juga dapat menyiapkannya nanti di {0}.</value>
+    <comment>FeatureSteps.AdminSetup.cs — under the result when something didn't work. {0} = Settings</comment>
+  </data>
+  <data name="AdminPlanNotSetUp0" xml:space="preserve">
+    <value>Tidak berhasil: {0}</value>
+    <comment>ControlSwitchFlow.cs — toast. {0} = the changes that didn't work</comment>
+  </data>
+  <data name="SetupApprovalLater" xml:space="preserve">
+    <value>Sebelum Windows meminta izin, halaman berikutnya mencantumkan setiap perubahan.</value>
+    <comment>FeatureSteps.cs — on setup's Enhanced sleep page</comment>
+  </data>
+  <data name="SetupControlLater" xml:space="preserve">
+    <value>Jika Anda memilih Scarlett, halaman berikutnya mencantumkan apa yang berubah sebelum Windows meminta izin.</value>
+    <comment>OnboardingPage.xaml.cs — on setup's Device control page</comment>
   </data>
 </root>

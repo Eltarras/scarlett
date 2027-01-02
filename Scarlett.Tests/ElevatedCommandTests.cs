@@ -20,17 +20,16 @@ namespace Scarlett.Tests
         private const string Sid = "S-1-5-21-1111111111-2222222222-3333333333-1001";
         private const string Family = "ScarlettWidget_33vtajdqryaqa";
 
-        /// <summary>The longest handoff there is: to Scarlett, G-Helper switched off, and all the access Enhanced sleep asks for.</summary>
+        /// <summary>The longest handoff there is: to Scarlett, G-Helper switched off.</summary>
         private static string LongestHandoff() =>
             // Stands in for ArmouryCrateServices.StepPrologue, which isn't in the test project (about 330 characters).
             new string('#', 400) + "\n"
             + ArmouryCrateScripts.ChangeScript(false, ArmouryCrateScripts.SlotScript(true, widgetInstalled: true, Family),
-                GHelperScripts.Off(Sid) + "\n" + PowerButtonAccess.HandoffScript(Sid, grant: true));
+                GHelperScripts.Off(Sid));
 
         /// <summary>
         /// The handoff to Scarlett on a Legion Go 2, put together as LegionSpace.SetEnabledAsync does: the helper with the
-        /// Go 2's settings, the Game Bar slot change, and the longest ride-along (G-Helper switched off, the frame counter's
-        /// access, Performance Log Users and the power button permission), under a long account name. The prologue stands
+        /// Go 2's settings, the Game Bar slot change, and G-Helper switched off, under a long account name. The prologue stands
         /// in for ArmouryCrateServices.StepPrologue (not in the test project) with the longest nonce.
         /// </summary>
         private static string LegionHandoff()
@@ -48,7 +47,7 @@ namespace Scarlett.Tests
             var go2 = LegionModel.Models.Single(m => m.Id == "legion-go-2");
             string helper = LegionScripts.HelperScript(new LegionScripts.HelperSettings(
                 LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, go2.MaxWatts, go2.FanCurveFloor));
-            string others = GHelperScripts.Off(Sid) + "\n" + PowerButtonAccess.HandoffScript(Sid, grant: true);
+            string others = GHelperScripts.Off(Sid);
             string change = LegionScripts.ChangeScript(false, @"LEGIONGO2-HOME\averylongusername2026x",
                 @"C:\Program Files\Scarlett\legion-power.ps1", helper,
                 "Step 'widget'; " + ArmouryCrateScripts.SlotScript(true, widgetInstalled: true, Family, makersWidget: null), others);

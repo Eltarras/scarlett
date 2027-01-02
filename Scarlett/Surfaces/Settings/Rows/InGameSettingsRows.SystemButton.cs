@@ -442,7 +442,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// What a set-up or removal came to, in words (also the update screen's page, FeatureSteps.SystemButton.cs).
+        /// What a set-up or removal came to, in words.
         /// <paramref name="name"/> is the button's name, <paramref name="inTheWay"/> what a refusal names.
         /// </summary>
         internal static string SystemButtonSetUpMessage(SystemButtonSetupResult result, string name, bool removal, IReadOnlyList<string>? inTheWay = null) => result switch

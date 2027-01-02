@@ -107,8 +107,6 @@ namespace Scarlett.Services
         internal const string Colors = "colors";
         // 0.2.4
         internal const string QuickAccess = "quick-access";
-        // 0.2.5
-        internal const string PanelOff = "panel-off";
         // 0.2.5, the Legion Go line-up: Scarlett control (or renewing an older Scarlett's helper), the power levels'
         // preset, and Enhanced sleep's set-up, walked through to the first press.
         internal const string LegionControl = "legion-control", LegionPowerLevels = "legion-power-levels",
@@ -116,12 +114,14 @@ namespace Scarlett.Services
         // 0.2.7, the Legion Go line-up: the one-time set-up that lets Scarlett switch only the gamepad, the only switch
         // that gives a game frozen through a sleep its controller back there.
         internal const string LegionControllerReconnect = "legion-controller-reconnect";
-        // 0.2.8: the one-time set-up that keeps a device's system button (the Xbox Allys' Xbox button) from Windows, so it
-        // opens what Scarlett sets for it instead of Game Bar (ISystemButtonSetup). Experimental, update screen only.
-        internal const string SystemButton = "system-button";
         // 0.2.9: power levels boost as in the maker's software, with Stop boosting for who doesn't want it. Update screen
         // only: someone new to Scarlett has nothing that changed.
         internal const string PowerBoost = "power-boost";
+        // 0.3.1: one list and one administrator approval for what is in use and isn't set up (AdminPlan). In first-run setup too,
+        // after the sleep pages.
+        internal const string AdminSetup = "admin-setup";
+        // Retired, never to be used again: 0.2.5's screen-off set-up and 0.2.8's Xbox button set-up, which AdminSetup lists.
+        internal const string PanelOff = "panel-off", SystemButton = "system-button";
         // Retired, never to be used again: the approval page of 0.2.1's test builds, replaced by EnhancedSleepCompat (a
         // new id, so the builds that saved this one still see the new page).
         internal const string EnhancedSleepApproval = "enhanced-sleep-approval";
@@ -141,12 +141,11 @@ namespace Scarlett.Services
             (EnhancedSleepCompat, new(0, 2, 1), StepScreen.Update), (AchievementPopups, new(0, 2, 1), StepScreen.Update),
             (Colors, new(0, 2, 2), StepScreen.Update),
             (QuickAccess, new(0, 2, 4), StepScreen.Update),
-            (PanelOff, new(0, 2, 5), StepScreen.Update),
             (LegionControl, new(0, 2, 5), StepScreen.Update), (LegionPowerLevels, new(0, 2, 5), StepScreen.Update),
             (LegionEnhancedSleep, new(0, 2, 5), StepScreen.Update),
             (LegionControllerReconnect, new(0, 2, 7), StepScreen.Update),
-            (SystemButton, new(0, 2, 8), StepScreen.Update),
             (PowerBoost, new(0, 2, 9), StepScreen.Update),
+            (AdminSetup, new(0, 3, 1), StepScreen.Update),
         };
 
         /// <summary>The screens a step is on; an id not in <see cref="Introduced"/> counts as an update-screen step.</summary>

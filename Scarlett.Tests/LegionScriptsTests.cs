@@ -357,9 +357,7 @@ namespace Scarlett.Tests
         {
             foreach (var script in new[] { Helper, GoSHelper, Change(enabled: false), Change(enabled: true),
                 Go2Helper, LegionScripts.ChangeScript(true, "user", HelperPath, "", Slot, fullFanOff: true),
-                // Taking the device with the frame counter's access (PowerService.SwitchAsync passes it as the others).
-                LegionScripts.ChangeScript(false, @"HANDHELD\O'Brien", HelperPath, Helper, Slot,
-                    Scarlett.Services.Sleep.PowerButtonAccess.HandoffScript("S-1-5-21-1111111111-2222222222-3333333333-1001", grant: false)) })
+                LegionScripts.ChangeScript(false, @"HANDHELD\O'Brien", HelperPath, Helper, Slot, GHelperScripts.Off(Sid)) })
                 Assert.Equal("", ParseErrors(script));
         }
 

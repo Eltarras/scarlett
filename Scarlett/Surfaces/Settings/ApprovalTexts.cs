@@ -5,20 +5,17 @@ using System;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// What else an administrator approval gives, said where it is asked for: some prompts carry more than the thing they
-    /// are named after. Each adds a sentence to the text a row or page has already.
+    /// What else an administrator approval gives, said where it is asked for without a list of its own (<see cref="ApprovalList"/>).
+    /// Each adds a sentence to the text a row or page has already.
     /// </summary>
     internal static class ApprovalTexts
     {
-        /// <summary>Scarlett taking control: the same script lets the account read what the frame counter and the power button need.</summary>
+        /// <summary>The Legion Go's control page after an update: its one prompt also gives the access (FeatureSteps.Legion.cs), so it says so.</summary>
         public static string WithControl(string text) => Join(text, L10n.Get(Asks(() => PowerButtonAccessService.GrantWanted) ? "ApprovalAlsoAccess" : "ApprovalAlsoFrameCounter"));
 
-        /// <summary>The frame counter's set-up: on some handhelds it also gives the power button's part, and the screen-off's.</summary>
+        /// <summary>The frame counter's set-up: on some handhelds it also gives the power button's part.</summary>
         public static string WithFrameCounter(string text) =>
-            Asks(() => PowerButtonAccessService.GrantWanted) ? WithSleep(Join(text, L10n.Get("ApprovalAlsoPowerButton"))) : text;
-
-        /// <summary>Enhanced sleep's set-up: it also installs the screen-off's driver where that is wanted and not there.</summary>
-        public static string WithSleep(string text) => Asks(() => PanelOffSetup.RidesAlong) ? Join(text, L10n.Get("ApprovalAlsoScreenOff")) : text;
+            Asks(() => PowerButtonAccessService.GrantWanted) ? Join(text, L10n.Get("ApprovalAlsoPowerButton")) : text;
 
         private static bool Asks(Func<bool> question)
         {

@@ -90,21 +90,6 @@ namespace Scarlett.Tests
             Assert.Equal(line, new ReportScrubber(Array.Empty<ReportScrubber.Personal>()).Scrub(line));
             Assert.Throws<ArgumentException>(() => FpsSetup.ReportFragment("a'; exit; '"));
             Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.SetupScript(Player, grant: true));
-            Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.HandoffScript(Player, grant: true));
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void TheHandoffsPartReportsWithoutBecomingPartOfItsResult(bool grant)
-        {
-            string script = PowerButtonAccess.HandoffScript(Player, grant, "abc12345");
-            int trace = script.IndexOf("$traceOk = $ftAllowed", StringComparison.Ordinal), report = script.IndexOf(FpsSetup.ReportValue, StringComparison.Ordinal);
-            Assert.True(trace > 0 && trace < report, $"trace {trace}, report {report}");
-            Assert.EndsWith("} catch { }", script.Trim());
-            Assert.DoesNotMatch(@"\bexit\b", script);
-            // Without a player there is nothing to report on.
-            Assert.DoesNotContain(FpsSetup.ReportValue, PowerButtonAccess.HandoffScript(null, grant, "abc12345"));
         }
 
         [Fact]
@@ -137,9 +122,6 @@ namespace Scarlett.Tests
                 Assert.DoesNotContain("FromBase64String", arguments);
                 Assert.DoesNotContain("GZipStream", arguments);
             }
-            // With the screen-off set-up riding along too, so the checked file is only ever a fallback here.
-            string part = PanelOffSetupScript.RideAlongScript(@"C:\Users\Player\AppData\Local\Packages\Scarlett\LocalState\body.ps1", new string('A', 64))!;
-            Assert.NotNull(ElevatedCommand.Readable(PowerButtonAccess.SetupScript(Player, grant: true, part, "abc12345")));
             Assert.Null(ElevatedCommand.Readable(new string('x', ElevatedCommand.MaxArguments)));
         }
 

@@ -68,6 +68,11 @@ namespace Scarlett.Pages
         private Control? _initialFocus;
         private int _layoutFocus;
         private ControlRequest? _requestedDeviceControl;
+        /// <summary>
+        /// The Device control page's answer is Scarlett and it doesn't have the device yet: taken with the other changes behind
+        /// the one prompt (Step.AdminSetup).
+        /// </summary>
+        private bool _wantsControl;
 
         public event Action? Completed;
 
@@ -148,6 +153,8 @@ namespace Scarlett.Pages
             _showFriends = !settings.HideFriends;
             _showPlayStats = !settings.HidePlayStats;
             _features.Load(settings, asksEnhancedSleep: true);
+            _wantsControl = false;
+            _features.WatchSetUps();
             _features.LookForEmulators(); // while the earlier pages are answered; the Emulated games page needs its result
             _shown.Clear();
             _step = Step.Device;
@@ -169,6 +176,7 @@ namespace Scarlett.Pages
             PowerService.SetupAnswer = default;
             _requestedDeviceControl = null;
             EndXboxSignIn();
+            _features.StopWatchingSetUps();
             _input?.Stop();
             StopPreviewSwap();
             // Leaving setup unfinished (Scarlett's setup screen taking over) leaves the saved colors, not ones only previewed.
@@ -349,7 +357,8 @@ namespace Scarlett.Pages
             if (_detected?.IsExperimental == true)
                 details.Children.Add(Text(PowerService.Oem(L10n.Get("ExperimentalPowerControlNote")), TypeRamp.Body, Muted));
             if (string.IsNullOrEmpty(Hint.Text))
-                Hint.Text = Surfaces.ApprovalTexts.WithControl(L10n.Get("WindowsMayAskAdministratorApprovalChange"));
+                Hint.Text = PowerService.ScarlettControl ? L10n.Get("WindowsMayAskAdministratorApprovalChange")
+                    : Surfaces.ApprovalTexts.Join(L10n.Get("SetupControlLater"), L10n.Get("WindowsMayAskAdministratorApprovalChange"));
 
             // Scarlett, then each control app Settings' Performance control lists (and the app in control if it isn't one
             // of them), each named. The one in control now is the filled button: "Keep" it, or "Use" another.
@@ -367,13 +376,17 @@ namespace Scarlett.Pages
             {
                 if (_busy) return;
                 DebugLogger.Log($"[Onboarding] {PowerService.OemSoftware} is switched off and stays off: nothing controls performance");
+                _wantsControl = false;
                 Next();
             });
             AddBack();
             return Split(details, ShellPreview.GameMenu(GameMenuSurface.MenuTabs));
         }
 
-        /// <summary>Hand the device to Scarlett (null) or to a control app (a ControlSoftware id), as Settings does.</summary>
+        /// <summary>
+        /// Hand the device to a control app (a ControlSoftware id), as Settings does, or note that Scarlett (null) is to have
+        /// it: that is done behind the one prompt later, after the page that lists it (Step.AdminSetup).
+        /// </summary>
         private async void SetDeviceControl(string? target)
         {
             if (_busy) return;
@@ -389,8 +402,16 @@ namespace Scarlett.Pages
                     : !PowerService.ScarlettControl && !PowerService.NothingInControl && PowerService.ControlOwner.Id == target;
                 if (!keeping && await PowerService.SwitchBlockedByAsync(target) is { } blocking)
                     _error = L10n.Format("CloseAppToSwitchDeviceControl", blocking);
+                else if (target == null && !PowerService.ScarlettControl && PowerService.Supported)
+                {
+                    DebugLogger.Log("[Onboarding] Scarlett is to control the device: asked for later, with the rest");
+                    _wantsControl = true;
+                    Next();
+                    return;
+                }
                 else if (await PowerService.SwitchControlAsync(target))
                 {
+                    _wantsControl = false;
                     Next();
                     return;
                 }
@@ -797,8 +818,15 @@ namespace Scarlett.Pages
         /// <summary>The pages in order for the device chosen, with the page on screen kept in.</summary>
         private List<Step> Order() => SetupFlow.Order(FactsFor(LivingRoomChosen), _step);
 
-        /// <summary>Scarlett's control as the holds see it: until the Device control page is answered, as if it were on.</summary>
-        private bool ControlForHolds => PowerService.ScarlettControl || (PowerService.HardwareSupported && !_shown.Contains(Step.DeviceControl));
+        /// <summary>
+        /// Scarlett's control as the holds see it: until the Device control page is answered, and while its answer waits for the
+        /// one prompt, as if it were on.
+        /// </summary>
+        private bool ControlForHolds => PowerService.ScarlettControl || ControlComing;
+
+        /// <summary>Scarlett may still get the device in this setup: not answered yet, or chosen and waiting for the prompt.</summary>
+        private bool ControlComing => PowerService.HardwareSupported && !PowerService.ScarlettControl
+            && (_shown.Contains(Step.DeviceControl) ? _wantsControl && !_shown.Contains(Step.AdminSetup) : true);
 
         /// <summary>
         /// Judged by the device chosen here, which isn't saved until Finish, so not by DeviceProfile.IsLivingRoom (nor
@@ -813,11 +841,20 @@ namespace Scarlett.Pages
             SleepAnimation: _features.WantsSleepAnimation,
             EmulatedGames: _features.WantsEmulatedGames,
             QuickAccess: _features.QuickAccessCanRun(livingRoom),
-            Buttons: AsksButtons);
+            Buttons: AsksButtons,
+            AdminSetup: _features.AdminSetupCanRun(livingRoom) && _features.WantsAdminSetup,
+            ButtonsLast: _wantsControl);
 
         /// <summary>Who controls the buttons is asked (<see cref="SetupFlow.AsksButtons"/>). A device without a Device control page has nothing to answer first.</summary>
         private bool AsksButtons => SetupFlow.AsksButtons(GameControllerMapping.HardwareRemappingAvailable, ControlApps.Looked,
-            PowerService.ButtonsOwnerShown, !PowerService.HardwareSupported || _shown.Contains(Step.DeviceControl), PowerService.ButtonsOwner.CanChoose);
+            PowerService.ButtonsOwnerShown, !PowerService.HardwareSupported || ControlSettled, PowerService.ButtonsOwner.CanChoose);
+
+        /// <summary>
+        /// It is known who has the device after this setup: the Device control page is answered, and when that was Scarlett, the
+        /// one prompt has been offered too (or there is nothing it could do).
+        /// </summary>
+        private bool ControlSettled => _shown.Contains(Step.DeviceControl)
+            && (!_wantsControl || PowerService.ScarlettControl || _shown.Contains(Step.AdminSetup) || !_features.WantsAdminSetup);
 
         /// <summary>The pages that are FeatureSteps', by their id there.</summary>
         private static string? FeatureId(Step step) => step switch
@@ -827,6 +864,7 @@ namespace Scarlett.Pages
             Step.EnhancedSleep => FeatureSteps.EnhancedSleepId,
             Step.Hibernate => FeatureSteps.HibernateId,
             Step.SleepAnimation => FeatureSteps.SleepAnimationId,
+            Step.AdminSetup => FeatureSteps.AdminSetupId,
             Step.EmulatedGames => FeatureSteps.EmulatedGamesId,
             Step.SettingsLayout => FeatureSteps.SettingsLayoutId,
             Step.AchievementPopups => FeatureSteps.AchievementPopupsId,
@@ -1051,6 +1089,13 @@ namespace Scarlett.Pages
         void IFeatureStepHost.PagesChanged()
         {
             if (Visibility == Visibility.Visible) RenderProgress();
+        }
+
+        bool IFeatureStepHost.ControlChosen => ControlComing;
+        bool IFeatureStepHost.Busy { set => _busy = value; }
+        void IFeatureStepHost.Redraw()
+        {
+            if (Visibility == Visibility.Visible) Render();
         }
 
         internal static StackPanel Heading(string title, string body, string? context = null)

@@ -245,7 +245,7 @@ namespace Scarlett.Surfaces
             {
                 EnhancedSleepGuideStep.Approve when view.SetupFailure is { } failure =>
                     PowerButtonAccessService.Message(failure, PowerButtonAccessState.NeedsSetup),
-                EnhancedSleepGuideStep.Approve => ApprovalTexts.WithSleep(L10n.Get(button?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription")),
+                EnhancedSleepGuideStep.Approve => L10n.Get(button?.SetUpDescriptionKey ?? "SetUpEnhancedSleepDescription"),
                 EnhancedSleepGuideStep.SignOut => L10n.Get("EnhancedSleepSetUpSignOut"),
                 EnhancedSleepGuideStep.PressButton when view.ButtonFailed => L10n.Get("PowerButtonFailedDescription"),
                 EnhancedSleepGuideStep.PressButton => L10n.Get("PowerButtonListeningDescription"),

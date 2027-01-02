@@ -210,35 +210,6 @@ namespace Scarlett.Tests
             Assert.Contains($"$player = '{Player}'", setup);
         }
 
-        [Fact]
-        public void TheHandoffAddsTheAccessWrappedSoItCanNotFail()
-        {
-            string both = PowerButtonAccess.HandoffScript(Player, grant: true);
-            Assert.DoesNotMatch(@"\bexit\b", both);
-            Assert.Contains($"$player = '{Player}'", both);
-            Assert.Contains("WMI\\Security", both);
-            string text = both.Replace("\r\n", "\n").Trim();
-            Assert.StartsWith("# Frame counter and Enhanced sleep access: never part of the handoff's result.\ntry {", text);
-            Assert.EndsWith("} catch { }", text);
-            // The player only by identifier; the permission only where asked for.
-            Assert.DoesNotContain("$player", PowerButtonAccess.HandoffScript("DESKTOP\\player", grant: true));
-            Assert.DoesNotContain(PowerButtonAccess.ProviderValue, PowerButtonAccess.HandoffScript(Player, grant: false));
-            Assert.Equal("", PowerButtonAccess.HandoffScript(null, grant: false));
-        }
-
-        [Fact]
-        public void TheHandoffCarriesTheAccessInsideItsTryOnTheAllysAndTheLegionGo()
-        {
-            string access = PowerButtonAccess.HandoffScript(Player, grant: true);
-            string ally = ArmouryCrateScripts.ChangeScript(false, "", "Step 'g-helper-off'\n" + access);
-            Assert.True(Index(ally, "Step 'maker-off'") < Index(ally, access) && Index(ally, access) < Index(ally, "Step 'widget'"));
-            string legion = LegionScripts.ChangeScript(false, "user", @"C:\Program Files\Scarlett\legion-power.ps1", "# helper", "", access);
-            int task = Index(legion, "Register-ScheduledTask -TaskName 'ScarlettLegionPower'");
-            int at = Index(legion, access);
-            int rollback = Index(legion, "Send-Control $(if ($service.WasRunning)");
-            Assert.True(task < at && at < rollback, $"task {task}, access {at}, rollback {rollback}");
-        }
-
         // ── What a run means, and where things stand ──────────────────────
 
         [Theory]
@@ -303,8 +274,6 @@ namespace Scarlett.Tests
             {
                 PowerButtonAccess.SetupScript(Player, grant: true), PowerButtonAccess.SetupScript(Player, grant: false),
                 PowerButtonAccess.GrantScript(), PowerButtonAccess.RevokeScript(),
-                PowerButtonAccess.HandoffScript(Player, grant: true), PowerButtonAccess.HandoffScript(Player, grant: false),
-                PowerButtonAccess.HandoffScript(null, grant: true),
             })
                 Assert.Equal("", LegionScriptsTests.ParseErrors(script));
         }

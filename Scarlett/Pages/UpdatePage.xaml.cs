@@ -156,8 +156,8 @@ namespace Scarlett.Pages
             _current = pages[0];
             _showing = true;
             Visibility = Visibility.Visible;
-            // The screen-off set-up's state is read in the background: its page comes or goes once it is known.
-            _features.WatchPanelOff();
+            // Where the set-ups stand is read in the background: the page about them comes or goes once it is known.
+            _features.WatchSetUps();
             Render();
             if (_input == null)
             {
@@ -177,7 +177,7 @@ namespace Scarlett.Pages
             Visibility = Visibility.Collapsed;
             _input?.Stop();
             StopPreviewSwap();
-            _features.StopWatchingPanelOff();
+            _features.StopWatchingSetUps();
             _features.StopWatchingLegionSleep();
             // Leaving unfinished (Scarlett's setup screen taking over, or the screen failing) leaves the saved colors, not
             // ones the Colors page only previewed. Finish has saved them by now.
@@ -425,23 +425,20 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// This version's screen is done, and every step in the catalogue counts as offered, including the ones that
-        /// don't apply to this device, so none comes up after a later update. Three exceptions, each for a page whose
-        /// state is read in the background, so this screen can be done before the answer is there: the screen-off page
-        /// while nothing is known yet of where its set-up stands, the Legion Go's Gamepad only page while its tasks
-        /// haven't been looked for yet (or the device is docked as a console, where the page never shows), and the
-        /// system button's page while its set-up's state isn't known (FeatureSteps.SystemButtonSettled). Such a page
-        /// stays unseen, and is offered after the next update.
+        /// don't apply to this device, so none comes up after a later update. Two exceptions, each for a page whose
+        /// state is read in the background, so this screen can be done before the answer is there: the administrator
+        /// set-up while nothing is known yet of where the screen-off's set-up stands (FeatureSteps.AdminSetupSettled), and
+        /// the Legion Go's Gamepad only page while its tasks haven't been looked for yet (or the device is docked as a
+        /// console, where the page never shows). Such a page stays unseen, and is offered after the next update.
         /// </summary>
         private void RecordSeen(ScarlettSettingsData settings)
         {
             settings.LastSeenVersion = UpdateFlow.Format(UpdateCheck.Installed);
-            bool panelOffKnown = true, reconnectSettled = true, systemButtonSettled = true;
-            try { panelOffKnown = Services.Sleep.PanelOffSetup.Known; } catch { }
+            bool adminSettled = true, reconnectSettled = true;
+            try { adminSettled = FeatureSteps.AdminSetupSettled; } catch { }
             try { reconnectSettled = _features.LegionControllerReconnectSettled; } catch { }
-            try { systemButtonSettled = _features.SystemButtonSettled; } catch { }
-            var seen = StepIds.Where(id => (panelOffKnown || id != FeatureSteps.PanelOffId)
-                                        && (reconnectSettled || id != FeatureSteps.LegionControllerReconnectId)
-                                        && (systemButtonSettled || id != FeatureSteps.SystemButtonId));
+            var seen = StepIds.Where(id => (adminSettled || id != FeatureSteps.AdminSetupId)
+                                        && (reconnectSettled || id != FeatureSteps.LegionControllerReconnectId));
             settings.SeenUpdateSteps = (settings.SeenUpdateSteps ?? new List<string>()).Union(seen).ToList();
         }
 
@@ -485,7 +482,7 @@ namespace Scarlett.Pages
                 UseSystemFocusVisuals = true, FocusVisualPrimaryBrush = Palette.FocusRingBrush,
             };
             _actions.Add(button, action);
-            button.Click += (_, _) => Guard(action);
+            button.Click += (_, _) => { if (!_busy) Guard(action); };
             return button;
         }
 
@@ -543,6 +540,16 @@ namespace Scarlett.Pages
             if (IsShowing) RenderProgress();
         }
 
+        bool IFeatureStepHost.ControlChosen => false;
+        bool IFeatureStepHost.Busy { set => _busy = value; }
+        void IFeatureStepHost.Redraw()
+        {
+            if (IsShowing) Guard(Render);
+        }
+
+        /// <summary>An administrator prompt of the page's is up: nothing on the screen can be pressed.</summary>
+        private bool _busy;
+
         private void OnPad(PadButton button) => Guard(() => HandlePad(button));
 
         private void HandlePad(PadButton button)
@@ -551,6 +558,7 @@ namespace Scarlett.Pages
             // While "Going to sleep" or download mode is up, its own buttons only (B cancels), as in the launcher. The
             // keyboard comes through here too.
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(button); return; }
+            if (_busy) return;
             if (button == PadButton.B) { Back(); return; }
             // The notes scroll under the heading while Continue keeps the focus.
             if (_current == NotesPage && button is PadButton.Up or PadButton.Down)
@@ -579,6 +587,12 @@ namespace Scarlett.Pages
             {
                 cycle(button == PadButton.Left ? -1 : 1);
                 UiSound.Play(ElementSoundKind.Focus);
+                return;
+            }
+            if (button == PadButton.A && focused is ToggleSwitch toggle)
+            {
+                toggle.IsOn = !toggle.IsOn;
+                UiSound.Play(ElementSoundKind.Invoke);
                 return;
             }
             if (button == PadButton.A && focused is Button selected && _actions.TryGetValue(selected, out var action))

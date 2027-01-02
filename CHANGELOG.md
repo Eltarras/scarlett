@@ -57,6 +57,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   counter, your account stays in Windows' group **Performance Log Users**, because that version didn't note adding it. The
   texts before each prompt now also say what else the same approval does. Not tried on a handheld yet. Asked for by the
   maintainer.
+- **One administrator prompt for the whole setup.** First-run setup asked Windows for approval up to three times, and some
+  prompts did more than they said. After the sleep pages, one page now lists every change to Windows that your choices need,
+  each with a switch, what it does, what happens without it and how to undo it. Windows then asks once. If one change doesn't
+  work, the others still run and **Try again** asks only for that one. **Not now**, or No in Windows, changes nothing. Choosing
+  Scarlett on the Device control page and turning on Enhanced sleep no longer ask there and then. After an update the page
+  comes once, only if something you already use isn't set up; it replaces the separate pages about turning the screen off and
+  the Xbox button. In Settings, taking control and turning on Enhanced sleep show the same list where they need more than one
+  change. Living-room PCs see none of it. Not tried on a handheld yet. Asked for by the maintainer.
 
 ## 0.3.0 (2026-12-31)
 

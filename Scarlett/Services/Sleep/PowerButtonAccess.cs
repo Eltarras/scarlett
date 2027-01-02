@@ -177,16 +177,14 @@ namespace Scarlett.Services.Sleep
         /// (all done), <see cref="FpsSetup.NotMemberExit"/> (the group failed), <see cref="FpsSetup.GrantFailedExit"/>
         /// (only the permission failed) or <see cref="FpsSetup.NeitherExit"/>. The trace rules don't change the exit
         /// code: the app probes the trace afterwards, which is the frame counter's answer.
-        /// <paramref name="part"/> runs after all of that and before the exit: another set-up riding along in the same
-        /// prompt (download mode's screen-off, PanelOffSetupScript.RideAlongScript), which never exits and never throws.
-        /// Empty, the script is exactly what it was without it. With <paramref name="run"/> the script also leaves its account
+        /// With <paramref name="run"/> the script also leaves its account
         /// of itself (<see cref="FpsSetup.ReportFragment"/>).
         /// </summary>
-        internal static string SetupScript(string playerSid, bool grant, string part = "", string run = "") => $$"""
+        internal static string SetupScript(string playerSid, bool grant, string run = "") => $$"""
             $ErrorActionPreference = 'Stop'
             {{FpsSetup.MemberFragment(playerSid)}}
             {{FpsSetup.TraceFragment(playerSid)}}
-            {{(grant ? GrantFragment() : "$grantOk = $true")}}{{(run.Length > 0 ? "\n" + FpsSetup.ReportFragment(run) : "")}}{{(part.Length > 0 ? "\n" + part : "")}}
+            {{(grant ? GrantFragment() : "$grantOk = $true")}}{{(run.Length > 0 ? "\n" + FpsSetup.ReportFragment(run) : "")}}
             if ($memberOk -and $grantOk) { exit {{FpsSetup.MemberExit}} }
             if ($memberOk) { exit {{FpsSetup.GrantFailedExit}} }
             if ($grantOk) { exit {{FpsSetup.NotMemberExit}} }
@@ -208,30 +206,6 @@ namespace Scarlett.Services.Sleep
             if ($revokeOk) { exit 0 }
             exit 1
             """;
-
-        /// <summary>
-        /// What the device-control handoff adds when Scarlett takes the device: the player into "Performance Log Users"
-        /// and the frame counter's trace rules for the player (when <paramref name="playerSid"/> is one; read by the app,
-        /// unelevated, as for the Game Bar slot) and, when
-        /// <paramref name="grant"/>, the power button permission. It must never fail the handoff: the fragments catch
-        /// their own errors, never exit, and the whole is wrapped once more. Empty when there is nothing to add.
-        /// </summary>
-        /// <param name="run">When given, the player's part leaves its account of itself under this mark
-        /// (<see cref="FpsSetup.ReportFragment"/>): what goes wrong here shows nowhere else.</param>
-        internal static string HandoffScript(string? playerSid, bool grant, string run = "")
-        {
-            bool member = FpsSetup.IsSid(playerSid);
-            if (!member && !grant) return "";
-            return $$"""
-                # Frame counter and Enhanced sleep access: never part of the handoff's result.
-                try {
-                {{(member ? FpsSetup.MemberFragment(playerSid!) : "")}}
-                {{(member ? FpsSetup.TraceFragment(playerSid!) : "")}}
-                {{(grant ? GrantFragment() : "")}}
-                {{(member && run.Length > 0 ? (grant ? "" : "$grantOk = 'not asked'\n") + FpsSetup.ReportFragment(run) : "")}}
-                } catch { }
-                """;
-        }
 
         /// <summary>What <see cref="RemoveScript"/> ends with when something couldn't be taken back.</summary>
         internal const int NotAllRemovedExit = 6;
