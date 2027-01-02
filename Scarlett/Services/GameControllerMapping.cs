@@ -516,18 +516,18 @@ namespace Scarlett.Services
         private static string KeysText(IReadOnlyList<ushort> keys) => string.Join("+", keys.Select(k => $"0x{k:X2}"));
 
         /// <summary>A change in the paddles held or in the mapped buttons pressed (others don't matter here).</summary>
-        private void LogPress(bool layerHeld, uint xinput, uint raw)
+        private void LogPress(bool layerHeld, uint xinput, uint raw, uint standIns)
         {
             uint mapped = 0;
             foreach (var mask in _bindings.Keys) mapped |= mask;
             foreach (var chord in _chords) mapped |= chord.Mask;
-            uint pressed = (xinput | raw) & mapped;
+            uint pressed = (xinput | raw | standIns) & mapped;
             var backs = _backsDown.Count == 0 ? "none" : string.Join(",", _backsDown);
             if (pressed == _lastPressed && backs == _lastBacks) return;
             _lastPressed = pressed; _lastBacks = backs;
             if (_pressLogs >= PressLogBudget) return;
             if (++_pressLogs == PressLogBudget) DebugLogger.Log("[Keys] press log limit reached for this run");
-            DebugLogger.Log($"[Keys] mapped buttons 0x{pressed:X5} (XInput saw 0x{xinput & mapped:X5}, raw reports 0x{raw & mapped:X5}), "
+            DebugLogger.Log($"[Keys] mapped buttons 0x{pressed:X5} (XInput saw 0x{xinput & mapped:X5}, raw reports 0x{raw & mapped:X5}, kept back 0x{standIns:X5}), "
                 + $"paddles held: {backs}, layer {(layerHeld ? "held" : "off")}");
         }
 
@@ -546,6 +546,8 @@ namespace Scarlett.Services
         private readonly HashSet<GamepadInputId> _backsDown = new();
         /// <summary>XInput masks whose secondary Windows action already ran during this press.</summary>
         private uint _actionsFired;
+        /// <summary>A button pressed as the paddle goes down stays one press.</summary>
+        private readonly SecondaryHandover _handover = new();
         /// <summary>The mouse wheel as a secondary function.</summary>
         private readonly SecondaryWheel _wheel = new();
         /// <summary>The triggers pressed at the last poll, for <see cref="SecondaryWheel.TriggerPressed"/>.</summary>
@@ -868,17 +870,19 @@ namespace Scarlett.Services
                 if (Pressed(reading.LeftTrigger, LeftTrigger)) raw |= LeftTrigger;
                 if (Pressed(reading.RightTrigger, RightTrigger)) raw |= RightTrigger;
             }
-            uint pressed = xinput | raw;
+            uint pressed = xinput | raw, standIns = 0;
             // Without the wheel a trigger is let go at half its travel, where it is pressed.
             _triggersDown = ControllerMap.WheelAvailable ? pressed & (LeftTrigger | RightTrigger) : 0;
             bool Pressed(double pull, uint trigger) => SecondaryWheel.TriggerPressed(pull, (_triggersDown & trigger) != 0);
-            // Buttons kept back from the game type stand-in keys instead, which the hook takes and reports.
-            if (_silenceWanted) pressed |= SecondarySilence.PressedMask(_chords, _silencePlan, SecondaryKeyHook.IsDown);
-            LogPress(layerHeld, xinput, raw);
+            // Buttons kept back from the game type stand-in keys instead, which the hook or the listener to the controller's
+            // keyboard reports (SecondaryKeys). One pressed as the paddle went down changes from one to the other.
+            double now = Environment.TickCount64 / 1000.0;
+            if (_silenceWanted) standIns = SecondarySilence.PressedMask(_chords, _silencePlan, SecondaryKeyHook.IsDown);
+            pressed = _handover.Merge(pressed, standIns, _silenceWanted ? SecondarySilence.PressedMask(_chords, _silencePlan, _ => true) : 0, now);
+            LogPress(layerHeld, xinput, raw, standIns);
 
             _desired.Clear();
             _desired.AddRange(SecondaryLayer.Wanted(_bindings, _sentinels, _chords, layerHeld, _backsDown, pressed));
-            double now = Environment.TickCount64 / 1000.0;
             int notch = _wheel.Turn(_chords, layerHeld, pressed, now);
             var actions = SecondaryLayer.ActionsToRun(_chords, layerHeld, pressed, ref _actionsFired);
             if (!_ready)
