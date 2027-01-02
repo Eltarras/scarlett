@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **For theme makers: a list's sliding ring no longer vanishes.** In a theme list with `"listCursor": "glide"`, the ring around
+  the picked game went away when the games changed, such as after hiding one, and came back with the next move.
 - **Hibernate after a time you choose.** **Settings → Sleep → Hibernate (experimental)** has a new choice, **Timed
   hibernate**: on battery, your device stays in standby for 5, 10, 15, 20 or 30 minutes, 1 hour or 2 hours, and then
   hibernates. **Hibernate after** below it sets the time, 20 minutes at first. Come back sooner and it wakes instantly. A
