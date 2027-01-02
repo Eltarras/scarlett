@@ -114,7 +114,7 @@ namespace Scarlett.Surfaces
             }
             rows.Add(new PadRow
             {
-                Label = L10n.Get("BrowseThemes"), Glyph = GlyphBrowse, OpensPage = true, Detail = L10n.Get("BrowseThemesDescription"),
+                Label = L10n.Get("BrowseThemes"), InFullScreen = true, Glyph = GlyphBrowse, OpensPage = true, Detail = L10n.Get("BrowseThemesDescription"),
                 // Looking at the catalogue during a preview changes nothing; installing from it is held back there.
                 ChangesNothing = true,
                 Invoke = () => OpenBrowse(null),
@@ -132,7 +132,7 @@ namespace Scarlett.Surfaces
         /// <summary>Reset theme: Scarlett Default applied, with the Keep theme prompt (the list's row, and a blocked theme's page).</summary>
         private PadRow ResetRow(ThemeEntry scarlettDefault) => new()
         {
-            Label = L10n.Get("ResetTheme"), Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
+            Label = L10n.Get("ResetTheme"), InFullScreen = true, Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
             Invoke = () =>
             {
                 if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
@@ -268,7 +268,7 @@ namespace Scarlett.Surfaces
             {
                 rows.Add(new()
                 {
-                    Label = L10n.Get("PreviewTheme"), Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
+                    Label = L10n.Get("PreviewTheme"), InFullScreen = true, Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
                     Blocked = () => HealthText(entry),
                     // Moving to another theme during a preview: the row shows, it changes nothing.
                     ChangesNothing = true,
@@ -276,7 +276,7 @@ namespace Scarlett.Surfaces
                 });
                 rows.Add(new()
                 {
-                    Label = L10n.Get("ApplyTheme"), Glyph = GlyphApply,
+                    Label = L10n.Get("ApplyTheme"), InFullScreen = true, Glyph = GlyphApply,
                     Blocked = () => HealthText(entry),
                     Invoke = () =>
                     {
@@ -625,7 +625,7 @@ namespace Scarlett.Surfaces
             if (!entry.InUse)
                 rows.Add(new()
                 {
-                    Label = L10n.Get("PreviewTheme"), Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
+                    Label = L10n.Get("PreviewTheme"), InFullScreen = true, Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
                     Blocked = () => HealthText(entry),
                     // Moving to another theme during a preview: the row shows, it changes nothing.
                     ChangesNothing = true,
@@ -635,7 +635,7 @@ namespace Scarlett.Surfaces
             {
                 new()
                 {
-                    Label = L10n.Get(entry.InUse ? "RestartNow" : "ApplyTheme"), Glyph = GlyphApply,
+                    Label = L10n.Get(entry.InUse ? "RestartNow" : "ApplyTheme"), InFullScreen = true, Glyph = GlyphApply,
                     Blocked = () => HealthText(entry),
                     Invoke = () =>
                     {

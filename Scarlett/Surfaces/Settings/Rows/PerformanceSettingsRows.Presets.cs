@@ -101,7 +101,7 @@ namespace Scarlett.Surfaces
                     case PresetListLine.Make:
                         rows.Add(new PadRow
                         {
-                            Label = L10n.Get("GamePresetMakeFor"), Glyph = "", OpensPage = true,
+                            Label = L10n.Get("GamePresetMakeFor"), InFullScreen = true, Glyph = "", OpensPage = true,
                             Summary = () => L10n.Get("GamePresetPickFromLibrary"),
                             Invoke = _gameOptions.PickGameForPreset,
                         });
@@ -115,6 +115,7 @@ namespace Scarlett.Surfaces
         private PadRow PresetGameRow(Game g) => new()
         {
             Label = g.Name, Glyph = "",
+            InFullScreen = true,
             Summary = () => GamePresetText.Summary(g),
             Tag = () => L10n.Get(PerformanceSettingsPlan.TagKey(GamePresets.IsOn(g))),
             TagLit = () => GamePresets.IsOn(g),

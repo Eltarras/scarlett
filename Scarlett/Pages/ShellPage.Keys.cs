@@ -42,7 +42,7 @@ namespace Scarlett.Pages
             };
             if (rows == 0 || _inputHeld || Services.Sleep.SleepCoordinator.Active || _recoveryCard?.IsOpen == true || _tour.TourActive
                 || _surfaces.Modal != null) return false;
-            var settings = ActiveSettings;
+            var settings = _settings.InPanel;
             var panel = settings?.ActivePage ?? (_panels.Count > 0 ? _panels[^1] : null);
             if (panel == null)
                 return !_surfaces.Covered && ShowingTab == _librarySurface && Math.Abs((long)rows) > PageRows && _librarySurface.JumpToEnd(rows > 0);

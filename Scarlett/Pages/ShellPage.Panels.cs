@@ -77,7 +77,11 @@ namespace Scarlett.Pages
             Focus(FocusState.Programmatic);
         }
 
-        private void CloseAllPanels() => _panels.CloseAll();
+        private void CloseAllPanels()
+        {
+            _settings.Window?.ToTop();
+            _panels.CloseAll();
+        }
 
         /// <param name="other">A second way to say yes, between the two.</param>
         private void Confirm(PanelSide side, string question, string yes, Action action, string? title = null, string? no = null, (string Label, Action Run)? other = null)
@@ -85,6 +89,11 @@ namespace Scarlett.Pages
             // Every question here comes before something that can't be undone (closing, removing, uninstalling, leaving
             // Scarlett): a theme preview doesn't ask it (docs/theme-packages.md, section 4).
             if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            if (_settings.Window is { } window)
+            {
+                window.Ask(title ?? L10n.Get("AreYouSure"), question, yes, no ?? L10n.Get("Cancel"), action, other);
+                return;
+            }
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(side, title ?? L10n.Get("AreYouSure"), question, 360, settingsRows: inSettings);
             PadRow Yes(string label, Action run) => new()

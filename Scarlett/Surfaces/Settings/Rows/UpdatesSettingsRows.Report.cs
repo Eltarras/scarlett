@@ -62,7 +62,7 @@ namespace Scarlett.Surfaces
         private PadRow ReportRow() =>
             new()
             {
-                Label = L10n.Get("ReportAProblem"), Glyph = "", OpensPage = true, Detail = L10n.Get("ReportAProblemDescription"),
+                Label = L10n.Get("ReportAProblem"), InFullScreen = true, Glyph = "", OpensPage = true, Detail = L10n.Get("ReportAProblemDescription"),
                 Invoke = OpenReportCategories,
             };
 

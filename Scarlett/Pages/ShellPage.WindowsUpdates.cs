@@ -106,8 +106,8 @@ namespace Scarlett.Pages
             else if (ok > 1) parts.Add(L10n.Format("WindowsUpdatesInstalled0", ok));
             if (o.Held > 0) parts.Add(L10n.Format("WindowsUpdatesHeld0", o.Held));
             bool due = SettingsStore.Data.UpdateNotify && WindowsRestart.AskDue();
-            bool ask = o.RestartNeeded && due && ActiveSettings != null && LauncherIsActive && !PowerService.Playing && !LaunchUnderWay;
-            if (o.RestartNeeded && !ask) parts.Add(L10n.Get(due ? "WindowsUpdatesRestartLater" : "WindowsHasUpdatesToFinish"));
+            bool ask = o.RestartNeeded && due && ActiveSettings != null && (LauncherIsActive || _settings.Window != null) && !PowerService.Playing && !LaunchUnderWay;
+            if (o.RestartNeeded && !ask) parts.Add(L10n.Get(due && !WindowMode.Active ? "WindowsUpdatesRestartLater" : "WindowsHasUpdatesToFinish"));
             if (parts.Count > 0) ShowToast(string.Join(" ", parts), failed.Count > 0 ? NoticeKind.Error : NoticeKind.Info);
             if (ask) AskToFinishWindowsUpdates();
         }

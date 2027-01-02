@@ -13,9 +13,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   to go to full screen when you pick up a controller. In Xbox mode there is no window; if you were in it, it is back
   when you leave Xbox mode. A double click or Enter plays a game, a right click opens its options, and the picked game's
   details show on the right when the window is wide enough. While a game runs, a bar at the bottom goes back to it,
-  suspends it or closes it. **Downloads** has the same queue and buttons as full screen. Settings, the Store, Game Pass,
-  Friends and a game's own page still open in full screen. Only on the Experimental channel and with the Living-room PC
-  profile.
+  suspends it or closes it. **Downloads** has the same queue and buttons as full screen. **Settings** opens in a window
+  of its own, with every category, ordinary switches and lists, and a box to find a setting; Ctrl+, opens it too.
+  Settings pages with a drawing of their own (button maps, themes, presets, signing in) open in full screen, as do the
+  Store, Game Pass, Friends and a game's own page. Only on the Experimental channel and with the Desktop or living-room
+  PC profile.
+- The Living-room PC device profile is now called **Desktop or living-room PC**.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.

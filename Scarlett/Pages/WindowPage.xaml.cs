@@ -83,6 +83,7 @@ namespace Scarlett.Pages
         private readonly ShellSession _session;
         private readonly Action<string?> _fullScreen;
         private readonly Action<Action<ShellPage>> _openThere;
+        private readonly Action _freeSpace;
         private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _searchSoon;
         private string? _section;
         private GameSource? _store;
@@ -91,16 +92,18 @@ namespace Scarlett.Pages
         private bool _filling, _closed, _queued;
         private AppWindow? _window;
 
-        internal WindowPage(ShellSession session, Action<string?> fullScreen, Action<Action<ShellPage>> openThere)
+        internal WindowPage(ShellSession session, Action<string?> fullScreen, Action<Action<ShellPage>> openThere, Action freeSpace)
         {
             _session = session;
             _fullScreen = fullScreen;
             _openThere = openThere;
+            _freeSpace = freeSpace;
             InitializeComponent();
             _sort ??= WindowLibrary.From(LibraryViewModel.SortNamed(SettingsStore.Data.LibrarySort));
 
             SearchBox.PlaceholderText = L10n.Get("SearchLibrary");
             FullScreenText.Text = L10n.Get("WindowFullScreen");
+            SettingsText.Text = L10n.Get("Settings");
             ListButton.Content = L10n.Get("WindowList");
             CoversButton.Content = L10n.Get("WindowCovers");
             _searchSoon = DispatcherQueue.CreateTimer();
@@ -395,8 +398,10 @@ namespace Scarlett.Pages
         {
             if (e.Key is >= VirtualKey.GamepadA and <= VirtualKey.GamepadRightThumbstickLeft) { e.Handled = true; return; }
             if (_question != null) return; // the open question's keys, not the page's behind it
-            if (e.Key != VirtualKey.F || !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
+            if (e.Key != VirtualKey.F && e.Key != Comma
+                || !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
             e.Handled = true;
+            if (e.Key == Comma) { WindowMode.OpenSettings?.Invoke(null); return; }
             SearchBox.Focus(FocusState.Keyboard);
             SearchBox.SelectAll();
         }
@@ -422,6 +427,11 @@ namespace Scarlett.Pages
         });
 
         private void OnFullScreen(object sender, RoutedEventArgs e) => _fullScreen(null);
+
+        /// <summary>Settings, in a window of its own; Ctrl+, too.</summary>
+        private void OnSettings(object sender, RoutedEventArgs e) => WindowMode.OpenSettings?.Invoke(null);
+
+        private const VirtualKey Comma = (VirtualKey)0xBC;
 
         // ── The title bar ───────────────────────────────────────────────
 

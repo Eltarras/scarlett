@@ -695,7 +695,7 @@ namespace Scarlett.Pages
                     Services.Drivers.DriverInstallBlock.OnBattery or Services.Drivers.DriverInstallBlock.BatteryLow => L10n.Format("DriversHeldPower01", o.Held, Services.Drivers.DriverMatching.MinBatteryPercent),
                     _ => L10n.Format("DriversHeld0", o.Held),
                 });
-            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && !PowerService.Playing && !LaunchUnderWay;
+            bool ask = o.RestartNeeded && ActiveSettings != null && (LauncherIsActive || _settings.Window != null) && !PowerService.Playing && !LaunchUnderWay;
             if (o.RestartNeeded && !ask) parts.Add(L10n.Get("DriversRestartLater"));
             if (parts.Count > 0) ShowToast(string.Join(" ", parts), kind);
             if (ask) AskRestartForDrivers();
@@ -1385,7 +1385,8 @@ namespace Scarlett.Pages
         /// <summary>A notification at the top of the screen (<see cref="ShellNotice"/>); how long it stays follows its kind. In Scarlett's window, which has this page behind it, one there.</summary>
         private void ShowToast(string text, NoticeKind kind = NoticeKind.Info)
         {
-            if (WindowMode.Say is { } say) say(text, kind);
+            if (_settings.Window is { } window) window.Say(text, kind);
+            else if (WindowMode.Say is { } say) say(text, kind);
             else _notice.Show(text, kind);
         }
 

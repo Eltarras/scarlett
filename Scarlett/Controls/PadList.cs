@@ -180,6 +180,12 @@ namespace Scarlett.Controls
         private Action<int>? DerivedAdjust() =>
             IsPicker && !ChoiceList ? dir => Choose!((SelectedIndex + (dir < 0 ? Options!.Count - 1 : 1)) % Options!.Count) : null;
 
+        /// <summary>
+        /// Settings' own window (WindowSettingsPage) sends the player to this row in full screen instead: its page draws itself, or
+        /// what it does is seen or asked there. Full screen doesn't look at it.
+        /// </summary>
+        public bool InFullScreen { get; init; }
+
         public static PadRow Section(string label) => new() { Label = label, Header = true };
     }
 
@@ -319,6 +325,8 @@ namespace Scarlett.Controls
         public int Index { get; private set; } = -1;
         public double ItemHeight { get; set; } = RowHeight;
         public int Count => _items.Count;
+        /// <summary>The rows, for Settings' own window, which draws them its own way (WindowSettingsPage).</summary>
+        internal IReadOnlyList<PadRow> Items => _items;
         public PadRow? Current => Index >= 0 && Index < _items.Count ? _items[Index] : null;
         public double ScrollOffset => _scroll.VerticalOffset;
         public event Action? Updated;
