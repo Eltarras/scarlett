@@ -10,7 +10,9 @@ namespace Scarlett.Services.Library
     /// <param name="Link">The kind of link it registers with Windows, which starts its games.</param>
     /// <param name="SameStart">Whether a title added by hand starts this game through the launcher.</param>
     /// <param name="SharesFolders">Several of its games can be in one folder; without it, two records of a folder are one game.</param>
-    internal sealed record LauncherSource(GameSource Source, string Name, string Link, Func<Game, OwnTitle, bool> SameStart, bool SharesFolders = false);
+    /// <param name="KeepsMore">Its account has games Scarlett can't list while they aren't installed: All games ends with a tile that opens it.</param>
+    internal sealed record LauncherSource(GameSource Source, string Name, string Link, Func<Game, OwnTitle, bool> SameStart, bool SharesFolders = false,
+        bool KeepsMore = false);
 
     /// <summary>What a title added by hand starts, with shortcuts followed.</summary>
     /// <param name="Programs">The programs it runs as.</param>
@@ -29,9 +31,9 @@ namespace Scarlett.Services.Library
     {
         internal static readonly IReadOnlyList<LauncherSource> All = new LauncherSource[]
         {
-            new(GameSource.Ubisoft, "Ubisoft Connect", "uplay", (game, own) => own.Links.Any(link => UbisoftInstalls.IdFromLink(link) == game.SourceId)),
-            new(GameSource.Ea, "EA app", "origin2", (game, own) => own.Links.Any(link => EaInstalls.IdsFromLink(link).Contains(game.SourceId, StringComparer.OrdinalIgnoreCase))),
-            new(GameSource.BattleNet, "Battle.net", "battlenet", (game, own) => BattleNetInstalls.Starts(game.SourceId, own), SharesFolders: true),
+            new(GameSource.Ubisoft, "Ubisoft Connect", "uplay", (game, own) => own.Links.Any(link => UbisoftInstalls.IdFromLink(link) == game.SourceId), KeepsMore: true),
+            new(GameSource.Ea, "EA app", "origin2", (game, own) => own.Links.Any(link => EaInstalls.IdsFromLink(link).Contains(game.SourceId, StringComparer.OrdinalIgnoreCase)), KeepsMore: true),
+            new(GameSource.BattleNet, "Battle.net", "battlenet", (game, own) => BattleNetInstalls.Starts(game.SourceId, own), SharesFolders: true, KeepsMore: true),
             new(GameSource.RecompLauncher, RecompLauncherInstalls.Name, RecompLauncherInstalls.Link, (game, own) => RecompLauncherInstalls.Starts(game.SourceId, own), SharesFolders: true),
         };
 
@@ -39,6 +41,15 @@ namespace Scarlett.Services.Library
 
         /// <summary>Whether its games are listed: unless its switch in Settings → Library is off.</summary>
         internal static bool IsOn(LauncherSource launcher, ICollection<string> disabled) => !disabled.Contains(launcher.Name);
+
+        /// <summary>
+        /// The launchers the library has a tile for, in <see cref="All"/>'s order: on, installed, and with games of the
+        /// player's that Scarlett can't list. Only on the Experimental channel.
+        /// </summary>
+        internal static List<GameSource> WithTile(UpdateChannel channel, ICollection<string> disabled, Func<LauncherSource, bool> installed) =>
+            ExperimentalFeatures.IsOn(ExperimentalFeature.LauncherTiles, channel)
+                ? All.Where(launcher => launcher.KeepsMore && IsOn(launcher, disabled) && installed(launcher)).Select(launcher => launcher.Source).ToList()
+                : new();
 
         /// <summary>
         /// The games kept from a list made earlier (the library's cache): none of a launcher that is off now, so a change

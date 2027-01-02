@@ -14,7 +14,7 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// A tile of the Library's grid. <paramref name="Tag"/> is what it opens and how the cursor finds it again after a
     /// rebuild: a <see cref="LibraryEntry"/>, a <see cref="Game"/>, an <see cref="AchievementTile"/>, an <see cref="EmulatedSystem"/>, or one of
-    /// <see cref="LibraryViewModel"/>'s tags for Recent unlocks, Xbox remote play and the Add tiles.
+    /// <see cref="LibraryViewModel"/>'s tags for Recent unlocks and the Add tiles, or an <see cref="EndTile"/>'s.
     /// </summary>
     /// <param name="Achievements">For an <see cref="AchievementTile"/>: how far along the game is.</param>
     internal sealed record LibraryTile(object Tag, AchievementGameSummary? Achievements = null);
@@ -94,8 +94,6 @@ namespace Scarlett.Surfaces
         public const string RecentUnlocksTag = "achievements:recent", AddGameTag = "add:game", AddAppTag = "add:app",
             AddEmulatedTag = "add:emulated";
 
-        /// <summary>The tag of the tile at the end of All games that opens Xbox remote play without a game (Experimental: Streaming).</summary>
-        public const string RemotePlayTag = Services.Streaming.ConsoleGames.RemotePlayKey;
 
         /// <summary>What a tile stands for, kept across rebuilds: a title's key, a game's key (an achievement tile's game), or an extra's tag.</summary>
         public static string? TileKey(object? tag) => tag switch
@@ -138,7 +136,8 @@ namespace Scarlett.Surfaces
         private readonly Action _openRecentUnlocks, _addEmulated;
         private readonly Action<bool> _addProgram;
         private readonly Func<bool> _bySystem;
-        private readonly Action? _systemOpened, _openRemotePlay;
+        private readonly Action? _systemOpened;
+        private readonly Action<EndTile>? _openEndTile;
 
         private string? _pending, _pendingSystem;
         private List<(Game Game, AchievementGameSummary Summary)>? _achievementGames;
@@ -162,12 +161,12 @@ namespace Scarlett.Surfaces
         /// <param name="sortPicked">Keeps another pick for the next start.</param>
         /// <param name="bySystem">Emulated opens with its systems (Settings → Library); null: never.</param>
         /// <param name="systemOpened">A system was opened from its tile: the page shows its games.</param>
-        /// <param name="openRemotePlay">Opens Xbox remote play without a game.</param>
+        /// <param name="openEndTile">Opens what one of the <see cref="EndTiles"/> stands for.</param>
         public LibraryViewModel(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
             Func<IReadOnlyList<LibraryEntry>> entries, Func<IReadOnlyList<Game>> hidden,
             Func<List<(Game Game, AchievementGameSummary Summary)>?> achievements, Func<int> updates, Func<int> downloads, Action<LibraryEntry> openEntry, Action<Game> openGame, Action<Game> openAchievements, Action openRecentUnlocks,
             Action<bool> addProgram, Action addEmulated, LibrarySort sort = LibrarySort.Recent, Action<LibrarySort>? sortPicked = null,
-            Func<bool>? bySystem = null, Action? systemOpened = null, Action? openRemotePlay = null)
+            Func<bool>? bySystem = null, Action? systemOpened = null, Action<EndTile>? openEndTile = null)
         {
             Sort = sort;
             _registry = registry;
@@ -185,7 +184,7 @@ namespace Scarlett.Surfaces
             _addEmulated = addEmulated;
             _bySystem = bySystem ?? (() => false);
             _systemOpened = systemOpened;
-            _openRemotePlay = openRemotePlay;
+            _openEndTile = openEndTile;
 
             AddFeed(SectionsFeed, () => Sections);
             AddFeed(SectionFeed, () => Section);
@@ -518,8 +517,8 @@ namespace Scarlett.Surfaces
                 }
                 case RecentUnlocksTag: _openRecentUnlocks(); return true;
                 case AddEmulatedTag: _addEmulated(); return true;
-                case RemotePlayTag when _openRemotePlay != null: _openRemotePlay(); return true;
                 case string add when add.StartsWith("add:", StringComparison.Ordinal): _addProgram(add == AddAppTag); return true;
+                case string when EndTiles.Of(tag) is { } end && _openEndTile != null: _openEndTile(end); return true;
                 default: return false;
             }
         }
