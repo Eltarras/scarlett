@@ -48,7 +48,7 @@ namespace Scarlett
             bool inFront = GameSession.IsForeground(_hwnd);
             bool busy = GamePresets.SwitchBusy;
             bool now = RefreshPaceRules.ResetNow(owed, inFront, busy, GamePresets.GamePresetInForce,
-                Services.Sleep.SleepCoordinator.Current == Services.Sleep.SleepFlowState.Idle, DesktopMode.Active, _shuttingDown);
+                Services.Sleep.SleepCoordinator.Current == Services.Sleep.SleepFlowState.Idle, DesktopMode.Active || WindowMode.Active, _shuttingDown);
             if (!now)
             {
                 // The normal settings are often still being written as Scarlett comes in front (back from a frozen game):

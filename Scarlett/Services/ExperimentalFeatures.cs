@@ -119,6 +119,11 @@ namespace Scarlett.Services
         /// </summary>
         EpicHandover,
         /// <summary>
+        /// Living-room PC: Scarlett in a window on the desktop (WindowMode), its keys, and Settings → System → Scarlett opens
+        /// in. Off, Scarlett is only ever full screen, whatever was chosen.
+        /// </summary>
+        Window,
+        /// <summary>
         /// Xbox games installed and updated by Microsoft's own Store tool (Downloads.XboxStoreTool): by choice under Settings →
         /// Library → Xbox, or by itself where Windows refuses Scarlett. Off, only Scarlett's own way is there, whatever was
         /// chosen.

@@ -285,6 +285,7 @@ namespace Scarlett.Services
                 if (ForegroundMonitor.Holding) { ForegroundMonitor.AskAgain(); return; }
                 // The sleep screens are over everything, and in desktop mode Scarlett's window is hidden on purpose.
                 if (SleepCoordinator.Active || DesktopMode.Active) return;
+                if (WindowMode.Active && IsIconic(App.MainHwnd)) return; // Scarlett's window was minimised: it stays so
                 UserActivity.LookNow();
                 long last = UserActivity.LastInputTimestamp;
                 // Taking the front taps Alt, which Windows counts as the player's.

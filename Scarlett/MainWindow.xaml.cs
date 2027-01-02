@@ -191,6 +191,7 @@ namespace Scarlett
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
             DesktopMode.Init(DispatcherQueue, this);
+            InitWindowMode(); // Scarlett in a window (MainWindow.WindowMode.cs)
             // A game left running behind Scarlett: the focus is made sure of, and the game held while Scarlett is in front.
             HomeGameHold.Start(DispatcherQueue, () => ShellPageControl.GameMenuOverGame, () => ShellPageControl.LaunchUnderWay);
             // A game preset's refresh rate: the normal one while Scarlett is over the game.
@@ -207,7 +208,7 @@ namespace Scarlett
             {
                 // A close that arrives while the clean-up runs (its blocking waits let messages in): the window stays
                 // until the clean-up ends the process, so nothing it still uses goes from under it.
-                if (_shuttingDown) { args.Cancel = true; return; }
+                if (_shuttingDown || AskBeforeClosing()) { args.Cancel = true; return; }
                 CloseWithWindows("Windows is closing the window");
             };
 
@@ -294,6 +295,14 @@ namespace Scarlett
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
         public void ShowShell(string? tab = null)
         {
+            // In its window Scarlett stays there, unless the place asked for is one only full screen has.
+            if (WindowMode.Active)
+            {
+                if (WindowModeRules.ShowsInWindow(tab)) Activate();
+                else SwitchToFullScreen(tab);
+                return;
+            }
+            if (!_startChosen && StartInWindow(tab ?? App.StartTab)) return;
             PrepareFullScreen();
             SetupPageControl.Hide();
             if (!SettingsStore.Data.OnboardingCompleted)
@@ -311,6 +320,8 @@ namespace Scarlett
             }
 
             tab ??= App.StartTab;
+            // After an update: its page is done, or had nothing to show.
+            if (!_startChosen && StartInWindow(tab)) return;
             App.StartTab = null;
             OnboardingPageControl.Hide();
             UpdatePageControl.Hide();
@@ -328,6 +339,27 @@ namespace Scarlett
         }
 
         private DispatcherQueueTimer? _foregroundRecheck;
+        private bool _startChosen;
+
+        /// <summary>
+        /// The start, once: straight to the window where that is chosen (Settings → System → Scarlett opens in). Full screen's
+        /// page starts what it starts, behind it. False when Scarlett opens full screen, a page of setup included.
+        /// </summary>
+        private bool StartInWindow(string? tab)
+        {
+            if (UpdatePageControl.Due) return false; // asked again when its page is done
+            _startChosen = true;
+            var data = SettingsStore.Data;
+            if (!WindowModeRules.StartsInWindow(WindowMode.Offered, WindowModeRules.Read(data.OpensIn), data.LeftInWindow, tab)) return false;
+            App.StartTab = null;
+            SetupPageControl.Hide();
+            OnboardingPageControl.Hide();
+            UpdatePageControl.Hide();
+            ShellPageControl.StartBehindWindow();
+            ShowInWindow();
+            UpdateMenuShortcut();
+            return true;
+        }
 
         private DispatcherQueueTimer CreateForegroundRecheck()
         {
@@ -374,7 +406,7 @@ namespace Scarlett
         }
 
         /// <summary>The first minute after Scarlett's start: the front, the keyboard focus and what the log says about them (AfterStart).</summary>
-        internal void WatchStart() => AfterStart.Watch(DispatcherQueue, FrontTaken, () => ShellPageControl.GiveMissingKeyboardFocus());
+        internal void WatchStart() => AfterStart.Watch(DispatcherQueue, FrontTaken, () => !WindowMode.Active && ShellPageControl.GiveMissingKeyboardFocus());
 
         /// <summary>Why Scarlett doesn't ask for the front just now, whatever is in it; null when nothing speaks against it.</summary>
         private string? FrontTaken()
@@ -382,6 +414,7 @@ namespace Scarlett
             if (_shuttingDown) return "Scarlett is closing";
             if (_paceResetting || ForegroundMonitor.Holding) return "Scarlett's window is being restored";
             if (DesktopMode.Active) return "desktop mode";
+            if (WindowMode.Active) return "Scarlett is in its window, as any other program"; // no controller reads it, and it can be minimised
             if (Services.Sleep.SleepCoordinator.Active) return "the device is going to sleep";
             if (ShellPageControl.LaunchUnderWay) return "a game is starting";
             if (PowerService.Playing) return "a game is running";
@@ -407,6 +440,15 @@ namespace Scarlett
             bool inFront = GameSession.IsForeground(_hwnd);
             _launcherInFront = inFront;
             WatchWhileBehind(inFront);
+            if (WindowMode.Active)
+            {
+                // Full screen's page is behind its window as it is behind another program; the pointer is the window's.
+                WatchWindowPad(inFront);
+                ShellPageControl.SetLauncherForeground(false);
+                PowerService.LauncherInFront(false);
+                PointerHider.LauncherFront(false);
+                return;
+            }
             ShellPageControl.SetLauncherForeground(inFront);
             // An app run beside Scarlett may have taken the controller (G-Helper's mouse mode): take it back.
             PowerService.LauncherInFront(inFront);
@@ -603,6 +645,7 @@ namespace Scarlett
 
         private void ApplyLivingRoomDisplay()
         {
+            if (WindowMode.Active) return; // the window stays where it was put
             if (!DeviceProfile.IsLivingRoom) { _displayApplied = null; return; }
             ulong requested = SettingsStore.Data.LivingRoomDisplay;
             if (requested == _displayApplied) return;
@@ -639,7 +682,7 @@ namespace Scarlett
 
         /// <summary>Every state in which <see cref="PrepareFullScreen"/> uses the full-screen presenter, outside Scarlett's own presenter switches.</summary>
         private bool FullScreenWanted =>
-            _fullScreenShown && !_shuttingDown && Services.DevPreview.DemoBounds == null && _ownPresenterSwitch == 0
+            _fullScreenShown && !_shuttingDown && Services.DevPreview.DemoBounds == null && _ownPresenterSwitch == 0 && !WindowMode.Active
             && !DesktopMode.Active; // hidden in desktop mode: a repair would show it again (ShowShell brings it back)
 
         /// <summary>
@@ -1074,9 +1117,18 @@ namespace Scarlett
 
         void IDesktopModeHost.ShowShellOn(string? tab)
         {
+            // Quick access asks for one of full screen's pages, or its resume screen.
+            if (WindowMode.Active) { SwitchToFullScreen(tab); return; }
             ShowShell(tab);
             App.ForceForeground();
             HomeGameHold.WatchFocus();
+        }
+
+        bool IDesktopModeHost.BackToWindow() => BackToWindow();
+
+        void IDesktopModeHost.ShowOnDesktop(string? tab, bool pageWaits)
+        {
+            if (pageWaits || !ReturnsToWindow(tab)) ((IDesktopModeHost)this).ShowShellOn(tab);
         }
 
         void IDesktopModeHost.Say(string text) => ShellPageControl.ShowShellToast(text);
@@ -1788,7 +1840,8 @@ namespace Scarlett
                     + $"opening over what shows under it: 0x{target.ToInt64():X} ({MenuFront.ProgramOf(target) ?? "unknown"})");
             if (target == _hwnd)
             {
-                OpenOverScarlett(why);
+                if (WindowMode.Active) DebugLogger.Log($"[QuickMenu] {why}: Scarlett's window is what shows; nothing opens over it");
+                else OpenOverScarlett(why);
                 return;
             }
             if (target != player && DesktopMode.Active && !found.Under)
@@ -1889,9 +1942,9 @@ namespace Scarlett
 
         /// <summary>
         /// The in-game menu setting as menu requests use it: off in desktop mode, where the full menu would need Scarlett's
-        /// hidden window, so Quick access opens instead (DesktopModeRules.FullMenuAllowed).
+        /// hidden window, so Quick access opens instead (DesktopModeRules.FullMenuAllowed), and while Scarlett is in a window.
         /// </summary>
-        private static bool InGameMenuNow => SettingsStore.Data.InGameMenu && DesktopModeRules.FullMenuAllowed(DesktopMode.Active);
+        private static bool InGameMenuNow => SettingsStore.Data.InGameMenu && DesktopModeRules.FullMenuAllowed(DesktopMode.Active || WindowMode.Active);
 
         /// <summary>A menu press over anything but a library game opens Quick access here and now (DesktopModeRules.QuickMenuOutside).</summary>
         private static bool QuickMenuOutside => DesktopModeRules.QuickMenuOutside(DeviceProfile.IsLivingRoom, DesktopMode.Active);
@@ -1935,6 +1988,11 @@ namespace Scarlett
             var player = GameSession.PlayerForeground;
             if (MenusUnavailable(player, "menu button")) return;
             bool scarlettInFront = GameSession.IsForeground(_hwnd);
+            if (WindowMode.Active)
+            {
+                if (scarlettInFront) return; // the menu over Home is full screen's
+                quickMenuOutside = true;     // over a game Quick access opens, never Scarlett itself
+            }
             if (scarlettInFront && ShellPageControl.TryOpenTourMenu()) return;
             bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = InGameMenuNow;
             DebugLogger.Log($"[Shortcut] state: foreground={ProcessName(GameSession.ForegroundProcessId)}, scarlettInFront={scarlettInFront}, menuOpen={menuOpen}, starting={starting}, inGameMenu={inGameMenu}");

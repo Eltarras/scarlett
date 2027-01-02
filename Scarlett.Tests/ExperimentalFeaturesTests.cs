@@ -44,6 +44,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.ConsoleLibrary, // after 0.2.9.3
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1
+                ExperimentalFeature.Window,
                 ExperimentalFeature.XboxStoreTool, // after 0.2.9.1
                 ExperimentalFeature.HibernateTile, // after 0.2.9.1
                 ExperimentalFeature.GyroSource, // after 0.2.9.1

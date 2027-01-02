@@ -295,9 +295,32 @@ namespace Scarlett.Tests
         [Fact]
         public void TheConsolesAreAskedForOnlyOnceTheLibraryShows()
         {
-            Assert.Equal(new[] { "LibrarySurface.Streaming.cs" }, Callers("XboxConsoleShelf.LookSoon("));
+            Assert.Equal(new[] { "LibrarySurface.Streaming.cs", "WindowPage.xaml.cs" }, Callers("XboxConsoleShelf.LookSoon("));
             Assert.Equal(new[] { "XboxConsoleShelf.cs" }, Callers("StreamRoutes.ReadConsolesAsync("));
             Assert.Contains("public void Activate() => LookAtConsoles();", Source("Surfaces", "Library", "LibrarySurface.cs"));
+        }
+
+        /// <summary>The window has the Library's list too: it asks once that shows and when a section of it is picked, and not for its other pages.</summary>
+        [Fact]
+        public void TheWindowAsksForTheConsolesOnlyWhileItsListOfGamesShows()
+        {
+            var window = Source("Pages", "WindowPage.xaml.cs");
+            int Times(string text) => window.Split(text).Length - 1;
+            Assert.Equal(1, Times("XboxConsoleShelf."));
+            Assert.Contains("if (_listShows) XboxConsoleShelf.LookSoon();", window);
+            Assert.Equal(3, Times("LookAtConsoles()")); // itself, once the page is loaded, and a picked section
+            Assert.Contains("Loaded += (_, _) => { GamesView.Focus(FocusState.Programmatic); LookAtConsoles(); };", window);
+            Assert.Contains("            FillGames();\n            LookAtConsoles();\n", window);
+
+            // The list counts as showing only past the point where every other page has left FillGames.
+            Assert.Equal(1, Times("_listShows = true;"));
+            Assert.Equal(1, Times("_listShows = false;"));
+            var fill = window[window.IndexOf("private void FillGames()", StringComparison.Ordinal)..];
+            int gone = fill.IndexOf("_listShows = false;", StringComparison.Ordinal), shows = fill.IndexOf("_listShows = true;", StringComparison.Ordinal);
+            fill = fill[..fill.IndexOf("\n        }", StringComparison.Ordinal)];
+            Assert.InRange(gone, 0, shows);
+            Assert.InRange(shows, gone, fill.Length);
+            Assert.True(fill.LastIndexOf("return;", StringComparison.Ordinal) < shows);
         }
 
         [Fact]

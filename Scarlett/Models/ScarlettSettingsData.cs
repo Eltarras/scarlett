@@ -22,6 +22,18 @@ namespace Scarlett.Models
         public bool DiscordInviteOff { get; set; }
         public string? DeviceProfile { get; set; }
         public ulong LivingRoomDisplay { get; set; }
+        /// <summary>Settings → System → Scarlett opens in: "window", "last" (as it was left) or null, full screen (WindowModeRules.Read).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? OpensIn { get; set; }
+        /// <summary>Scarlett was in its window when last closed or switched, for "last".</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool LeftInWindow { get; set; }
+        /// <summary>Where the window was.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public WindowPlace? WindowPlace { get; set; }
+        /// <summary>The window shows covers instead of its list.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool WindowCovers { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
         public int InterfaceSize { get; set; } = 100;
         /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>

@@ -129,9 +129,11 @@ namespace Scarlett.Services
             var window = LaunchMonitor.Foreground;
             pid = 0;
             if (window == IntPtr.Zero) return HomeFront.None;
-            if (window == App.MainHwnd) return HomeFront.Scarlett;
+            if (window == App.MainHwnd && !WindowMode.Active) return HomeFront.Scarlett;
             pid = DesktopControlsService.WindowProcessId(window);
             if (pid == 0) return HomeFront.None; // it just went
+            // Scarlett's window on the desktop counts as any other program: a game behind it runs on.
+            if (window == App.MainHwnd) return HomeFront.Other;
             if (pid == Environment.ProcessId) return HomeFront.ScarlettOther;
             int held;
             lock (Lock) held = _held?.Pid ?? 0;
