@@ -484,7 +484,7 @@ namespace Scarlett.Surfaces
             _quickGameBuild = null; // stale: the opening would build it again
             warm.Plan = plan;
             warm.Width = _homeCard?.Width ?? HomeCardWidth;
-            warm.Column = QuickGameColumn(Math.Max(0, warm.Width - 2 * SidebarInset - 1)); // MenuListWidth at that width
+            warm.Column = QuickGameColumn(QuickMenu.ListWidth(warm.Width, SidebarInset, SidebarEdge)); // MenuListWidth at that width
             if (plan.Sections.Count > 0) NextWarmStep(warm, "section", WarmSection);
             else NextWarmStep(warm, "finish", WarmFinish);
         }
@@ -546,7 +546,7 @@ namespace Scarlett.Surfaces
             }
             _quickGameBuild = new QuickGameBuild(plan.Key, plan.Refs, warm.Column!, new List<MenuItem>(warm.Items), warm.Pending)
             {
-                Scroller = QuickGameScroller(warm.Column!), CloseHint = warm.CloseHint, CloseHintLabel = warm.CloseHintLabel,
+                Scroller = CardListScroller(warm.Column!), CloseHint = warm.CloseHint, CloseHintLabel = warm.CloseHintLabel,
                 AppsPart = warm.AppsPart, AppsStrip = warm.AppsStrip, AppsScroller = warm.AppsScroller, LineBlocks = warm.LineBlocks,
             };
             EndWarm(warm);

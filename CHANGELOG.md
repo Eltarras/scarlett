@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The white outline in Quick access is the same thickness on every side.** Around a row as wide as the card, such as Resume,
+  a recent game or the power tile, its right side was cut off and looked thinner than the rest, most at an Interface size
+  above or below 100%. Reported by ByrGod on Discord.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.

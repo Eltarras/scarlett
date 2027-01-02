@@ -128,6 +128,13 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// How wide the rows are in a card (Quick access, its edit panel) of this <paramref name="width"/>: what is left between
+        /// its <paramref name="edge"/> and its <paramref name="inset"/> on both sides. Any wider, and the scroller they are in
+        /// cuts off the right side of the ring around the one with the cursor.
+        /// </summary>
+        public static double ListWidth(double width, double inset, double edge) => Math.Max(0, width - 2 * inset - 2 * edge);
+
+        /// <summary>
         /// The sidebar's width in physical pixels: <paramref name="width"/> design units at <paramref name="pixelsPerUnit"/>,
         /// never wider than the display.
         /// </summary>

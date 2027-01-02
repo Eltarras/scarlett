@@ -88,7 +88,7 @@ namespace Scarlett.Surfaces
             if (PowerService.BoostWaitsForHelper && !_model.Editing && !_tourMenuShowing) column.Children.Add(NewBoostWaitsRow());
             column.Children.Add(board);
             _menuList = column; // follows the sidebar's width (FitMenuList)
-            _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            _menuBody!.Children.Add(CardListScroller(column));
             // After the board's items, so the cursor starts on the board and the panel's items follow its tiles.
             if (_model.Editing) ShowBoardPanel(_menuTileDevice ?? MenuTileDevice(_menuState));
         }
@@ -803,7 +803,7 @@ namespace Scarlett.Surfaces
                 });
             column.Children.Add(BoardResetRow());
             _boardPanelList = column;
-            var scroll = new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            var scroll = CardListScroller(column);
             Grid.SetRow(scroll, 1);
             layout.Children.Add(scroll);
             return layout;

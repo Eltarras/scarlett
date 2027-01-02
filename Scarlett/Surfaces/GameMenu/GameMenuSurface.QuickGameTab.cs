@@ -137,7 +137,7 @@ namespace Scarlett.Surfaces
                 _quickLines = null;
                 _quickLineBlocks = null;
             }
-            var scroller = QuickGameScroller(column);
+            var scroller = CardListScroller(column);
             _menuBody!.Children.Add(scroller);
             // Kept unless something it shows changed while it was being built (DropQuickGameBuild).
             if (plan.Keep && pending != null && lineBlocks != null && plan.Epoch == Volatile.Read(ref _quickGameEpoch))
@@ -230,9 +230,6 @@ namespace Scarlett.Surfaces
             Spacing = BoardCardGap, Width = width, HorizontalAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(0, SettingsTopPad, 0, SidebarInset),
         };
-
-        /// <summary>The Game tab's scroller: up and down, with no bar.</summary>
-        private static ScrollViewer QuickGameScroller(StackPanel column) => new() { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
 
         // ── The Game tab, kept between builds ───────────────────────────
 

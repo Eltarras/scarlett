@@ -115,6 +115,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ItsRowsFitBetweenItsEdgesOnBothSides()
+        {
+            Assert.Equal(362, QuickMenu.ListWidth(400, 18, 1)); // 400 less 18 and 1 on each side: no part of a row is cut off
+            Assert.Equal(364, QuickMenu.ListWidth(400, 18, 0));
+            Assert.Equal(0, QuickMenu.ListWidth(30, 18, 1));
+        }
+
+        [Fact]
         public void ItsPixelsFollowTheScaleAndStayOnTheDisplay()
         {
             Assert.Equal(600, QuickMenu.SidebarPixels(400, 1.5, 1920));
