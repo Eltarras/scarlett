@@ -57,6 +57,27 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheStripIsDrawnAgainForAnotherGameWithTheSameSettings()
+        {
+            var values = new[] { "preset\t", "battery\t13 W" };
+            var hades = Handheld(on: false, saved: false);
+            string drawn = GamePerformanceStrip.DrawnFrom(hades, values, "colours");
+
+            // Opening the page of another game without a preset: every tile says the same, the line names the other game.
+            var celeste = hades with { Game = new Game { Key = "steam:celeste", Source = GameSource.Steam, Name = "Celeste" } };
+            Assert.NotEqual(drawn, GamePerformanceStrip.DrawnFrom(celeste, values, "colours"));
+
+            // The same game renamed while its page is open.
+            var renamed = hades with { Game = new Game { Key = Hades.Key, Source = GameSource.Steam, Name = "Hades (2020)" } };
+            Assert.NotEqual(drawn, GamePerformanceStrip.DrawnFrom(renamed, values, "colours"));
+
+            // Nothing changed: left as it is.
+            Assert.Equal(drawn, GamePerformanceStrip.DrawnFrom(Handheld(on: false, saved: false), values, "colours"));
+            Assert.NotEqual(drawn, GamePerformanceStrip.DrawnFrom(hades, new[] { "preset\t", "battery\t15 W" }, "colours"));
+            Assert.NotEqual(drawn, GamePerformanceStrip.DrawnFrom(hades, values, "other colours"));
+        }
+
+        [Fact]
         public void AHandheldShowsEveryTileInOrderAHundredApart()
         {
             Assert.Equal(new[] { "preset", "battery", "plugged", "frameLimit", "display", "graphics", "fanCpu" }, Shown(Handheld()));

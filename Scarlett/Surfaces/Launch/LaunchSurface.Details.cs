@@ -11,7 +11,7 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Details on ☰ (<see cref="ExperimentalFeature.LoadingScreenLook"/>): what the start went through and when, the power it
+    /// Details on ☰: what the start went through and when, the power it
     /// runs at and how long the last ones took. Closed at first. It is Scarlett's own part over the page, so every theme has
     /// it, and it is drawn again only when a step is new.
     /// </summary>

@@ -31,6 +31,7 @@ namespace Scarlett.Services.Downloads
         internal static async Task OpenInLauncherAsync(Game g)
         {
             DebugLogger.Log($"[Uninstall] {g.Key} ({g.Name}): opening its launcher");
+            PreloadLaunchers.PlayerOpens();
             switch (g.Source)
             {
                 case GameSource.Ubisoft: await OpenAsync(UbisoftInstalls.UninstallLink(g.SourceId)); break;
