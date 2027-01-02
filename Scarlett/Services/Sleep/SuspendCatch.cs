@@ -115,7 +115,7 @@ namespace Scarlett.Services.Sleep
         }
 
         private static string Describe(QuickResume.SleepTarget t) =>
-            $"{t.Game.Name} ({t.Pids.Length} processes, {(t.WindowPid != 0 ? "window found" : "no window yet")}{(t.InFront ? ", in front" : "")})";
+            $"{t.Game.Name} ({t.Pids.Length} processes, {(t.WindowPid != 0 ? "window found" : "no window yet")})";
 
         /// <summary>Match the settings, the device choice and the channel. Any thread.</summary>
         private static void Apply() => _ui?.TryEnqueue(() =>
@@ -162,7 +162,7 @@ namespace Scarlett.Services.Sleep
                 if (!Wanted) { Nothing("Scarlett's own sleep is under way, or they aren't watched any more"); return; }
                 if (_leaveAlone()) { Nothing("the in-game menu is over the game, or a game is starting"); return; }
                 var running = PowerService.RunningGameProcesses().Where(g => !g.Game.IsApp).ToArray();
-                if (running.Length == 0) { Nothing("no game is running"); return; }
+                if (running.Length == 0) { Nothing("no game is running, or Quick Resume has it already"); return; }
                 string? front = SleepCoordinator.GameInFront()?.Key;
                 string now = string.Join('|', running.Select(g => $"{g.Game.Key}:{string.Join(',', g.Pids)}:{g.Game.Key == front}:{SettingsStore.Data.NoSuspend.Contains(g.Game.Key)}"));
                 // A game still starting has no window yet: looked at again until it does.
