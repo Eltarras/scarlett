@@ -170,6 +170,34 @@ namespace Scarlett.Services
     }
 
     /// <summary>
+    /// Adaptive frame generation as chosen for a game: the target frame rate (0: the most the screen shows), and whether
+    /// the game had Adaptive rather than a multiplier when frame generation was last on for it.
+    /// </summary>
+    public sealed record LosslessAdaptiveChoice(int Target, bool Last)
+    {
+        /// <summary>As the settings file is read: nothing chosen.</summary>
+        public LosslessAdaptiveChoice() : this(0, false) { }
+    }
+
+    /// <summary>The frame generation part of one of Lossless Scaling's profiles, each value as its file has it (null: not there).</summary>
+    public sealed record LosslessValues(string? FrameGeneration, string? Mode, string? Multiplier, string? Target, string? DrawFps)
+    {
+        /// <summary>As the settings file is read.</summary>
+        public LosslessValues() : this(null, null, null, null, null) { }
+    }
+
+    /// <summary>
+    /// The profile all games without one of their own share (Default), which Scarlett writes a game's choice to: what the
+    /// player had set there (null: not known), and what Scarlett wrote last. Once the file holds something else than that,
+    /// the player changed it in Lossless Scaling, and it is the player's again (<see cref="LosslessScalingRules.SharedBefore"/>).
+    /// </summary>
+    public sealed record LosslessShared(LosslessValues? Own, LosslessValues? Written)
+    {
+        /// <summary>As the settings file is read: nothing known.</summary>
+        public LosslessShared() : this(null, null) { }
+    }
+
+    /// <summary>
     /// Lossless Scaling (a separate app, sold on Steam) for the in-game menu: where it installs, the shortcut its settings
     /// hold, when Scarlett asks it to scale a game by itself, and the frame generation part of its settings. Nothing here
     /// starts, presses or writes anything, so it can be tested; <see cref="LosslessScaling"/> acts on it.
@@ -179,9 +207,11 @@ namespace Scarlett.Services
     /// one Profile per profile (Title "Default" first; others carry a Path: executable names, full paths or window titles,
     /// separated by ";"; some tools write it as Filter too). Lossless Scaling keeps its settings in memory, reads the file
     /// when it starts and writes it back when it closes, so Scarlett changes the file only while it isn't running. Only frame generation (FrameGeneration,
-    /// LSFG3Mode1, LSFG3Multiplier) and its own frame counter (DrawFps) are ever changed, in the profile it uses for the game.
+    /// LSFG3Mode1, LSFG3Multiplier, LSFG3Target) and its own frame counter (DrawFps) are ever changed, in the profile it uses for the game.
     /// Lossless Scaling 3.3 added LSFG 4: FrameGeneration is then LSFG4, and its mode, multiplier, target and flow scale stay
     /// in the elements LSFG 3 has (LSFG3Mode1, LSFG3Multiplier, LSFG3Target, LSFGFlowScale); there are none named for LSFG 4.
+    /// Adaptive (since 3.1) is LSFG3Mode1 ADAPTIVE with the target frame rate in LSFG3Target: seen in a settings file for
+    /// LSFG 3 only, so Scarlett writes it for LSFG 3 only (<see cref="AdaptiveWith"/>).
     /// </remarks>
     internal static class LosslessScalingRules
     {
@@ -393,11 +423,20 @@ namespace Scarlett.Services
         /// <summary>The frame generation choices Scarlett offers: off, then a fixed 2×, 3× and 4× (with LSFG 3 or 4).</summary>
         public static readonly int[] FrameGenChoices = { 0, 2, 3, 4 };
 
-        /// <summary>Settings.xml's values: FrameGeneration off, LSFG 3 or LSFG 4, and the fixed-multiplier mode both share.</summary>
-        public const string FrameGenOff = "Off", FrameGenLsfg3 = "LSFG3", FrameGenLsfg4 = "LSFG4", LsfgFixed = "FIXED";
+        /// <summary>
+        /// Adaptive among those choices, after 4×: as many frames as it takes to reach a target. It is kept and passed on as a
+        /// multiplier is; no multiplier is 1, and a Scarlett that doesn't know it takes it for off.
+        /// </summary>
+        public const int Adaptive = 1;
+
+        /// <summary>Settings.xml's values: FrameGeneration off, LSFG 3 or LSFG 4, and the two modes they share.</summary>
+        public const string FrameGenOff = "Off", FrameGenLsfg3 = "LSFG3", FrameGenLsfg4 = "LSFG4", LsfgFixed = "FIXED", LsfgAdaptive = "ADAPTIVE";
 
         // FrameGeneration's values from before LSFG 3: choosing a multiplier in Scarlett replaces them.
         private static readonly string[] OlderFrameGen = { "LSFG", "LSFG1", "LSFG2" };
+
+        /// <summary>The first Lossless Scaling with Adaptive.</summary>
+        public static readonly Version FirstWithAdaptive = new(3, 1);
 
         /// <summary>The first Lossless Scaling with LSFG 4.</summary>
         public static readonly Version FirstWithLsfg4 = new(3, 3);
@@ -411,39 +450,99 @@ namespace Scarlett.Services
         /// </summary>
         public static readonly TimeSpan FrameGenSettle = TimeSpan.FromMilliseconds(700);
 
-        /// <summary>One of <see cref="FrameGenChoices"/> from any number: below 2 is off, above 4 is 4×.</summary>
-        public static int FrameGenChoice(int multiplier) => multiplier < 2 ? 0 : Math.Min(multiplier, 4);
+        /// <summary>One of <see cref="FrameGenChoices"/> from any number: below 2 is off, above 4 is 4×. <see cref="Adaptive"/> stays where it can be chosen, and is off elsewhere.</summary>
+        public static int FrameGenChoice(int multiplier, bool adaptive = false) =>
+            multiplier == Adaptive && adaptive ? Adaptive : multiplier < 2 ? 0 : Math.Min(multiplier, 4);
 
-        /// <summary>The tile's A press: Off goes to 2×; any multiplier goes off (3× and 4× are chosen directly).</summary>
-        public static int ToggledFrameGen(int current) => current > 0 ? 0 : 2;
+        /// <summary>
+        /// The tile's A press: Off goes to 2×, or back to Adaptive where the game had that last (<paramref name="adaptiveLast"/>);
+        /// anything on goes off (3× and 4× are chosen directly).
+        /// </summary>
+        public static int ToggledFrameGen(int current, bool adaptiveLast = false) => current > 0 ? 0 : adaptiveLast ? Adaptive : 2;
+
+        // ── Adaptive ────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Whether Scarlett sets Adaptive with this LSFG version. Only with LSFG 3: how Lossless Scaling itself stores
+        /// Adaptive with LSFG 4 hasn't been seen in a file of its own yet, and it can reject a file with a value it doesn't know.
+        /// </summary>
+        public static bool AdaptiveWith(int lsfg) => lsfg == 3;
+
+        /// <summary>A choice as it can be had: Adaptive where it can't (another LSFG version was picked with it) is 2×.</summary>
+        public static int Fitting(int multiplier, bool adaptive) => multiplier == Adaptive && !adaptive ? 2 : multiplier;
+
+        /// <summary>
+        /// Whether Adaptive can be set in the profile Lossless Scaling uses for a game: its mode and target are in the file
+        /// already, with values Scarlett knows. They are never added, as their names come from 3.1 and later.
+        /// </summary>
+        /// <param name="app">LosslessScaling.exe's file version, or null when it can't be read (the file decides then).</param>
+        public static bool CanAdapt(Version? app, string? settingsXml, string? exePath, string? windowTitle) =>
+            (app == null || app >= FirstWithAdaptive) && HoldsAdaptiveElements(ProfileFor(ParseSettings(settingsXml)?.Root, exePath, windowTitle));
+
+        private static bool HoldsAdaptiveElements(XElement? profile) =>
+            Element(profile, "LSFG3Mode1") is { HasElements: false } mode && (IsValue(mode.Value, LsfgFixed) || IsValue(mode.Value, LsfgAdaptive))
+            && Element(profile, "LSFG3Target") is { HasElements: false } target && WholeNumber(target.Value) != null;
+
+        /// <summary>
+        /// The target frame rates Adaptive can have on a screen, the highest first. Without VRR its refresh rate or half of
+        /// it, so each frame stays for as long as the next. With VRR the most that stays inside what it covers, then 120, 90
+        /// and 60 where they are lower.
+        /// </summary>
+        /// <param name="hz">The refresh rate now; 0 when it can't be read: no targets.</param>
+        /// <param name="vrrCeiling">With VRR: VrrRules.Ceiling. 0: without.</param>
+        public static IReadOnlyList<int> AdaptiveTargets(int hz, int vrrCeiling) =>
+            vrrCeiling > 0 ? new[] { vrrCeiling }.Concat(new[] { 120, 90, 60 }.Where(x => x < vrrCeiling)).ToList()
+            : hz > 1 ? new[] { hz, hz / 2 } : Array.Empty<int>();
+
+        /// <summary>
+        /// The target for a game on this screen: the one chosen, or the nearest to it where the screen has others (a game
+        /// played on the handheld and on a TV); the highest where none was chosen. 0: no targets here.
+        /// </summary>
+        public static int AdaptiveTarget(int chosen, IReadOnlyList<int> targets) =>
+            targets.Count == 0 ? 0 : chosen <= 0 ? targets[0] : targets.OrderBy(x => Math.Abs(x - chosen)).First();
+
+        /// <summary>What to keep for a target picked from the list: 0 for the highest, so it follows the screen, else itself.</summary>
+        public static int KeptTarget(int target, IReadOnlyList<int> targets) => targets.Count > 0 && target == targets[0] ? 0 : target;
+
+        /// <summary>The next target for ‹ › (› is higher), stopping at the ends.</summary>
+        public static int SteppedTarget(int current, IReadOnlyList<int> targets, int dir)
+        {
+            if (targets.Count == 0) return current;
+            int at = Math.Max(0, targets.ToList().IndexOf(AdaptiveTarget(current, targets)));
+            return targets[Math.Clamp(at - Math.Sign(dir), 0, targets.Count - 1)];
+        }
+
+        /// <summary>The frame rate limit that goes with a multiplier: the game's own frames, multiplied, fill what the screen shows.</summary>
+        public static int FittingLimit(int multiplier, int most) => multiplier >= 2 ? most / multiplier : 0;
 
         /// <summary>
         /// The Command Center tile's steps where LSFG 4 can be chosen: Off, then 2×, 3× and 4× with the version the player
         /// has, then the same with the other one, so the steps after Off never change the version by themselves. Without
-        /// LSFG 4: Off, 2×, 3×, 4×.
+        /// LSFG 4: Off, 2×, 3×, 4×. Where Adaptive can be chosen it follows the 4× of a version that has it.
         /// </summary>
-        public static IReadOnlyList<(int Lsfg, int Multiplier)> TileChoices(int lsfg, bool lsfg4)
+        public static IReadOnlyList<(int Lsfg, int Multiplier)> TileChoices(int lsfg, bool lsfg4, bool adaptive = false)
         {
-            if (!lsfg4) return FrameGenChoices.Select(x => (DefaultLsfg, x)).ToList();
-            int other = lsfg == 4 ? 3 : 4;
-            var on = FrameGenChoices.Where(x => x > 0).ToList();
-            return new[] { (lsfg, 0) }.Concat(on.Select(x => (lsfg, x))).Concat(on.Select(x => (other, x))).ToList();
+            IEnumerable<(int, int)> On(int version) => Steps(adaptive && AdaptiveWith(version)).Where(x => x > 0).Select(x => (version, x));
+            if (!lsfg4) return new[] { (DefaultLsfg, 0) }.Concat(On(DefaultLsfg)).ToList();
+            return new[] { (lsfg, 0) }.Concat(On(lsfg)).Concat(On(lsfg == 4 ? 3 : 4)).ToList();
         }
+
+        private static IEnumerable<int> Steps(bool adaptive) => adaptive ? FrameGenChoices.Append(Adaptive) : FrameGenChoices;
 
         /// <summary>Where a choice stands among <see cref="TileChoices"/> (Off, whatever its version, is the first).</summary>
         public static int TileChoiceAt(IReadOnlyList<(int Lsfg, int Multiplier)> choices, int lsfg, int multiplier)
         {
-            multiplier = FrameGenChoice(multiplier);
+            multiplier = FrameGenChoice(multiplier, adaptive: true);
             for (int i = 0; i < choices.Count; i++)
                 if (choices[i].Multiplier == multiplier && (multiplier == 0 || choices[i].Lsfg == lsfg)) return i;
             return 0;
         }
 
-        /// <summary>The next choice for ‹ › (Off, 2×, 3×, 4×), stopping at the ends.</summary>
-        public static int SteppedFrameGen(int current, int dir)
+        /// <summary>The next choice for ‹ › (Off, 2×, 3×, 4×, and Adaptive where it can be chosen), stopping at the ends.</summary>
+        public static int SteppedFrameGen(int current, int dir, bool adaptive = false)
         {
-            int i = Array.IndexOf(FrameGenChoices, FrameGenChoice(current));
-            return FrameGenChoices[Math.Clamp(i + Math.Sign(dir), 0, FrameGenChoices.Length - 1)];
+            var steps = Steps(adaptive).ToList();
+            return steps[Math.Clamp(steps.IndexOf(FrameGenChoice(current, adaptive)) + Math.Sign(dir), 0, steps.Count - 1)];
         }
 
         // The Profile elements in the order Lossless Scaling 3.2 writes them: one that is missing is added after the
@@ -519,6 +618,9 @@ namespace Scarlett.Services
 
         private static bool IsValue(string? value, string name) => string.Equals(value?.Trim(), name, StringComparison.OrdinalIgnoreCase);
 
+        private static int? WholeNumber(string? value) =>
+            int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : null;
+
         /// <summary>A FrameGeneration value Scarlett doesn't know (a later version's): never replaced.</summary>
         private static bool UnknownFrameGen(string? value) =>
             !string.IsNullOrWhiteSpace(value) && LsfgVersion(value) == 0 && !IsValue(value, FrameGenOff) && !OlderFrameGen.Any(x => IsValue(value, x));
@@ -557,8 +659,11 @@ namespace Scarlett.Services
             return news;
         }
 
-        /// <summary>What to keep for a profile once Scarlett has written it: the version, seen in the file only while frame generation is on.</summary>
-        public static LosslessLsfgChoice LsfgWritten(int lsfg, int multiplier) => new(lsfg, multiplier > 0 ? lsfg : 0);
+        /// <summary>
+        /// What to keep for a profile once Scarlett has written it: the version, seen in the file only while frame generation is
+        /// on. <paramref name="chosen"/> where that is another one: Adaptive needs LSFG 3 whatever the profile is set to.
+        /// </summary>
+        public static LosslessLsfgChoice LsfgWritten(int lsfg, int multiplier, int? chosen = null) => new(chosen ?? lsfg, multiplier > 0 ? lsfg : 0);
 
         /// <summary>
         /// The LSFG version to use for a profile: the one its settings hold when that is news (the player chose it in
@@ -593,6 +698,75 @@ namespace Scarlett.Services
             return (x, drawFps, title);
         }
 
+        /// <summary>The target of Adaptive in the profile Lossless Scaling uses for a game, where it is set the way Scarlett sets it (LSFG 3); null otherwise.</summary>
+        public static int? AdaptiveIn(string? settingsXml, string? exePath, string? windowTitle)
+        {
+            var profile = ProfileFor(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
+            return AdaptiveWith(LsfgVersion(Element(profile, "FrameGeneration")?.Value)) && IsValue(Element(profile, "LSFG3Mode1")?.Value, LsfgAdaptive)
+                ? WholeNumber(Element(profile, "LSFG3Target")?.Value) : null;
+        }
+
+        /// <summary>
+        /// Frame generation as the profile Lossless Scaling uses for a game has it, for showing what was set there and Scarlett
+        /// doesn't offer: Adaptive (with any version), or the multiplier as written ("2.5"). Null: off, or not known.
+        /// </summary>
+        public static (bool Adaptive, string? Multiplier)? SetIn(string? settingsXml, string? exePath, string? windowTitle)
+        {
+            var profile = ProfileFor(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
+            if (LsfgVersion(Element(profile, "FrameGeneration")?.Value) == 0) return null;
+            string? mode = Element(profile, "LSFG3Mode1")?.Value, x = Element(profile, "LSFG3Multiplier")?.Value.Trim();
+            return IsValue(mode, LsfgAdaptive) ? (true, null) : IsValue(mode, LsfgFixed) && !string.IsNullOrEmpty(x) ? (false, x) : null;
+        }
+
+        // ── The shared profile, between games ───────────────────────────
+
+        /// <summary>The frame generation part of the profile games without their own share; null: there is none.</summary>
+        public static LosslessValues? SharedValues(string? settingsXml)
+        {
+            var profile = ProfileFor(ParseSettings(settingsXml)?.Root, null, null);
+            string? Value(string name) => Element(profile, name)?.Value.Trim();
+            return profile == null ? null : new(Value("FrameGeneration"), Value("LSFG3Mode1"), Value("LSFG3Multiplier"), Value("LSFG3Target"), Value("DrawFps"));
+        }
+
+        /// <summary>
+        /// What to keep before Scarlett writes a game's choice to the shared profile: what it holds is the player's unless it
+        /// is what Scarlett wrote last. Nothing kept yet, and it looks like a choice of Scarlett's from before this was kept
+        /// (<paramref name="chosen"/>: the multipliers it has for games): then whose it is isn't known.
+        /// </summary>
+        public static LosslessShared SharedBefore(LosslessShared? kept, LosslessValues now, IEnumerable<int> chosen)
+        {
+            if (kept?.Written != null) return now == kept.Written ? kept : kept with { Own = now };
+            bool perhapsOurs = IsValue(now.Mode, LsfgFixed) && IsValue(now.DrawFps, "false") && LsfgVersion(now.FrameGeneration) != 0
+                               && WholeNumber(now.Multiplier) is int x && chosen.Contains(x);
+            return new(perhapsOurs ? null : now, null);
+        }
+
+        /// <summary>
+        /// What to put back in the shared profile as a game starts for which nothing was chosen: what the player had there,
+        /// where it still holds what Scarlett wrote for another game. Null: nothing to do, also where the game has a profile of its own.
+        /// </summary>
+        public static LosslessValues? SharedToPutBack(LosslessShared? kept, string? settingsXml, string? exePath, string? windowTitle)
+        {
+            if (kept is not { Own: { } own, Written: { } written } || own == written) return null;
+            var (profile, isOwn) = FindProfile(ParseSettings(settingsXml)?.Root, exePath, windowTitle);
+            return profile != null && !isOwn && SharedValues(settingsXml) == written ? own : null;
+        }
+
+        /// <summary>The settings text with these values in the shared profile, only where it has each of them; null when it can't be changed.</summary>
+        public static string? WithSharedValues(string? settingsXml, LosslessValues values)
+        {
+            var root = ParseSettings(settingsXml)?.Root;
+            var profile = ProfileFor(root, null, null);
+            if (profile == null) return null;
+            foreach (var (name, value) in new[]
+                     {
+                         ("FrameGeneration", values.FrameGeneration), ("LSFG3Mode1", values.Mode), ("LSFG3Multiplier", values.Multiplier),
+                         ("LSFG3Target", values.Target), ("DrawFps", values.DrawFps),
+                     })
+                if (value != null && Element(profile, name) is { HasElements: false } e) e.Value = value;
+            return Serialize(settingsXml!, root!);
+        }
+
         /// <summary>
         /// What Scarlett may do to Lossless Scaling's settings by itself as a game starts, with this multiplier and LSFG version
         /// chosen for the game before. A profile of the game's own is never written then, only when the player chooses something
@@ -606,34 +780,40 @@ namespace Scarlett.Services
             var seen = LsfgOf(profile);
             if (seen.Unknown) return LosslessAtStart.LeaveAlone;
             if (!own) return LosslessAtStart.Write;
-            return seen.Version == lsfg && FrameGenerationIn(settingsXml, exePath, windowTitle).Multiplier == multiplier ? LosslessAtStart.HasIt : LosslessAtStart.LeaveAlone;
+            // Adaptive with another target than the game's is still the choice: the target goes by the screen it was set on.
+            bool has = multiplier == Adaptive ? AdaptiveIn(settingsXml, exePath, windowTitle) != null
+                : seen.Version == lsfg && FrameGenerationIn(settingsXml, exePath, windowTitle).Multiplier == multiplier;
+            return has ? LosslessAtStart.HasIt : LosslessAtStart.LeaveAlone;
         }
 
         /// <summary>
         /// Whether the settings already hold what a start would make them hold: a Lossless Scaling that runs is left running
         /// then. With Auto Scale it may be scaling the game by now, and closing it would stop that for nothing.
         /// </summary>
-        public static bool HeldAtStart(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg) =>
+        public static bool HeldAtStart(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg, int target = 0) =>
             AtStart(settingsXml, exePath, windowTitle, multiplier, lsfg) switch
             {
                 LosslessAtStart.HasIt => true,
-                LosslessAtStart.Write => WithFrameGeneration(settingsXml, exePath, windowTitle, multiplier, lsfg) is { Problem: null, Changed: false },
+                LosslessAtStart.Write => WithFrameGeneration(settingsXml, exePath, windowTitle, multiplier, lsfg, target) is { Problem: null, Changed: false },
                 _ => false,
             };
 
         /// <summary>
         /// Lossless Scaling's settings text with frame generation set for a game, in the profile it uses for the game (see
         /// <see cref="ProfileFor"/>). N×: FrameGeneration LSFG3 or LSFG4, LSFG3Mode1 FIXED, LSFG3Multiplier N and DrawFps false
-        /// (Scarlett's overlay shows the frame rates instead). Off: FrameGeneration Off, the rest left as it is. Nothing
+        /// (Scarlett's overlay shows the frame rates instead). Adaptive: LSFG3Mode1 ADAPTIVE and LSFG3Target in their place,
+        /// only with LSFG 3 and where both elements are there (<see cref="CanAdapt"/>). Off: FrameGeneration Off, the rest left as it is. Nothing
         /// else changes: other elements, their order, unknown ones, the declaration, indentation and line endings stay.
         /// A missing element is added beside its neighbours. Text that isn't Lossless Scaling's settings is never changed,
         /// nor a profile whose FrameGeneration is one Scarlett doesn't know.
         /// </summary>
         /// <param name="lsfg">The LSFG version to generate with, 3 or 4 (4 only where <see cref="SupportsLsfg4"/>); unused for off.</param>
-        public static LosslessFrameGenEdit WithFrameGeneration(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg)
+        /// <param name="target">Adaptive's target frame rate; unused for the rest.</param>
+        public static LosslessFrameGenEdit WithFrameGeneration(string? settingsXml, string? exePath, string? windowTitle, int multiplier, int lsfg, int target = 0)
         {
             static LosslessFrameGenEdit Fail(string why) => new(null, null, false, why, false);
-            multiplier = FrameGenChoice(multiplier);
+            static string Text(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            multiplier = FrameGenChoice(multiplier, adaptive: true);
             if (string.IsNullOrWhiteSpace(settingsXml)) return Fail("there is no settings file");
             XDocument doc;
             try { doc = XDocument.Parse(settingsXml, LoadOptions.PreserveWhitespace); }
@@ -647,13 +827,16 @@ namespace Scarlett.Services
                 return Fail($"its frame generation is \"{now.Value.Trim()}\", which Scarlett doesn't know");
             bool upscales = !string.Equals(Element(profile, "ScalingType")?.Value.Trim() ?? FrameGenOff, FrameGenOff, StringComparison.OrdinalIgnoreCase);
 
-            var changes = multiplier == 0
-                ? new[] { ("FrameGeneration", FrameGenOff) }
-                : new[]
-                {
-                    ("FrameGeneration", lsfg == 4 ? FrameGenLsfg4 : FrameGenLsfg3), ("LSFG3Mode1", LsfgFixed),
-                    ("LSFG3Multiplier", multiplier.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("DrawFps", "false"),
-                };
+            if (multiplier == Adaptive && (!AdaptiveWith(lsfg) || target <= 0 || !HoldsAdaptiveElements(profile)))
+                return Fail($"Adaptive can't be set there (LSFG {lsfg}, target {target})");
+
+            string version = lsfg == 4 ? FrameGenLsfg4 : FrameGenLsfg3;
+            var changes = multiplier switch
+            {
+                0 => new[] { ("FrameGeneration", FrameGenOff) },
+                Adaptive => new[] { ("FrameGeneration", version), ("LSFG3Mode1", LsfgAdaptive), ("LSFG3Target", Text(target)), ("DrawFps", "false") },
+                _ => new[] { ("FrameGeneration", version), ("LSFG3Mode1", LsfgFixed), ("LSFG3Multiplier", Text(multiplier)), ("DrawFps", "false") },
+            };
             foreach (var (name, _) in changes)
                 if (Element(profile, name) is { HasElements: true }) return Fail($"its {name} isn't a plain value");
             bool changed = false;

@@ -55,6 +55,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.LauncherTiles, // after 0.2.9.3
                 ExperimentalFeature.PlayStationTile, // after 0.2.9.3
                 ExperimentalFeature.GeForceNowTile, // after 0.3.0
+                ExperimentalFeature.LosslessAdaptive, // after 0.3
             }, ExperimentalFeatures.All);
         }
 

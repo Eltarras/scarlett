@@ -14584,4 +14584,28 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>Situs web GeForce NOW dibuka di Microsoft Edge, dan Edge belum terinstal. Instal lalu coba lagi.</value>
     <comment>LaunchSurface.Streaming.cs — error when GeForce NOW's website is to open without Microsoft Edge</comment>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Adaptif</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › untuk memilih Nonaktif, 2×, 3×, 4×, atau Adaptif, lalu tekan [A] untuk menerapkan. Adaptif membuat frame sebanyak yang diperlukan untuk mencapai target FPS; untuk saat ini hanya berfungsi dengan LSFG 3. Lossless Scaling akan dimulai ulang saat diubah (memerlukan beberapa detik); penghitung FPS bawaannya akan dinonaktifkan.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Target FPS</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>FPS yang dicapai Adaptif. ‹ › untuk memilih, lalu tekan [A] untuk menerapkan. Jika Adaptif aktif, Lossless Scaling akan dimulai ulang (memerlukan beberapa detik); jika tidak, pilihan ini dipakai saat Anda mengaktifkan Adaptif lagi di sini.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>Batas {0} FPS cocok dengan {1}× di layar ini.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>Dengan Adaptif, atur batas FPS yang mampu dipertahankan game dan berada di bawah target.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
 </root>

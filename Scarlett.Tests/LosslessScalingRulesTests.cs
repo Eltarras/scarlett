@@ -678,6 +678,260 @@ namespace Scarlett.Tests
             Assert.Equal(0, LosslessScalingRules.TileChoiceAt(LosslessScalingRules.TileChoices(3, false), 4, 2)); // not among them: Off
         }
 
+        // ── Adaptive ────────────────────────────────────────────────────
+
+        private const int Adaptive = LosslessScalingRules.Adaptive;
+
+        [Fact]
+        public void AdaptiveComesAfterFourTimesWhereItCanBeChosen()
+        {
+            Assert.Equal(Adaptive, LosslessScalingRules.SteppedFrameGen(4, +1, adaptive: true));
+            Assert.Equal(Adaptive, LosslessScalingRules.SteppedFrameGen(Adaptive, +1, adaptive: true));
+            Assert.Equal(4, LosslessScalingRules.SteppedFrameGen(Adaptive, -1, adaptive: true));
+            Assert.Equal(2, LosslessScalingRules.SteppedFrameGen(0, +1, adaptive: true));
+            // Elsewhere a saved Adaptive is off, as on Stable.
+            Assert.Equal(0, LosslessScalingRules.FrameGenChoice(Adaptive));
+            Assert.Equal(Adaptive, LosslessScalingRules.FrameGenChoice(Adaptive, adaptive: true));
+            Assert.Equal(2, LosslessScalingRules.SteppedFrameGen(Adaptive, +1));
+        }
+
+        [Fact]
+        public void TheTileHasAdaptiveAfterTheFourTimesOfLsfg3()
+        {
+            Assert.Equal(new[] { (3, 0), (3, 2), (3, 3), (3, 4), (3, Adaptive) }, LosslessScalingRules.TileChoices(3, false, adaptive: true));
+            Assert.Equal(new[] { (3, 0), (3, 2), (3, 3), (3, 4), (3, Adaptive), (4, 2), (4, 3), (4, 4) }, LosslessScalingRules.TileChoices(3, true, adaptive: true));
+            var four = LosslessScalingRules.TileChoices(4, true, adaptive: true);
+            Assert.Equal(new[] { (4, 0), (4, 2), (4, 3), (4, 4), (3, 2), (3, 3), (3, 4), (3, Adaptive) }, four);
+            Assert.Equal(7, LosslessScalingRules.TileChoiceAt(four, 3, Adaptive));
+            Assert.Equal(0, LosslessScalingRules.TileChoiceAt(LosslessScalingRules.TileChoices(3, true), 3, Adaptive)); // not among them: Off
+        }
+
+        [Fact]
+        public void SwitchingOnAgainBringsAdaptiveBackWhereTheGameHadIt()
+        {
+            Assert.Equal(Adaptive, LosslessScalingRules.ToggledFrameGen(0, adaptiveLast: true));
+            Assert.Equal(0, LosslessScalingRules.ToggledFrameGen(Adaptive, adaptiveLast: true));
+            Assert.Equal(0, LosslessScalingRules.ToggledFrameGen(3, adaptiveLast: true));
+        }
+
+        [Fact]
+        public void AVersionWithoutAdaptiveTurnsItIntoTwoTimes()
+        {
+            Assert.True(LosslessScalingRules.AdaptiveWith(3));
+            Assert.False(LosslessScalingRules.AdaptiveWith(4));
+            Assert.Equal(2, LosslessScalingRules.Fitting(Adaptive, adaptive: false));
+            Assert.Equal(Adaptive, LosslessScalingRules.Fitting(Adaptive, adaptive: true));
+            Assert.Equal(4, LosslessScalingRules.Fitting(4, adaptive: false));
+            Assert.Equal(0, LosslessScalingRules.Fitting(0, adaptive: false));
+        }
+
+        [Fact]
+        public void TargetsAreTheScreensRateOrHalfWithoutVrr()
+        {
+            Assert.Equal(new[] { 144, 72 }, LosslessScalingRules.AdaptiveTargets(144, 0));
+            Assert.Equal(new[] { 120, 60 }, LosslessScalingRules.AdaptiveTargets(120, 0));
+            Assert.Equal(new[] { 60, 30 }, LosslessScalingRules.AdaptiveTargets(60, 0));
+            Assert.Empty(LosslessScalingRules.AdaptiveTargets(0, 0));
+        }
+
+        [Fact]
+        public void TargetsStayInsideWhatVrrCovers()
+        {
+            Assert.Equal(new[] { 141, 120, 90, 60 }, LosslessScalingRules.AdaptiveTargets(144, VrrRules.Ceiling(144, 144)));
+            Assert.Equal(new[] { 117, 90, 60 }, LosslessScalingRules.AdaptiveTargets(120, VrrRules.Ceiling(120, 120)));
+            Assert.Equal(new[] { 57 }, LosslessScalingRules.AdaptiveTargets(60, VrrRules.Ceiling(60, 60)));
+        }
+
+        [Fact]
+        public void ATargetFollowsTheScreen()
+        {
+            int[] handheld = { 144, 72 }, tv = { 60, 30 };
+            Assert.Equal(144, LosslessScalingRules.AdaptiveTarget(0, handheld)); // none chosen: the highest, on each screen
+            Assert.Equal(60, LosslessScalingRules.AdaptiveTarget(0, tv));
+            Assert.Equal(0, LosslessScalingRules.KeptTarget(144, handheld));
+            Assert.Equal(72, LosslessScalingRules.KeptTarget(72, handheld));
+            Assert.Equal(72, LosslessScalingRules.AdaptiveTarget(72, handheld));
+            Assert.Equal(60, LosslessScalingRules.AdaptiveTarget(72, tv)); // the nearest there
+            Assert.Equal(60, LosslessScalingRules.AdaptiveTarget(72, new[] { 141, 120, 90, 60 }));
+            Assert.Equal(0, LosslessScalingRules.AdaptiveTarget(72, Array.Empty<int>()));
+        }
+
+        [Fact]
+        public void TargetsStepUpToTheRight()
+        {
+            int[] vrr = { 141, 120, 90, 60 };
+            Assert.Equal(120, LosslessScalingRules.SteppedTarget(141, vrr, -1));
+            Assert.Equal(141, LosslessScalingRules.SteppedTarget(120, vrr, +1));
+            Assert.Equal(141, LosslessScalingRules.SteppedTarget(141, vrr, +1));
+            Assert.Equal(60, LosslessScalingRules.SteppedTarget(60, vrr, -1));
+        }
+
+        [Fact]
+        public void ALimitFitsAMultiplierWhenItFillsTheScreen()
+        {
+            Assert.Equal(72, LosslessScalingRules.FittingLimit(2, 144));
+            Assert.Equal(48, LosslessScalingRules.FittingLimit(3, 144));
+            Assert.Equal(70, LosslessScalingRules.FittingLimit(2, 141)); // VRR
+            Assert.Equal(0, LosslessScalingRules.FittingLimit(0, 144));
+            Assert.Equal(0, LosslessScalingRules.FittingLimit(Adaptive, 144));
+        }
+
+        [Fact]
+        public void AdaptiveWritesOnlyTheModeAndTheTarget()
+        {
+            var on = Generating("LSFG3", "FIXED", 3);
+            var edit = LosslessScalingRules.WithFrameGeneration(on, null, null, Adaptive, 3, 144);
+            Assert.Null(edit.Problem);
+            Assert.Equal(new[]
+            {
+                ("      <LSFG3Mode1>FIXED</LSFG3Mode1>", "      <LSFG3Mode1>ADAPTIVE</LSFG3Mode1>"),
+                ("      <LSFG3Target>120</LSFG3Target>", "      <LSFG3Target>144</LSFG3Target>"),
+                ("      <DrawFps>true</DrawFps>", "      <DrawFps>false</DrawFps>"),
+            }, Differences(on, edit.Xml!));
+            Assert.Equal(144, LosslessScalingRules.AdaptiveIn(edit.Xml, null, null));
+            // And a multiplier again: fixed, the target left where it is.
+            var back = LosslessScalingRules.WithFrameGeneration(edit.Xml, null, null, 3, 3);
+            Assert.Equal(new[] { ("      <LSFG3Mode1>ADAPTIVE</LSFG3Mode1>", "      <LSFG3Mode1>FIXED</LSFG3Mode1>") }, Differences(edit.Xml!, back.Xml!));
+            Assert.Null(LosslessScalingRules.AdaptiveIn(back.Xml, null, null));
+        }
+
+        [Fact]
+        public void AdaptiveIsNeverWrittenWithLsfg4()
+        {
+            var edit = LosslessScalingRules.WithFrameGeneration(Generating("LSFG4"), null, null, Adaptive, 4, 144);
+            Assert.Null(edit.Xml);
+            Assert.NotNull(edit.Problem);
+            // Where Lossless Scaling has it that way itself, it isn't taken for a choice of Scarlett's.
+            Assert.Null(LosslessScalingRules.AdaptiveIn(Generating("LSFG4", "ADAPTIVE"), null, null));
+        }
+
+        [Theory]
+        [InlineData("<LSFG3Mode1>FIXED</LSFG3Mode1>", "")] // before 3.1: another element, or none
+        [InlineData("<LSFG3Mode1>FIXED</LSFG3Mode1>", "<LSFG3Mode1>X2</LSFG3Mode1>")]
+        [InlineData("<LSFG3Target>120</LSFG3Target>", "")]
+        [InlineData("<LSFG3Target>120</LSFG3Target>", "<LSFG3Target>auto</LSFG3Target>")]
+        public void AdaptiveNeedsItsElementsInTheFile(string element, string instead)
+        {
+            string settings = Generating("LSFG3").Replace(element, instead);
+            Assert.False(LosslessScalingRules.CanAdapt(new Version(3, 2, 2, 0), settings, null, null));
+            Assert.NotNull(LosslessScalingRules.WithFrameGeneration(settings, null, null, Adaptive, 3, 144).Problem);
+            Assert.Null(LosslessScalingRules.WithFrameGeneration(settings, null, null, 2, 3).Problem); // a multiplier as before
+        }
+
+        [Fact]
+        public void AdaptiveNeedsAVersionThatHasIt()
+        {
+            Assert.True(LosslessScalingRules.CanAdapt(new Version(3, 3, 0, 0), Real, null, null));
+            Assert.True(LosslessScalingRules.CanAdapt(new Version(3, 1), Real, null, null));
+            Assert.False(LosslessScalingRules.CanAdapt(new Version(3, 0, 0, 0), Real, null, null));
+            Assert.True(LosslessScalingRules.CanAdapt(null, Real, null, null)); // not read: the file says it
+            Assert.False(LosslessScalingRules.CanAdapt(new Version(3, 3), null, null, null));
+            // By the profile the game uses: this one of its own has no target.
+            Assert.False(LosslessScalingRules.CanAdapt(new Version(3, 3), WithGameProfile("hades.exe"), HadesExe, "Hades"));
+            Assert.Equal("Adaptive can't be set there (LSFG 3, target 144)", LosslessFrameGenEditProblem(WithGameProfile("hades.exe")));
+        }
+
+        private static string? LosslessFrameGenEditProblem(string settings) =>
+            LosslessScalingRules.WithFrameGeneration(settings, HadesExe, "Hades", Adaptive, 3, 144).Problem;
+
+        [Fact]
+        public void AdaptiveAtAStartGoesToTheSharedProfileOnly()
+        {
+            Assert.Equal(LosslessAtStart.Write, LosslessScalingRules.AtStart(Generating("LSFG4"), HadesExe, "Hades", Adaptive, 3));
+            Assert.Equal(LosslessAtStart.LeaveAlone, LosslessScalingRules.AtStart(WithOwn("LSFG3", "FIXED", 2), HadesExe, "Hades", Adaptive, 3));
+            // Its own profile is adaptive, with any target: the target goes by the screen it was set on.
+            string own = WithOwn("LSFG3", "ADAPTIVE", 1).Replace("<LSFG3Mode1>ADAPTIVE</LSFG3Mode1>", "<LSFG3Mode1>ADAPTIVE</LSFG3Mode1><LSFG3Target>120</LSFG3Target>");
+            Assert.Equal(LosslessAtStart.HasIt, LosslessScalingRules.AtStart(own, HadesExe, "Hades", Adaptive, 3));
+            Assert.True(LosslessScalingRules.HeldAtStart(own, HadesExe, "Hades", Adaptive, 3, 144));
+            // The shared one has to have this target.
+            string shared = LosslessScalingRules.WithFrameGeneration(Real, null, null, Adaptive, 3, 144).Xml!;
+            Assert.True(LosslessScalingRules.HeldAtStart(shared, HadesExe, "Hades", Adaptive, 3, 144));
+            Assert.False(LosslessScalingRules.HeldAtStart(shared, HadesExe, "Hades", Adaptive, 3, 72));
+        }
+
+        [Fact]
+        public void AProfilesLsfg4OutlivesAGameWithAdaptive()
+        {
+            // Default is LSFG 4; a game with Adaptive needs LSFG 3 there; the next game with a multiplier gets LSFG 4 again.
+            var kept = LosslessScalingRules.LsfgWritten(3, Adaptive, chosen: 4);
+            Assert.Equal(new LosslessLsfgChoice(4, 3), kept);
+            string settings = LosslessScalingRules.WithFrameGeneration(Generating("LSFG4"), null, null, Adaptive, 3, 144).Xml!;
+            Assert.Empty(LosslessScalingRules.LsfgNews(settings, new Dictionary<string, LosslessLsfgChoice> { ["Default"] = kept }));
+            Assert.Equal(4, LosslessScalingRules.LsfgFor(LosslessScalingRules.LsfgIn(settings, null, null), kept, true));
+        }
+
+        [Fact]
+        public void ShowsWhatWasSetInLosslessScaling()
+        {
+            Assert.Null(LosslessScalingRules.SetIn(Real, null, null)); // off
+            Assert.Equal((true, null), LosslessScalingRules.SetIn(Generating("LSFG4", "ADAPTIVE"), null, null));
+            Assert.Equal((false, "2.5"), LosslessScalingRules.SetIn(Generating("LSFG3").Replace("<LSFG3Multiplier>2<", "<LSFG3Multiplier>2.5<"), null, null));
+            Assert.Null(LosslessScalingRules.SetIn(Generating("LSFG5"), null, null));
+            Assert.Null(LosslessScalingRules.SetIn(null, null, null));
+        }
+
+        // ── The shared profile, between games ───────────────────────────
+
+        private static readonly int[] NoneChosen = Array.Empty<int>();
+
+        /// <summary>Scarlett writes a choice to the shared profile, and keeps what it has to.</summary>
+        private static (string Settings, LosslessShared Kept) Written(string settings, LosslessShared? kept, int multiplier, int target = 0)
+        {
+            string after = LosslessScalingRules.WithFrameGeneration(settings, null, null, multiplier, 3, target).Xml!;
+            return (after, LosslessScalingRules.SharedBefore(kept, LosslessScalingRules.SharedValues(settings)!, NoneChosen) with { Written = LosslessScalingRules.SharedValues(after) });
+        }
+
+        [Fact]
+        public void AGameWithoutAChoiceGetsWhatThePlayerHadNotTheLastGames()
+        {
+            string players = Generating("LSFG4", "ADAPTIVE", 3); // as Lossless Scaling wrote it itself
+            var (first, kept) = Written(players, null, 2);
+            var (second, keptThen) = Written(first, kept, Adaptive, 144); // a second game's choice: still the player's own
+            Assert.Equal(kept.Own, keptThen.Own);
+            var own = LosslessScalingRules.SharedToPutBack(keptThen, second, HadesExe, "Hades");
+            Assert.NotNull(own);
+            Assert.Equal(players, LosslessScalingRules.WithSharedValues(second, own!));
+            // Put back once, there is nothing more to do.
+            Assert.Null(LosslessScalingRules.SharedToPutBack(new(own, own), players, HadesExe, "Hades"));
+        }
+
+        [Fact]
+        public void WhatThePlayerChangesInLosslessScalingAfterwardsIsTheirs()
+        {
+            var (ours, kept) = Written(Real, null, 2);
+            string changed = ours.Replace("<LSFG3Multiplier>2<", "<LSFG3Multiplier>5<");
+            Assert.Null(LosslessScalingRules.SharedToPutBack(kept, changed, HadesExe, "Hades"));
+            var (_, next) = Written(changed, kept, 3);
+            Assert.Equal("5", next.Own!.Multiplier);
+        }
+
+        [Fact]
+        public void AGamesOwnProfileIsNeverPutBack()
+        {
+            string settings = WithGameProfile("hades.exe");
+            var (ours, kept) = Written(settings, null, 2);
+            Assert.Null(LosslessScalingRules.SharedToPutBack(kept, ours, HadesExe, "Hades"));
+            Assert.NotNull(LosslessScalingRules.SharedToPutBack(kept, ours, @"C:\G\other.exe", "Other"));
+        }
+
+        [Fact]
+        public void AChoiceOfScarlettsFromBeforeIsNotTakenForThePlayers()
+        {
+            var leftover = LosslessScalingRules.SharedValues(LosslessScalingRules.WithFrameGeneration(Real, null, null, 3, 3).Xml)!;
+            Assert.Null(LosslessScalingRules.SharedBefore(null, leftover, new[] { 0, 3 }).Own);
+            Assert.Equal(leftover, LosslessScalingRules.SharedBefore(null, leftover, new[] { 2 }).Own); // no game has 3×
+            Assert.Null(LosslessScalingRules.SharedToPutBack(new(null, leftover), Real, HadesExe, "Hades"));
+            Assert.Null(LosslessScalingRules.SharedToPutBack(null, Real, HadesExe, "Hades"));
+        }
+
+        [Fact]
+        public void PuttingBackAddsNothingToTheFile()
+        {
+            const string bare = "<Settings><GameProfiles><Profile><Title>Default</Title><FrameGeneration>LSFG3</FrameGeneration></Profile></GameProfiles></Settings>";
+            Assert.Equal(bare.Replace("LSFG3", "Off"), LosslessScalingRules.WithSharedValues(bare, new("Off", "FIXED", "2", "120", "true")));
+            Assert.Null(LosslessScalingRules.WithSharedValues("<Settings>", new("Off", null, null, null, null)));
+        }
+
         // ── A game's own profile at its start ───────────────────────────
 
         /// <summary>Default at LSFG 4 2×, and a profile that names Hades.</summary>

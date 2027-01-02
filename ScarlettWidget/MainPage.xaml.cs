@@ -758,7 +758,8 @@ namespace ScarlettWidget
         /// <summary>Lossless Scaling frame generation choices: off, then LSFG 3 at a fixed multiplier.</summary>
         private static readonly int[] FrameGens = { 0, 2, 3, 4 };
 
-        private static string Times(int x) => x > 0 ? x + "×" : "Off";
+        // 1: Adaptive, chosen in Scarlett's menu. It isn't among the choices here.
+        private static string Times(int x) => x == 1 ? Loc.T("Adaptive") : x > 0 ? x + "×" : "Off";
 
         /// <summary>
         /// Lossless Scaling frame generation for the game in front: a choice just made here, the one Scarlett is switching
@@ -2309,6 +2310,7 @@ namespace ScarlettWidget
         private static readonly Dictionary<string, string> Es = new Dictionary<string, string>
         {
             ["Windows"] = "Windows",
+            ["Adaptive"] = "Adaptativa",
             ["Silent"] = "Silencioso",
             ["Performance"] = "Rendimiento",
             ["Turbo"] = "Turbo",

@@ -181,6 +181,12 @@ namespace Scarlett.Services
         /// are kept.
         /// </summary>
         GeForceNowTile,
+        /// <summary>
+        /// Lossless Scaling's Adaptive frame generation with its target frame rate (the menu's card and tile), the line on a
+        /// fitting frame rate limit, and the profile games share put back for a game without a choice of its own. Off, a
+        /// game with Adaptive chosen counts as off, and what Lossless Scaling's settings hold stays.
+        /// </summary>
+        LosslessAdaptive,
     }
 
     internal static partial class ExperimentalFeatures

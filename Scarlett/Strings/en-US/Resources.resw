@@ -14981,4 +14981,28 @@ Don't press Install in Epic: it may download the whole game again.</value>
     <value>GeForce NOW's website opens in Microsoft Edge, and Edge isn't installed. Install it and try again.</value>
     <comment>LaunchSurface.Streaming.cs — error when GeForce NOW's website is to open without Microsoft Edge</comment>
   </data>
+  <data name="LosslessAdaptive" xml:space="preserve">
+    <value>Adaptive</value>
+    <comment>LosslessMenuText.cs, the overlay: a step of Frame generation after 4×, as many generated frames as it takes to reach a target (Lossless Scaling names it Adaptive)</comment>
+  </data>
+  <data name="LosslessFrameGenerationAdaptiveDescription" xml:space="preserve">
+    <value>‹ › chooses Off, 2×, 3×, 4× or Adaptive and [A] applies it. Adaptive makes as many frames as it takes to reach the target frame rate; for now it works with LSFG 3 only. Lossless Scaling restarts to change it, which takes a few seconds; its own frame counter is turned off.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRate" xml:space="preserve">
+    <value>Target frame rate</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessTargetRateDescription" xml:space="preserve">
+    <value>What Adaptive fills up to. ‹ › chooses and [A] applies it. If Adaptive is on, Lossless Scaling restarts, which takes a few seconds; if not, it is used the next time you turn Adaptive on here.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLimitFits01" xml:space="preserve">
+    <value>A frame rate limit of {0} FPS goes with {1}× on this screen.</value>
+    <comment>ShellPage.LosslessScaling.cs: a line under the card; {0} is a frame rate, {1} the multiplier (2, 3 or 4)</comment>
+  </data>
+  <data name="LosslessLimitAdaptive" xml:space="preserve">
+    <value>With Adaptive, set a frame rate limit that the game can hold and that is below the target.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
 </root>
