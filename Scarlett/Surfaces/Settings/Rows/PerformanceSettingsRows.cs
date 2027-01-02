@@ -112,6 +112,7 @@ namespace Scarlett.Surfaces
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
             rows.Add(StopBoostingRow()); // greyed out with the reason where it can't be used
             if (PowerService.CanBoost) rows.AddRange(BoostLimitsRow());
+            if (LowBattery.Offered) rows.AddRange(LowBatteryRows());
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
             {
@@ -535,6 +536,43 @@ namespace Scarlett.Surfaces
                     Host.ShowToast(L10n.Get("StopBoostingNotChanged"), NoticeKind.Error);
             },
         };
+
+        /// <summary>
+        /// The low battery limit and its watts. While it is in force X keeps the player's own power instead, as the
+        /// notification offers. On a Legion Go the note says what its firmware was seen to do whatever is set here.
+        /// </summary>
+        private static IEnumerable<PadRow> LowBatteryRows()
+        {
+            yield return new()
+            {
+                Label = L10n.Get("LowBatteryLimit"), Glyph = "\uE851",
+                Detail = L10n.Format("LowBatteryLimitDescription0", LowBatteryRules.StartsAt),
+                Blocked = NeedsPerformanceControl,
+                Note = () => LowBattery.Kept ? L10n.Get("LowBatteryNoticeKept") : PowerService.LowBatteryText()
+                    ?? (LegionModel.Current != null ? L10n.Get("LowBatteryLimitLegion") : null),
+                IsOn = () => LowBattery.On,
+                Adjust = _ =>
+                {
+                    LowBattery.Set(!LowBattery.On);
+                    HostEvents.SettingChanged(nameof(ScarlettSettingsData.LowBatteryLimit));
+                },
+                XLabel = () => PowerService.Lowered != null ? L10n.Get("LowBatteryKeepPower") : null,
+                XAction = () => { if (PowerService.Lowered != null) LowBattery.Keep("Settings"); },
+            };
+            yield return new()
+            {
+                Label = L10n.Get("LowBatteryLimitWatts"), Glyph = "\uE945", Indent = true, Stepper = true,
+                Blocked = () => NeedsPerformanceControl() ?? (LowBattery.On ? null : L10n.Get("LowBatteryLimitIsOff")),
+                Value = () => $"{LowBattery.Watts} W",
+                Fraction = () => Math.Clamp((LowBattery.Watts - PowerService.MinWatts) / (double)Math.Max(1, PowerService.MaxWatts - PowerService.MinWatts), 0, 1),
+                Adjust = dir =>
+                {
+                    int before = LowBattery.Watts;
+                    LowBattery.SetWatts(before + dir);
+                    if (LowBattery.Watts != before) HostEvents.SettingChanged(nameof(ScarlettSettingsData.LowBatteryWatts));
+                },
+            };
+        }
 
         private PadRow CpuBoostRow() => new()
         {

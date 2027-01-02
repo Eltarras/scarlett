@@ -14310,4 +14310,60 @@ Menu · M    View · V</value>
     <value>{0}: игра закрыта, чтобы освободить память</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="LowBatteryLimit" xml:space="preserve">
+    <value>Меньше мощности при низком заряде</value>
+    <comment>PerformanceSettingsRows.cs — switch: a lower power limit while the battery is low. Never call it "power saving"</comment>
+  </data>
+  <data name="LowBatteryLimitDescription0" xml:space="preserve">
+    <value>Начиная с {0} % заряда игры работают с мощностью ниже, пока вы не зарядите батарею. Ваш лимит остаётся, если он меньше. Уведомление позволяет сохранить вашу мощность.</value>
+    <comment>PerformanceSettingsRows.cs — {0} = the charge in percent</comment>
+  </data>
+  <data name="LowBatteryLimitLegion" xml:space="preserve">
+    <value>На Legion Go 2 замечено, что при низком заряде прошивка Lenovo не учитывает низкие лимиты. Отключение этой настройки этого не меняет.</value>
+    <comment>PerformanceSettingsRows.cs — a note under the switch on a Legion Go</comment>
+  </data>
+  <data name="LowBatteryLimitWatts" xml:space="preserve">
+    <value>Лимит при низком заряде</value>
+    <comment>PerformanceSettingsRows.cs — the watts of that limit</comment>
+  </data>
+  <data name="LowBatteryLimitIsOff" xml:space="preserve">
+    <value>Сначала включите «Меньше мощности при низком заряде»</value>
+    <comment>PerformanceSettingsRows.cs — why the watts can’t be changed: the switch above is off</comment>
+  </data>
+  <data name="LowBatteryKeepPower" xml:space="preserve">
+    <value>Сохранить мою мощность</value>
+    <comment>PerformanceSettingsRows.cs — X, while the low battery limit is in force: use the player’s own limit instead</comment>
+  </data>
+  <data name="LowBatteryNoticeLimited01" xml:space="preserve">
+    <value>Низкий заряд ({0} %). Мощность ограничена до {1} Вт.</value>
+    <comment>LowBattery.cs — notification. {0} = charge in percent, {1} = watts</comment>
+  </data>
+  <data name="LowBatteryNoticeMode012" xml:space="preserve">
+    <value>Низкий заряд ({0} %). Устройство не принимает лимит {1} Вт, поэтому используется его режим {2}.</value>
+    <comment>LowBattery.cs — notification. {0} = charge in percent, {1} = watts asked for, {2} = the maker’s mode in force instead</comment>
+  </data>
+  <data name="LowBatteryNoticeRefused01" xml:space="preserve">
+    <value>Низкий заряд ({0} %). Устройство не принимает лимит {1} Вт.</value>
+    <comment>LowBattery.cs — notification. {0} = charge in percent, {1} = watts asked for</comment>
+  </data>
+  <data name="LowBatteryNoticeKeep" xml:space="preserve">
+    <value>Удерживайте [⧉] или коснитесь здесь, чтобы сохранить мощность</value>
+    <comment>LowBattery.cs — second line of the notification: hold the View button, or tap the notification</comment>
+  </data>
+  <data name="LowBatteryNoticeKept" xml:space="preserve">
+    <value>Scarlett сохраняет ваш лимит, пока батарея не зарядится.</value>
+    <comment>LowBattery.cs, PerformanceSettingsRows.cs — after the player chose to keep their power</comment>
+  </data>
+  <data name="LowBatteryLimitInUse01" xml:space="preserve">
+    <value>Заряд низкий, поэтому вместо {1} Вт действует лимит при низком заряде: {0} Вт.</value>
+    <comment>PowerService.LowBatteryText — Power card, Settings and the widget. {0} = low battery limit, {1} = the player’s own, in watts</comment>
+  </data>
+  <data name="LowBatteryLimitDynamic0" xml:space="preserve">
+    <value>Заряд низкий, поэтому динамический режим использует не более {0} Вт.</value>
+    <comment>PowerService.LowBatteryText — the same while Dynamic chooses the limit. {0} = watts</comment>
+  </data>
+  <data name="LowBatteryLimitLine0" xml:space="preserve">
+    <value>низкий заряд · {0} Вт</value>
+    <comment>GameMenuSurface — Power tile, beside the limit, in few words. {0} = watts</comment>
+  </data>
 </root>

@@ -36,8 +36,8 @@ namespace Scarlett.Surfaces
                 ChipLit = () => ways.IndexOf(DynamicPowerControl.Way(null, source)),
                 Value = () => NormalPowerValue(source) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
                 Adjust = dir => StepNormalPower(source, dir),
-                Note = () => PowerService.RunsAtText(PowerService.DefaultWatts(source), DynamicPowerControl.Way(null, source))
-                    ?? (PowerService.Source == source && DynamicPowerControl.Way(null, source) == PowerWay.Manual ? PowerService.LowBatteryText(PowerService.DefaultWatts(source)) : null),
+                Note = () => (PowerService.Source == source && DynamicPowerControl.Way(null, source) == PowerWay.Manual ? PowerService.LowBatteryText(PowerService.DefaultWatts(source)) : null)
+                    ?? PowerService.RunsAtText(PowerService.DefaultWatts(source), DynamicPowerControl.Way(null, source)),
                 XLabel = () => L10n.Get("GamePresetWay"),
                 XAction = () => SwitchNormalWay(source),
             };

@@ -43,6 +43,8 @@ namespace Scarlett.Services
         private static volatile bool _idleInput;
         // Trackball mode: the right stick stops a glide (TrackpadStart), also in a game nothing else is read in.
         private static volatile bool _glideInput;
+        // A notification over the game that a held button answers (LowBattery), while it shows.
+        private static volatile bool _noticeInput;
         // Scarlett's own screens, in front: read next to Windows.Gaming.Input, to notice (and get past) the times it
         // lists the controller and reads nothing from it (ControllerInput).
         private static volatile bool _frontInput;
@@ -162,6 +164,14 @@ namespace Scarlett.Services
             UpdateActive();
         }
 
+        /// <summary>A notification that a held button answers is on screen.</summary>
+        internal static void SetNoticeWatch(bool active)
+        {
+            if (_noticeInput == active) return;
+            _noticeInput = active;
+            UpdateActive();
+        }
+
         /// <summary>
         /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
         /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
@@ -178,7 +188,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _frontInput || _probeInput || _xboxInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _glideInput || _noticeInput || _frontInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)

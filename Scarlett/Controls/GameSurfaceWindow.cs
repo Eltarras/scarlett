@@ -28,12 +28,16 @@ namespace Scarlett.Controls
         private static bool _registered;
         // The activating windows by handle, for the shared window procedure. The UI thread only.
         private static readonly System.Collections.Generic.Dictionary<IntPtr, GameSurfaceWindow> Activating = new();
+        // What a tap does, by the window that takes it (_tap). The UI thread only.
+        private static readonly System.Collections.Generic.Dictionary<IntPtr, Action> Taps = new();
 
         private readonly DesktopWindowXamlSource _source;
         // The overlay is drawn at the same interface size as the launcher, for the display the game is on.
         private readonly Microsoft.UI.Xaml.Controls.Border _frame = new();
         private readonly InterfaceScaleHost _host = new();
         private readonly IntPtr _hwnd;
+        // Over a pop-up that is one button: an invisible window of its own that takes the taps (see the constructor).
+        private readonly IntPtr _tap;
 
         /// <param name="clickThrough">
         /// Clicks and touches pass through to the window below (the game): for something that is only looked at, like the
@@ -44,7 +48,12 @@ namespace Scarlett.Controls
         /// the controller while its own window is in front, so this one takes the focus as Game Bar does. A click or touch
         /// on it activates it too, and <see cref="Deactivated"/> says when something else took the focus.
         /// </param>
-        public GameSurfaceWindow(bool clickThrough = false, bool activating = false)
+        /// <param name="tapped">
+        /// The window (a pop-up, <see cref="ShowPopup"/>) is one button: a tap or click anywhere on it does this, and the game
+        /// keeps the focus. WinUI content takes the focus when it is pressed, although its window never activates, so here the
+        /// taps pass through it to a plain window in the same place.
+        /// </param>
+        public GameSurfaceWindow(bool clickThrough = false, bool activating = false, Action? tapped = null)
         {
             var instance = GetModuleHandle(null);
             if (!_registered)
@@ -60,6 +69,7 @@ namespace Scarlett.Controls
                 _registered = true;
             }
 
+            clickThrough |= tapped != null;
             _hwnd = CreateWindowEx((activating ? 0 : NoActivate) | NoRedirectionBitmap | ToolWindow | Topmost | (clickThrough ? Layered | Transparent : 0), ClassName,
                 activating ? "Scarlett menu" : "Scarlett game overlay", Popup, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
             if (_hwnd == IntPtr.Zero) throw new Win32Exception();
@@ -79,11 +89,19 @@ namespace Scarlett.Controls
                 _host.Children.Add(_frame);
                 _source.Content = _host;
                 PointerHider.Watch(_host);
+                if (tapped != null)
+                {
+                    _tap = CreateWindowEx(NoActivate | ToolWindow | Topmost | Layered, ClassName, "Scarlett game overlay", Popup, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+                    // As good as invisible, but not quite: a window that is fully so gets no input.
+                    if (_tap == IntPtr.Zero || !SetLayeredWindowAttributes(_tap, 0, 1, 0x2 /* LWA_ALPHA */)) throw new Win32Exception();
+                    Taps[_tap] = tapped;
+                }
             }
             catch
             {
                 Activating.Remove(_hwnd);
                 ScarlettScreens.Remove(_hwnd);
+                if (_tap != IntPtr.Zero) DestroyWindow(_tap);
                 DestroyWindow(_hwnd);
                 throw;
             }
@@ -187,6 +205,7 @@ namespace Scarlett.Controls
             _source.SiteBridge.MoveAndResize(new RectInt32(0, 0, w, h));
             _source.SiteBridge.Show();
             SetWindowPos(_hwnd, TopmostWindow, 0, 0, 0, 0, ShowWindowFlag | NoActivateFlag | 0x0001 | 0x0002);
+            if (_tap != IntPtr.Zero) SetWindowPos(_tap, TopmostWindow, x, y, w, h, ShowWindowFlag | NoActivateFlag);
         }
 
         /// <summary>
@@ -229,6 +248,7 @@ namespace Scarlett.Controls
         public void Hide()
         {
             ShowWindow(_hwnd, 0 /* SW_HIDE */);
+            if (_tap != IntPtr.Zero) ShowWindow(_tap, 0);
             Leaving = false;
         }
 
@@ -248,6 +268,11 @@ namespace Scarlett.Controls
         public void Dispose()
         {
             Activating.Remove(_hwnd);
+            if (_tap != IntPtr.Zero)
+            {
+                Taps.Remove(_tap);
+                DestroyWindow(_tap);
+            }
             ScarlettScreens.Remove(_hwnd);
             _source.Dispose();
             DestroyWindow(_hwnd);
@@ -260,6 +285,12 @@ namespace Scarlett.Controls
             if (message is 0x0021 /* WM_MOUSEACTIVATE */ or 0x024B /* WM_POINTERACTIVATE */)
                 return new IntPtr(Activating.TryGetValue(hwnd, out var clicked) && !clicked.Leaving ? 1 : 3);
             if (message == 0x0014 /* WM_ERASEBKGND */) return new IntPtr(1);
+            if (message == 0x0202 /* WM_LBUTTONUP, for a touch too */ && Taps.TryGetValue(hwnd, out var tapped))
+            {
+                try { tapped(); }
+                catch (Exception ex) { DebugLogger.Log($"[Surface] tap handler failed: {ex.Message}"); }
+                return IntPtr.Zero;
+            }
             if (message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) == 0 /* WA_INACTIVE */ && Activating.TryGetValue(hwnd, out var left) && !left.Leaving)
             {
                 try { left.Deactivated?.Invoke(); }

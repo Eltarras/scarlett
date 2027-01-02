@@ -13860,4 +13860,60 @@ Jangan tekan Pasang di Epic: seluruh gim bisa terunduh lagi.</value>
     <value>{0} ditutup untuk memberi ruang memori</value>
     <comment>LaunchSurface.Details.cs — the loading screen: Details: a suspended game Scarlett closed for its memory. {0} = its name</comment>
   </data>
+  <data name="LowBatteryLimit" xml:space="preserve">
+    <value>Turunkan daya saat baterai lemah</value>
+    <comment>PerformanceSettingsRows.cs — switch: a lower power limit while the battery is low. Never call it "power saving"</comment>
+  </data>
+  <data name="LowBatteryLimitDescription0" xml:space="preserve">
+    <value>Mulai baterai {0}%, game berjalan pada watt di bawah ini sampai Anda mengisi daya. Batas Anda tetap dipakai jika lebih rendah. Notifikasi memungkinkan Anda mempertahankan daya.</value>
+    <comment>PerformanceSettingsRows.cs — {0} = the charge in percent</comment>
+  </data>
+  <data name="LowBatteryLimitLegion" xml:space="preserve">
+    <value>Pada Legion Go 2, firmware Lenovo terlihat mengabaikan batas rendah saat baterai lemah. Mematikan opsi ini tidak mengubahnya.</value>
+    <comment>PerformanceSettingsRows.cs — a note under the switch on a Legion Go</comment>
+  </data>
+  <data name="LowBatteryLimitWatts" xml:space="preserve">
+    <value>Batas saat baterai lemah</value>
+    <comment>PerformanceSettingsRows.cs — the watts of that limit</comment>
+  </data>
+  <data name="LowBatteryLimitIsOff" xml:space="preserve">
+    <value>Aktifkan “Turunkan daya saat baterai lemah” dahulu</value>
+    <comment>PerformanceSettingsRows.cs — why the watts can’t be changed: the switch above is off</comment>
+  </data>
+  <data name="LowBatteryKeepPower" xml:space="preserve">
+    <value>Pertahankan daya saya</value>
+    <comment>PerformanceSettingsRows.cs — X, while the low battery limit is in force: use the player’s own limit instead</comment>
+  </data>
+  <data name="LowBatteryNoticeLimited01" xml:space="preserve">
+    <value>Baterai lemah ({0}%). Daya dibatasi hingga {1} W.</value>
+    <comment>LowBattery.cs — notification. {0} = charge in percent, {1} = watts</comment>
+  </data>
+  <data name="LowBatteryNoticeMode012" xml:space="preserve">
+    <value>Baterai lemah ({0}%). Perangkat tidak menerima batas {1} W, jadi mode {2} miliknya digunakan.</value>
+    <comment>LowBattery.cs — notification. {0} = charge in percent, {1} = watts asked for, {2} = the maker’s mode in force instead</comment>
+  </data>
+  <data name="LowBatteryNoticeRefused01" xml:space="preserve">
+    <value>Baterai lemah ({0}%). Perangkat tidak menerima batas {1} W.</value>
+    <comment>LowBattery.cs — notification. {0} = charge in percent, {1} = watts asked for</comment>
+  </data>
+  <data name="LowBatteryNoticeKeep" xml:space="preserve">
+    <value>Tahan [⧉] atau ketuk di sini untuk mempertahankan daya</value>
+    <comment>LowBattery.cs — second line of the notification: hold the View button, or tap the notification</comment>
+  </data>
+  <data name="LowBatteryNoticeKept" xml:space="preserve">
+    <value>Scarlett mempertahankan batas Anda sampai baterai diisi.</value>
+    <comment>LowBattery.cs, PerformanceSettingsRows.cs — after the player chose to keep their power</comment>
+  </data>
+  <data name="LowBatteryLimitInUse01" xml:space="preserve">
+    <value>Baterai lemah, jadi batas saat baterai lemah {0} W dipakai, bukan {1} W.</value>
+    <comment>PowerService.LowBatteryText — Power card, Settings and the widget. {0} = low battery limit, {1} = the player’s own, in watts</comment>
+  </data>
+  <data name="LowBatteryLimitDynamic0" xml:space="preserve">
+    <value>Baterai lemah, jadi Dinamis memakai paling banyak {0} W.</value>
+    <comment>PowerService.LowBatteryText — the same while Dynamic chooses the limit. {0} = watts</comment>
+  </data>
+  <data name="LowBatteryLimitLine0" xml:space="preserve">
+    <value>baterai lemah · {0} W</value>
+    <comment>GameMenuSurface — Power tile, beside the limit, in few words. {0} = watts</comment>
+  </data>
 </root>

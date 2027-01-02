@@ -160,7 +160,9 @@ namespace Scarlett.Services
         {
             if (!Controlled()) return null;
             // Where the chip follows only the maker's modes, the watts it runs at.
-            int applied = PowerService.RunsAs(PowerService.AppliedWatts)?.Watts ?? Math.Max(0, PowerService.AppliedWatts);
+            // None where the firmware has other watts than the limit (PowerService.LimitNotApplied), but those it holds instead.
+            int applied = PowerService.LimitNotApplied is { } refused ? refused.Held ?? 0
+                : PowerService.RunsAs(PowerService.AppliedWatts)?.Watts ?? Math.Max(0, PowerService.AppliedWatts);
             // Null while the profile in use is Manual (DynamicPowerControl.State): the limit alone then.
             var dyn = DynamicPowerControl.State(game, PowerService.Source);
             // One that stands still there has no target to show either.

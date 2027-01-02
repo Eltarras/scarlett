@@ -384,7 +384,7 @@ namespace Scarlett.Services.Power
             if (!HardwareSupported) return;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
-            _timer.Tick += (_, _) => { Tick(); WatchLimit(); };
+            _timer.Tick += (_, _) => { Tick(); WatchLimit(); LowBattery.Watch(); };
             _timer.Start();
             Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) =>
                 dispatcher.TryEnqueue(() => { _applied = -1; Tick(); });
@@ -997,6 +997,7 @@ namespace Scarlett.Services.Power
             // The level the limit stands for: before it is saved for a preset that is on, after for one this turns on (its
             // new profiles take the normal levels first, GamePresets.TurnOn). A preset that stays off is left as it is.
             bool wasOn = GamePresets.IsOn(g);
+            int before = EffectiveWatts(ProfileGame, Source);
             if (apply) QuickLaunch.End(QuickLaunch.ByPlayer);
             if (wasOn) RecordLevel(g.Key, s, watts);
             GamePresets.SetWatts(g, s, watts);
@@ -1008,6 +1009,7 @@ namespace Scarlett.Services.Power
             // A limit chosen by hand puts the profile back to Manual at that limit (a new preset copied the default's way).
             DynamicPowerControl.ToManual(g, s);
             if (!apply) return;
+            LowBattery.SetByHand(before, EffectiveWatts(ProfileGame, Source));
             Reapply();
             FrameLimit.Apply();
         }
@@ -1016,6 +1018,7 @@ namespace Scarlett.Services.Power
         {
             if (ThemePreview.Holds(PreviewGate.Power)) return;
             QuickLaunch.End(QuickLaunch.ByPlayer);
+            int before = EffectiveWatts(ProfileGame, Source);
             if (s == PowerSource.Battery) SettingsStore.Data.DefaultWattsBattery = watts;
             else SettingsStore.Data.DefaultWattsPlugged = watts;
             RecordLevel(null, s, watts);
@@ -1023,6 +1026,7 @@ namespace Scarlett.Services.Power
             // A limit chosen by hand puts the profile back to Manual at that limit.
             DynamicPowerControl.ToManual(null, s);
             GamePresets.NormalPowerChanged(); // presets whose power follows the normal settings follow it to Manual
+            LowBattery.SetByHand(before, EffectiveWatts(ProfileGame, Source));
             Reapply();
         }
 
@@ -1042,7 +1046,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static string? DrawText(double? draw, bool estimated = false) =>
             draw is not double d ? null
-            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, DrawNumber(d, estimated))
+            : ScarlettControl && Supported && _applied > 0 && LimitNotApplied == null ? L10n.Format("Limit0Device1", _applied, DrawNumber(d, estimated))
             : $"{DrawNumber(d, estimated)} W";
 
         /// <summary><see cref="DrawText(double?, bool)"/> for <see cref="DeviceDrawEstimate"/>. UI thread.</summary>
@@ -1505,6 +1509,7 @@ namespace Scarlett.Services.Power
                 _applied = -1;
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
+                Lowered = null;
                 return;
             }
             var source = Source;
@@ -1520,6 +1525,7 @@ namespace Scarlett.Services.Power
                 _appliedDynamic = false;
                 if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
                 QuickLaunch.End("Scarlett doesn't control performance");
+                Lowered = null;
                 return;
             }
             int target = EffectiveWatts(ProfileGame, source);
@@ -1537,11 +1543,17 @@ namespace Scarlett.Services.Power
                 level = null;
                 idle = true;
             }
+            // The low battery limit: everything below stays under it. Not over Home with a frozen game (that is lower already)
+            // and not under the override.
+            LowBattery.Look(source);
+            int? lowBattery = idle || _overrideWatts != null ? null : LowBattery.Limit(DynamicPowerControl.Way(ProfileGame, source));
+            LoweredLimit? lowered = null;
             // A way of control (Dynamic, Battery life) chooses the limit itself while it is at work. A profile on Manual
             // costs one settings read here. Held off while the override is set.
             bool dynamic = false;
             // Nor while Quick launch holds a higher limit for a game that is starting: two would move the same limit, and it
             // starts over from the profile's own once the game is up.
+            if (lowBattery != null) QuickLaunch.End("the low battery limit counts");
             bool launching = QuickLaunch.Holds(source, target, overridden: _overrideWatts != null);
             if (_overrideWatts == null && !launching)
             {
@@ -1549,14 +1561,31 @@ namespace Scarlett.Services.Power
                 _wayInForce = dynamic;
             }
             else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(launching ? WayReason.NotYetInFront : WayReason.Override); }
+            if (lowBattery is int most)
+            {
+                // Dynamic works under it by itself (DynamicPowerControl.Most) and may be lower; where it stands still it is not.
+                if (dynamic)
+                {
+                    if (most < MaxWatts) lowered = new(most, null);
+                    target = Math.Min(target, most);
+                }
+                else if (LowBatteryRules.Lowered(target, most) is int fewer)
+                {
+                    lowered = new(fewer, target);
+                    target = fewer;
+                    level = null;
+                }
+            }
             // The lowest limit written is this model's; only the override may go below it (SetOverrideWatts allows that
             // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
             // Three steps, in this order: which limit (all of the above); a temporary raise of it (Quick launch's: it hands
             // over watts and a level, and never lowers any of the three limits); then the chip's three limits,
-            // which nothing else works out. A limit moved by a way, held over Home or set by the override never boosts.
-            var limits = LimitsFor(target, source, stopped: SettingsStore.Data.StopBoosting || dynamic || idle || _overrideWatts != null);
+            // which nothing else works out. A limit moved by a way, held over Home, lowered for the battery or set by the
+            // override never boosts.
+            bool chosen = dynamic || idle || lowered != null || _overrideWatts != null;
+            var limits = LimitsFor(target, source, stopped: SettingsStore.Data.StopBoosting || chosen);
             bool raised = false;
             if (launching && QuickLaunchRules.Raised(target, LevelWatts.Of("turbo", source), MaxWatts) is int higher)
             {
@@ -1574,6 +1603,11 @@ namespace Scarlett.Services.Power
             var at = DateTime.UtcNow;
             var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, sameLimits, dynamic, _applied, _appliedDynamic,
                 at - _lastApply, backend.Enforce);
+            bool otherwise = lowered != Lowered;
+            Lowered = lowered;
+            // Said below where the limit itself changed. Dynamic may have been under the low battery limit already: only the words
+            // change then.
+            if (otherwise && !(step.Write && step.Changed && !step.Move)) _gameDispatcher?.TryEnqueue(() => Changed?.Invoke());
             if (!step.Write) return;
             bool changed = step.Changed, move = step.Move;
 
@@ -1606,8 +1640,8 @@ namespace Scarlett.Services.Power
                 if (!move)
                 {
                     string boost = PowerBoost.Said(limits, backend.InUnmeasuredMode, SettingsStore.Data.StopBoosting,
-                        chosen: dynamic || idle || _overrideWatts != null, known: MakersLimits(source) != null);
-                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(target > 0 && Follow is { } follow ? WattsFollow.Suffix(follow.Route, RunsAs(target)) : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
+                        chosen: chosen, known: MakersLimits(source) != null);
+                    DebugLogger.Log($"[Power] {(ProfileGame?.Name ?? "default")} {SourceName(source)}: {Describe(target, source)}{boost}{(raised ? ", raised while it starts" : "")}{(lowered is { } less ? less.Own is int own ? $", the low battery limit instead of {own} W" : $", under the low battery limit of {less.Watts} W" : "")}{(target > 0 && Follow is { } follow ? WattsFollow.Suffix(follow.Route, RunsAs(target)) : "")}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ProfileGame, source)) + ")" : "")}");
                     Changed?.Invoke();
                 }
             }
@@ -1634,15 +1668,39 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static LimitRefusal? LimitNotApplied { get; private set; }
 
+        /// <summary>The low battery limit in place of the player's (<see cref="LowBattery"/>), as asked for; null while theirs counts. Any thread.</summary>
+        internal static LoweredLimit? Lowered { get; private set; }
+
         /// <summary>
-        /// While the firmware has other watts than the limit (<see cref="LimitNotApplied"/>) and the battery is low and
-        /// discharging: both, as a sentence; else null. With <paramref name="watts"/> only if the finding is about that limit.
-        /// Any thread.
+        /// At a low battery, as a sentence: what the firmware has instead of the limit (<see cref="LimitNotApplied"/>), or that
+        /// the low battery limit is used; else null. With <paramref name="watts"/> only about that limit, or the one in its
+        /// place. Any thread.
         /// </summary>
-        internal static string? LowBatteryText(int? watts = null) => LowBatterySaid(LimitNoticeRules.LowBatteryCard, watts);
+        internal static string? LowBatteryText(int? watts = null)
+        {
+            var low = LoweredFrom(watts);
+            if (LowBatterySaid(LimitNoticeRules.LowBatteryCard, low?.Watts ?? watts) is { } said) return said;
+            if (low == null) return null;
+            // The firmware's answer counts before what was asked for.
+            var (key, values) = LimitNotApplied is { } refusal ? LimitNoticeRules.Card(refusal) : LowBatteryTexts.Card(AsRun(low));
+            return LimitNotApplied == null && LimitUncertain ? null : L10n.Format(key, values);
+        }
 
         /// <summary>The same in a few words, beside the limit.</summary>
-        internal static string? LowBatteryLine(int? watts = null) => LowBatterySaid(LimitNoticeRules.LowBatteryLine, watts);
+        internal static string? LowBatteryLine(int? watts = null)
+        {
+            var low = LoweredFrom(watts);
+            if (LowBatterySaid(LimitNoticeRules.LowBatteryLine, low?.Watts ?? watts) is { } said) return said;
+            if (low == null) return null;
+            if (LimitNotApplied is { } refusal) return refusal.Mode is { } mode ? L10n.Format("LowBatteryModeLine0", mode) : null;
+            return LimitUncertain ? null : L10n.Format("LowBatteryLimitLine0", AsRun(low).Watts);
+        }
+
+        /// <summary>With the watts it runs at where the chip follows only the maker's modes.</summary>
+        internal static LoweredLimit AsRun(LoweredLimit low) => RunsAs(low.Watts) is { } mode ? low with { Watts = mode.Watts } : low;
+
+        /// <summary><see cref="Lowered"/> where it is in place of this limit of the player's (null: whichever).</summary>
+        private static LoweredLimit? LoweredFrom(int? watts) => Lowered is { } low && (watts == null || low.Own == watts) ? low : null;
 
         private static string? LowBatterySaid(Func<LimitRefusal, int?, (string Key, object?[] Values)?> rule, int? watts)
         {
