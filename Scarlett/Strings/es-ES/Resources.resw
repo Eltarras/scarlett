@@ -7762,6 +7762,82 @@ No pulses Instalar en Epic: podría descargar el juego entero otra vez.</value>
     <value>El PC no tiene controlador para mandos</value>
     <comment>PcHostStreams.cs — loading screen for four seconds, one line: at most about 50 characters</comment>
   </data>
+  <data name="SetUpThisPcForStreaming" xml:space="preserve">
+    <value>Preparar este PC para el streaming</value>
+    <comment>StreamingSettingsRows.Host.cs — Settings → Library → Streaming on a PC: the row, and its page's title</comment>
+  </data>
+  <data name="SetUpThisPcForStreamingDescription" xml:space="preserve">
+    <value>Juega a los juegos de este PC en tu consola portátil. Hace falta Scarlett Host, un pequeño programa gratuito.</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="AboutScarlettHost" xml:space="preserve">
+    <value>Scarlett Host permite que las consolas portátiles que vincules jueguen a los juegos de este PC por tu red doméstica. Es un programa aparte de los creadores de Scarlett. Scarlett lo descarga, comprueba que es exactamente el archivo correcto con la firma de Scarlett y lo abre. Lo configuras en su propia ventana, donde Windows pide tu aprobación.</value>
+    <comment>StreamingSettingsRows.Host.cs — beside the download: what it is, and what happens. It opens without a warning from Windows, so this says so plainly</comment>
+  </data>
+  <data name="DownloadAndOpen" xml:space="preserve">
+    <value>Descargar y abrir</value>
+    <comment>StreamingSettingsRows.Host.cs — the action: Scarlett Host is downloaded, checked and opened</comment>
+  </data>
+  <data name="OpenScarlettHost" xml:space="preserve">
+    <value>Abrir Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when it is on this PC; Scarlett Host is a program's name</comment>
+  </data>
+  <data name="ScarlettHostIsRunning" xml:space="preserve">
+    <value>Scarlett Host está en marcha</value>
+    <comment>StreamingSettingsRows.Host.cs — the row while it runs</comment>
+  </data>
+  <data name="UpdateScarlettHost" xml:space="preserve">
+    <value>Actualizar Scarlett Host</value>
+    <comment>StreamingSettingsRows.Host.cs — the row and action when this PC has an older one</comment>
+  </data>
+  <data name="UpdateScarlettHostFrom0To1" xml:space="preserve">
+    <value>De la versión {0} a la {1}. Tus consolas portátiles siguen vinculadas.</value>
+    <comment>StreamingSettingsRows.Host.cs — under that row; {0} and {1} are version numbers</comment>
+  </data>
+  <data name="UpdateScarlettHostOn0" xml:space="preserve">
+    <value>Actualiza Scarlett Host en {0}</value>
+    <comment>StreamingSettingsRows.Pcs.cs, PcHostStreams.cs — a paired PC's Scarlett Host is too old; {0} is the PC's name</comment>
+  </data>
+  <data name="Version0Size1Mb" xml:space="preserve">
+    <value>{0} · {1} MB</value>
+    <comment>StreamingSettingsRows.Host.cs — the download's version number and size, in megabytes</comment>
+  </data>
+  <data name="GetScarlettHostForYourPc" xml:space="preserve">
+    <value>Consigue Scarlett Host para tu PC</value>
+    <comment>StreamingSettingsRows.Host.cs — Pair with a PC: the row with the web page to open on the PC</comment>
+  </data>
+  <data name="GetScarlettHostForYourPcDescription" xml:space="preserve">
+    <value>Abre esta dirección en el PC o escanea el código con el teléfono.</value>
+    <comment>StreamingSettingsRows.Host.cs — beside that row, above the code</comment>
+  </data>
+  <data name="HostDownloadStopped" xml:space="preserve">
+    <value>La descarga no terminó. Comprueba la conexión e inténtalo de nuevo.</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: no connection, or it was lost</comment>
+  </data>
+  <data name="HostDownloadNoSpace" xml:space="preserve">
+    <value>No hay espacio libre suficiente en la unidad de Windows.</value>
+    <comment>StreamingSettingsRows.Host.cs — the download failed: the drive with Windows on it is full</comment>
+  </data>
+  <data name="HostDownloadWrongFile" xml:space="preserve">
+    <value>Lo descargado no es el archivo correcto. Se eliminó sin abrirlo.</value>
+    <comment>StreamingSettingsRows.Host.cs — what came isn't the file Scarlett knows</comment>
+  </data>
+  <data name="HostDownloadNotSigned" xml:space="preserve">
+    <value>El archivo no tiene la firma de Scarlett. Se eliminó sin abrirlo.</value>
+    <comment>StreamingSettingsRows.Host.cs — the file came without Scarlett's signature</comment>
+  </data>
+  <data name="HostDownloadNotSaved" xml:space="preserve">
+    <value>Windows no pudo guardar Scarlett Host. Inténtalo de nuevo.</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to write the file</comment>
+  </data>
+  <data name="HostDidntOpen" xml:space="preserve">
+    <value>Windows no abrió Scarlett Host. Inténtalo de nuevo.</value>
+    <comment>StreamingSettingsRows.Host.cs — Windows refused to start it</comment>
+  </data>
+  <data name="HostFileChanged" xml:space="preserve">
+    <value>Scarlett Host en este PC no es el archivo que Scarlett conoce, así que no se abrió. Descárgalo de nuevo.</value>
+    <comment>StreamingSettingsRows.Host.cs — the program on this PC isn't the file Scarlett downloaded any more</comment>
+  </data>
   <data name="ArtworkInUse" xml:space="preserve">
     <value>En uso</value>
     <comment>GameOptionsPanels.Artwork.cs — on the picture a game uses now, before its source: 'In use · Steam'. Keep it short.</comment>

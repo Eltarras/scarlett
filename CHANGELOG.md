@@ -13,6 +13,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   controller to work in the PC's games, the PC also needs a controller driver; Scarlett says so when it has none.
   Forgetting a PC takes your device out of it too. On the Experimental channel only, and not tried with a real PC yet.
   Requested by Psychological-Let330 on Reddit.
+- **Experimental: get Scarlett Host from Scarlett.** If Scarlett is also on your gaming PC, **Settings → Library →
+  Streaming → Set up this PC for streaming** downloads Scarlett Host there and opens it. Scarlett opens the file only when it
+  is exactly the released one and has Scarlett's signature. You set it up in its own window, where Windows asks for your
+  approval. The same page opens it later, and offers a newer version when there is one; nothing is updated by itself. On a
+  handheld, **Pair with a PC** shows the address to open on the PC, with a code to scan. On the Experimental channel only.
 - **For theme makers: the ring no longer stays on All games.** In a theme list with `"listCursor": "snap"` and a `trailing`
   place, the ring around that place could stay on after the games loaded, although a game was picked. The place's own
   `focused` and `selected` looks could stay on the same way, with `glide` too.
