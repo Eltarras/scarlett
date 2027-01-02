@@ -37,7 +37,7 @@ namespace Scarlett.Surfaces
             _menuList = column; // follows the sidebar's width (FitMenuList)
             _menuCloseHintLabel = null;
             foreach (var part in QuickAchievementParts(_menuGame)) column.Children.Add(part);
-            _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            _menuBody!.Children.Add(CardListScroller(column));
         }
 
         /// <summary>

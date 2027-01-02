@@ -3066,6 +3066,8 @@ namespace Scarlett.Surfaces
         private static double SidebarMaxWidth => Metrics.GameMenu.SidebarMaxWidth;
         /// <summary>The sidebar's inner margin; the list, the dialogs and the toast keep to it.</summary>
         private static double SidebarInset => Metrics.GameMenu.SidebarInset;
+        /// <summary>The card's hairline edge, all round.</summary>
+        private const double SidebarEdge = 1;
         /// <summary>How dark Home gets beside the card: light, so its art stays easy to see.</summary>
         private const byte SidebarHomeDim = 0x4D; // ≈ 30 %
         /// <summary>
@@ -3181,7 +3183,7 @@ namespace Scarlett.Surfaces
             {
                 Width = CardWidth, HorizontalAlignment = HorizontalAlignment.Left,
                 Background = Paint(Palette.Alpha(Palette.Surface, SidebarQuickAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
-                BorderThickness = new Thickness(1), Margin = new Thickness(QuickCardMargin), CornerRadius = Shape.CornerXXL,
+                BorderThickness = new Thickness(SidebarEdge), Margin = new Thickness(QuickCardMargin), CornerRadius = Shape.CornerXXL,
                 Child = card,
             };
             SidebarAway(_menuSidebar, SidebarTravel, fade: window);
@@ -4270,8 +4272,27 @@ namespace Scarlett.Surfaces
             ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
             : L10n.Format("DurationMinutes", Math.Max(1, t.Minutes));
 
-        /// <summary>The settings list in the sidebar: its width inside the margins (and its 1 px edge).</summary>
-        private double MenuListWidth => _menuSidebarWidth - 2 * SidebarInset - 1;
+        /// <summary>The lists in the sidebar: their width inside its margins and its hairline edge.</summary>
+        private double MenuListWidth => QuickMenu.ListWidth(_menuSidebarWidth, SidebarInset, SidebarEdge);
+
+        /// <summary>
+        /// How far a card list's scroller reaches past the list on both sides, into the card's inset. Four units are whole
+        /// pixels at every Windows scaling (steps of 25%), so the list itself stays where it is.
+        /// </summary>
+        private const double CardListRoom = 4;
+
+        /// <summary>
+        /// The scroller of a list in the card or its edit panel: up and down, with no bar. It is a little wider than the
+        /// list: where the scaling rounds the card's width and the rows' apart, a list of exactly the page's width came out a
+        /// pixel too wide, and the page cut off the side of the ring around the row with the cursor. The list asks for room
+        /// on the left only (it starts where the page does), so it never needs more than the page has.
+        /// </summary>
+        private static ScrollViewer CardListScroller(StackPanel column)
+        {
+            var around = column.Margin;
+            column.Margin = new Thickness(around.Left + CardListRoom, around.Top, around.Right, around.Bottom);
+            return new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Margin = new Thickness(-CardListRoom, 0, -CardListRoom, 0) };
+        }
 
         // The settings tabs full screen: cards in up to three columns, paging sideways when they don't all fit.
         private static double BoardMinColumn => Metrics.GameMenu.BoardMinColumn;
@@ -5305,7 +5326,7 @@ namespace Scarlett.Surfaces
             }
             if (narrow)
             {
-                _menuBody!.Children.Add(new ScrollViewer { Content = cols, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+                _menuBody!.Children.Add(CardListScroller(cols));
                 return;
             }
             // Full screen: the cards in columns, each next one under the shortest so far, and past the screen's edge when
