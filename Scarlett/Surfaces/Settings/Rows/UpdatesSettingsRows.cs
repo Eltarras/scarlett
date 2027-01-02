@@ -30,7 +30,7 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.UpdatesId, rail: 1100, hub: 1200,
-                () => new(L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesSummary));
+                () => new(L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesSummary, ShortName: L10n.Get("UpdatesAndAboutShort")));
             AddRows("updates", SettingsViewModel.UpdatesId, 0, UpdateRows);
             AddRows("updates.troubleshooting", SettingsViewModel.UpdatesId, 50, TroubleshootingRows);
             AddRows("updates.about", SettingsViewModel.UpdatesId, 100, AboutRows);
