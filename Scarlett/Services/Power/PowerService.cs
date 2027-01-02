@@ -1997,6 +1997,7 @@ namespace Scarlett.Services.Power
             entry.Games = confirmed;
             Running[pid] = entry;
             TrackpadStart.GameStarted(); // it may have anti-cheat
+            GamePointer.Refresh(); // it can be in front already
         }
 
         /// <summary>The process belongs to a library game Scarlett watches. The UI thread; a lookup, no process is opened.</summary>

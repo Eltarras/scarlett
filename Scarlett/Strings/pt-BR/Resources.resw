@@ -1327,6 +1327,22 @@
     <value>Mantém o jogo congelado enquanto o menu está aberto e enquanto o Scarlett está na frente. Jogos que não podem ser congelados usam Esc para pausar ao abrir o menu e continuam em execução atrás do Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Ocultar o ponteiro do mouse nos jogos (experimental)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Quando você usa o controle em um jogo, o ponteiro desaparece. Ele volta assim que você move o mouse ou usa o touchpad. Não funciona em jogos com anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Desligado em {0}: tem anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Desligado em {0}: o Scarlett não consegue verificar se tem anti-cheat.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
   <data name="Paused" xml:space="preserve">
     <value>Pausado</value>
     <comment>ShellPreview.cs</comment>

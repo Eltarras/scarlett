@@ -49,6 +49,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   paused in the menu or behind Scarlett, or suspended when you start another game, as with Moonlight, chiaki-ng and PXPlay.
   Paused, it would probably lose the game in the cloud. **When Scarlett is open** in its **≡ Options** still changes that, and
   a choice you made there stays. Not tried with the real app yet. GeForce NOW was asked for by ElOso on Discord.
+- **Experimental: hide the mouse pointer in games.** Some games leave the pointer on the screen while you play with the
+  controller. With **Settings → In game → Hide the mouse pointer in games** on, it disappears once you use the controller and
+  the pointer has been still for a second, and comes back as soon as you move the mouse or use the trackpad. Scarlett changes
+  nothing in the game for it. Games that move the pointer with the controller keep it, and so do games with their Mouse
+  controls on, games with anti-cheat, games Scarlett can't check for it, and games running as administrator. Off until you
+  turn it on, and only on the Experimental update channel. Not tried on a handheld or with a real game yet. Suggested by Muted-Green-2880 on Reddit.
 
 ## 0.3.0 (2026-12-31)
 

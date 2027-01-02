@@ -1324,6 +1324,22 @@
     <value>Приостанавливать игру, пока открыто меню и пока Scarlett на переднем плане. Игры, которые нельзя заморозить, при открытии меню ставятся на паузу клавишей Esc и продолжают работу за Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>Скрывать указатель мыши в играх (экспериментально)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>Когда вы играете с геймпадом, указатель исчезает. Он возвращается, как только вы двигаете мышь или касаетесь тачпада. Не работает в играх с античитом.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>Выключено в {0}: там есть античит.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>Выключено в {0}: Scarlett не может проверить наличие античита.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
   <data name="Paused" xml:space="preserve">
     <value>На паузе</value>
     <comment>ShellPreview.cs</comment>

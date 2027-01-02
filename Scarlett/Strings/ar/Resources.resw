@@ -1327,6 +1327,22 @@
     <value>تثبيت اللعبة أثناء فتح القائمة وأثناء ظهور Scarlett في المقدمة. الألعاب التي لا يمكن تجميدها تستخدم Esc للإيقاف المؤقت عند فتح القائمة، وتستمر في العمل خلف Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HidePointerInGames" xml:space="preserve">
+    <value>إخفاء مؤشر الماوس في الألعاب (تجريبي)</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesDescription" xml:space="preserve">
+    <value>عند استخدام وحدة التحكم في لعبة، يختفي المؤشر. ويعود بمجرد تحريك الماوس أو استخدام لوحة اللمس. لا يعمل في الألعاب التي تحتوي على نظام مكافحة غش.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesAntiCheat0" xml:space="preserve">
+    <value>متوقف في {0}: فيها مكافحة غش.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
+  <data name="HidePointerInGamesUnchecked0" xml:space="preserve">
+    <value>متوقف في {0}: لا يستطيع Scarlett التحقق من وجود مكافحة غش.</value>
+    <comment>InGameSettingsRows.cs</comment>
+  </data>
   <data name="Paused" xml:space="preserve">
     <value>متوقفة مؤقتًا</value>
     <comment>ShellPreview.cs</comment>
