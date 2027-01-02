@@ -400,6 +400,7 @@ From 0.2.9, the Experimental channel adds:
 - Windows' own power mode with a CPU / GPU balance
 - quicker gyro aiming as a mouse, and on the Legion Go 2 the choice of the controller whose gyro moves the right stick
   (after 0.2.9; not tried on a handheld yet)
+- playing the games on your gaming PC, from a game's page (after 0.2.9.3; not tried on a device yet)
 - a Steam account per game
 - Discord tiles in Quick access
 - showing the game you play on your Discord profile, if you say yes to it

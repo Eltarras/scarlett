@@ -40,7 +40,7 @@ namespace Scarlett.Tests
                 ExperimentalFeature.EnhancedSleepOtherPcs,
                 ExperimentalFeature.WindowsPower,
                 ExperimentalFeature.SaveBackups, // after 0.2.9.1
-                ExperimentalFeature.PcStreaming, // not built yet: only its line in Settings
+                ExperimentalFeature.PcStreaming, // after 0.2.9.3
                 ExperimentalFeature.ConsoleLibrary, // after 0.2.9.3
                 ExperimentalFeature.FullSuspend,
                 ExperimentalFeature.EpicHandover, // after 0.2.9.1

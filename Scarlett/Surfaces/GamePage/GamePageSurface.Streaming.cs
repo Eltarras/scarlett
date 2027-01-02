@@ -83,7 +83,7 @@ namespace Scarlett.Surfaces
             _streamIcon.Glyph = RouteGlyph(quick.Kind);
         }
 
-        /// <summary>"Stream · Living room": a console may have a long name, which is cut so the row keeps its place.</summary>
+        /// <summary>"Stream · Living room": a console or a PC may have a long name, which is cut so the row keeps its place.</summary>
         private string StreamLabel()
         {
             string name = _model.MainRoute is { } quick ? StreamRoutes.Describe(quick) : "";
@@ -161,6 +161,6 @@ namespace Scarlett.Surfaces
             if (StreamTitles.From(_model.Entry, _model.Product) is { } title) _host.Stream(route, title);
         }
 
-        private static string RouteGlyph(PlayRoute kind) => kind == PlayRoute.XboxCloud ? "\uE753" : "\uE7FC";
+        private static string RouteGlyph(PlayRoute kind) => kind switch { PlayRoute.XboxCloud => "\uE753", PlayRoute.PcHost => "\uE977", _ => "\uE7FC" };
     }
 }

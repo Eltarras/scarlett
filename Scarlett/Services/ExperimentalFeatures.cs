@@ -97,8 +97,10 @@ namespace Scarlett.Services
         /// </summary>
         SaveBackups,
         /// <summary>
-        /// Streaming from the player's own gaming PC, which isn't in Scarlett yet: Settings → Library → Streaming says that it
-        /// is coming. Off, that line isn't there. Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
+        /// Streaming a game from a PC of the player's that runs Scarlett Host (Streaming.PcHostStreams), and starting one here
+        /// for a handheld that streams from this PC: its routes on the game page, the PCs in Settings → Library → Streaming, and
+        /// scarlett://play links. Off, none of it is built, looked up on the network or started; the PCs paired are kept.
+        /// Streaming from an Xbox and Xbox Cloud Gaming are on both channels.
         /// </summary>
         PcStreaming,
         /// <summary>

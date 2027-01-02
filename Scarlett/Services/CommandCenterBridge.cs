@@ -725,6 +725,9 @@ namespace Scarlett.Services
         /// <summary>The main display's refresh rate now (Hz, 0 when it can't be read): one display call.</summary>
         internal static int CurrentRefreshHz() => Display.CurrentHz();
 
+        /// <summary>The size and rate of the display Scarlett is on, for a stream to be sent at; zeros when they can't be read.</summary>
+        internal static (int Width, int Height, int Hz) CurrentDisplayMode() => Display.Current();
+
         /// <summary>The main display's resolution now, a game's own full-screen one included (zeros when it can't be read): one display call.</summary>
         internal static (int W, int H) CurrentDisplaySize() => Display.CurrentSize();
 
@@ -1155,6 +1158,12 @@ namespace Scarlett.Services
             {
                 var dm = NewMode();
                 return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? dm.dmDisplayFrequency : 0;
+            }
+
+            public static (int W, int H, int Hz) Current()
+            {
+                var dm = NewMode();
+                return EnumDisplaySettings(DeviceName(IntPtr.Zero), -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
             }
 
             public static (int W, int H) CurrentSize()
